@@ -40,9 +40,13 @@ class PluginServerSettingsController
         $values = PluginSettingCrypto::maskSettings($identifier, PluginServerSettings::getValues($identifier, $serverUuid));
         $schema = [];
         foreach ($fields as $field) {
-            if (PluginSettingsSchema::isServerScope($field)) {
-                $schema[] = $field;
+            if (!PluginSettingsSchema::isServerScope($field)) {
+                continue;
             }
+            if (PluginSettingCrypto::isSensitiveType($field['type'] ?? null) && array_key_exists('default', $field) && $field['default'] !== '' && $field['default'] !== null) {
+                $field['default'] = PluginSettingCrypto::MASK;
+            }
+            $schema[] = $field;
         }
 
         return ApiResponse::success([
@@ -63,7 +67,7 @@ class PluginServerSettingsController
         if (!is_array($data) || !isset($data['settings']) || !is_array($data['settings'])) {
             return ApiResponse::error('Missing settings object', 'MISSING_SETTINGS', 400);
         }
-        $saved = [];
+        $pending = [];
         foreach ($data['settings'] as $key => $value) {
             if (!is_string($key) || $key === '') {
                 continue;
@@ -72,8 +76,14 @@ class PluginServerSettingsController
             if (!is_array($field) || !PluginSettingsSchema::isServerScope($field)) {
                 continue;
             }
+            if (!is_scalar($value) && $value !== null) {
+                return ApiResponse::error('Invalid value for ' . $key, 'PLUGIN_SETTING_INVALID', 400, [
+                    'key' => $key,
+                    'errors' => ['Value must be a scalar.'],
+                ]);
+            }
             $stringValue = is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;
-            if ($stringValue === PluginSettingCrypto::MASK) {
+            if ($stringValue === PluginSettingCrypto::MASK && PluginSettingCrypto::isSensitiveType($field['type'] ?? null)) {
                 continue;
             }
             $errors = PluginSettingsSchema::validateValue($field, $stringValue);
@@ -83,8 +93,16 @@ class PluginServerSettingsController
                     'errors' => $errors,
                 ]);
             }
-            PluginServerSettings::setValue($identifier, $serverUuid, $key, $stringValue);
-            $saved[] = $key;
+            $pending[] = [$key, $stringValue];
+        }
+        $saved = [];
+        try {
+            foreach ($pending as [$key, $stringValue]) {
+                PluginServerSettings::setValue($identifier, $serverUuid, $key, $stringValue);
+                $saved[] = $key;
+            }
+        } catch (\Throwable $e) {
+            return ApiResponse::error('Could not store this setting', 'PLUGIN_SETTING_INVALID', 400);
         }
 
         return ApiResponse::success([

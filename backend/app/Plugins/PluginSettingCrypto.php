@@ -52,12 +52,21 @@ class PluginSettingCrypto
             return $value;
         }
         if (str_starts_with($value, self::PREFIX)) {
-            return $value;
+            $existing = self::decrypt(substr($value, strlen(self::PREFIX)));
+            if ($existing !== null) {
+                return $value;
+            }
         }
 
         $cipher = self::encrypt($value);
+        if ($cipher !== null) {
+            return $cipher;
+        }
+        if (self::key() === null) {
+            return $value;
+        }
 
-        return $cipher ?? $value;
+        throw new \RuntimeException('Could not store this setting.');
     }
 
     public static function decryptValue(string $value): string
@@ -67,7 +76,7 @@ class PluginSettingCrypto
         }
         $plain = self::decrypt(substr($value, strlen(self::PREFIX)));
 
-        return $plain ?? $value;
+        return $plain ?? '';
     }
 
     public static function maskValue(string $value): string

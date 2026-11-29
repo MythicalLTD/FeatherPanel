@@ -207,6 +207,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
         enabled?: boolean;
     } | null>(null);
     const [copyingDiagnostics, setCopyingDiagnostics] = useState(false);
+    const [diagnosticsStatus, setDiagnosticsStatus] = useState<'loading' | 'ok' | 'error'>('loading');
 
     const loadPlugin = useCallback(async () => {
         setLoading(true);
@@ -268,11 +269,14 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
     }, [loadPlugin]);
 
     const loadDiagnostics = useCallback(async () => {
+        setDiagnosticsStatus('loading');
         try {
             const response = await axios.get(`/api/admin/plugins/${decodedIdentifier}/diagnostics`);
             setDiagnostics(response.data?.data ?? response.data ?? null);
+            setDiagnosticsStatus('ok');
         } catch {
             setDiagnostics(null);
+            setDiagnosticsStatus('error');
         }
     }, [decodedIdentifier]);
 
@@ -286,6 +290,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
             const response = await axios.get(`/api/admin/plugins/${decodedIdentifier}/diagnostics`);
             const payload = response.data?.data ?? response.data ?? {};
             setDiagnostics(payload);
+            setDiagnosticsStatus('ok');
             await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
             toast.success(t('admin.plugins.detail.diagnostics_copied'));
         } catch (error) {
@@ -1085,15 +1090,27 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                         <div className='space-y-4' data-testid='plugin-health-panel'>
                             <div className='flex flex-wrap items-center justify-between gap-3'>
                                 <p className='text-muted-foreground text-sm'>
-                                    {diagnostics?.lastError?.message
-                                        ? t('admin.plugins.detail.last_error')
-                                        : t('admin.plugins.detail.health_ok')}
+                                    {diagnosticsStatus === 'error'
+                                        ? t('admin.plugins.detail.health_unavailable')
+                                        : diagnostics?.lastError?.message
+                                          ? t('admin.plugins.detail.last_error')
+                                          : t('admin.plugins.detail.health_ok')}
                                 </p>
+                                {diagnosticsStatus === 'error' ? (
+                                    <Button
+                                        size='sm'
+                                        variant='outline'
+                                        onClick={() => void loadDiagnostics()}
+                                        data-testid='plugin-health-retry'
+                                    >
+                                        {t('admin.plugins.detail.health_retry')}
+                                    </Button>
+                                ) : null}
                                 <Button
                                     size='sm'
                                     variant='outline'
                                     onClick={() => void copyDiagnostics()}
-                                    disabled={copyingDiagnostics}
+                                    disabled={copyingDiagnostics || diagnosticsStatus !== 'ok'}
                                     data-testid='plugin-copy-diagnostics'
                                 >
                                     {copyingDiagnostics ? (

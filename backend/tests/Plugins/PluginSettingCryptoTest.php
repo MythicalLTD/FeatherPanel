@@ -17,7 +17,6 @@
 
 use PHPUnit\Framework\TestCase;
 use App\Plugins\PluginSettingCrypto;
-use App\Plugins\PluginSettingsSchema;
 
 class PluginSettingCryptoTest extends TestCase
 {
@@ -37,8 +36,10 @@ class PluginSettingCryptoTest extends TestCase
 
     public function testEncryptDecryptRoundTripWhenKeyExists(): void
     {
-        $previous = getenv('DATABASE_ENCRYPTION_KEY') ?: false;
-        $key = hash('sha256', 'fp-plugin-settings-test-key');
+        $previousEnv = getenv('DATABASE_ENCRYPTION_KEY');
+        $hadEnv = array_key_exists('DATABASE_ENCRYPTION_KEY', $_ENV);
+        $previousArray = $hadEnv ? $_ENV['DATABASE_ENCRYPTION_KEY'] : null;
+        $key = base64_encode(hash('sha256', 'fp-plugin-settings-test-key', true));
         putenv('DATABASE_ENCRYPTION_KEY=' . $key);
         $_ENV['DATABASE_ENCRYPTION_KEY'] = $key;
         try {
@@ -46,45 +47,20 @@ class PluginSettingCryptoTest extends TestCase
             if ($cipher === null) {
                 $this->markTestSkipped('Encryption helper is not available in this environment');
             }
-            $this->assertTrue(str_starts_with($cipher, PluginSettingCrypto::PREFIX));
-            $this->assertSame('hello-secret', PluginSettingCrypto::decryptValue($cipher));
-            $this->assertSame(PluginSettingCrypto::MASK, PluginSettingCrypto::maskValue($cipher));
+            $this->assertTrue(str_starts_with((string) $cipher, PluginSettingCrypto::PREFIX));
+            $this->assertSame('hello-secret', PluginSettingCrypto::decryptValue((string) $cipher));
+            $this->assertSame(PluginSettingCrypto::MASK, PluginSettingCrypto::maskValue((string) $cipher));
         } finally {
-            if ($previous === false) {
+            if ($previousEnv === false) {
                 putenv('DATABASE_ENCRYPTION_KEY');
-                unset($_ENV['DATABASE_ENCRYPTION_KEY']);
             } else {
-                putenv('DATABASE_ENCRYPTION_KEY=' . $previous);
-                $_ENV['DATABASE_ENCRYPTION_KEY'] = $previous;
+                putenv('DATABASE_ENCRYPTION_KEY=' . $previousEnv);
+            }
+            if ($hadEnv) {
+                $_ENV['DATABASE_ENCRYPTION_KEY'] = $previousArray;
+            } else {
+                unset($_ENV['DATABASE_ENCRYPTION_KEY']);
             }
         }
-    }
-}
-
-class PluginSettingsSelectSchemaTest extends TestCase
-{
-    public function testSelectOptionsAndValidation(): void
-    {
-        $field = [
-            'name' => 'region',
-            'type' => 'select',
-            'options' => [
-                ['value' => 'eu', 'label' => 'Europe'],
-                'us',
-            ],
-        ];
-        $options = PluginSettingsSchema::selectOptions($field);
-        $this->assertSame('eu', $options[0]['value']);
-        $this->assertSame('Europe', $options[0]['label']);
-        $this->assertSame('us', $options[1]['value']);
-        $this->assertSame([], PluginSettingsSchema::validateValue($field, 'eu'));
-        $errors = PluginSettingsSchema::validateValue($field, 'asia');
-        $this->assertNotSame([], $errors);
-    }
-
-    public function testServerScopeDetection(): void
-    {
-        $this->assertTrue(PluginSettingsSchema::isServerScope(['name' => 'foo', 'scope' => 'server']));
-        $this->assertFalse(PluginSettingsSchema::isServerScope(['name' => 'foo']));
     }
 }

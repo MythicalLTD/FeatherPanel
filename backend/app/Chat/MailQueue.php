@@ -238,7 +238,7 @@ class MailQueue
     private static function filterOutgoingMail(array $data): array | false
     {
         try {
-            $filtered = \App\Plugins\PluginEvents::getInstance()->filter('onMailSending', $data);
+            $filtered = \App\Plugins\PluginEvents::getInstance()->filterCancellable('onMailSending', $data);
         } catch (\Throwable $e) {
             return $data;
         }

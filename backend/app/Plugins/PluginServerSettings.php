@@ -55,34 +55,22 @@ class PluginServerSettings
         if ($identifier === '' || $serverUuid === '' || $key === '') {
             return;
         }
-        if ($value === PluginSettingCrypto::MASK) {
+        if ($value === PluginSettingCrypto::MASK && PluginSettingCrypto::isSensitiveType(PluginSettingCrypto::fieldType($identifier, $key))) {
             return;
         }
         $stored = PluginSettingCrypto::encryptIfSensitive($identifier, $key, $value);
         $pdo = Database::getPdoConnection();
-        $stmt = $pdo->prepare('SELECT id FROM ' . self::TABLE . ' WHERE identifier = :identifier AND server_uuid = :server_uuid AND `key` = :key LIMIT 1');
-        $stmt->execute([
-            ':identifier' => $identifier,
-            ':server_uuid' => $serverUuid,
-            ':key' => $key,
-        ]);
-        $exists = $stmt->fetch(\PDO::FETCH_ASSOC);
-        $stmt->closeCursor();
-        if ($exists) {
-            $update = $pdo->prepare('UPDATE ' . self::TABLE . " SET value = :value, deleted = 'false', date = CURRENT_TIMESTAMP WHERE id = :id");
-            $update->execute([':value' => $stored, ':id' => $exists['id']]);
-            $update->closeCursor();
-
-            return;
-        }
-        $insert = $pdo->prepare('INSERT INTO ' . self::TABLE . " (identifier, server_uuid, `key`, value, deleted, date) VALUES (:identifier, :server_uuid, :key, :value, 'false', CURRENT_TIMESTAMP)");
-        $insert->execute([
+        $upsert = $pdo->prepare(
+            'INSERT INTO ' . self::TABLE . " (identifier, server_uuid, `key`, value, deleted, date) VALUES (:identifier, :server_uuid, :key, :value, 'false', CURRENT_TIMESTAMP) "
+            . 'ON DUPLICATE KEY UPDATE value = VALUES(value), deleted = \'false\', date = CURRENT_TIMESTAMP'
+        );
+        $upsert->execute([
             ':identifier' => $identifier,
             ':server_uuid' => $serverUuid,
             ':key' => $key,
             ':value' => $stored,
         ]);
-        $insert->closeCursor();
+        $upsert->closeCursor();
     }
 
     /**

@@ -46,7 +46,7 @@ final class WebhookDispatcher
                 $data = $data();
             }
             try {
-                $filtered = \App\Plugins\PluginEvents::getInstance()->filter('onWebhookDispatching', $data, $event);
+                $filtered = \App\Plugins\PluginEvents::getInstance()->filterCancellable('onWebhookDispatching', $data, $event);
                 if ($filtered === false || (is_array($filtered) && !empty($filtered['cancel']))) {
                     return 0;
                 }

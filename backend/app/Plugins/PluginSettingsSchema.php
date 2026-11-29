@@ -317,6 +317,10 @@ final class PluginSettingsSchema
             }
         }
         foreach (self::fields($schema) as $name => $field) {
+            if (self::isServerScope($field)) {
+                unset($keys[$name]);
+                continue;
+            }
             if (self::isRequired($field)) {
                 $keys[$name] = true;
             }
