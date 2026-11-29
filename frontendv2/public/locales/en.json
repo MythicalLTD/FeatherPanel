@@ -14630,7 +14630,7 @@
         },
         "mail_templates": {
             "title": "Mail Templates",
-            "subtitle": "Edit the emails FeatherPanel sends, with a visual builder and a live preview of the filled-in message.",
+            "subtitle": "Edit the emails FeatherPanel sends, with a visual builder, reusable components, and a live preview of the filled-in message.",
             "create": "Template",
             "send_mass_email": "Send Mass Email",
             "send_test_email": "Send Test Email",
@@ -14689,7 +14689,7 @@
             "help": {
                 "what_is": {
                     "title": "What are Mail Templates?",
-                    "description": "Reusable layouts for the emails the panel sends, such as password resets, welcome messages, and ticket updates. Use the visual builder or edit the HTML directly. Placeholders are filled when the email is sent."
+                    "description": "Reusable layouts for the emails the panel sends, such as password resets, welcome messages, and ticket updates. Use the visual builder or edit the HTML directly. Placeholders are filled when the email is sent. Edit a reusable component once and every template that uses it is updated."
                 },
                 "mass_email": {
                     "title": "Mass Email",
@@ -14730,7 +14730,15 @@
                 "height": "Height (px)",
                 "footer_extra": "Extra footer text",
                 "footer_placeholder": "Optional note above the standard footer",
-                "no_settings": "This block has no extra settings."
+                "no_settings": "This block has no extra settings.",
+                "insert_component": "Insert component…",
+                "component_block": "Reusable component",
+                "component": "Component",
+                "choose_component": "Choose a component…",
+                "missing_component": "This component is missing: {slug}",
+                "component_summary": "{count} blocks: {types}",
+                "edit_component": "Edit component",
+                "save_as_component": "Save as component"
             },
             "editor": {
                 "visual": "Visual builder",
@@ -14745,7 +14753,8 @@
                 "empty_preview": "The preview will appear here.",
                 "frame_title": "Mail template preview",
                 "desktop": "Desktop preview",
-                "mobile": "Mobile preview"
+                "mobile": "Mobile preview",
+                "missing_components": "Missing components: {list}"
             },
             "placeholders": {
                 "title": "Placeholders",
@@ -14758,7 +14767,44 @@
                 "server": "Server",
                 "vds": "VDS",
                 "ticket": "Ticket",
-                "security": "Access"
+                "security": "Access",
+                "components": "Components"
+            },
+            "tabs": {
+                "templates": "Templates",
+                "components": "Components"
+            },
+            "components": {
+                "create": "Component",
+                "search": "Search components…",
+                "empty": "No reusable components found.",
+                "empty_help": "Create a header, footer, or other block once and reuse it in any template.",
+                "builtin": "Built-in",
+                "custom": "Custom",
+                "used_by": "Used in {count}",
+                "name": "Name",
+                "slug": "Key",
+                "slug_placeholder": "support_signature",
+                "description": "Description",
+                "create_title": "Create component",
+                "edit_title": "Edit component: {name}",
+                "edit_description": "Edit the blocks in this component. Templates that use it will show the new version immediately.",
+                "submit_create": "Create component",
+                "submit_update": "Update component",
+                "created": "Component created.",
+                "updated": "Component updated.",
+                "deleted": "Component deleted.",
+                "duplicated": "Component duplicated.",
+                "reset": "Component reset to the default layout.",
+                "save_failed": "Could not save this component.",
+                "preview_failed": "Could not render the component preview.",
+                "delete_failed": "Could not delete this component.",
+                "duplicate_failed": "Could not duplicate this component.",
+                "reset_failed": "Could not reset this component.",
+                "reset_confirm": "Replace this component with its default layout? Templates that use it will update immediately.",
+                "delete_confirm": "Delete this component? Templates that still reference it will show a missing-component notice.",
+                "delete_in_use": "This component is used by {count} item(s): {list}. Delete it anyway?",
+                "save_as_help": "This block will become a reusable component. Editing it later updates every template that uses it."
             }
         },
         "mailHosts": {

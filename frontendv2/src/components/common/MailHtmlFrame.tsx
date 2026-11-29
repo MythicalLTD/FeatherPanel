@@ -75,7 +75,7 @@ export default function MailHtmlFrame({ html, title, className }: MailHtmlFrameP
             srcDoc={buildMailFrameDocument(html)}
             sandbox={MAIL_FRAME_SANDBOX}
             referrerPolicy='no-referrer'
-            className={cn('w-full border-0 bg-white', className)}
+            className={cn('w-full border-0 bg-[#f7f7f8]', className)}
             title={title}
         />
     );

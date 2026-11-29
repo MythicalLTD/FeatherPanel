@@ -164,6 +164,7 @@ final class MailTemplateSupport
     public static function parseHtml(string $name, string $template, array $data, array $extraRawKeys = []): string
     {
         $raw = array_values(array_unique(array_merge(MailTemplateCatalog::rawHtmlKeys($name), $extraRawKeys)));
+        $template = MailTemplateComponents::expand($template, false);
 
         return MailTemplateRenderer::renderHtml($template, $data, $raw);
     }
@@ -255,21 +256,26 @@ final class MailTemplateSupport
      * @param list<string> $rawHtmlKeys
      * @param list<string> $knownKeys
      *
-     * @return array{subject: string, html: string, text: string, placeholders: list<string>, unknown: list<string>, missing: list<string>}
+     * @return array{subject: string, html: string, text: string, placeholders: list<string>, unknown: list<string>, missing: list<string>, missing_components: list<string>, component_cycles: list<string>}
      */
-    public static function preview(string $subject, string $body, array $values, array $rawHtmlKeys = [], array $knownKeys = []): array
+    public static function preview(string $subject, string $body, array $values, array $rawHtmlKeys = [], array $knownKeys = [], bool $forPreview = true): array
     {
+        $missingComponents = [];
+        $cycles = [];
+        $expanded = MailTemplateComponents::expand($body, $forPreview, [], $missingComponents, $cycles);
         $renderedSubject = MailTemplateRenderer::renderText($subject, $values, $rawHtmlKeys);
-        $renderedHtml = MailTemplateRenderer::renderHtml($body, $values, $rawHtmlKeys);
-        $analysis = MailTemplateRenderer::analyze($subject . "\n" . $body, $values, $knownKeys);
+        $renderedHtml = MailTemplateRenderer::renderHtml($expanded, $values, $rawHtmlKeys);
+        $analysis = MailTemplateRenderer::analyze($subject . "\n" . $expanded, $values, $knownKeys);
 
         return [
             'subject' => $renderedSubject,
             'html' => $renderedHtml,
-            'text' => MailTemplateRenderer::renderText($body, $values, $rawHtmlKeys),
+            'text' => MailTemplateRenderer::renderText($expanded, $values, $rawHtmlKeys),
             'placeholders' => $analysis['placeholders'],
             'unknown' => $analysis['unknown'],
             'missing' => $analysis['missing'],
+            'missing_components' => array_values(array_unique($missingComponents)),
+            'component_cycles' => array_values(array_unique($cycles)),
         ];
     }
 
@@ -285,7 +291,7 @@ final class MailTemplateSupport
     {
         $values = self::values($user, $extra);
         $known = array_keys($values);
-        $preview = self::preview($subject, $body, $values, MailTemplateCatalog::rawHtmlKeys((string) ($extra['template_name'] ?? '')), $known);
+        $preview = self::preview($subject, $body, $values, MailTemplateCatalog::rawHtmlKeys((string) ($extra['template_name'] ?? '')), $known, false);
 
         return [
             'subject' => $preview['subject'],

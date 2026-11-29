@@ -20,6 +20,7 @@ use PHPUnit\Framework\TestCase;
 use App\Mail\MailTemplateCatalog;
 use App\Mail\MailTemplateSupport;
 use App\Mail\MailTemplateRenderer;
+use App\Mail\MailTemplateComponents;
 
 class MailTemplateCatalogTest extends TestCase
 {
@@ -59,8 +60,9 @@ class MailTemplateCatalogTest extends TestCase
 
         $values = MailTemplateCatalog::sampleValues($name);
         $raw = MailTemplateCatalog::rawHtmlKeys($name);
+        $expanded = MailTemplateComponents::expand((string) $body);
         $renderedSubject = MailTemplateRenderer::renderText((string) $subject, $values, $raw);
-        $renderedBody = MailTemplateRenderer::renderHtml((string) $body, $values, $raw);
+        $renderedBody = MailTemplateRenderer::renderHtml($expanded, $values, $raw);
 
         $this->assertSame([], MailTemplateRenderer::extractPlaceholders($renderedSubject), $name . ' subject still has tokens');
         $this->assertSame([], MailTemplateRenderer::extractPlaceholders($renderedBody), $name . ' body still has tokens');

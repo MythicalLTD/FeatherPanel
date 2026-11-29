@@ -28,6 +28,41 @@ final class MailTemplateHtml
     public const SPEC_PREFIX = 'fp-mail-builder:1:';
 
     /**
+     * `{component:slug}` or `{{component:slug}}`, with optional whitespace.
+     */
+    public const COMPONENT_PATTERN = '/\{\{\s*component\s*:\s*(?P<double>[a-z][a-z0-9_]{0,63})\s*\}\}|\{\s*component\s*:\s*(?P<single>[a-z][a-z0-9_]{0,63})\s*\}/i';
+
+    public const PAGE_BG = '#f7f7f8';
+    public const CARD_BG = '#ffffff';
+    public const BORDER = '#e5e7eb';
+    public const TEXT = '#111827';
+    public const TEXT_SECONDARY = '#4b5563';
+    public const TEXT_MUTED = '#6b7280';
+    public const SURFACE = '#f9fafb';
+    public const SURFACE_STRONG = '#f3f4f6';
+
+    /**
+     * Accent / status colours that must not appear in compiled mail HTML.
+     *
+     * @var list<string>
+     */
+    public const ACCENT_HEXES = [
+        '#7c3aed',
+        '#f59e0b',
+        '#ef4444',
+        '#22c55e',
+        '#3b82f6',
+        '#fffbeb',
+        '#fef2f2',
+        '#f0fdf4',
+        '#eff6ff',
+        '#92400e',
+        '#991b1b',
+        '#166534',
+        '#1e3a8a',
+    ];
+
+    /**
      * @param list<array<string, mixed>> $blocks
      * @param array{title?: string, preheader?: string} $options
      */
@@ -39,30 +74,9 @@ final class MailTemplateHtml
         }
         $preheader = trim((string) ($options['preheader'] ?? ''));
         $body = self::renderBlocks($blocks);
-        $preheaderHtml = '';
-        if ($preheader !== '') {
-            $preheaderHtml = '<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">'
-                . self::inlineText($preheader)
-                . '</div>';
-        }
+        $preheaderHtml = self::preheaderMarkup($preheader);
 
-        $html = '<!DOCTYPE html>'
-            . '<html lang="en">'
-            . '<head>'
-            . '<meta charset="UTF-8">'
-            . '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<meta http-equiv="X-UA-Compatible" content="IE=edge">'
-            . '<title>' . self::inlineText($title) . '</title>'
-            . '</head>'
-            . '<body style="margin:0;padding:0;background-color:#f4f5f7;">'
-            . $preheaderHtml
-            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f5f7;margin:0;padding:0;width:100%;">'
-            . '<tr><td align="center" style="padding:32px 16px;">'
-            . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">'
-            . $body
-            . '</table>'
-            . '</td></tr></table>'
-            . '</body></html>';
+        $html = self::documentMarkup($body, $title, $preheaderHtml);
 
         return self::embedSpec($html, [
             'version' => self::SPEC_VERSION,
@@ -75,7 +89,66 @@ final class MailTemplateHtml
     }
 
     /**
-     * @return array{version: int, options: array{title?: string, preheader?: string}, blocks: list<array<string, mixed>>}|null
+     * Compile builder blocks as a reusable component fragment (table rows only).
+     *
+     * @param list<array<string, mixed>> $blocks
+     */
+    public static function compileFragment(array $blocks): string
+    {
+        return self::embedSpec(self::renderBlocks($blocks), [
+            'version' => self::SPEC_VERSION,
+            'options' => [
+                'title' => '',
+                'preheader' => '',
+            ],
+            'blocks' => array_values($blocks),
+            'fragment' => true,
+        ]);
+    }
+
+    /**
+     * Wrap already-rendered table rows in the monochrome email document.
+     *
+     * @param array{title?: string, preheader?: string} $options
+     */
+    public static function wrapDocument(string $innerRows, array $options = []): string
+    {
+        $title = trim((string) ($options['title'] ?? '{app_name}'));
+        if ($title === '') {
+            $title = '{app_name}';
+        }
+        $preheader = trim((string) ($options['preheader'] ?? ''));
+
+        return self::documentMarkup($innerRows, $title, self::preheaderMarkup($preheader));
+    }
+
+    public static function componentToken(string $slug): string
+    {
+        return '{component:' . $slug . '}';
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function extractComponentSlugs(string $html): array
+    {
+        if ($html === '' || !preg_match_all(self::COMPONENT_PATTERN, $html, $matches, PREG_SET_ORDER)) {
+            return [];
+        }
+
+        $slugs = [];
+        foreach ($matches as $match) {
+            $slug = strtolower(self::namedMatch($match));
+            if ($slug !== '' && !in_array($slug, $slugs, true)) {
+                $slugs[] = $slug;
+            }
+        }
+
+        return $slugs;
+    }
+
+    /**
+     * @return array{version: int, options: array{title?: string, preheader?: string}, blocks: list<array<string, mixed>>, fragment: bool}|null
      */
     public static function parseSpec(string $html): ?array
     {
@@ -109,6 +182,7 @@ final class MailTemplateHtml
                 'preheader' => (string) ($options['preheader'] ?? ''),
             ],
             'blocks' => $blocks,
+            'fragment' => !empty($data['fragment']),
         ];
     }
 
@@ -131,7 +205,9 @@ final class MailTemplateHtml
             return false;
         }
 
-        $compiled = self::compile($spec['blocks'], $spec['options']);
+        $compiled = !empty($spec['fragment'])
+            ? self::compileFragment($spec['blocks'])
+            : self::compile($spec['blocks'], $spec['options']);
 
         return self::stripSpec($compiled) === self::stripSpec($html);
     }
@@ -177,8 +253,22 @@ final class MailTemplateHtml
             'divider' => self::dividerBlock(),
             'spacer' => self::spacerBlock($block),
             'footer' => self::footerBlock($block),
+            'component' => self::componentPlaceholder($block),
             default => '',
         };
+    }
+
+    /**
+     * @param array<string, mixed> $match
+     */
+    public static function namedMatch(array $match): string
+    {
+        $double = trim((string) ($match['double'] ?? ''));
+        if ($double !== '') {
+            return $double;
+        }
+
+        return trim((string) ($match['single'] ?? ''));
     }
 
     /**
@@ -207,8 +297,8 @@ final class MailTemplateHtml
 
         return self::row(
             $logo
-            . '<div style="font-size:20px;font-weight:700;letter-spacing:0.02em;color:#ffffff;line-height:1.3;">{app_name}</div>',
-            'padding:28px 32px;background-color:#111827;text-align:' . $align . ';'
+            . '<div style="font-size:20px;font-weight:700;letter-spacing:0.01em;color:' . self::TEXT . ';line-height:1.3;">{app_name}</div>',
+            'padding:28px 32px 24px 32px;background-color:' . self::CARD_BG . ';border-bottom:1px solid ' . self::BORDER . ';text-align:' . $align . ';'
         );
     }
 
@@ -221,7 +311,7 @@ final class MailTemplateHtml
         $align = self::align($block['align'] ?? 'left');
 
         return self::row(
-            '<h1 style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:#111827;text-align:' . $align . ';">'
+            '<h1 style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:' . self::TEXT . ';text-align:' . $align . ';">'
             . $text
             . '</h1>',
             'padding:28px 32px 0 32px;'
@@ -237,7 +327,7 @@ final class MailTemplateHtml
         $align = self::align($block['align'] ?? 'left');
 
         return self::row(
-            '<p style="margin:0;font-size:15px;line-height:1.7;color:#374151;text-align:' . $align . ';">'
+            '<p style="margin:0;font-size:15px;line-height:1.7;color:' . self::TEXT_SECONDARY . ';text-align:' . $align . ';">'
             . $text
             . '</p>',
             'padding:16px 32px 0 32px;'
@@ -258,8 +348,8 @@ final class MailTemplateHtml
 
         return self::row(
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">'
-            . '<tr><td align="center" bgcolor="#7c3aed" style="border-radius:8px;background-color:#7c3aed;">'
-            . '<a href="' . $href . '" target="_blank" style="display:inline-block;padding:13px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">'
+            . '<tr><td align="center" bgcolor="' . self::TEXT . '" style="border-radius:6px;background-color:' . self::TEXT . ';">'
+            . '<a href="' . $href . '" target="_blank" style="display:inline-block;padding:13px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;">'
             . $label
             . '</a></td></tr></table>',
             'padding:24px 32px 8px 32px;text-align:center;'
@@ -279,12 +369,12 @@ final class MailTemplateHtml
             }
             $label = self::inlineText((string) ($row['label'] ?? ''));
             $value = self::inlineText((string) ($row['value'] ?? ''));
-            $border = $index === 0 ? '' : 'border-top:1px solid #e5e7eb;';
+            $border = $index === 0 ? '' : 'border-top:1px solid ' . self::BORDER . ';';
             $inner .= '<tr>'
-                . '<td style="padding:10px 0;width:40%;font-size:13px;color:#6b7280;vertical-align:top;' . $border . '">'
+                . '<td style="padding:10px 0;width:40%;font-size:13px;color:' . self::TEXT_MUTED . ';vertical-align:top;' . $border . '">'
                 . $label
                 . '</td>'
-                . '<td style="padding:10px 0;font-size:14px;color:#111827;font-weight:600;vertical-align:top;' . $border . '">'
+                . '<td style="padding:10px 0;font-size:14px;color:' . self::TEXT . ';font-weight:600;vertical-align:top;' . $border . '">'
                 . $value
                 . '</td>'
                 . '</tr>';
@@ -295,7 +385,7 @@ final class MailTemplateHtml
         }
 
         return self::row(
-            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:4px 16px;">'
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:' . self::SURFACE . ';border:1px solid ' . self::BORDER . ';border-radius:6px;padding:4px 16px;">'
             . $inner
             . '</table>',
             'padding:20px 32px 0 32px;'
@@ -310,14 +400,14 @@ final class MailTemplateHtml
         $label = trim((string) ($block['label'] ?? ''));
         $value = self::inlineText((string) ($block['value'] ?? ''));
         $labelHtml = $label !== ''
-            ? '<div style="margin:0 0 10px 0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#9ca3af;">'
+            ? '<div style="margin:0 0 10px 0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:' . self::TEXT_MUTED . ';">'
             . self::inlineText($label)
             . '</div>'
             : '';
 
         return self::row(
             $labelHtml
-            . '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;letter-spacing:0.2em;font-weight:700;color:#111827;background-color:#f3f4f6;border:1px dashed #d1d5db;border-radius:8px;padding:16px 12px;text-align:center;">'
+            . '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;letter-spacing:0.2em;font-weight:700;color:' . self::TEXT . ';background-color:' . self::SURFACE_STRONG . ';border:1px dashed ' . self::BORDER . ';border-radius:6px;padding:16px 12px;text-align:center;">'
             . $value
             . '</div>',
             'padding:20px 32px 0 32px;text-align:center;'
@@ -330,16 +420,20 @@ final class MailTemplateHtml
     private static function alertBlock(array $block): string
     {
         $tone = (string) ($block['tone'] ?? 'info');
-        $styles = match ($tone) {
-            'warning' => ['bg' => '#fffbeb', 'border' => '#f59e0b', 'text' => '#92400e'],
-            'danger' => ['bg' => '#fef2f2', 'border' => '#ef4444', 'text' => '#991b1b'],
-            'success' => ['bg' => '#f0fdf4', 'border' => '#22c55e', 'text' => '#166534'],
-            default => ['bg' => '#eff6ff', 'border' => '#3b82f6', 'text' => '#1e3a8a'],
+        $label = match ($tone) {
+            'warning' => 'Warning',
+            'danger' => 'Important',
+            'success' => 'Notice',
+            default => 'Notice',
         };
+        $border = in_array($tone, ['warning', 'danger'], true) ? self::TEXT : self::TEXT_MUTED;
         $text = self::multiline((string) ($block['text'] ?? ''));
 
         return self::row(
-            '<div style="background-color:' . $styles['bg'] . ';border-left:4px solid ' . $styles['border'] . ';border-radius:6px;padding:14px 16px;color:' . $styles['text'] . ';font-size:14px;line-height:1.6;">'
+            '<div style="background-color:' . self::SURFACE . ';border-left:3px solid ' . $border . ';border-radius:4px;padding:14px 16px;color:' . self::TEXT . ';font-size:14px;line-height:1.6;">'
+            . '<div style="margin:0 0 6px 0;font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:' . self::TEXT . ';">'
+            . $label
+            . '</div>'
             . $text
             . '</div>',
             'padding:20px 32px 0 32px;'
@@ -349,7 +443,7 @@ final class MailTemplateHtml
     private static function dividerBlock(): string
     {
         return self::row(
-            '<hr style="border:none;border-top:1px solid #e5e7eb;margin:0;">',
+            '<hr style="border:none;border-top:1px solid ' . self::BORDER . ';margin:0;">',
             'padding:24px 32px 0 32px;'
         );
     }
@@ -377,16 +471,61 @@ final class MailTemplateHtml
     {
         $custom = trim((string) ($block['text'] ?? ''));
         $extra = $custom !== ''
-            ? '<p style="margin:0 0 10px 0;color:#6b7280;font-size:13px;line-height:1.6;">' . self::multiline($custom) . '</p>'
+            ? '<p style="margin:0 0 10px 0;color:' . self::TEXT_MUTED . ';font-size:13px;line-height:1.6;">' . self::multiline($custom) . '</p>'
             : '';
 
         return self::row(
             $extra
-            . '<p style="margin:0 0 8px 0;color:#6b7280;font-size:13px;line-height:1.6;">This email was sent to <strong>{email}</strong>.</p>'
-            . '<p style="margin:0 0 8px 0;color:#6b7280;font-size:13px;line-height:1.6;">&copy; {year} {app_name}. All rights reserved.</p>'
-            . '<p style="margin:0;font-size:13px;line-height:1.6;"><a href="{support_url}" style="color:#7c3aed;text-decoration:none;">Contact support</a></p>',
-            'padding:28px 32px;background-color:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;'
+            . '<p style="margin:0 0 8px 0;color:' . self::TEXT_MUTED . ';font-size:13px;line-height:1.6;">This email was sent to <strong>{email}</strong>.</p>'
+            . '<p style="margin:0 0 8px 0;color:' . self::TEXT_MUTED . ';font-size:13px;line-height:1.6;">&copy; {year} {app_name}. All rights reserved.</p>'
+            . '<p style="margin:0;font-size:13px;line-height:1.6;"><a href="{support_url}" style="color:' . self::TEXT . ';text-decoration:underline;">Contact support</a></p>',
+            'padding:28px 32px 32px 32px;background-color:' . self::CARD_BG . ';border-top:1px solid ' . self::BORDER . ';text-align:center;'
         );
+    }
+
+    /**
+     * @param array<string, mixed> $block
+     */
+    private static function componentPlaceholder(array $block): string
+    {
+        $slug = strtolower(trim((string) ($block['slug'] ?? $block['key'] ?? '')));
+        if ($slug === '' || !preg_match('/^[a-z][a-z0-9_]{0,63}$/', $slug)) {
+            return '';
+        }
+
+        return self::componentToken($slug);
+    }
+
+    private static function preheaderMarkup(string $preheader): string
+    {
+        if ($preheader === '') {
+            return '';
+        }
+
+        return '<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">'
+            . self::inlineText($preheader)
+            . '</div>';
+    }
+
+    private static function documentMarkup(string $innerRows, string $title, string $preheaderHtml): string
+    {
+        return '<!DOCTYPE html>'
+            . '<html lang="en">'
+            . '<head>'
+            . '<meta charset="UTF-8">'
+            . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<meta http-equiv="X-UA-Compatible" content="IE=edge">'
+            . '<title>' . self::inlineText($title) . '</title>'
+            . '</head>'
+            . '<body style="margin:0;padding:0;background-color:' . self::PAGE_BG . ';">'
+            . $preheaderHtml
+            . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:' . self::PAGE_BG . ';margin:0;padding:0;width:100%;">'
+            . '<tr><td align="center" style="padding:32px 16px;">'
+            . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:' . self::CARD_BG . ';border:1px solid ' . self::BORDER . ';border-radius:8px;overflow:hidden;">'
+            . $innerRows
+            . '</table>'
+            . '</td></tr></table>'
+            . '</body></html>';
     }
 
     private static function row(string $inner, string $tdStyle): string

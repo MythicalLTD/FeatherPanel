@@ -50,6 +50,7 @@ export type MailBlock = {
     | { type: 'divider' }
     | { type: 'spacer'; height?: number }
     | { type: 'footer'; text?: string }
+    | { type: 'component'; slug: string }
 );
 
 export interface MailTemplateRow {
@@ -82,6 +83,23 @@ export interface MailPreviewResult {
     placeholders: string[];
     unknown: string[];
     missing: string[];
+    missing_components?: string[];
+    component_cycles?: string[];
+}
+
+export interface MailComponentRow {
+    id: number;
+    name: string;
+    slug: string;
+    description: string;
+    body: string;
+    blocks: MailBlock[];
+    locked: boolean;
+    builtin: boolean;
+    used_by: Array<{ id: number; name: string; kind: 'template' | 'component' }>;
+    used_by_count: number;
+    created_at: string;
+    updated_at: string;
 }
 
 export interface MailTemplateMeta {
@@ -167,9 +185,19 @@ export function createBlock(type: string): MailBlock {
             return { id, type: 'spacer', height: 16 };
         case 'footer':
             return { id, type: 'footer', text: '' };
+        case 'component':
+            return { id, type: 'component', slug: '' };
         default:
             return { id, type: 'text', text: '', align: 'left' };
     }
+}
+
+export function createComponentBlock(slug: string): MailBlock {
+    return { id: newBlockId(), type: 'component', slug };
+}
+
+export function componentToken(slug: string): string {
+    return `{component:${slug}}`;
 }
 
 export function placeholderToken(key: string): string {

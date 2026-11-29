@@ -16,7 +16,13 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useMemo } from 'react';
-import { MailPlaceholder, PLACEHOLDER_CATEGORY_ORDER, placeholderToken } from '@/lib/mail-templates';
+import {
+    MailComponentRow,
+    MailPlaceholder,
+    PLACEHOLDER_CATEGORY_ORDER,
+    componentToken,
+    placeholderToken,
+} from '@/lib/mail-templates';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
 
@@ -34,10 +40,11 @@ const CATEGORY_LABELS: Record<string, string> = {
 interface PlaceholderPickerProps {
     placeholders: MailPlaceholder[];
     unknown?: string[];
+    components?: MailComponentRow[];
     onInsert: (token: string) => void;
 }
 
-export function PlaceholderPicker({ placeholders, unknown = [], onInsert }: PlaceholderPickerProps) {
+export function PlaceholderPicker({ placeholders, unknown = [], components = [], onInsert }: PlaceholderPickerProps) {
     const { t } = useTranslation();
     const groups = useMemo(() => {
         const map = new Map<string, MailPlaceholder[]>();
@@ -69,6 +76,29 @@ export function PlaceholderPicker({ placeholders, unknown = [], onInsert }: Plac
                 </div>
             )}
             <div className='max-h-72 space-y-3 overflow-y-auto pr-1'>
+                {components.length > 0 && (
+                    <div className='space-y-1.5'>
+                        <p className='text-muted-foreground text-[11px] font-semibold tracking-wider uppercase'>
+                            {t('admin.mail_templates.placeholders.components')}
+                        </p>
+                        <div className='flex flex-wrap gap-1.5'>
+                            {components.map((item) => (
+                                <button
+                                    key={item.slug}
+                                    type='button'
+                                    title={item.description || item.name}
+                                    onClick={() => onInsert(componentToken(item.slug))}
+                                    className={cn(
+                                        'border-border/70 bg-muted/40 text-foreground rounded-md border px-2 py-1 font-mono text-[11px]',
+                                        'hover:bg-muted focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
+                                    )}
+                                >
+                                    {componentToken(item.slug)}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
                 {groups.map((group) => (
                     <div key={group.key} className='space-y-1.5'>
                         <p className='text-muted-foreground text-[11px] font-semibold tracking-wider uppercase'>

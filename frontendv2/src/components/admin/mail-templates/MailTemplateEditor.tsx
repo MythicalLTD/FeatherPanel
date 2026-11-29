@@ -29,9 +29,11 @@ import { PlaceholderPicker } from '@/components/admin/mail-templates/Placeholder
 import {
     MailBlock,
     MailBlockType,
+    MailComponentRow,
     MailPlaceholder,
     MailPreviewResult,
     createBlock,
+    createComponentBlock,
     ensureBlockIds,
     newBlockId,
     insertAtCursor,
@@ -52,12 +54,17 @@ interface MailTemplateEditorProps {
     blockTypes?: MailBlockType[];
     preview: MailPreviewResult | null;
     previewLoading?: boolean;
+    components?: MailComponentRow[];
+    excludeComponentSlug?: string;
+    hideNameAndSubject?: boolean;
     onNameChange: (value: string) => void;
     onSubjectChange: (value: string) => void;
     onBodyChange: (value: string) => void;
     onBlocksChange: (blocks: MailBlock[]) => void;
     onModeChange: (mode: EditorMode) => void;
     onRequestPreview: () => void;
+    onEditComponent?: (slug: string) => void;
+    onSaveAsComponent?: (block: MailBlock) => void;
 }
 
 export function MailTemplateEditor({
@@ -71,12 +78,17 @@ export function MailTemplateEditor({
     blockTypes,
     preview,
     previewLoading = false,
+    components = [],
+    excludeComponentSlug,
+    hideNameAndSubject = false,
     onNameChange,
     onSubjectChange,
     onBodyChange,
     onBlocksChange,
     onModeChange,
     onRequestPreview,
+    onEditComponent,
+    onSaveAsComponent,
 }: MailTemplateEditorProps) {
     const { t } = useTranslation();
     const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
@@ -101,7 +113,7 @@ export function MailTemplateEditor({
                     return;
                 }
                 onBlocksChange([
-                    createBlock('header'),
+                    createComponentBlock('default_header'),
                     { id: newBlockId(), type: 'heading', text: 'Hello {first_name}', align: 'left' },
                     {
                         id: newBlockId(),
@@ -110,7 +122,7 @@ export function MailTemplateEditor({
                         align: 'left',
                     },
                     createBlock('button'),
-                    createBlock('footer'),
+                    createComponentBlock('default_footer'),
                 ]);
             }
         }
@@ -155,6 +167,19 @@ export function MailTemplateEditor({
                 onBodyChange(body + token);
                 return;
             }
+            if (
+                token.startsWith('{component:') &&
+                token.endsWith('}') &&
+                !path.startsWith('block:') &&
+                path !== 'html' &&
+                path !== 'subject'
+            ) {
+                const slug = token.slice('{component:'.length, -1);
+                if (slug) {
+                    onBlocksChange([...blocks, createComponentBlock(slug)]);
+                }
+                return;
+            }
             if (path.startsWith('block:')) {
                 const parts = path.split(':');
                 const target = parts[1];
@@ -172,29 +197,31 @@ export function MailTemplateEditor({
     return (
         <div className='grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]'>
             <div className='space-y-4'>
-                <div className='grid gap-4 sm:grid-cols-2'>
-                    <div className='space-y-2'>
-                        <Label htmlFor='mail-template-name'>{t('admin.mail_templates.form.name')}</Label>
-                        <Input
-                            id='mail-template-name'
-                            value={name}
-                            disabled={nameLocked}
-                            onChange={(event) => onNameChange(event.target.value)}
-                        />
+                {!hideNameAndSubject && (
+                    <div className='grid gap-4 sm:grid-cols-2'>
+                        <div className='space-y-2'>
+                            <Label htmlFor='mail-template-name'>{t('admin.mail_templates.form.name')}</Label>
+                            <Input
+                                id='mail-template-name'
+                                value={name}
+                                disabled={nameLocked}
+                                onChange={(event) => onNameChange(event.target.value)}
+                            />
+                        </div>
+                        <div className='space-y-2'>
+                            <Label htmlFor='mail-template-subject'>{t('admin.mail_templates.form.subject')}</Label>
+                            <Input
+                                id='mail-template-subject'
+                                ref={subjectRef}
+                                value={subject}
+                                onChange={(event) => onSubjectChange(event.target.value)}
+                                onFocus={() => {
+                                    focusPath.current = 'subject';
+                                }}
+                            />
+                        </div>
                     </div>
-                    <div className='space-y-2'>
-                        <Label htmlFor='mail-template-subject'>{t('admin.mail_templates.form.subject')}</Label>
-                        <Input
-                            id='mail-template-subject'
-                            ref={subjectRef}
-                            value={subject}
-                            onChange={(event) => onSubjectChange(event.target.value)}
-                            onFocus={() => {
-                                focusPath.current = 'subject';
-                            }}
-                        />
-                    </div>
-                </div>
+                )}
 
                 <div className='flex flex-wrap items-center gap-2'>
                     <div className='bg-muted/40 inline-flex rounded-lg p-1'>
@@ -220,6 +247,14 @@ export function MailTemplateEditor({
                     </Button>
                 </div>
 
+                {(preview?.missing_components?.length ?? 0) > 0 && (
+                    <div className='rounded-lg border px-3 py-2 text-sm'>
+                        {t('admin.mail_templates.editor.missing_components', {
+                            list: (preview?.missing_components ?? []).join(', '),
+                        })}
+                    </div>
+                )}
+
                 {customHtmlWarning && (
                     <div className='rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100'>
                         {t('admin.mail_templates.editor.custom_html_warning')}
@@ -230,10 +265,14 @@ export function MailTemplateEditor({
                     <MailTemplateBuilder
                         blocks={blocks}
                         blockTypes={blockTypes}
+                        components={components}
+                        excludeComponentSlug={excludeComponentSlug}
                         onChange={onBlocksChange}
                         onFocusField={(path) => {
                             focusPath.current = path;
                         }}
+                        onEditComponent={onEditComponent}
+                        onSaveAsComponent={onSaveAsComponent}
                     />
                 ) : (
                     <div
@@ -254,7 +293,12 @@ export function MailTemplateEditor({
                     </div>
                 )}
 
-                <PlaceholderPicker placeholders={placeholders} unknown={preview?.unknown} onInsert={insertToken} />
+                <PlaceholderPicker
+                    placeholders={placeholders}
+                    unknown={preview?.unknown}
+                    components={components}
+                    onInsert={insertToken}
+                />
             </div>
 
             <div className='space-y-3'>
@@ -293,8 +337,8 @@ export function MailTemplateEditor({
                         <span className='text-foreground font-medium'>{preview.subject}</span>
                     </p>
                 )}
-                <div className='bg-muted/20 overflow-hidden rounded-xl border'>
-                    <div className={cn('mx-auto bg-white', viewport === 'mobile' ? 'max-w-[390px]' : 'w-full')}>
+                <div className='overflow-hidden rounded-xl border' style={{ backgroundColor: '#f7f7f8' }}>
+                    <div className={cn('mx-auto', viewport === 'mobile' ? 'max-w-[390px]' : 'w-full')}>
                         <MailHtmlFrame
                             html={
                                 preview?.html ||

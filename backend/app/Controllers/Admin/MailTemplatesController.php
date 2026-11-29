@@ -985,6 +985,7 @@ class MailTemplatesController
                 ['type' => 'divider', 'label' => 'Divider'],
                 ['type' => 'spacer', 'label' => 'Spacer'],
                 ['type' => 'footer', 'label' => 'Footer'],
+                ['type' => 'component', 'label' => 'Reusable component'],
             ],
         ], 'Mail template catalog fetched successfully', 200);
     }
@@ -1035,7 +1036,7 @@ class MailTemplatesController
         $values = MailTemplateSupport::values($values, $overrides);
         $rawKeys = $name !== '' ? MailTemplateCatalog::rawHtmlKeys($name) : ['app_logo_html', 'reply_preview', 'server_name_clause'];
         $known = $name !== '' ? MailTemplateCatalog::placeholderKeysFor($name) : array_keys($values);
-        $preview = MailTemplateSupport::preview($subject, $body, $values, $rawKeys, $known);
+        $preview = MailTemplateSupport::preview($subject, $body, $values, $rawKeys, $known, true);
         $spec = MailTemplateHtml::parseSpec($body);
 
         return ApiResponse::success([
@@ -1050,6 +1051,8 @@ class MailTemplatesController
             'placeholders' => $preview['placeholders'],
             'unknown' => $preview['unknown'],
             'missing' => $preview['missing'],
+            'missing_components' => $preview['missing_components'],
+            'component_cycles' => $preview['component_cycles'],
             'values' => $values,
         ], 'Mail template preview rendered successfully', 200);
     }
