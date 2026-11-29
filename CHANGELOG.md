@@ -17,6 +17,7 @@
 - Mail templates: visual builder, placeholder picker, live preview, and cleaner default layouts. by @nayskutzu
 
 ### Fixed
+- Mail component edits keep HTML, keys, and previews consistent. by @nayskutzu
 - Mail template editor keeps previews, copy names, and links consistent after save. by @nayskutzu
 - Mail template preview and save keep HTML edits, unique copy names, and filled-in server links. by @nayskutzu
 - Saves of the same file from the editor run in order. by @nayskutzu

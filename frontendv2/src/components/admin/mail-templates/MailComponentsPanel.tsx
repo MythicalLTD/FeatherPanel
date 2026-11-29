@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Copy, Layers, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
@@ -72,6 +72,9 @@ export function MailComponentsPanel({
     const [preview, setPreview] = useState<MailPreviewResult | null>(null);
     const [previewLoading, setPreviewLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const previewRequestId = useRef(0);
+    const modeRef = useRef(mode);
+    modeRef.current = mode;
 
     const filtered = useMemo(() => {
         const needle = query.trim().toLowerCase();
@@ -115,6 +118,7 @@ export function MailComponentsPanel({
     }, [openSlug, components, onCloseRequest]);
 
     const runPreview = async (nextBlocks = blocks, nextBody = body, nextMode = mode) => {
+        const requestId = ++previewRequestId.current;
         setPreviewLoading(true);
         try {
             const { data } = await axios.post('/api/admin/mail-components/preview', {
@@ -123,6 +127,9 @@ export function MailComponentsPanel({
                 body: nextMode === 'html' ? nextBody : undefined,
                 blocks: nextMode === 'builder' ? serializeBlocks(nextBlocks) : undefined,
             });
+            if (requestId !== previewRequestId.current || modeRef.current !== nextMode) {
+                return;
+            }
             if (data.success) {
                 setPreview({
                     subject: name || slug,
@@ -139,7 +146,7 @@ export function MailComponentsPanel({
                     missing_components: data.data.missing_components,
                     component_cycles: data.data.component_cycles,
                 });
-                if (nextMode === 'builder' && data.data.source_html) {
+                if (nextMode === 'builder' && modeRef.current === 'builder' && data.data.source_html) {
                     setBody(data.data.source_html);
                 }
             }
@@ -235,6 +242,7 @@ export function MailComponentsPanel({
         try {
             const { data } = await axios.delete(`/api/admin/mail-components/${item.id}`, {
                 params: item.used_by_count > 0 ? { force: 1 } : undefined,
+                validateStatus: (status) => status < 500,
             });
             if (!data.success) {
                 if (data.error_code === 'COMPONENT_IN_USE') {

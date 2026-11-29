@@ -93,7 +93,7 @@ export function MailTemplateEditor({
     const { t } = useTranslation();
     const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
     const [customHtmlWarning, setCustomHtmlWarning] = useState(false);
-    const focusPath = useRef('subject');
+    const focusPath = useRef(hideNameAndSubject ? (mode === 'html' ? 'html' : 'builder') : 'subject');
     const subjectRef = useRef<HTMLInputElement | null>(null);
     const monacoRef = useRef<Parameters<OnMount>[0] | null>(null);
 
@@ -129,12 +129,21 @@ export function MailTemplateEditor({
         if (next === 'html' && mode === 'builder' && preview?.source_html) {
             onBodyChange(preview.source_html);
         }
+        if (hideNameAndSubject) {
+            focusPath.current = next === 'html' ? 'html' : 'builder';
+        }
         onModeChange(next);
     };
 
     const insertToken = useCallback(
         (token: string) => {
-            const path = focusPath.current;
+            let path = focusPath.current;
+            if (hideNameAndSubject && path === 'subject') {
+                path = mode === 'html' ? 'html' : 'builder';
+            }
+            if (mode === 'builder' && path === 'html') {
+                path = 'builder';
+            }
             if (path === 'subject') {
                 const field = subjectRef.current;
                 const start = field?.selectionStart ?? subject.length;
@@ -189,9 +198,29 @@ export function MailTemplateEditor({
                     return matches ? insertIntoBlock(block, field, token) : block;
                 });
                 onBlocksChange(next);
+                return;
+            }
+            if (path === 'builder' && mode === 'builder') {
+                const index = [...blocks]
+                    .map((block, i) => ({ block, i }))
+                    .reverse()
+                    .find(
+                        ({ block }) =>
+                            block.type === 'text' ||
+                            block.type === 'heading' ||
+                            block.type === 'alert' ||
+                            block.type === 'footer',
+                    )?.i;
+                if (index !== undefined) {
+                    const target = blocks[index];
+                    onBlocksChange(
+                        blocks.map((block, i) => (i === index ? insertIntoBlock(block, 'text', token) : block)),
+                    );
+                    focusPath.current = `block:${target.id ?? index}:text`;
+                }
             }
         },
-        [body, blocks, mode, onBlocksChange, onBodyChange, onSubjectChange, subject],
+        [body, blocks, hideNameAndSubject, mode, onBlocksChange, onBodyChange, onSubjectChange, subject],
     );
 
     return (

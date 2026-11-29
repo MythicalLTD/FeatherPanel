@@ -23,6 +23,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import {
     createBlock,
+    blockContentEquals,
     createComponentBlock,
     ensureBlockIds,
     serializeBlocks,
@@ -954,14 +955,34 @@ export default function MailTemplatesPage() {
                                     return;
                                 }
                                 const slug = data.data.component.slug as string;
-                                setBlocks((current) =>
-                                    current.map((block) =>
-                                        saveAsBlock.id && block.id === saveAsBlock.id
-                                            ? { id: block.id, type: 'component', slug }
-                                            : block,
+                                const sourceBlock = saveAsBlock;
+                                const sourceId = sourceBlock.id;
+                                const replaced = Boolean(
+                                    sourceId &&
+                                    blocks.some(
+                                        (block) => block.id === sourceId && blockContentEquals(block, sourceBlock),
                                     ),
                                 );
-                                toast.success(t('admin.mail_templates.components.created'));
+                                if (replaced) {
+                                    setBlocks((current) => {
+                                        const match = current.find((block) => sourceId && block.id === sourceId);
+                                        if (!match || !blockContentEquals(match, sourceBlock)) {
+                                            return current;
+                                        }
+                                        return current.map((block) =>
+                                            sourceId && block.id === sourceId
+                                                ? { id: block.id, type: 'component' as const, slug }
+                                                : block,
+                                        );
+                                    });
+                                }
+                                toast.success(
+                                    t(
+                                        replaced
+                                            ? 'admin.mail_templates.components.created'
+                                            : 'admin.mail_templates.components.created_not_replaced',
+                                    ),
+                                );
                                 setSaveAsBlock(null);
                                 await fetchComponents();
                             } catch (error: unknown) {
