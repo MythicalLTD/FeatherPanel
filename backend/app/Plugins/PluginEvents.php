@@ -134,11 +134,88 @@ class PluginEvents
         }
 
         if ($listeners !== []) {
+            $args = array_values($arguments);
             foreach ($listeners as $listener) {
-                // Convert associative array to indexed array for spread operator
-                $args = array_values($arguments);
-                $listener(...$args);
+                self::invokeListener($event, $listener, $args);
             }
         }
+    }
+
+    /**
+     * Pass $value through every listener. A non-null return replaces the value.
+     * Returning false cancels the event when the caller treats false as a stop.
+     */
+    public function filter(string $event, mixed $value, mixed ...$args): mixed
+    {
+        foreach ($this->listeners($event) as $listener) {
+            $result = self::invokeListener($event, $listener, array_merge([$value], $args));
+            if ($result !== null) {
+                $value = $result;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Run listeners until one returns a non-null value, then stop.
+     */
+    public function until(string $event, mixed ...$args): mixed
+    {
+        foreach ($this->listeners($event) as $listener) {
+            $result = self::invokeListener($event, $listener, $args);
+            if ($result !== null) {
+                return $result;
+            }
+        }
+
+        return null;
+    }
+
+    private static function invokeListener(string $event, callable $listener, array $args): mixed
+    {
+        try {
+            return $listener(...$args);
+        } catch (\Throwable $e) {
+            $plugin = self::inferPlugin($listener);
+            try {
+                PluginHealth::record($plugin ?? 'unknown', 'event', $e->getMessage(), $event);
+            } catch (\Throwable $ignored) {
+            }
+            try {
+                \App\App::getInstance(true)->getLogger()->error(
+                    'Plugin event ' . $event . ($plugin ? ' (' . $plugin . ')' : '') . ' listener failed: ' . $e->getMessage()
+                );
+            } catch (\Throwable $ignored) {
+            }
+
+            return null;
+        }
+    }
+
+    private static function inferPlugin(callable $listener): ?string
+    {
+        $class = '';
+        if (is_array($listener)) {
+            $target = $listener[0];
+            $class = is_object($target) ? $target::class : (string) $target;
+        } elseif (is_object($listener) && !$listener instanceof \Closure) {
+            $class = $listener::class;
+        }
+        if ($class === '') {
+            return null;
+        }
+
+        $prefix = 'App\\Addons\\';
+        if (!str_starts_with($class, $prefix)) {
+            return null;
+        }
+        $rest = substr($class, strlen($prefix));
+        $plugin = strstr($rest, '\\', true);
+        if ($plugin === false) {
+            $plugin = $rest;
+        }
+
+        return $plugin !== '' ? $plugin : null;
     }
 }

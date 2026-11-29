@@ -45,12 +45,30 @@ final class WebhookDispatcher
             if (is_callable($data)) {
                 $data = $data();
             }
+            try {
+                $filtered = \App\Plugins\PluginEvents::getInstance()->filter('onWebhookDispatching', $data, $event);
+                if ($filtered === false || (is_array($filtered) && !empty($filtered['cancel']))) {
+                    return 0;
+                }
+                if (is_array($filtered)) {
+                    $data = $filtered;
+                }
+            } catch (\Throwable $ignored) {
+            }
             $payload = self::envelope($event, $data);
             $json = self::encode($payload);
             $queued = 0;
             foreach ($hooks as $hook) {
                 WebhookStore::queue((int) $hook['id'], (string) $payload['id'], $event, $json);
                 ++$queued;
+            }
+            try {
+                \App\Plugins\PluginEvents::getInstance()->emit('onWebhookDispatched', [[
+                    'event' => $event,
+                    'queued' => $queued,
+                    'payload' => $payload,
+                ]]);
+            } catch (\Throwable $ignored) {
             }
 
             return $queued;

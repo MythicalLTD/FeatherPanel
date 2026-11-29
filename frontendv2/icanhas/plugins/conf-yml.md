@@ -63,7 +63,9 @@ Use `config: {}` or leave it out when the plugin has no settings.
 config:
   - name: curseforge_api_key          # setting key, required
     display_name: "CurseForge API key"
-    type: text              # text | textarea | url | email | password | number | boolean | file
+    type: text              # text | textarea | url | email | password | secret | number | boolean | file | select
+    options: []              # required for type: select, list of strings or { value, label }
+    scope: global            # global (admin) or server (per-server, hidden from the admin form)
     description: "…"
     required: true
     default: ""
@@ -78,7 +80,9 @@ config:
 |-----|-----------------------------|
 | `name` | Setting key. Fields without a `name` are ignored. |
 | `display_name`, `description` | Label and help text in the admin form. `display_name` is also used in error messages. |
-| `type` | Picks the input. `number` must be numeric, `boolean` must be `true`/`false`/`1`/`0`, `email` must be an email address, `url` must be an `http` or `https` URL. The other types accept any text. `textarea` and `file` currently render as a text input. |
+| `type` | Picks the input. `number` must be numeric, `boolean` must be `true`/`false`/`1`/`0`, `email` must be an email address, `url` must be an `http` or `https` URL, `select` must be one of `options`. The other types accept any text. `textarea` and `file` currently render as a text input. `password` and `secret` are stored encrypted at rest when `DATABASE_ENCRYPTION_KEY` is set, and are masked as `********` in admin and user APIs. Saving the mask leaves the stored value unchanged. |
+| `options` | For `type: select` only. A list of strings, or objects with `value`/`id`/`name` and optional `label`/`display_name`. |
+| `scope` | `global` (default) is edited on Admin → Plugins. `server` is stored per server in `featherpanel_addons_server_settings` and edited with `GET`/`PUT /api/user/servers/{uuidShort}/plugins/{identifier}/settings` (`startup.read` / `startup.update`). Server-scoped fields are hidden from the admin form. |
 | `required` | `true` means the value cannot be saved empty (empty or only whitespace). The API rejects it and the admin form refuses to save until it is filled in. A required field without a value also makes the plugin "Not configured" (see below). |
 | `default` | Saved as the value when the setting does not exist yet. Defaults are written after install and after every update (only for keys that are not stored yet, existing values are never overwritten), and when the admin opens the plugin settings page. `true`/`false` are stored as `"true"`/`"false"`, numbers as their string form. Leave it out or use `null` for no default. |
 | `validation` | Extra rules, listed below. `validation: {}` means no extra rules. |
@@ -112,6 +116,23 @@ Example: a port typed into a text field.
 When a value fails, `settings/set` answers `400` with `error_code: PLUGIN_SETTING_INVALID`, the error text in `message`, and `data: { "key": "query_port", "errors": ["Query port must be at most 65535."] }`. The developer-mode bulk endpoint `PUT`/`PATCH /api/admin/plugin-manager/{identifier}/settings` applies the same rules. Keys that are not declared in `config:` (for example the panel's own `plugin-sidebar-*` visibility keys) are not checked. `PluginSettings::setSetting()` called from PHP is not checked either.
 
 The rules are implemented in `backend/app/Plugins/PluginSettingsSchema.php`.
+
+Example: a dropdown and a per-server secret.
+
+```yaml
+  - name: log_level
+    display_name: "Log level"
+    type: select
+    options:
+      - { value: info, label: Info }
+      - { value: debug, label: Debug }
+    default: info
+  - name: query_token
+    display_name: "Query token"
+    type: secret
+    scope: server
+    required: false
+```
 
 ## `requiredConfigs`
 

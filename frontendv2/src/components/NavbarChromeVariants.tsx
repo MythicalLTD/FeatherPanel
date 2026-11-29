@@ -20,6 +20,7 @@ import { Menu as MenuIcon, Search, ShieldCheck } from 'lucide-react';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { CircleUser } from 'lucide-react';
 import { NavbarUserMenu } from '@/components/navbar/NavbarUserMenu';
+import { PluginSlot } from '@/components/plugins/PluginSlot';
 import { NotificationBell } from '@/components/navbar/NotificationBell';
 import ThemeCustomizer from '@/components/layout/ThemeCustomizer';
 import { PrivacyModeButton } from '@/components/common/PrivacyModeButton';
@@ -191,6 +192,7 @@ function NavbarActionsCluster({
                         </div>
                     </div>
                 </div>
+                <PluginSlot id='shell.topbar-actions' className='contents' showActions />
                 <NavbarUserMenu
                     variant='modern'
                     {...userMenuProps}
@@ -211,6 +213,7 @@ function NavbarActionsCluster({
             <div className='hidden sm:flex'>
                 <ThemeCustomizer />
             </div>
+            <PluginSlot id='shell.topbar-actions' className='contents' showActions />
             <NavbarUserMenu
                 variant='classic'
                 {...userMenuProps}

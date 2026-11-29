@@ -235,6 +235,36 @@ return function (RouteCollection $routes): void {
 
     App::getInstance(true)->registerAdminRoute(
         $routes,
+        'admin-plugins-diagnostics',
+        '/api/admin/plugins/{identifier}/diagnostics',
+        function (Request $request, array $args) {
+            $identifier = $args['identifier'] ?? null;
+            if (!$identifier || !is_string($identifier)) {
+                return \App\Helpers\ApiResponse::error('Missing or invalid identifier', 'INVALID_IDENTIFIER', 400);
+            }
+
+            return (new PluginsController())->diagnostics($request, $identifier);
+        },
+        Permissions::ADMIN_PLUGINS_VIEW,
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-plugins-logs',
+        '/api/admin/plugins/{identifier}/logs',
+        function (Request $request, array $args) {
+            $identifier = $args['identifier'] ?? null;
+            if (!$identifier || !is_string($identifier)) {
+                return \App\Helpers\ApiResponse::error('Missing or invalid identifier', 'INVALID_IDENTIFIER', 400);
+            }
+
+            return (new PluginsController())->logs($request, $identifier);
+        },
+        Permissions::ADMIN_PLUGINS_VIEW,
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
         'admin-plugins-previously-installed',
         '/api/admin/plugins/previously-installed',
         function (Request $request) {

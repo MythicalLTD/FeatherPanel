@@ -20,8 +20,10 @@ import Link from 'next/link';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
+    Activity,
     ArrowLeft,
     CheckCircle2,
+    Copy,
     EyeOff,
     Globe,
     Loader2,
@@ -53,7 +55,9 @@ import { useFormBaseline } from '@/hooks/useFormBaseline';
 interface ConfigField {
     name: string;
     display_name: string;
-    type: 'text' | 'textarea' | 'email' | 'url' | 'password' | 'number' | 'boolean' | 'file';
+    type: 'text' | 'textarea' | 'email' | 'url' | 'password' | 'secret' | 'number' | 'boolean' | 'file' | 'select';
+    options?: Array<string | { value?: string; label?: string; id?: string; name?: string; display_name?: string }>;
+    scope?: string;
     description: string;
     required?: boolean | string;
     default?: string | number | boolean | null;
@@ -196,6 +200,13 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
 
     const [togglingEnabled, setTogglingEnabled] = useState(false);
     const [runningMigrations, setRunningMigrations] = useState(false);
+    const [diagnostics, setDiagnostics] = useState<{
+        lastError?: { at?: string; source?: string; message?: string; event?: string } | null;
+        logTail?: string[];
+        pendingMigrationCount?: number;
+        enabled?: boolean;
+    } | null>(null);
+    const [copyingDiagnostics, setCopyingDiagnostics] = useState(false);
 
     const loadPlugin = useCallback(async () => {
         setLoading(true);
@@ -256,6 +267,34 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
         void loadPlugin();
     }, [loadPlugin]);
 
+    const loadDiagnostics = useCallback(async () => {
+        try {
+            const response = await axios.get(`/api/admin/plugins/${decodedIdentifier}/diagnostics`);
+            setDiagnostics(response.data?.data ?? response.data ?? null);
+        } catch {
+            setDiagnostics(null);
+        }
+    }, [decodedIdentifier]);
+
+    useEffect(() => {
+        void loadDiagnostics();
+    }, [loadDiagnostics]);
+
+    const copyDiagnostics = async () => {
+        setCopyingDiagnostics(true);
+        try {
+            const response = await axios.get(`/api/admin/plugins/${decodedIdentifier}/diagnostics`);
+            const payload = response.data?.data ?? response.data ?? {};
+            setDiagnostics(payload);
+            await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+            toast.success(t('admin.plugins.detail.diagnostics_copied'));
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.plugins.detail.diagnostics_failed'));
+        } finally {
+            setCopyingDiagnostics(false);
+        }
+    };
+
     useEffect(() => {
         const timer = setTimeout(() => void fetchSpells(), spellSearchQuery ? 500 : 0);
         return () => clearTimeout(timer);
@@ -289,7 +328,9 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
         }
     };
 
-    const configFields = config?.configSchema || [];
+    const allConfigFields = config?.configSchema || [];
+    const configFields = allConfigFields.filter((field) => field.scope !== 'server');
+    const hasServerScopedSettings = allConfigFields.some((field) => field.scope === 'server');
     const plugin = config?.plugin || config?.config;
     const author = normalizeAuthor(plugin?.author);
     const missingConfigs = plugin?.missingConfigs ?? [];
@@ -582,6 +623,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                     <TabsTrigger value='visibility'>{t('admin.plugins.detail.tabs.visibility')}</TabsTrigger>
                     <TabsTrigger value='spells'>{t('admin.plugins.detail.tabs.spells')}</TabsTrigger>
                     <TabsTrigger value='actions'>{t('admin.plugins.detail.tabs.actions')}</TabsTrigger>
+                    <TabsTrigger value='health'>{t('admin.plugins.detail.tabs.health')}</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value='overview'>
@@ -689,6 +731,11 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                                 </p>
                             </div>
                         ) : null}
+                        {hasServerScopedSettings ? (
+                            <p className='text-muted-foreground text-sm'>
+                                {t('admin.plugins.detail.server_scope_note')}
+                            </p>
+                        ) : null}
                         {configFields.length === 0 ? (
                             <div className='border-border/30 bg-muted/15 text-muted-foreground rounded-lg border border-dashed py-12 text-center text-sm'>
                                 {t('admin.plugins.drawers.config.no_schema')}
@@ -736,14 +783,63 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                                                     {field.description || field.display_name}
                                                 </span>
                                             </label>
+                                        ) : field.type === 'select' ? (
+                                            <select
+                                                className='border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none'
+                                                value={config.settings[field.name] || ''}
+                                                required={isFieldRequired(field)}
+                                                data-testid={`plugin-setting-select-${field.name}`}
+                                                onChange={(event) => {
+                                                    const nextValue = event.target.value;
+                                                    setFieldErrors((prev) => {
+                                                        if (!prev[field.name]) return prev;
+                                                        const next = { ...prev };
+                                                        delete next[field.name];
+                                                        return next;
+                                                    });
+                                                    setConfig((prev) =>
+                                                        prev
+                                                            ? {
+                                                                  ...prev,
+                                                                  settings: {
+                                                                      ...prev.settings,
+                                                                      [field.name]: nextValue,
+                                                                  },
+                                                              }
+                                                            : prev,
+                                                    );
+                                                }}
+                                            >
+                                                <option value=''></option>
+                                                {(field.options || []).map((option) => {
+                                                    const value =
+                                                        typeof option === 'string'
+                                                            ? option
+                                                            : String(option.value ?? option.id ?? option.name ?? '');
+                                                    const label =
+                                                        typeof option === 'string'
+                                                            ? option
+                                                            : String(option.label ?? option.display_name ?? value);
+                                                    return (
+                                                        <option key={value} value={value}>
+                                                            {label}
+                                                        </option>
+                                                    );
+                                                })}
+                                            </select>
                                         ) : (
                                             <Input
                                                 type={
-                                                    field.type === 'password'
+                                                    field.type === 'password' || field.type === 'secret'
                                                         ? 'password'
                                                         : field.type === 'number'
                                                           ? 'number'
                                                           : 'text'
+                                                }
+                                                data-testid={
+                                                    field.type === 'password' || field.type === 'secret'
+                                                        ? `plugin-setting-secret-${field.name}`
+                                                        : undefined
                                                 }
                                                 value={config.settings[field.name] || ''}
                                                 placeholder={
@@ -976,6 +1072,66 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                             >
                                 {t('admin.plugins.actions.run_migrations')}
                             </Button>
+                        </div>
+                    </PageCard>
+                </TabsContent>
+
+                <TabsContent value='health'>
+                    <PageCard
+                        title={t('admin.plugins.detail.health_title')}
+                        icon={Activity}
+                        className='fp-surface rounded-lg border p-6'
+                    >
+                        <div className='space-y-4' data-testid='plugin-health-panel'>
+                            <div className='flex flex-wrap items-center justify-between gap-3'>
+                                <p className='text-muted-foreground text-sm'>
+                                    {diagnostics?.lastError?.message
+                                        ? t('admin.plugins.detail.last_error')
+                                        : t('admin.plugins.detail.health_ok')}
+                                </p>
+                                <Button
+                                    size='sm'
+                                    variant='outline'
+                                    onClick={() => void copyDiagnostics()}
+                                    disabled={copyingDiagnostics}
+                                    data-testid='plugin-copy-diagnostics'
+                                >
+                                    {copyingDiagnostics ? (
+                                        <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                                    ) : (
+                                        <Copy className='mr-2 h-4 w-4' />
+                                    )}
+                                    {t('admin.plugins.detail.copy_diagnostics')}
+                                </Button>
+                            </div>
+                            {diagnostics?.lastError?.message ? (
+                                <pre
+                                    className='bg-muted/40 overflow-x-auto rounded-lg border p-3 text-xs leading-5'
+                                    data-testid='plugin-last-error'
+                                >
+                                    {[
+                                        diagnostics.lastError.source,
+                                        diagnostics.lastError.event,
+                                        diagnostics.lastError.at,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                    {'\n'}
+                                    {diagnostics.lastError.message}
+                                </pre>
+                            ) : null}
+                            <div>
+                                <p className='mb-2 text-sm font-medium'>{t('admin.plugins.detail.logs_title')}</p>
+                                {diagnostics?.logTail && diagnostics.logTail.length > 0 ? (
+                                    <pre className='bg-muted/40 max-h-80 overflow-auto rounded-lg border p-3 text-xs leading-5'>
+                                        {diagnostics.logTail.join('\n')}
+                                    </pre>
+                                ) : (
+                                    <p className='text-muted-foreground text-sm'>
+                                        {t('admin.plugins.detail.logs_empty')}
+                                    </p>
+                                )}
+                            </div>
                         </div>
                     </PageCard>
                 </TabsContent>

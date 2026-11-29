@@ -231,6 +231,11 @@ class PluginMigrations
             } catch (\Throwable $e) {
                 $errors[] = 'Failed to remove settings: ' . $e->getMessage();
             }
+            try {
+                PluginServerSettings::deleteAll($identifier);
+            } catch (\Throwable $e) {
+                $errors[] = 'Failed to remove server settings: ' . $e->getMessage();
+            }
         }
 
         if ($removeMigrations) {

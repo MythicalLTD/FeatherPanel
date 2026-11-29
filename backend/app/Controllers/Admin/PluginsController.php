@@ -24,6 +24,7 @@ use App\Helpers\ApiResponse;
 use App\Plugins\PluginState;
 use App\Chat\InstalledPlugin;
 use App\Plugins\PluginConfig;
+use App\Plugins\PluginHealth;
 use OpenApi\Attributes as OA;
 use App\Helpers\PanelAssetUrl;
 use App\Config\ConfigInterface;
@@ -34,6 +35,7 @@ use App\Plugins\PluginPermissions;
 use App\Helpers\AddonPackageHelper;
 use App\Plugins\PluginDependencies;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Plugins\PluginSettingCrypto;
 use App\Plugins\PluginSettingsSchema;
 use App\Plugins\PluginFrontendScanner;
 use App\Plugins\PluginRequiredConfigs;
@@ -223,11 +225,7 @@ class PluginsController
             global $pluginManager;
             $info = $this->addRuntimeStatus($identifier, $info, $pluginManager->getLoadedMemoryPlugins());
 
-            $settings = PluginSettings::getSettings($identifier);
-            $settingsList = [];
-            foreach ($settings as $setting) {
-                $settingsList[$setting['key']] = $setting['value'];
-            }
+            $settingsList = PluginSettingCrypto::maskSettings($identifier, PluginSettings::getSettingValues($identifier));
 
             // Get enhanced config schema if available
             $configSchema = PluginConfig::getPluginRequiredAdminConfig($identifier);
@@ -356,7 +354,15 @@ class PluginsController
             }
 
             $key = $data['key'];
-            $value = is_bool($data['value']) ? ($data['value'] ? 'true' : 'false') : $data['value'];
+            $value = is_bool($data['value']) ? ($data['value'] ? 'true' : 'false') : (string) $data['value'];
+
+            if ($value === PluginSettingCrypto::MASK) {
+                return ApiResponse::success([
+                    'identifier' => $identifier,
+                    'key' => $key,
+                    'value' => PluginSettingCrypto::MASK,
+                ], 'Setting unchanged', 200);
+            }
 
             // Enforce `required` and `validation` from the conf.yml `config:` block for declared settings.
             $field = PluginSettingsSchema::field(PluginConfig::getPluginRequiredAdminConfig($identifier), $key);
@@ -392,10 +398,14 @@ class PluginsController
                 ]);
             }
 
+            $responseValue = PluginSettingCrypto::isSensitiveType(PluginSettingCrypto::fieldType($identifier, $key))
+                ? PluginSettingCrypto::MASK
+                : $value;
+
             return ApiResponse::success([
                 'identifier' => $identifier,
                 'key' => $key,
-                'value' => $value,
+                'value' => $responseValue,
             ], 'Setting updated successfully', 200);
         } catch (\Exception $e) {
             return ApiResponse::error('Failed to update setting: ' . $e->getMessage(), 'SETTING_UPDATE_FAILED', 500);
@@ -1116,6 +1126,28 @@ class PluginsController
             'admin' => PluginPermissions::adminCatalog(),
             'subuser' => PluginPermissions::subuserCatalog(),
         ], 'Plugin permission catalog fetched successfully', 200);
+    }
+
+    public function diagnostics(Request $request, string $identifier): Response
+    {
+        $info = PluginConfig::getConfig($identifier);
+        if (empty($info) || !isset($info['plugin'])) {
+            return ApiResponse::error('Plugin not found', 'PLUGIN_NOT_FOUND', 404);
+        }
+
+        return ApiResponse::success(PluginHealth::diagnostics($identifier), 'Plugin diagnostics fetched successfully', 200);
+    }
+
+    public function logs(Request $request, string $identifier): Response
+    {
+        $info = PluginConfig::getConfig($identifier);
+        if (empty($info) || !isset($info['plugin'])) {
+            return ApiResponse::error('Plugin not found', 'PLUGIN_NOT_FOUND', 404);
+        }
+
+        return ApiResponse::success([
+            'lines' => PluginHealth::logTail($identifier),
+        ], 'Plugin logs fetched successfully', 200);
     }
 
     private function addRuntimeStatus(string $identifier, array $info, array $loaded, ?array $pendingMigrations = null): array

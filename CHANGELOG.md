@@ -4,6 +4,7 @@
 
 ### Added
 - Plugin iframe SDK, enable/disable, pending-migration runner, clean uninstall, and custom plugin permissions. by @nayskutzu
+- Plugin event filters, safer listeners, select and per-server settings, and Admin plugin health diagnostics. by @nayskutzu
 - Reusable mail components that update every template that uses them. by @nayskutzu
 - WebSpace AI copilot for DNS, WAF, SSL, deploys, backups and files (read + actions). by @nayskutzu
 - Unified status page: web nodes, VDS nodes, sanitized incidents, and location map. by @nayskutzu

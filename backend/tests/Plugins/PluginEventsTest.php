@@ -130,4 +130,49 @@ class PluginEventsTest extends TestCase
         // Should still be 1, not 2
         $this->assertEquals(1, $callCount);
     }
+
+    public function testEmitIsolatesListenerExceptions(): void
+    {
+        $events = new PluginEvents();
+        $callCount = 0;
+        $events->on('test.event', function () {
+            throw new RuntimeException('boom');
+        });
+        $events->on('test.event', function () use (&$callCount) {
+            ++$callCount;
+        });
+        $events->emit('test.event');
+        $this->assertSame(1, $callCount);
+    }
+
+    public function testFilterTransformsAndKeepsNullReturns(): void
+    {
+        $events = new PluginEvents();
+        $events->on('mail.filter', function ($value) {
+            return $value . '-a';
+        });
+        $events->on('mail.filter', function ($value) {
+            return null;
+        });
+        $events->on('mail.filter', function ($value) {
+            return $value . '-b';
+        });
+        $this->assertSame('start-a-b', $events->filter('mail.filter', 'start'));
+    }
+
+    public function testUntilReturnsFirstNonNull(): void
+    {
+        $events = new PluginEvents();
+        $events->on('lookup', function () {
+            return null;
+        });
+        $events->on('lookup', function () {
+            return 'found';
+        });
+        $events->on('lookup', function () {
+            return 'later';
+        });
+        $this->assertSame('found', $events->until('lookup'));
+        $this->assertNull((new PluginEvents())->until('missing'));
+    }
 }
