@@ -611,7 +611,7 @@ class Subuser
             return false;
         }
 
-        $validPermissions = SubuserPermissions::PERMISSIONS;
+        $validPermissions = SubuserPermissions::getAllPermissionValues();
 
         foreach ($permissions as $permission) {
             if (!is_string($permission) || trim($permission) === '') {
@@ -630,7 +630,7 @@ class Subuser
      */
     public static function getValidPermissions(): array
     {
-        return SubuserPermissions::PERMISSIONS;
+        return SubuserPermissions::getAllPermissionValues();
     }
 
     public static function deleteAllSubusersByUserId(int $userId): bool

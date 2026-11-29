@@ -131,7 +131,7 @@ class SubuserPermissions
      */
     public static function getGroupedPermissions(): array
     {
-        return [
+        $grouped = [
             'websocket' => [
                 'permissions' => ['websocket.connect'],
             ],
@@ -181,5 +181,29 @@ class SubuserPermissions
                 'permissions' => ['import.read', 'import.manage'],
             ],
         ];
+
+        return Plugins\PluginPermissions::mergeSubuserGrouped($grouped);
+    }
+
+    /**
+     * Core subuser nodes plus any nodes declared by enabled plugins.
+     *
+     * @return list<string>
+     */
+    public static function getAllPermissionValues(): array
+    {
+        $values = self::PERMISSIONS;
+        foreach (self::getGroupedPermissions() as $group) {
+            if (!is_array($group) || !isset($group['permissions']) || !is_array($group['permissions'])) {
+                continue;
+            }
+            foreach ($group['permissions'] as $permission) {
+                if (is_string($permission) && $permission !== '' && !in_array($permission, $values, true)) {
+                    $values[] = $permission;
+                }
+            }
+        }
+
+        return array_values($values);
     }
 }

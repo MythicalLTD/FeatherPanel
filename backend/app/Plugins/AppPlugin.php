@@ -55,4 +55,28 @@ interface AppPlugin
      * }
      */
     // public static function pluginUpdate(?string $oldVersion, ?string $newVersion): void;
+
+    /**
+     * Optional: called when the plugin is enabled from Admin → Plugins.
+     * This method is OPTIONAL and not part of the interface to maintain backward compatibility.
+     *
+     * @example
+     * public static function pluginEnable(): void
+     * {
+     *     // Resume work that should only run while the plugin is enabled.
+     * }
+     */
+    // public static function pluginEnable(): void;
+
+    /**
+     * Optional: called when the plugin is disabled from Admin → Plugins.
+     * This method is OPTIONAL and not part of the interface to maintain backward compatibility.
+     *
+     * @example
+     * public static function pluginDisable(): void
+     * {
+     *     // Pause work without uninstalling the plugin.
+     * }
+     */
+    // public static function pluginDisable(): void;
 }

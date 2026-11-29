@@ -21,6 +21,7 @@ use App\App;
 use App\Chat\Server;
 use App\Helpers\ApiResponse;
 use App\Helpers\ServerGateway;
+use App\Helpers\SubuserPermissionChecker;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -73,6 +74,15 @@ class ServerMiddleware implements MiddlewareInterface
         if (isset($server['suspended']) && $server['suspended'] == 1) {
             return ApiResponse::error('Sorry, but you can\'t access servers while they are suspended.', 'SERVER_SUSPENDED', 403, []);
         }
+
+        $requiredPermission = $request->attributes->get('subuser_permission');
+        if (is_string($requiredPermission) && $requiredPermission !== '') {
+            if (!SubuserPermissionChecker::hasPermission((int) ($user['id'] ?? 0), (int) ($server['id'] ?? 0), $requiredPermission)) {
+                return ApiResponse::error('You do not have permission to perform this action', 'PERMISSION_DENIED', 403, []);
+            }
+        }
+
+        $request->attributes->set('resolved_server', $server);
 
         return $next($request);
     }

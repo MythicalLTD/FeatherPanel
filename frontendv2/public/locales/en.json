@@ -14128,6 +14128,8 @@
                 "install_url": "Install URL",
                 "configure": "Configure",
                 "uninstall": "Uninstall",
+                "toggle_enabled": "Enable or disable this plugin",
+                "run_migrations": "Run migrations",
                 "update": "Update",
                 "save_settings": "Save All Settings",
                 "close": "Close",
@@ -14154,6 +14156,8 @@
                 "update_checking": "Checking...",
                 "update_available": "Update Available",
                 "not_loaded": "Not Loaded",
+                "disabled": "Disabled",
+                "pending_migrations": "{count} pending migrations",
                 "current": "Current",
                 "no_match": "No plugins match",
                 "no_match_hint": "Try another filter or search term.",
@@ -14165,6 +14169,8 @@
                 "status": "Status",
                 "loaded": "Loaded",
                 "hidden": "hidden",
+                "pending_migrations_title": "Pending migrations",
+                "pending_migrations_description": "{count} database updates are waiting to be applied.",
                 "identifier": "Identifier",
                 "target": "Target panel version",
                 "dependencies": "Dependencies",
@@ -14236,7 +14242,9 @@
             "dialogs": {
                 "uninstall": {
                     "title": "Uninstall Plugin",
-                    "description": "Are you sure you want to uninstall {plugin}?"
+                    "description": "Are you sure you want to uninstall {plugin}?",
+                    "cleanup_title": "Also remove plugin data",
+                    "cleanup_description": "Delete this plugin's settings, migration records, and any tables it declared. The default uninstall leaves that data in place."
                 },
                 "install_url": {
                     "title": "Install From URL",
@@ -14300,6 +14308,11 @@
                 "bulk_update_failed": "Failed to update plugins",
                 "uninstall_success": "Plugin uninstalled",
                 "uninstall_failed": "Failed to uninstall plugin",
+                "enabled_success": "Plugin enabled",
+                "disabled_success": "Plugin disabled",
+                "enable_failed": "Could not update the plugin state",
+                "migrations_success": "Plugin migrations finished",
+                "migrations_failed": "Could not run plugin migrations",
                 "save_success": "Settings saved successfully",
                 "save_failed": "Failed to save settings",
                 "reinstall_success": "Plugins reinstalled successfully",

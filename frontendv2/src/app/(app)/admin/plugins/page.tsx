@@ -25,6 +25,8 @@ import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { DataTable, RowActionsMenu, StatusDot, TableIdentity } from '@/components/featherui/DataTable';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
@@ -106,6 +108,10 @@ interface Plugin {
     unmetDependencies?: string[];
     missingConfigs?: string[];
     configSchema?: ConfigField[];
+    enabled?: boolean;
+    pendingMigrations?: string[];
+    pendingMigrationCount?: number;
+    cleanupTables?: string[];
 }
 
 interface PluginConfig {
@@ -210,7 +216,9 @@ function PluginStatus({ plugin, update }: { plugin: Plugin; update?: PluginStore
     ];
     return (
         <div className='flex flex-wrap items-center gap-1.5'>
-            {!plugin.loaded ? (
+            {plugin.enabled === false ? (
+                <StatusDot tone='muted'>{t('admin.plugins.grid.disabled')}</StatusDot>
+            ) : !plugin.loaded ? (
                 <StatusDot tone='muted'>{t('admin.plugins.grid.not_loaded')}</StatusDot>
             ) : (plugin.missingConfigs?.length ?? 0) > 0 ? (
                 <StatusDot tone='warning'>{t('admin.plugins.grid.not_configured')}</StatusDot>
@@ -220,6 +228,17 @@ function PluginStatus({ plugin, update }: { plugin: Plugin; update?: PluginStore
                 <StatusDot tone='success'>{t('admin.plugins.table.active')}</StatusDot>
             )}
             {issues}
+            {(plugin.pendingMigrationCount ?? plugin.pendingMigrations?.length ?? 0) > 0 ? (
+                <Badge
+                    data-testid={`plugin-pending-migrations-${plugin.identifier}`}
+                    variant='outline'
+                    className='border-border bg-muted text-foreground text-[10px]'
+                >
+                    {t('admin.plugins.grid.pending_migrations', {
+                        count: String(plugin.pendingMigrationCount ?? plugin.pendingMigrations?.length ?? 0),
+                    })}
+                </Badge>
+            ) : null}
         </div>
     );
 }
@@ -259,6 +278,9 @@ export default function PluginsPage() {
     const [installUrl, setInstallUrl] = useState('');
     const [installingFromUrl, setInstallingFromUrl] = useState(false);
     const [confirmUninstallOpen, setConfirmUninstallOpen] = useState(false);
+    const [cleanupOnUninstall, setCleanupOnUninstall] = useState(false);
+    const [togglingPluginIds, setTogglingPluginIds] = useState<Record<string, true>>({});
+    const [runningMigrationsIds, setRunningMigrationsIds] = useState<Record<string, true>>({});
     const [confirmUrlOpen, setConfirmUrlOpen] = useState(false);
     const [confirmUploadOpen, setConfirmUploadOpen] = useState(false);
     const [selectedPluginForUninstall, setSelectedPluginForUninstall] = useState<Plugin | null>(null);
@@ -298,6 +320,10 @@ export default function PluginsPage() {
                         unmetDependencies: Array.isArray(plugin.unmetDependencies) ? plugin.unmetDependencies : [],
                         missingConfigs: Array.isArray(plugin.missingConfigs) ? plugin.missingConfigs : [],
                         configSchema: pluginData.configSchema || [],
+                        enabled: plugin.enabled !== false,
+                        pendingMigrations: Array.isArray(plugin.pendingMigrations) ? plugin.pendingMigrations : [],
+                        pendingMigrationCount: Number(plugin.pendingMigrationCount || 0),
+                        cleanupTables: Array.isArray(plugin.cleanupTables) ? plugin.cleanupTables : [],
                     } as Plugin;
                 });
                 setPlugins(pluginsArray);
@@ -648,13 +674,54 @@ export default function PluginsPage() {
 
     const requestUninstall = (plugin: Plugin) => {
         setSelectedPluginForUninstall(plugin);
+        setCleanupOnUninstall(false);
         setConfirmUninstallOpen(true);
+    };
+
+    const togglePluginEnabled = async (plugin: Plugin, enabled: boolean) => {
+        const identifier = plugin.identifier;
+        setTogglingPluginIds((prev) => ({ ...prev, [identifier]: true }));
+        try {
+            await axios.post(`/api/admin/plugins/${identifier}/enabled`, { enabled });
+            toast.success(
+                enabled ? t('admin.plugins.messages.enabled_success') : t('admin.plugins.messages.disabled_success'),
+            );
+            await fetchPlugins({ silent: true });
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.enable_failed'));
+        } finally {
+            setTogglingPluginIds((prev) => {
+                const next = { ...prev };
+                delete next[identifier];
+                return next;
+            });
+        }
+    };
+
+    const runPluginMigrations = async (plugin: Plugin) => {
+        const identifier = plugin.identifier;
+        setRunningMigrationsIds((prev) => ({ ...prev, [identifier]: true }));
+        try {
+            await axios.post(`/api/admin/plugins/${identifier}/migrations/run`);
+            toast.success(t('admin.plugins.messages.migrations_success'));
+            await fetchPlugins({ silent: true });
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.migrations_failed'));
+        } finally {
+            setRunningMigrationsIds((prev) => {
+                const next = { ...prev };
+                delete next[identifier];
+                return next;
+            });
+        }
     };
 
     const performUninstall = async () => {
         if (!selectedPluginForUninstall) return;
         try {
-            await axios.post(`/api/admin/plugins/${selectedPluginForUninstall.identifier}/uninstall`);
+            await axios.post(`/api/admin/plugins/${selectedPluginForUninstall.identifier}/uninstall`, {
+                cleanup: cleanupOnUninstall,
+            });
             toast.success(t('admin.plugins.messages.uninstall_success'));
             setConfirmUninstallOpen(false);
             setSelectedPluginForUninstall(null);
@@ -1037,8 +1104,36 @@ export default function PluginsPage() {
                         const update = storeUpdates[plugin.identifier];
                         const needsUpdate = Boolean(update?.update_available);
                         const busy = installingUpdateId === plugin.identifier || bulkUpdatingPlugins;
+                        const pendingCount = plugin.pendingMigrationCount ?? plugin.pendingMigrations?.length ?? 0;
                         return (
                             <>
+                                <div
+                                    className='flex items-center gap-2'
+                                    onClick={(event) => event.stopPropagation()}
+                                    onKeyDown={(event) => event.stopPropagation()}
+                                >
+                                    <Switch
+                                        checked={plugin.enabled !== false}
+                                        disabled={Boolean(togglingPluginIds[plugin.identifier])}
+                                        onCheckedChange={(checked) => void togglePluginEnabled(plugin, checked)}
+                                        aria-label={t('admin.plugins.actions.toggle_enabled')}
+                                        data-testid={`plugin-enabled-${plugin.identifier}`}
+                                    />
+                                </div>
+                                {pendingCount > 0 ? (
+                                    <Button
+                                        size='sm'
+                                        variant='outline'
+                                        disabled={Boolean(runningMigrationsIds[plugin.identifier])}
+                                        onClick={() => void runPluginMigrations(plugin)}
+                                        data-testid={`plugin-run-migrations-${plugin.identifier}`}
+                                    >
+                                        {runningMigrationsIds[plugin.identifier] ? (
+                                            <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
+                                        ) : null}
+                                        {t('admin.plugins.actions.run_migrations')}
+                                    </Button>
+                                ) : null}
                                 {needsUpdate ? (
                                     <Button
                                         size='sm'
@@ -1609,11 +1704,26 @@ export default function PluginsPage() {
                             })}
                         </DialogDescription>
                     </DialogHeader>
+                    <label className='flex items-start gap-3 rounded-md border px-3 py-2 text-sm'>
+                        <Checkbox
+                            checked={cleanupOnUninstall}
+                            onCheckedChange={(checked) => setCleanupOnUninstall(checked === true)}
+                            data-testid='plugin-cleanup-uninstall'
+                        />
+                        <span>
+                            <span className='block font-medium'>
+                                {t('admin.plugins.dialogs.uninstall.cleanup_title')}
+                            </span>
+                            <span className='text-muted-foreground block text-xs'>
+                                {t('admin.plugins.dialogs.uninstall.cleanup_description')}
+                            </span>
+                        </span>
+                    </label>
                     <DialogFooter>
                         <Button variant='outline' onClick={() => setConfirmUninstallOpen(false)}>
                             {t('admin.plugins.actions.cancel')}
                         </Button>
-                        <Button variant='destructive' onClick={performUninstall}>
+                        <Button variant='destructive' onClick={performUninstall} data-testid='plugin-uninstall-confirm'>
                             {t('admin.plugins.actions.uninstall')}
                         </Button>
                     </DialogFooter>

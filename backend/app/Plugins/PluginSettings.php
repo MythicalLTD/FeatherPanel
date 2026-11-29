@@ -263,6 +263,20 @@ class PluginSettings extends PluginDB
     }
 
     /**
+     * Permanently remove every setting row for a plugin (used by clean uninstall).
+     */
+    public static function deleteAllSettings(string $identifier): int
+    {
+        self::validateInput($identifier);
+
+        $conn = Database::getPdoConnection();
+        $stmt = $conn->prepare('DELETE FROM featherpanel_addons_settings WHERE identifier = :identifier');
+        $stmt->execute([':identifier' => self::sanitizeInput($identifier)]);
+
+        return $stmt->rowCount();
+    }
+
+    /**
      * Validate input parameters.
      *
      * @param string $identifier The identifier to validate

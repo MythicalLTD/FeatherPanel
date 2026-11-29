@@ -23,9 +23,11 @@ namespace App\Plugins;
 class PluginFrontendScanner
 {
     /**
+     * @param bool $includeDisabled when false (default), skip addons that have been disabled
+     *
      * @return list<string>
      */
-    public static function listPluginIdentifiers(): array
+    public static function listPluginIdentifiers(bool $includeDisabled = false): array
     {
         $pluginDir = self::getAddonsDir();
         if ($pluginDir === '' || !is_dir($pluginDir)) {
@@ -39,6 +41,12 @@ class PluginFrontendScanner
                 continue;
             }
             if (!is_dir($pluginDir . '/' . $entry)) {
+                continue;
+            }
+            if (ObsoleteAddons::isObsolete($entry)) {
+                continue;
+            }
+            if (!$includeDisabled && !PluginState::isEnabled($entry)) {
                 continue;
             }
             $out[] = $entry;

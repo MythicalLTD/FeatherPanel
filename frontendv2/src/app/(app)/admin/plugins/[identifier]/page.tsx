@@ -43,6 +43,7 @@ import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
@@ -89,6 +90,10 @@ interface Plugin {
     unmetDependencies?: string[];
     missingConfigs?: string[];
     configured?: boolean;
+    enabled?: boolean;
+    pendingMigrations?: string[];
+    pendingMigrationCount?: number;
+    cleanupTables?: string[];
 }
 
 interface PluginConfig {
@@ -189,6 +194,9 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
         );
     }, []);
 
+    const [togglingEnabled, setTogglingEnabled] = useState(false);
+    const [runningMigrations, setRunningMigrations] = useState(false);
+
     const loadPlugin = useCallback(async () => {
         setLoading(true);
         try {
@@ -252,6 +260,34 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
         const timer = setTimeout(() => void fetchSpells(), spellSearchQuery ? 500 : 0);
         return () => clearTimeout(timer);
     }, [fetchSpells, spellSearchQuery]);
+
+    const toggleEnabled = async (enabled: boolean) => {
+        setTogglingEnabled(true);
+        try {
+            await axios.post(`/api/admin/plugins/${decodedIdentifier}/enabled`, { enabled });
+            toast.success(
+                enabled ? t('admin.plugins.messages.enabled_success') : t('admin.plugins.messages.disabled_success'),
+            );
+            await loadPlugin();
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.enable_failed'));
+        } finally {
+            setTogglingEnabled(false);
+        }
+    };
+
+    const runMigrations = async () => {
+        setRunningMigrations(true);
+        try {
+            await axios.post(`/api/admin/plugins/${decodedIdentifier}/migrations/run`);
+            toast.success(t('admin.plugins.messages.migrations_success'));
+            await loadPlugin();
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.migrations_failed'));
+        } finally {
+            setRunningMigrations(false);
+        }
+    };
 
     const configFields = config?.configSchema || [];
     const plugin = config?.plugin || config?.config;
@@ -478,14 +514,30 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                 </div>
                 <div className={cn('rounded-lg border px-4 py-3', surfaceClass)}>
                     <p className='text-muted-foreground text-xs'>{t('admin.plugins.detail.status')}</p>
-                    <p className='mt-1 inline-flex items-center gap-1.5 text-sm font-medium'>
-                        {plugin.loaded ? (
-                            <CheckCircle2 className='h-4 w-4 text-emerald-500' />
-                        ) : (
-                            <X className='h-4 w-4 text-amber-500' />
-                        )}
-                        {plugin.loaded ? t('admin.plugins.detail.loaded') : t('admin.plugins.grid.not_loaded')}
-                    </p>
+                    <div className='mt-1 flex items-center justify-between gap-3'>
+                        <p className='inline-flex items-center gap-1.5 text-sm font-medium'>
+                            {plugin.enabled === false ? (
+                                t('admin.plugins.grid.disabled')
+                            ) : plugin.loaded ? (
+                                <>
+                                    <CheckCircle2 className='h-4 w-4 text-emerald-500' />
+                                    {t('admin.plugins.detail.loaded')}
+                                </>
+                            ) : (
+                                <>
+                                    <X className='h-4 w-4 text-amber-500' />
+                                    {t('admin.plugins.grid.not_loaded')}
+                                </>
+                            )}
+                        </p>
+                        <Switch
+                            checked={plugin.enabled !== false}
+                            disabled={togglingEnabled}
+                            onCheckedChange={(checked) => void toggleEnabled(checked)}
+                            aria-label={t('admin.plugins.actions.toggle_enabled')}
+                            data-testid={`plugin-enabled-${plugin.identifier}`}
+                        />
+                    </div>
                 </div>
                 <div className={cn('rounded-lg border px-4 py-3', surfaceClass)}>
                     <p className='text-muted-foreground text-xs'>
@@ -496,6 +548,32 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                     </p>
                 </div>
             </div>
+
+            {(plugin.pendingMigrationCount ?? plugin.pendingMigrations?.length ?? 0) > 0 ? (
+                <div
+                    className='flex flex-col gap-3 rounded-lg border px-4 py-3 sm:flex-row sm:items-center sm:justify-between'
+                    data-testid='plugin-pending-migrations-banner'
+                >
+                    <div>
+                        <p className='text-sm font-medium'>{t('admin.plugins.detail.pending_migrations_title')}</p>
+                        <p className='text-muted-foreground text-xs'>
+                            {t('admin.plugins.detail.pending_migrations_description', {
+                                count: String(plugin.pendingMigrationCount ?? plugin.pendingMigrations?.length ?? 0),
+                            })}
+                        </p>
+                    </div>
+                    <Button
+                        size='sm'
+                        variant='outline'
+                        disabled={runningMigrations}
+                        onClick={() => void runMigrations()}
+                        data-testid={`plugin-run-migrations-${plugin.identifier}`}
+                    >
+                        {runningMigrations ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : null}
+                        {t('admin.plugins.actions.run_migrations')}
+                    </Button>
+                </div>
+            ) : null}
 
             <Tabs defaultValue='overview' className='space-y-6'>
                 <TabsList className='fp-surface flex h-auto w-full flex-wrap justify-start gap-1 rounded-lg border p-1'>
@@ -889,6 +967,14 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                             <Button variant='outline' onClick={resyncAssets} disabled={resyncingAssets}>
                                 <Package className='mr-2 h-4 w-4' />
                                 {t('admin.plugins.detail.actions.resync_assets')}
+                            </Button>
+                            <Button
+                                variant='outline'
+                                onClick={() => void runMigrations()}
+                                disabled={runningMigrations}
+                                data-testid={`plugin-run-migrations-action-${decodedIdentifier}`}
+                            >
+                                {t('admin.plugins.actions.run_migrations')}
                             </Button>
                         </div>
                     </PageCard>

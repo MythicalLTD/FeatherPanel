@@ -166,3 +166,8 @@ Or use `window.FeatherPanel.api` / postMessage bridge - [power-sdk.md](./power-s
 ## Related docs
 
 - [public-pages.md](./public-pages.md) · [themes.md](./themes.md) · [ui-packs.md](./ui-packs.md) · [power-sdk.md](./power-sdk.md) · [examples.md](./examples.md)
+
+
+## Official iframe SDK
+
+Widget and page iframes can load `/components/_sdk/featherpanel-plugin.js` for theme sync, host toasts, navigation, confirm dialogs, context, and automatic height reporting. See [iframe-sdk.md](./iframe-sdk.md).

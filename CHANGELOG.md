@@ -3,6 +3,7 @@
 ## v1.5.6 STABLE
 
 ### Added
+- Plugin iframe SDK, enable/disable, pending-migration runner, clean uninstall, and custom plugin permissions. by @nayskutzu
 - Reusable mail components that update every template that uses them. by @nayskutzu
 - WebSpace AI copilot for DNS, WAF, SSL, deploys, backups and files (read + actions). by @nayskutzu
 - Unified status page: web nodes, VDS nodes, sanitized incidents, and location map. by @nayskutzu

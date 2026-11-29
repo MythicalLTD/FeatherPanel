@@ -464,7 +464,7 @@ class Permissions
      */
     public static function getAll(): array
     {
-        return [
+        $permissions = [
             [
                 'constant' => 'ADMIN_ROOT',
                 'value' => self::ADMIN_ROOT,
@@ -1462,5 +1462,7 @@ class Permissions
                 'description' => 'Create, edit, delete, test and redeliver admin webhooks',
             ],
         ];
+
+        return Plugins\PluginPermissions::mergeAdminCatalog($permissions);
     }
 }

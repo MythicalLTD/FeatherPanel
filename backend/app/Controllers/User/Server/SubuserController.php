@@ -1066,9 +1066,10 @@ class SubuserController
         $actorPermissions = SubuserPermissionChecker::getPermissions((int) $actor['id'], (int) $server['id']);
 
         // Owners see the full set; subusers only see permissions they can assign
+        $allPermissions = SubuserPermissions::getAllPermissionValues();
         $permissions = $actorPermissions === null
-            ? SubuserPermissions::PERMISSIONS
-            : array_values(array_intersect(SubuserPermissions::PERMISSIONS, $actorPermissions));
+            ? $allPermissions
+            : array_values(array_intersect($allPermissions, $actorPermissions));
 
         $grouped = SubuserPermissions::getGroupedPermissions();
         if ($actorPermissions !== null) {
