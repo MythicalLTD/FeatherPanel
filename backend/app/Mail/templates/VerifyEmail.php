@@ -17,106 +17,45 @@
 
 namespace App\Mail\templates;
 
-use App\Chat\MailList;
-use App\Chat\MailQueue;
-use App\Chat\MailTemplate;
-use App\Mail\MailTemplateRenderer;
+use App\Mail\MailTemplateSupport;
 
 class VerifyEmail
 {
+    public const NAME = 'verify_email';
+
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function getTemplate(array $data): string
     {
-        if (
-            isset($data['app_name'])
-            && isset($data['app_url'])
-            && isset($data['first_name'])
-            && isset($data['last_name'])
-            && isset($data['email'])
-            && isset($data['username'])
-            && isset($data['app_support_url'])
-            && isset($data['verify_url'])
-        ) {
-            return self::parseTemplate(MailTemplate::getByName('verify_email')['body'] ?? '', [
-                'app_name' => $data['app_name'],
-                'app_url' => $data['app_url'],
-                'first_name' => $data['first_name'],
-                'last_name' => $data['last_name'],
-                'email' => $data['email'],
-                'username' => $data['username'],
-                'dashboard_url' => $data['app_url'] . '/dashboard',
-                'support_url' => $data['app_support_url'],
-                'verify_url' => $data['verify_url'],
-            ]);
-        }
-
-        return '';
+        return MailTemplateSupport::renderBody(self::NAME, $data, self::extras($data));
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function parseTemplate(string $template, array $data): string
     {
-        return MailTemplateRenderer::renderHtml($template, $data);
+        return MailTemplateSupport::parseHtml(self::NAME, $template, $data);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function send(array $data): void
     {
-        if (
-            !isset($data['uuid'])
-            || !isset($data['enabled'])
-            || !isset($data['first_name'])
-            || !isset($data['last_name'])
-            || !isset($data['app_name'])
-            || !isset($data['app_url'])
-            || !isset($data['email'])
-            || !isset($data['username'])
-            || !isset($data['app_support_url'])
-            || !isset($data['verify_url'])
-        ) {
-            return;
-        }
-
-        if ($data['enabled'] === 'false') {
-            return;
-        }
-
-        $subject = self::getSubject($data);
-        $body = self::getTemplate($data);
-        if ($subject === '' || $body === '') {
-            return;
-        }
-
-        $id = MailQueue::create([
-            'user_uuid' => $data['uuid'],
-            'subject' => $subject,
-            'body' => $body,
-        ]);
-        if ($id === false || $id === true) {
-            return;
-        }
-
-        MailList::create([
-            'queue_id' => $id,
-            'user_uuid' => $data['uuid'],
-        ]);
+        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['verify_url']]);
     }
 
-    private static function getSubject(array $data): string
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private static function extras(array $data): array
     {
-        $row = MailTemplate::getByName('verify_email');
-        $subjectTemplate = $row['subject'] ?? '';
-        if ($subjectTemplate === '') {
-            return $data['subject'] ?? '';
-        }
-
-        return MailTemplateRenderer::renderText($subjectTemplate, [
-            'app_name' => $data['app_name'],
-            'app_url' => $data['app_url'],
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'],
-            'username' => $data['username'],
-            'dashboard_url' => $data['app_url'] . '/dashboard',
-            'support_url' => $data['app_support_url'],
-            'verify_url' => $data['verify_url'],
-        ]);
+        return [
+            'verify_url' => (string) ($data['verify_url'] ?? ''),
+        ];
     }
 }

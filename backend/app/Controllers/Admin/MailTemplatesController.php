@@ -25,6 +25,9 @@ use App\Chat\MailQueue;
 use App\Chat\MailTemplate;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
+use App\Mail\MailTemplateHtml;
+use App\Mail\MailTemplateCatalog;
+use App\Mail\MailTemplateSupport;
 use App\CloudFlare\CloudFlareRealIP;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -155,6 +158,7 @@ class MailTemplatesController
         $page = (int) $request->query->get('page', 1);
         $limit = (int) $request->query->get('limit', 10);
         $search = $request->query->get('search', '');
+        $category = trim((string) $request->query->get('category', ''));
         $includeDeleted = $request->query->get('include_deleted', 'false') === 'true';
 
         if ($page < 1) {
@@ -169,15 +173,22 @@ class MailTemplatesController
 
         $templates = MailTemplate::getAll($includeDeleted);
 
-        // Apply search filter
+        $templates = array_map(static fn (array $template): array => MailTemplateCatalog::enrich($template), $templates);
+
         if (!empty($search)) {
             $templates = array_filter($templates, function ($template) use ($search) {
-                return stripos($template['name'], $search) !== false
-                    || stripos($template['subject'], $search) !== false;
+                return stripos((string) $template['name'], $search) !== false
+                    || stripos((string) $template['subject'], $search) !== false
+                    || stripos((string) ($template['label'] ?? ''), $search) !== false
+                    || stripos((string) ($template['category'] ?? ''), $search) !== false;
             });
+        }
+        if ($category !== '') {
+            $templates = array_filter($templates, static fn (array $template): bool => ($template['category'] ?? '') === $category);
         }
 
         // Apply pagination
+        $templates = array_values($templates);
         $total = count($templates);
         $totalPages = ceil($total / $limit);
         $offset = ($page - 1) * $limit;
@@ -188,6 +199,7 @@ class MailTemplatesController
 
         return ApiResponse::success([
             'templates' => $templates,
+            'categories' => self::categoryList(),
             'pagination' => [
                 'current_page' => $page,
                 'per_page' => $limit,
@@ -242,7 +254,7 @@ class MailTemplatesController
             return ApiResponse::error('Mail template not found', 'TEMPLATE_NOT_FOUND', 404);
         }
 
-        return ApiResponse::success(['template' => $template], 'Mail template fetched successfully', 200);
+        return ApiResponse::success(['template' => MailTemplateCatalog::enrich($template)], 'Mail template fetched successfully', 200);
     }
 
     #[OA\Post(
@@ -738,10 +750,11 @@ class MailTemplatesController
         // Queue emails for each valid user
         foreach ($validUsers as $user) {
             // Create mail queue entry
+            $personalized = MailTemplateSupport::personalize($data['subject'], $data['body'], $user);
             $queueData = [
                 'user_uuid' => $user['uuid'],
-                'subject' => $data['subject'],
-                'body' => $data['body'],
+                'subject' => $personalized['subject'],
+                'body' => $personalized['body'],
                 'status' => 'pending',
                 'locked' => 'false',
                 'created_at' => date('Y-m-d H:i:s'),
@@ -879,12 +892,16 @@ class MailTemplatesController
         }
 
         $actorUuid = $request->attributes->get('user')['uuid'] ?? null;
+        $templateName = isset($data['name']) && is_string($data['name']) ? $data['name'] : '';
+        $overrides = is_array($data['values'] ?? null) ? $data['values'] : [];
+        $sample = $templateName !== '' ? MailTemplateCatalog::sampleValues($templateName, $overrides) : $overrides;
+        $personalized = MailTemplateSupport::personalize($data['subject'], $data['body'], $recipientUser, $sample);
 
         // Create mail queue entry
         $queueData = [
             'user_uuid' => $recipientUser['uuid'],
-            'subject' => '[TEST] ' . $data['subject'],
-            'body' => $data['body'],
+            'subject' => '[TEST] ' . $personalized['subject'],
+            'body' => $personalized['body'],
             'status' => 'pending',
             'locked' => 'false',
             'created_at' => date('Y-m-d H:i:s'),
@@ -923,5 +940,203 @@ class MailTemplatesController
         return ApiResponse::success([
             'queue_id' => $queueId,
         ], 'Test email queued successfully. It will be sent shortly.', 200);
+    }
+
+    public function meta(Request $request): Response
+    {
+        $templates = [];
+        foreach (MailTemplateCatalog::all() as $template) {
+            $templates[] = [
+                'name' => $template['name'],
+                'label' => $template['label'],
+                'category' => $template['category'],
+                'description' => $template['description'],
+                'subject' => $template['subject'],
+                'placeholders' => $template['placeholders'],
+                'raw_html_keys' => $template['raw_html_keys'],
+                'has_default' => true,
+            ];
+        }
+
+        return ApiResponse::success([
+            'templates' => $templates,
+            'globals' => MailTemplateCatalog::globalPlaceholders(),
+            'categories' => self::categoryList(),
+            'block_types' => [
+                ['type' => 'header', 'label' => 'Header'],
+                ['type' => 'heading', 'label' => 'Heading'],
+                ['type' => 'text', 'label' => 'Text'],
+                ['type' => 'button', 'label' => 'Button'],
+                ['type' => 'info', 'label' => 'Info box'],
+                ['type' => 'code', 'label' => 'Code / OTP'],
+                ['type' => 'alert', 'label' => 'Alert'],
+                ['type' => 'divider', 'label' => 'Divider'],
+                ['type' => 'spacer', 'label' => 'Spacer'],
+                ['type' => 'footer', 'label' => 'Footer'],
+            ],
+        ], 'Mail template catalog fetched successfully', 200);
+    }
+
+    public function preview(Request $request): Response
+    {
+        $data = json_decode($request->getContent(), true);
+        if (!is_array($data)) {
+            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
+        }
+
+        $name = isset($data['name']) && is_string($data['name']) ? $data['name'] : '';
+        $subject = isset($data['subject']) && is_string($data['subject']) ? $data['subject'] : '';
+        $body = isset($data['body']) && is_string($data['body']) ? $data['body'] : '';
+        $blocks = is_array($data['blocks'] ?? null) ? $data['blocks'] : null;
+        $options = is_array($data['options'] ?? null) ? $data['options'] : [];
+        $overrides = is_array($data['values'] ?? null) ? $data['values'] : [];
+
+        if (isset($data['id']) && is_numeric($data['id'])) {
+            $row = MailTemplate::getById((int) $data['id']);
+            if (!$row) {
+                return ApiResponse::error('Mail template not found', 'TEMPLATE_NOT_FOUND', 404);
+            }
+            if ($name === '') {
+                $name = (string) $row['name'];
+            }
+            if ($subject === '') {
+                $subject = (string) $row['subject'];
+            }
+            if ($body === '' && $blocks === null) {
+                $body = (string) $row['body'];
+            }
+        }
+
+        if ($blocks !== null) {
+            $title = isset($options['title']) && is_string($options['title']) ? $options['title'] : ($subject !== '' ? $subject : '{app_name}');
+            $preheader = isset($options['preheader']) && is_string($options['preheader']) ? $options['preheader'] : '';
+            $body = MailTemplateHtml::compile($blocks, ['title' => $title, 'preheader' => $preheader]);
+        }
+
+        if ($subject === '' && $body === '') {
+            return ApiResponse::error('A subject or body is required', 'MISSING_REQUIRED_FIELDS', 400);
+        }
+
+        $values = $name !== ''
+            ? MailTemplateCatalog::sampleValues($name, $overrides)
+            : array_merge(MailTemplateSupport::globalValues($overrides), $overrides);
+        $values = MailTemplateSupport::values($values, $overrides);
+        $rawKeys = $name !== '' ? MailTemplateCatalog::rawHtmlKeys($name) : ['app_logo_html', 'reply_preview', 'server_name_clause'];
+        $known = $name !== '' ? MailTemplateCatalog::placeholderKeysFor($name) : array_keys($values);
+        $preview = MailTemplateSupport::preview($subject, $body, $values, $rawKeys, $known);
+        $spec = MailTemplateHtml::parseSpec($body);
+
+        return ApiResponse::success([
+            'subject' => $preview['subject'],
+            'html' => $preview['html'],
+            'text' => $preview['text'],
+            'source_html' => $body,
+            'source_subject' => $subject,
+            'builder_supported' => $spec !== null,
+            'blocks' => $spec['blocks'] ?? null,
+            'options' => $spec['options'] ?? null,
+            'placeholders' => $preview['placeholders'],
+            'unknown' => $preview['unknown'],
+            'missing' => $preview['missing'],
+            'values' => $values,
+        ], 'Mail template preview rendered successfully', 200);
+    }
+
+    public function reset(Request $request, int $id): Response
+    {
+        $template = MailTemplate::getById($id);
+        if (!$template) {
+            return ApiResponse::error('Mail template not found', 'TEMPLATE_NOT_FOUND', 404);
+        }
+
+        $name = (string) ($template['name'] ?? '');
+        $subject = MailTemplateCatalog::defaultSubject($name);
+        $body = MailTemplateCatalog::defaultBody($name);
+        if ($subject === null || $body === null) {
+            return ApiResponse::error('This template has no default to restore', 'NO_DEFAULT_TEMPLATE', 400);
+        }
+
+        $updated = MailTemplate::update($id, [
+            'subject' => $subject,
+            'body' => $body,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        if (!$updated) {
+            return ApiResponse::error('Failed to reset mail template', 'FAILED_TO_RESET_TEMPLATE', 500);
+        }
+
+        Activity::createActivity([
+            'user_uuid' => $request->attributes->get('user')['uuid'] ?? null,
+            'name' => 'mail_templates:reset',
+            'context' => 'Reset mail template to default: ' . $name,
+            'ip_address' => CloudFlareRealIP::getRealIP(),
+        ]);
+
+        $fresh = MailTemplate::getById($id);
+
+        return ApiResponse::success([
+            'template' => MailTemplateCatalog::enrich($fresh ?? $template),
+        ], 'Mail template reset to default', 200);
+    }
+
+    public function duplicate(Request $request, int $id): Response
+    {
+        $template = MailTemplate::getById($id);
+        if (!$template) {
+            return ApiResponse::error('Mail template not found', 'TEMPLATE_NOT_FOUND', 404);
+        }
+
+        $base = (string) $template['name'];
+        $candidate = $base . '_copy';
+        $suffix = 2;
+        while (MailTemplate::getByName($candidate) && $suffix < 100) {
+            $candidate = $base . '_copy_' . $suffix;
+            ++$suffix;
+        }
+        if (strlen($candidate) > 255) {
+            $candidate = substr($candidate, 0, 255);
+        }
+
+        $newId = MailTemplate::create([
+            'name' => $candidate,
+            'subject' => (string) $template['subject'],
+            'body' => (string) $template['body'],
+            'deleted' => 'false',
+            'locked' => 'false',
+            'created_at' => date('Y-m-d H:i:s'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        if (!is_int($newId) || $newId <= 0) {
+            return ApiResponse::error('Failed to duplicate mail template', 'FAILED_TO_DUPLICATE_TEMPLATE', 500);
+        }
+
+        Activity::createActivity([
+            'user_uuid' => $request->attributes->get('user')['uuid'] ?? null,
+            'name' => 'mail_templates:duplicate',
+            'context' => 'Duplicated mail template ' . $base . ' as ' . $candidate,
+            'ip_address' => CloudFlareRealIP::getRealIP(),
+        ]);
+
+        $created = MailTemplate::getById($newId);
+
+        return ApiResponse::success([
+            'template' => MailTemplateCatalog::enrich($created ?? ['id' => $newId, 'name' => $candidate, 'subject' => $template['subject'], 'body' => $template['body']]),
+        ], 'Mail template duplicated successfully', 201);
+    }
+
+    /**
+     * @return list<array{id: string, label: string}>
+     */
+    private static function categoryList(): array
+    {
+        return [
+            ['id' => 'auth', 'label' => 'Sign-in'],
+            ['id' => 'account', 'label' => 'Account'],
+            ['id' => 'server', 'label' => 'Servers'],
+            ['id' => 'vds', 'label' => 'VDS'],
+            ['id' => 'ticket', 'label' => 'Tickets'],
+            ['id' => 'security', 'label' => 'Access'],
+            ['id' => 'custom', 'label' => 'Custom'],
+        ];
     }
 }

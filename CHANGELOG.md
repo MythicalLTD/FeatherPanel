@@ -11,6 +11,9 @@
 - External IDs for VDS and WebSpaces (billing lookups). by @nayskutzu
 - Admin webhooks for panel events (HMAC signed, queued, delivery log). by @nayskutzu
 
+### Improved
+- Mail templates: visual builder, placeholder picker, live preview, and cleaner default layouts. by @nayskutzu
+
 ### Fixed
 - Saves of the same file from the editor run in order. by @nayskutzu
 - File editor tabs no longer show or save another tab's content after switching; Cancel now asks about unsaved edits and closes the tab. by @nayskutzu

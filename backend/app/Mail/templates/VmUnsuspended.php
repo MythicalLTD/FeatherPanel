@@ -17,105 +17,45 @@
 
 namespace App\Mail\templates;
 
-use App\Chat\MailList;
-use App\Chat\MailQueue;
-use App\Chat\MailTemplate;
-use App\Mail\MailTemplateRenderer;
+use App\Mail\MailTemplateSupport;
 
 class VmUnsuspended
 {
+    public const NAME = 'vm_unsuspended';
+
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function getTemplate(array $data): string
     {
-        if (isset($data['app_name']) && isset($data['app_url']) && isset($data['first_name']) && isset($data['last_name']) && isset($data['email']) && isset($data['username']) && isset($data['app_support_url'])) {
-            return self::parseTemplate(MailTemplate::getByName('vm_unsuspended')['body'] ?? '', [
-                'app_name' => $data['app_name'],
-                'app_url' => $data['app_url'],
-                'first_name' => $data['first_name'],
-                'last_name' => $data['last_name'],
-                'email' => $data['email'],
-                'username' => $data['username'],
-                'dashboard_url' => $data['app_url'] . '/dashboard',
-                'support_url' => $data['app_support_url'],
-                'vm_hostname' => $data['vm_hostname'],
-            ]);
-        }
-
-        return '';
+        return MailTemplateSupport::renderBody(self::NAME, $data, self::extras($data));
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function parseTemplate(string $template, array $data): string
     {
-        return MailTemplateRenderer::renderHtml($template, $data);
+        return MailTemplateSupport::parseHtml(self::NAME, $template, $data);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function send(array $data): void
     {
-        if (
-            !isset($data['email'])
-            || !isset($data['app_name'])
-            || !isset($data['app_url'])
-            || !isset($data['first_name'])
-            || !isset($data['last_name'])
-            || !isset($data['username'])
-            || !isset($data['app_support_url'])
-            || !isset($data['uuid'])
-            || !isset($data['enabled'])
-            || !isset($data['vm_hostname'])
-        ) {
-            return;
-        }
-
-        if ($data['vm_hostname'] == '') {
-            return;
-        }
-
-        if ($data['enabled'] == 'false') {
-            return;
-        }
-
-        $template = self::getTemplate($data);
-        $subject = self::getSubject($data);
-        if ($template === '' || $subject === '') {
-            return;
-        }
-
-        $id = MailQueue::create([
-            'user_uuid' => $data['uuid'],
-            'subject' => $subject,
-            'body' => $template,
-        ]);
-
-        if ($id === false || $id === true) {
-            return;
-        }
-
-        $mailID = MailList::create([
-            'queue_id' => $id,
-            'user_uuid' => $data['uuid'],
-        ]);
-        if ($mailID == false) {
-            return;
-        }
+        MailTemplateSupport::queue(self::NAME, $data, self::extras($data));
     }
 
-    private static function getSubject(array $data): string
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private static function extras(array $data): array
     {
-        $row = MailTemplate::getByName('vm_unsuspended');
-        $subjectTemplate = $row['subject'] ?? '';
-        if ($subjectTemplate === '') {
-            return $data['subject'] ?? '';
-        }
-
-        return MailTemplateRenderer::renderText($subjectTemplate, [
-            'app_name' => $data['app_name'],
-            'app_url' => $data['app_url'],
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'],
-            'username' => $data['username'],
-            'dashboard_url' => $data['app_url'] . '/dashboard',
-            'support_url' => $data['app_support_url'],
-            'vm_hostname' => $data['vm_hostname'],
-        ]);
+        return [
+            'vm_hostname' => (string) ($data['vm_hostname'] ?? ''),
+        ];
     }
 }

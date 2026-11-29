@@ -5334,6 +5334,7 @@ class SettingsController
             );
 
         // Create test email content
+        $sentAt = date('Y-m-d H:i:s');
         $subject = '[TEST] Email Configuration Test from ' . $appName;
         $mailUser = [
             'username' => MailTemplateRenderer::escape($user['username'] ?? ''),
@@ -5375,7 +5376,7 @@ class SettingsController
                                     <p style="margin: 20px 0 0 0; color: #6b7280; font-size: 14px; line-height: 1.6;">
                                         <strong>Email Details:</strong><br>
                                         • Recipient: {$mailUser['email']}<br>
-                                        • Sent at: {date('Y-m-d H:i:s')}<br>
+                                        • Sent at: {$sentAt}<br>
                                         • From: {$mailAppName}
                                     </p>
                                 </td>

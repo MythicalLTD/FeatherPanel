@@ -110,4 +110,69 @@ class MailTemplatesControllerTest extends TestCase
             $this->assertArrayHasKey('error_code', $data);
         }
     }
+
+    public function testMetaReturnsCatalog()
+    {
+        $request = Request::create('/api/admin/mail-templates/meta', 'GET');
+        $response = $this->controller->meta($request);
+        $data = json_decode($response->getContent(), true);
+        $this->assertTrue($data['success']);
+        $this->assertNotEmpty($data['data']['templates']);
+        $this->assertNotEmpty($data['data']['globals']);
+        $names = array_column($data['data']['templates'], 'name');
+        $this->assertContains('account_created', $names);
+        $this->assertContains('forgot_password', $names);
+    }
+
+    public function testPreviewParsesPlaceholders()
+    {
+        $payload = [
+            'name' => 'account_created',
+            'subject' => 'Welcome {first_name}',
+            'body' => '<p>Hello {first_name}, this is {app_name}.</p>',
+        ];
+        $request = Request::create('/api/admin/mail-templates/preview', 'POST', [], [], [], [], json_encode($payload));
+        $response = $this->controller->preview($request);
+        $data = json_decode($response->getContent(), true);
+        $this->assertTrue($data['success'], json_encode($data));
+        $this->assertSame('Welcome Ada', $data['data']['subject']);
+        $this->assertStringContainsString('Hello Ada, this is ', $data['data']['html']);
+        $this->assertStringNotContainsString('{first_name}', $data['data']['html']);
+        $this->assertStringNotContainsString('{app_name}', $data['data']['html']);
+        $this->assertSame([], $data['data']['unknown']);
+    }
+
+    public function testPreviewCompilesBuilderBlocks()
+    {
+        $payload = [
+            'name' => 'forgot_password',
+            'subject' => 'Reset your password',
+            'blocks' => [
+                ['type' => 'heading', 'text' => 'Reset your password'],
+                ['type' => 'button', 'text' => 'Reset', 'url' => '{reset_url}'],
+            ],
+        ];
+        $request = Request::create('/api/admin/mail-templates/preview', 'POST', [], [], [], [], json_encode($payload));
+        $response = $this->controller->preview($request);
+        $data = json_decode($response->getContent(), true);
+        $this->assertTrue($data['success'], json_encode($data));
+        $this->assertTrue($data['data']['builder_supported']);
+        $this->assertStringContainsString('href="https://', $data['data']['html']);
+        $this->assertStringNotContainsString('{reset_url}', $data['data']['html']);
+    }
+
+    public function testPreviewReportsUnknownPlaceholders()
+    {
+        $payload = [
+            'name' => 'account_created',
+            'subject' => 'Hello',
+            'body' => 'Hi {not_a_real_key}',
+        ];
+        $request = Request::create('/api/admin/mail-templates/preview', 'POST', [], [], [], [], json_encode($payload));
+        $response = $this->controller->preview($request);
+        $data = json_decode($response->getContent(), true);
+        $this->assertTrue($data['success']);
+        $this->assertContains('not_a_real_key', $data['data']['unknown']);
+        $this->assertStringContainsString('{not_a_real_key}', $data['data']['html']);
+    }
 }

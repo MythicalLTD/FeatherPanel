@@ -131,4 +131,32 @@ class MailTemplateRendererTest extends TestCase
         ]);
         $this->assertSame('hi<br />|&lt;i&gt;x&lt;/i&gt;', $reply);
     }
+
+    public function testWhitespaceAndMustacheAliasesAreParsed(): void
+    {
+        $template = 'A { name } / {{name}} / {NAME} / {{ name }}';
+        $this->assertSame('A Ada / Ada / Ada / Ada', MailTemplateRenderer::renderHtml($template, ['name' => 'Ada']));
+        $this->assertSame(['name'], MailTemplateRenderer::extractPlaceholders($template));
+    }
+
+    public function testNullAndMissingValues(): void
+    {
+        $this->assertSame('Hi .', MailTemplateRenderer::renderHtml('Hi {first_name}.', ['first_name' => null]));
+        $this->assertSame('Hi {first_name}.', MailTemplateRenderer::renderHtml('Hi {first_name}.', []));
+    }
+
+    public function testAnalyzeReportsUnknownAndMissing(): void
+    {
+        $analysis = MailTemplateRenderer::analyze('Hi {first_name} {typo}', ['first_name' => 'Ada'], ['first_name']);
+        $this->assertSame(['first_name', 'typo'], $analysis['placeholders']);
+        $this->assertSame(['typo'], $analysis['unknown']);
+        $this->assertSame(['typo'], $analysis['missing']);
+    }
+
+    public function testSubjectPlaceholdersAreParsedAsText(): void
+    {
+        $this->assertSame('Welcome Ada & Co', MailTemplateRenderer::renderText('Welcome {first_name}', [
+            'first_name' => 'Ada & Co',
+        ]));
+    }
 }
