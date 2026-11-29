@@ -49,6 +49,10 @@ class PluginManager
                     $this->processPlugin($plugin, $eventManager);
                 } catch (\Throwable $e) {
                     $this->logger->error('Failed to load plugin "' . $plugin . '": ' . $e->getMessage());
+                    try {
+                        PluginHealth::record($plugin, 'load', $e->getMessage());
+                    } catch (\Throwable $ignored) {
+                    }
                 }
             }
         } catch (\Throwable $e) {

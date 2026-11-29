@@ -1,3 +1,5 @@
 *.fplog
 junit.xml
 testdox.html
+# Plugin health diagnostics (written at runtime)
+plugins/

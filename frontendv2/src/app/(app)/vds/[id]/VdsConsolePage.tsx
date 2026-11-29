@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/featherui/EmptyState';
 import { PageCard } from '@/components/featherui/PageCard';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
+import { PluginSlot } from '@/components/plugins/PluginSlot';
 import ServerHeader from '@/components/server/ServerHeader';
 import ServerConsoleStats from '@/components/server/ServerConsoleStats';
 import { toast } from 'sonner';
@@ -482,6 +483,9 @@ export default function VdsConsolePage() {
                     </Button>
                 }
             />
+
+            <PluginSlot id='toolbar.vds-header' showActions className='w-full' />
+            <PluginSlot id='toolbar.vds-console' showActions className='w-full' />
 
             <WidgetRenderer widgets={getVdsWidgets('after-header')} />
 

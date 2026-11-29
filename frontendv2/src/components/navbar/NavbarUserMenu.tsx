@@ -32,6 +32,7 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import { usePrivacyModeToggle } from '@/components/common/PrivacyModeButton';
+import { PluginSlot } from '@/components/plugins/PluginSlot';
 import { Switch } from '@/components/ui/switch';
 import { HIDDEN_IP_PLACEHOLDER } from '@/lib/ip-mask';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
@@ -412,6 +413,7 @@ export function NavbarUserMenu({
                         </Menu.Item>
                     </div>
 
+                    <PluginSlot id='shell.user-menu' className='border-border/40 border-t px-2 py-1' showActions />
                     <div className='border-border/40 border-t px-3 py-2'>
                         <PoweredByFeatherPanel variant='menu' />
                     </div>

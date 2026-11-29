@@ -68,6 +68,28 @@ if (isset($eventManager)) {
 
 Prefix custom ids with your plugin identifier and list them in your plugin README.
 
+## Safer listeners, filters, and mail hooks
+
+`PluginEvents::emit()` now isolates each listener. A thrown exception is logged, recorded in plugin health, and skipped so the request does not return 500.
+
+Use `filter($event, $value, ...$args)` when a plugin should change a value. A listener that returns `null` leaves the value unchanged. Use `until($event, ...$args)` when the first non-null return should win.
+
+Mail and webhook hooks (string ids, not Event classes):
+
+- `onMailSending` — `filter($data)`. Return `false` or `['cancel' => true]` to skip queueing the message. Returning a modified array changes subject, body, or recipients before insert.
+- `onMailSent` — `emit` after the row is queued. Payload is a single list element: `[id, user_uuid, subject, body]`.
+- `onWebhookDispatching` — `filter($data, $event)`. Same cancel rules as mail.
+- `onWebhookDispatched` — `emit` after the delivery is queued: `[event, queued, payload]`.
+
+```php
+$event->on('onMailSending', function (array $data) {
+    $data['subject'] = '[Panel] ' . ($data['subject'] ?? '');
+    return $data;
+});
+```
+
+Admin → Plugins → Health shows the last listener, load, or cron error plus a log tail. Copy diagnostics downloads a JSON snapshot for support.
+
 ## All events
 
 There are 465 events in 59 classes.

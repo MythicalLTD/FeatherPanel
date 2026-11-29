@@ -67,6 +67,12 @@ class PluginSettings extends PluginDB
             if (!is_string($value)) {
                 $value = (string) $value;
             }
+            if ($value === PluginSettingCrypto::MASK) {
+                $conn->rollBack();
+
+                return;
+            }
+            $value = PluginSettingCrypto::encryptIfSensitive($identifier, $key, $value);
 
             if ($exists) {
                 $stmt = $conn->prepare("
@@ -174,7 +180,7 @@ class PluginSettings extends PluginDB
 
             $result = $stmt->fetch(\PDO::FETCH_ASSOC);
 
-            return $result ? $result['value'] : null;
+            return $result ? PluginSettingCrypto::decryptValue((string) $result['value']) : null;
         } catch (\PDOException $e) {
             throw new \PDOException('Failed to get setting: ' . $e->getMessage());
         }
@@ -228,7 +234,7 @@ class PluginSettings extends PluginDB
         $values = [];
         foreach (self::getSettings($identifier) as $row) {
             if (isset($row['key'])) {
-                $values[(string) $row['key']] = (string) ($row['value'] ?? '');
+                $values[(string) $row['key']] = PluginSettingCrypto::decryptValue((string) ($row['value'] ?? ''));
             }
         }
 

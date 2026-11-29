@@ -75,3 +75,49 @@ test('file manager lists folders, opens one and creates a folder', async ({ page
         { path: '/plugins', name: 'world_backups' },
     ]);
 });
+
+test('file manager context menu includes plugin actions', async ({ page, api, signIn }) => {
+    await signIn();
+    api.get(`/api/user/servers/${SERVER_SHORT}`, ok(server)).get(
+        `/api/user/servers/${SERVER_SHORT}/files`,
+        ok({
+            contents: [entry('server.properties', false, 1200)],
+        }),
+    );
+
+    await page.goto(`/server/${SERVER_SHORT}/files`);
+    await expect(page.getByRole('main').getByText('server.properties', { exact: true })).toBeVisible();
+    await page.waitForFunction(() =>
+        Boolean(
+            (window as unknown as { FeatherPanel?: { actions?: { register?: (...args: unknown[]) => unknown } } })
+                .FeatherPanel?.actions?.register,
+        ),
+    );
+    await page.evaluate(() => {
+        const host = window as unknown as {
+            FeatherPanel: {
+                actions: {
+                    register: (
+                        id: string,
+                        registration: {
+                            id: string;
+                            handler: (ctx: { items?: unknown[] }, next: () => Promise<void>) => Promise<void>;
+                        },
+                    ) => void;
+                };
+            };
+        };
+        host.FeatherPanel.actions.register('fp:files:contextmenu', {
+            id: 'e2e-scan',
+            handler: async (ctx, next) => {
+                const items = Array.isArray(ctx.items) ? ctx.items : [];
+                items.push({ key: 'plugin-e2e-scan', label: 'Scan file' });
+                ctx.items = items;
+                await next();
+            },
+        });
+    });
+
+    await page.getByRole('main').getByText('server.properties', { exact: true }).click({ button: 'right' });
+    await expect(page.getByTestId('plugin-file-context-plugin-item')).toContainText('Scan file');
+});

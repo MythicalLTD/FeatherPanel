@@ -64,7 +64,7 @@ DOM opt-in:
 
 Same-origin widgets talk over `postMessage` (`featherpanel-bus` with `emit` / `on` / `off` / `runAction`). Also `featherpanel-ready`, `featherpanel-navigate`, `featherpanel-toast`.
 
-Slots you will see: `shell.*`, `toolbar.server-header`, `toolbar.server-console`, `drawer.global`, `modal.global`.
+Slots you will see: `shell.*`, `shell.topbar-actions`, `shell.user-menu`, `toolbar.server-header`, `toolbar.server-console`, `toolbar.vds-header`, `toolbar.vds-console`, `drawer.global`, `modal.global`.
 
 ## Real plugins (lighter than full SDK)
 

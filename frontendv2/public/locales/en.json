@@ -1121,6 +1121,7 @@
             "MISSING_SERVER_ID": "Missing server_id",
             "MISSING_SERVER_MAPPING": "Missing or invalid server_to_server_mapping",
             "MISSING_SERVER_UUID": "Missing server UUID",
+            "MISSING_SETTINGS": "Missing settings object",
             "MISSING_SHARE_ID": "Missing share job ID",
             "MISSING_SQL": "Missing SQL content",
             "MISSING_SSH_KEY_DATA": "Missing or invalid SSH key data",
@@ -14171,6 +14172,15 @@
                 "hidden": "hidden",
                 "pending_migrations_title": "Pending migrations",
                 "pending_migrations_description": "{count} database updates are waiting to be applied.",
+                "health_title": "Health",
+                "health_ok": "No recent errors recorded.",
+                "last_error": "Last error",
+                "copy_diagnostics": "Copy diagnostics",
+                "diagnostics_copied": "Diagnostics copied to the clipboard.",
+                "diagnostics_failed": "Could not copy diagnostics.",
+                "logs_title": "Recent plugin log",
+                "logs_empty": "No log entries yet.",
+                "server_scope_note": "Some settings are configured on each server instead of here.",
                 "identifier": "Identifier",
                 "target": "Target panel version",
                 "dependencies": "Dependencies",
@@ -14184,7 +14194,8 @@
                     "settings": "Settings",
                     "visibility": "Visibility",
                     "spells": "Spells",
-                    "actions": "Actions"
+                    "actions": "Actions",
+                    "health": "Health"
                 },
                 "actions": {
                     "export": "Export",

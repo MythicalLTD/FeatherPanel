@@ -28,6 +28,7 @@ import {
     Download,
     Copy,
     Archive,
+    Puzzle,
     Trash2,
     Settings,
     File as FileIcon,
@@ -42,6 +43,8 @@ import { isTrashShortcut } from '@/lib/feather-trash';
 import Link from 'next/link';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import { pluginActionHooks } from '@/lib/plugin-sdk/action-hooks';
+import { FP_ACTIONS } from '@/lib/plugin-sdk/ids';
 import { isBinaryLikeFileName, isDecompressibleArchiveFileName } from '@/lib/binary-like-file-names';
 import { useTranslation } from '@/contexts/TranslationContext';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -112,6 +115,7 @@ interface MenuAction {
     Icon: LucideIcon;
     danger?: boolean;
     separatorBefore?: boolean;
+    onSelect?: () => void;
 }
 
 interface ContextMenuState {
@@ -189,9 +193,15 @@ function RowContextMenu({
                     <button
                         type='button'
                         role='menuitem'
+                        data-testid={a.key.startsWith('plugin-') ? 'plugin-file-context-plugin-item' : undefined}
                         onClick={(e) => {
                             e.stopPropagation();
-                            onAction(a.key);
+                            if (a.onSelect) {
+                                a.onSelect();
+                                onClose();
+                            } else {
+                                onAction(a.key);
+                            }
                         }}
                         className={cn(
                             'group hover:bg-primary/10 hover:text-primary focus:bg-primary/10 focus:text-primary flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors focus:outline-none',
@@ -276,6 +286,7 @@ export function FileRow({
     const [isDropTarget, setIsDropTarget] = useState(false);
     const dragCounterRef = useRef(0);
     const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+    const [pluginMenuActions, setPluginMenuActions] = useState<MenuAction[]>([]);
 
     useEffect(() => {
         const row = rowRef.current;
@@ -383,11 +394,44 @@ export function FileRow({
     };
 
     const handleContextMenu = (e: React.MouseEvent) => {
-        if (menuActions.length === 0) return;
         e.preventDefault();
         e.stopPropagation();
         onContextMenuOpen?.(file);
         setContextMenu({ x: e.clientX, y: e.clientY });
+        setPluginMenuActions([]);
+        void pluginActionHooks
+            .run(FP_ACTIONS.FILES_CONTEXTMENU, {
+                file,
+                path: file.name,
+                directory: Boolean(file.directory) || !file.isFile,
+                serverUuid,
+                items: [],
+            })
+            .then((ctx) => {
+                const items = Array.isArray(ctx.items) ? ctx.items : [];
+                const next: MenuAction[] = [];
+                items.forEach((item, index) => {
+                    if (!item || typeof item !== 'object') return;
+                    const record = item as Record<string, unknown>;
+                    const label = typeof record.label === 'string' ? record.label : '';
+                    const key = typeof record.key === 'string' && record.key !== '' ? record.key : `plugin-${index}`;
+                    if (label === '') return;
+                    const onSelect =
+                        typeof record.onSelect === 'function' ? (record.onSelect as () => void) : undefined;
+                    next.push({
+                        key,
+                        label,
+                        Icon: Puzzle,
+                        danger: Boolean(record.danger),
+                        separatorBefore: index === 0 || Boolean(record.separatorBefore),
+                        onSelect,
+                    });
+                });
+                setPluginMenuActions(next);
+            })
+            .catch(() => {
+                setPluginMenuActions([]);
+            });
     };
 
     const isFolderDropTarget = !virtualTrash && !file.isFile && !!onDropFiles && (canEdit || acceptArchiveExtract);
@@ -709,7 +753,7 @@ export function FileRow({
             {contextMenu && (
                 <RowContextMenu
                     state={contextMenu}
-                    actions={menuActions}
+                    actions={[...menuActions, ...pluginMenuActions]}
                     onAction={(key) => {
                         setContextMenu(null);
                         onAction(key, file);

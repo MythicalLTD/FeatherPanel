@@ -45,7 +45,7 @@ final class PluginSettingsSchema
      *
      * @var list<string>
      */
-    public const FIELD_TYPES = ['text', 'textarea', 'url', 'email', 'password', 'number', 'boolean', 'file'];
+    public const FIELD_TYPES = ['text', 'textarea', 'url', 'email', 'password', 'secret', 'number', 'boolean', 'file', 'select'];
 
     /**
      * Value formats accepted by `validation.type`.
@@ -193,6 +193,12 @@ final class PluginSettingsSchema
         if ($typeError !== null) {
             $errors[] = $typeError;
         }
+        if ($fieldType === 'select') {
+            $optionError = self::checkSelectOption($field, $stored, $label);
+            if ($optionError !== null) {
+                $errors[] = $optionError;
+            }
+        }
 
         if (isset($rules['type']) && is_string($rules['type'])) {
             $valueTypeError = self::checkValueType(strtolower($rules['type']), $stored, $label);
@@ -330,6 +336,49 @@ final class PluginSettingsSchema
     /**
      * @param array<string, mixed> $field
      */
+    public static function isServerScope(array $field): bool
+    {
+        $scope = $field['scope'] ?? 'global';
+
+        return is_string($scope) && strtolower($scope) === 'server';
+    }
+
+    /**
+     * @param array<string, mixed> $field
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public static function selectOptions(array $field): array
+    {
+        $raw = $field['options'] ?? [];
+        if (!is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach ($raw as $key => $entry) {
+            if (is_string($entry) || is_int($entry) || is_float($entry)) {
+                $value = (string) $entry;
+                $out[] = ['value' => $value, 'label' => $value];
+                continue;
+            }
+            if (!is_array($entry)) {
+                continue;
+            }
+            $value = $entry['value'] ?? $entry['id'] ?? $entry['name'] ?? $key;
+            if (!is_string($value) && !is_int($value) && !is_float($value)) {
+                continue;
+            }
+            $value = (string) $value;
+            $label = $entry['label'] ?? $entry['display_name'] ?? $value;
+            $out[] = ['value' => $value, 'label' => is_string($label) && $label !== '' ? $label : $value];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array<string, mixed> $field
+     */
     private static function label(array $field): string
     {
         $label = $field['display_name'] ?? $field['name'] ?? 'This setting';
@@ -375,5 +424,24 @@ final class PluginSettingsSchema
                 : "{$label} must be a valid http or https URL.",
             default => null,
         };
+    }
+
+    /**
+     * @param array<string, mixed> $field
+     */
+    private static function checkSelectOption(array $field, string $value, string $label): ?string
+    {
+        if ($value === '') {
+            return null;
+        }
+        $allowed = array_column(self::selectOptions($field), 'value');
+        if ($allowed === []) {
+            return $label . ' has no options configured.';
+        }
+        if (!in_array($value, $allowed, true)) {
+            return $label . ' must be one of the allowed options.';
+        }
+
+        return null;
     }
 }

@@ -34,6 +34,7 @@ export const FP_ACTIONS = {
     SERVER_POWER: 'fp:server:power',
     FILES_SAVE: 'fp:files:save',
     FILES_UPLOAD: 'fp:files:upload',
+    FILES_CONTEXTMENU: 'fp:files:contextmenu',
     NAV_PUSH: 'fp:nav:push',
     FORM_SUBMIT: 'fp:form:submit',
     UI_CONFIRM: 'fp:ui:confirm',

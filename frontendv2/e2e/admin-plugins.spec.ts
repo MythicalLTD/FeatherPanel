@@ -68,6 +68,7 @@ function mockPluginPageApis(
     getPlugin: () => ReturnType<typeof pluginInfo>,
 ) {
     api.get('/api/system/plugin-widgets', ok({ widgets: {} }));
+    api.get('/api/admin/spells', ok({ spells: [] }));
     api.get('/api/admin/cloud/data/store', ok({ items: [], products: [], data: [] }));
     api.get('/api/admin/plugins/previously-installed', ok({ plugins: [] }));
     api.get('/api/admin/plugins', () => listPayload(getPlugin()));
@@ -80,10 +81,30 @@ function mockPluginPageApis(
             allowedOnlyOnSpells: [],
         }),
     );
-    api.get('/api/admin/plugins/:identifier/visibility', ok({ visibility: { sidebar: [], widgets: [], publicPages: [], uiPacks: [] } }));
+    api.get(
+        '/api/admin/plugins/:identifier/visibility',
+        ok({ visibility: { sidebar: [], widgets: [], publicPages: [], uiPacks: [] } }),
+    );
+    api.get('/api/admin/plugins/:identifier/diagnostics', () =>
+        ok({
+            identifier: getPlugin().identifier,
+            enabled: getPlugin().enabled,
+            pendingMigrations: getPlugin().pendingMigrations,
+            pendingMigrationCount: getPlugin().pendingMigrationCount,
+            lastError: null,
+            recentErrors: [],
+            logTail: [],
+            phpVersion: '8.5.0',
+            generatedAt: '2026-11-29T20:00:00Z',
+        }),
+    );
 }
 
-test('admin can disable a plugin, run pending migrations, and opt in to clean uninstall', async ({ page, api, signIn }) => {
+test('admin can disable a plugin, run pending migrations, and opt in to clean uninstall', async ({
+    page,
+    api,
+    signIn,
+}) => {
     await signIn();
     const state = pluginInfo();
     mockPluginPageApis(api, () => state);
@@ -92,7 +113,10 @@ test('admin can disable a plugin, run pending migrations, and opt in to clean un
         const body = request.postDataJSON() as { enabled?: boolean };
         state.enabled = body.enabled !== false;
         state.loaded = state.enabled;
-        return ok({ identifier: state.identifier, enabled: state.enabled }, state.enabled ? 'Plugin enabled' : 'Plugin disabled');
+        return ok(
+            { identifier: state.identifier, enabled: state.enabled },
+            state.enabled ? 'Plugin enabled' : 'Plugin disabled',
+        );
     });
     api.post('/api/admin/plugins/:identifier/migrations/run', () => {
         state.pendingMigrations = [];
@@ -103,7 +127,9 @@ test('admin can disable a plugin, run pending migrations, and opt in to clean un
             result: { executed: 1, skipped: 0, failed: 0, lines: ['Executed: 002_next.sql'] },
         });
     });
-    api.post('/api/admin/plugins/:identifier/uninstall', () => ok({ cleanup: { settings: 1, migrations: 1, tables: [], errors: [] } }));
+    api.post('/api/admin/plugins/:identifier/uninstall', () =>
+        ok({ cleanup: { settings: 1, migrations: 1, tables: [], errors: [] } }),
+    );
 
     await page.goto('/admin/plugins');
     await expect(page.getByText('Demo Players').first()).toBeVisible();
@@ -127,7 +153,9 @@ test('admin can disable a plugin, run pending migrations, and opt in to clean un
     await page.getByTestId('plugin-cleanup-uninstall').click();
     await page.getByTestId('plugin-uninstall-confirm').click();
     const uninstallCalls = api.callsTo('POST', '/api/admin/plugins/demoplayers/uninstall');
-    await expect.poll(() => uninstallCalls.length + api.callsTo('POST', /\/api\/admin\/plugins\/.+\/uninstall/).length).toBeGreaterThan(0);
+    await expect
+        .poll(() => uninstallCalls.length + api.callsTo('POST', /\/api\/admin\/plugins\/.+\/uninstall/).length)
+        .toBeGreaterThan(0);
 });
 
 test('plugin iframe SDK reports host context and resize', async ({ page, api, signIn }) => {
@@ -172,7 +200,13 @@ test('plugin iframe SDK reports host context and resize', async ({ page, api, si
     });
 
     await expect
-        .poll(async () => page.evaluate(() => (window as unknown as { __fpMessages: Array<{ type?: string; height?: number }> }).__fpMessages || []))
+        .poll(async () =>
+            page.evaluate(
+                () =>
+                    (window as unknown as { __fpMessages: Array<{ type?: string; height?: number }> }).__fpMessages ||
+                    [],
+            ),
+        )
         .toEqual(expect.arrayContaining([expect.objectContaining({ type: 'featherpanel-resize' })]));
 
     const resize = await page.evaluate(() =>
@@ -191,4 +225,85 @@ test('plugin iframe SDK reports host context and resize', async ({ page, api, si
     expect(iframeContext.serverUuid).toBe('6f1c2b0e');
     expect(iframeContext.username).toBe('e2e-admin');
     expect(['light', 'dark']).toContain(iframeContext.theme);
+});
+
+test('admin can inspect plugin health and copy diagnostics', async ({ page, api, signIn }) => {
+    await signIn();
+    const state = pluginInfo({ pendingMigrations: [], pendingMigrationCount: 0 });
+    mockPluginPageApis(api, () => state);
+    api.get(
+        '/api/admin/plugins/:identifier/diagnostics',
+        ok({
+            identifier: state.identifier,
+            enabled: true,
+            pendingMigrations: [],
+            pendingMigrationCount: 0,
+            lastError: {
+                at: '2026-11-29T19:40:00Z',
+                source: 'event',
+                event: 'onMailSent',
+                message: 'Listener failed on mail sent',
+            },
+            recentErrors: [],
+            logTail: ['2026-11-29T19:40:00Z [event:onMailSent] Listener failed on mail sent'],
+            phpVersion: '8.5.0',
+            generatedAt: '2026-11-29T20:00:00Z',
+        }),
+    );
+
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/admin/plugins/demoplayers');
+    await page.getByRole('tab', { name: 'Health' }).click();
+    await expect(page.getByTestId('plugin-health-panel')).toBeVisible();
+    await expect(page.getByTestId('plugin-last-error')).toContainText('Listener failed on mail sent');
+    await page.screenshot({ path: screenshotPath('admin-plugins-health.png'), fullPage: true });
+    await page.getByTestId('plugin-copy-diagnostics').click();
+    await expect(page.getByText('Diagnostics copied to the clipboard.')).toBeVisible();
+});
+
+test('admin can edit select and secret plugin settings', async ({ page, api, signIn }) => {
+    await signIn();
+    const state = pluginInfo({ pendingMigrations: [], pendingMigrationCount: 0 });
+    mockPluginPageApis(api, () => state);
+    api.get('/api/admin/plugins/:identifier/config', () =>
+        ok({
+            config: { plugin: state },
+            plugin: { plugin: state },
+            settings: { log_level: 'info', api_token: '********' },
+            configSchema: [
+                {
+                    name: 'log_level',
+                    display_name: 'Log level',
+                    type: 'select',
+                    options: [
+                        { value: 'info', label: 'Info' },
+                        { value: 'debug', label: 'Debug' },
+                    ],
+                },
+                {
+                    name: 'api_token',
+                    display_name: 'API token',
+                    type: 'secret',
+                },
+                {
+                    name: 'query_token',
+                    display_name: 'Query token',
+                    type: 'secret',
+                    scope: 'server',
+                },
+            ],
+            allowedOnlyOnSpells: [],
+        }),
+    );
+    api.post('/api/admin/plugins/:identifier/settings/set', ok({ saved: true }));
+
+    await page.goto('/admin/plugins/demoplayers');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(page.getByText('Some settings are configured on each server instead of here.')).toBeVisible();
+    const select = page.getByTestId('plugin-setting-select-log_level');
+    await expect(select).toBeVisible();
+    await expect(page.getByTestId('plugin-setting-secret-api_token')).toHaveAttribute('type', 'password');
+    await expect(page.getByTestId('plugin-setting-secret-query_token')).toHaveCount(0);
+    await select.selectOption('debug');
+    await page.screenshot({ path: screenshotPath('admin-plugins-settings.png'), fullPage: true });
 });

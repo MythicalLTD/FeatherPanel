@@ -129,6 +129,10 @@ if (is_dir($addonsDir)) {
                 }
             } catch (Throwable $e) {
                 App::sendOutputWithNewLine('&7Error running &d' . $className . '&7: &c' . $e->getMessage());
+                try {
+                    \App\Plugins\PluginHealth::record($plugin, 'cron', $e->getMessage(), $className);
+                } catch (Throwable $ignored) {
+                }
             }
         }
     }

@@ -59,6 +59,11 @@ class MailQueue
                 return false;
             }
         }
+        $filtered = self::filterOutgoingMail($data);
+        if ($filtered === false) {
+            return true;
+        }
+        $data = $filtered;
         $pdo = Database::getPdoConnection();
         $data = Database::filterColumns(self::$table, $data);
         if ($data === []) {
@@ -72,6 +77,7 @@ class MailQueue
             $id = (int) $pdo->lastInsertId();
 
             \App\Helpers\IAsyncRunnerService::notifyMailPending($id);
+            self::emitMailSent($id, $data);
 
             return $id;
         }
@@ -222,5 +228,48 @@ class MailQueue
         \App\Helpers\IAsyncRunnerService::notifyMailPending($id);
 
         return true;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>|false
+     */
+    private static function filterOutgoingMail(array $data): array | false
+    {
+        try {
+            $filtered = \App\Plugins\PluginEvents::getInstance()->filter('onMailSending', $data);
+        } catch (\Throwable $e) {
+            return $data;
+        }
+        if ($filtered === false || (is_array($filtered) && !empty($filtered['cancel']))) {
+            return false;
+        }
+        if (!is_array($filtered)) {
+            return $data;
+        }
+        foreach (['user_uuid', 'subject', 'body'] as $field) {
+            if (!isset($filtered[$field]) || trim((string) $filtered[$field]) === '') {
+                return $data;
+            }
+        }
+
+        return $filtered;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private static function emitMailSent(int $id, array $data): void
+    {
+        try {
+            \App\Plugins\PluginEvents::getInstance()->emit('onMailSent', [[
+                'id' => $id,
+                'user_uuid' => $data['user_uuid'] ?? '',
+                'subject' => $data['subject'] ?? '',
+                'body' => $data['body'] ?? '',
+            ]]);
+        } catch (\Throwable $e) {
+        }
     }
 }
