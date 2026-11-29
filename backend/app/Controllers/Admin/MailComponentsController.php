@@ -124,7 +124,10 @@ class MailComponentsController
             } elseif (array_key_exists('body', $data)) {
                 $merged['body'] = $data['body'];
             } else {
-                $merged['blocks'] = MailComponent::decodeBlocks((string) ($row['blocks'] ?? ''));
+                $storedBlocks = MailComponent::decodeBlocks((string) ($row['blocks'] ?? ''));
+                if ($storedBlocks !== []) {
+                    $merged['blocks'] = $storedBlocks;
+                }
                 $merged['body'] = $row['body'] ?? '';
             }
             $compiled = $this->compileFromInput($merged);

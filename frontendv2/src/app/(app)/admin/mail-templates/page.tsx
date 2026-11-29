@@ -956,21 +956,26 @@ export default function MailTemplatesPage() {
                                 }
                                 const slug = data.data.component.slug as string;
                                 const sourceBlock = saveAsBlock;
-                                let replaced = false;
-                                setBlocks((current) => {
-                                    const match = current.find(
-                                        (block) => sourceBlock.id && block.id === sourceBlock.id,
-                                    );
-                                    if (!match || !blockContentEquals(match, sourceBlock)) {
-                                        return current;
-                                    }
-                                    replaced = true;
-                                    return current.map((block) =>
-                                        sourceBlock.id && block.id === sourceBlock.id
-                                            ? { id: block.id, type: 'component' as const, slug }
-                                            : block,
-                                    );
-                                });
+                                const sourceId = sourceBlock.id;
+                                const replaced = Boolean(
+                                    sourceId &&
+                                    blocks.some(
+                                        (block) => block.id === sourceId && blockContentEquals(block, sourceBlock),
+                                    ),
+                                );
+                                if (replaced) {
+                                    setBlocks((current) => {
+                                        const match = current.find((block) => sourceId && block.id === sourceId);
+                                        if (!match || !blockContentEquals(match, sourceBlock)) {
+                                            return current;
+                                        }
+                                        return current.map((block) =>
+                                            sourceId && block.id === sourceId
+                                                ? { id: block.id, type: 'component' as const, slug }
+                                                : block,
+                                        );
+                                    });
+                                }
                                 toast.success(
                                     t(
                                         replaced

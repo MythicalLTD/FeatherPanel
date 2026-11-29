@@ -266,6 +266,27 @@ class MailComponentsControllerTest extends TestCase
         $this->assertStringContainsString('Standalone legal copy.', (string) $previewPayload['data']['html']);
     }
 
+    public function testNameOnlyUpdateKeepsHtmlOnlyBody(): void
+    {
+        $created = $this->controller->create($this->request('POST', '/api/admin/mail-components', [
+            'name' => 'Legal footer',
+            'slug' => 'legal_footer_rename_test',
+            'body' => '<p>Standalone legal copy remains.</p>',
+        ]));
+        $payload = json_decode((string) $created->getContent(), true);
+        $this->assertTrue($payload['success'], $payload['error_message'] ?? '');
+        $id = (int) $payload['data']['component']['id'];
+        $this->createdComponentIds[] = $id;
+
+        $updated = $this->controller->update($this->request('PATCH', '/api/admin/mail-components/' . $id, [
+            'name' => 'Legal footer (renamed)',
+        ]), $id);
+        $updatePayload = json_decode((string) $updated->getContent(), true);
+        $this->assertTrue($updatePayload['success'], $updatePayload['error_message'] ?? '');
+        $this->assertSame('Legal footer (renamed)', $updatePayload['data']['component']['name']);
+        $this->assertStringContainsString('Standalone legal copy remains.', (string) $updatePayload['data']['component']['body']);
+    }
+
     /**
      * @param array<string, mixed>|null $payload
      */
