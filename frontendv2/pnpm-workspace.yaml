@@ -8,10 +8,10 @@ overrides:
 minimumReleaseAgeExclude:
   - prettier@3.8.4 || 3.9.6 || 3.9.8 || 3.9.9
   - react-qr-code@2.2.0
-  - lucide-react@1.20.0 || 1.26.0 || 1.27.0 || 1.30.0 || 1.37.0 || 1.38.0 || 1.39.0 || 1.41.0 || 1.42.0 || 1.52.0 || 1.53.0 || 1.57.0 || 1.60.0 || 1.61.0 || 1.62.0 || 1.65.0 || 1.76.0 || 1.81.0
+  - lucide-react@1.20.0 || 1.26.0 || 1.27.0 || 1.30.0 || 1.37.0 || 1.38.0 || 1.39.0 || 1.41.0 || 1.42.0 || 1.52.0 || 1.53.0 || 1.57.0 || 1.60.0 || 1.61.0 || 1.62.0 || 1.65.0 || 1.76.0 || 1.81.0 || 1.84.0
   - react-dom@19.2.8
   - react@19.2.8
-  - recharts@3.10.0
+  - recharts@3.10.0 || 3.11.3
   - typescript@7.0.2
   - '@typescript/typescript6@6.0.2'
   - '@next/eslint-plugin-next@16.2.11 || 16.2.12 || 16.3.2 || 16.3.3 || 16.3.6 || 16.4.0 || 16.4.3'
@@ -48,7 +48,7 @@ minimumReleaseAgeExclude:
   - js-yaml@5.2.2 || 5.2.3 || 5.4.0 || 5.4.1 || 5.4.3
   - '@react-three/fiber@9.7.0 || 9.8.0'
   - '@codemirror/lang-html@6.4.12'
-  - '@codemirror/lang-markdown@6.5.2'
+  - '@codemirror/lang-markdown@6.5.2 || 6.5.3'
   - '@hcaptcha/react-hcaptcha@2.1.0 || 2.2.0'
   - '@react-three/drei@10.7.8'
   - prettier-plugin-tailwindcss-canonical-classes@0.1.6
