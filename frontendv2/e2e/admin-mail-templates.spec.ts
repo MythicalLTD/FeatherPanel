@@ -85,13 +85,19 @@ function renderPreview(subject: string, body: string, blocks?: Array<{ type: str
               .map((block) => (block.type === 'text' || block.type === 'heading' ? `<p>${block.text ?? ''}</p>` : ''))
               .join('')
         : body;
+    const plain = blocks?.length
+        ? blocks
+              .map((block) => (block.type === 'text' || block.type === 'heading' ? (block.text ?? '') : ''))
+              .filter(Boolean)
+              .join('\n')
+        : 'Hello {first_name}, welcome to {app_name}.';
     const apply = (input: string) =>
         Object.entries(values).reduce((html, [key, value]) => html.replaceAll(`{${key}}`, value), input);
     const html = apply(source);
     return ok({
         subject: apply(subject),
         html,
-        text: html.replace(/<[^>]+>/g, ''),
+        text: apply(plain),
         source_html: source,
         source_subject: subject,
         builder_supported: !!blocks,
