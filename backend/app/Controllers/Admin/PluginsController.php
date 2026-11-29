@@ -121,10 +121,12 @@ class PluginsController
                 ? $pluginManager->getPluginsWithoutLoader()
                 : $loaded;
 
-            try {
-                PluginMigrations::runAllPending($allInstalled);
-            } catch (\Throwable $e) {
-                App::getInstance(true)->getLogger()->warning('Failed to auto-run pending plugin migrations: ' . $e->getMessage());
+            if (!DemoGuard::isDemo()) {
+                try {
+                    PluginMigrations::runAllPending($allInstalled);
+                } catch (\Throwable $e) {
+                    App::getInstance(true)->getLogger()->warning('Failed to auto-run pending plugin migrations: ' . $e->getMessage());
+                }
             }
 
             $pendingByPlugin = [];
@@ -629,7 +631,7 @@ class PluginsController
             }
 
             $payload = json_decode($request->getContent() ?: '{}', true);
-            $cleanupRequested = is_array($payload) && !empty($payload['cleanup']);
+            $cleanupRequested = is_array($payload) && filter_var($payload['cleanup'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $cleanupResult = null;
             if ($cleanupRequested) {
                 $cleanupResult = PluginMigrations::cleanup($identifier);

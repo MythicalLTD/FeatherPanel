@@ -97,4 +97,11 @@ class PluginMigrationsTest extends TestCase
             ':prefix' => 'addon:' . $identifier . ':%',
         ]);
     }
+
+    public function testLikeEscapeEscapesWildcards(): void
+    {
+        $this->assertSame('demo\\_tools', PluginMigrations::likeEscape('demo_tools'));
+        $this->assertSame('100\\%', PluginMigrations::likeEscape('100%'));
+        $this->assertSame('a\\\\b', PluginMigrations::likeEscape('a\\b'));
+    }
 }

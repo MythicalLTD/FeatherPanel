@@ -279,8 +279,8 @@ export default function PluginsPage() {
     const [installingFromUrl, setInstallingFromUrl] = useState(false);
     const [confirmUninstallOpen, setConfirmUninstallOpen] = useState(false);
     const [cleanupOnUninstall, setCleanupOnUninstall] = useState(false);
-    const [togglingPluginId, setTogglingPluginId] = useState<string | null>(null);
-    const [runningMigrationsId, setRunningMigrationsId] = useState<string | null>(null);
+    const [togglingPluginIds, setTogglingPluginIds] = useState<Record<string, true>>({});
+    const [runningMigrationsIds, setRunningMigrationsIds] = useState<Record<string, true>>({});
     const [confirmUrlOpen, setConfirmUrlOpen] = useState(false);
     const [confirmUploadOpen, setConfirmUploadOpen] = useState(false);
     const [selectedPluginForUninstall, setSelectedPluginForUninstall] = useState<Plugin | null>(null);
@@ -679,9 +679,10 @@ export default function PluginsPage() {
     };
 
     const togglePluginEnabled = async (plugin: Plugin, enabled: boolean) => {
-        setTogglingPluginId(plugin.identifier);
+        const identifier = plugin.identifier;
+        setTogglingPluginIds((prev) => ({ ...prev, [identifier]: true }));
         try {
-            await axios.post(`/api/admin/plugins/${plugin.identifier}/enabled`, { enabled });
+            await axios.post(`/api/admin/plugins/${identifier}/enabled`, { enabled });
             toast.success(
                 enabled ? t('admin.plugins.messages.enabled_success') : t('admin.plugins.messages.disabled_success'),
             );
@@ -689,20 +690,29 @@ export default function PluginsPage() {
         } catch (error) {
             toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.enable_failed'));
         } finally {
-            setTogglingPluginId(null);
+            setTogglingPluginIds((prev) => {
+                const next = { ...prev };
+                delete next[identifier];
+                return next;
+            });
         }
     };
 
     const runPluginMigrations = async (plugin: Plugin) => {
-        setRunningMigrationsId(plugin.identifier);
+        const identifier = plugin.identifier;
+        setRunningMigrationsIds((prev) => ({ ...prev, [identifier]: true }));
         try {
-            await axios.post(`/api/admin/plugins/${plugin.identifier}/migrations/run`);
+            await axios.post(`/api/admin/plugins/${identifier}/migrations/run`);
             toast.success(t('admin.plugins.messages.migrations_success'));
             await fetchPlugins({ silent: true });
         } catch (error) {
             toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.migrations_failed'));
         } finally {
-            setRunningMigrationsId(null);
+            setRunningMigrationsIds((prev) => {
+                const next = { ...prev };
+                delete next[identifier];
+                return next;
+            });
         }
     };
 
@@ -1104,7 +1114,7 @@ export default function PluginsPage() {
                                 >
                                     <Switch
                                         checked={plugin.enabled !== false}
-                                        disabled={togglingPluginId === plugin.identifier}
+                                        disabled={Boolean(togglingPluginIds[plugin.identifier])}
                                         onCheckedChange={(checked) => void togglePluginEnabled(plugin, checked)}
                                         aria-label={t('admin.plugins.actions.toggle_enabled')}
                                         data-testid={`plugin-enabled-${plugin.identifier}`}
@@ -1114,11 +1124,11 @@ export default function PluginsPage() {
                                     <Button
                                         size='sm'
                                         variant='outline'
-                                        disabled={runningMigrationsId === plugin.identifier}
+                                        disabled={Boolean(runningMigrationsIds[plugin.identifier])}
                                         onClick={() => void runPluginMigrations(plugin)}
                                         data-testid={`plugin-run-migrations-${plugin.identifier}`}
                                     >
-                                        {runningMigrationsId === plugin.identifier ? (
+                                        {runningMigrationsIds[plugin.identifier] ? (
                                             <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
                                         ) : null}
                                         {t('admin.plugins.actions.run_migrations')}

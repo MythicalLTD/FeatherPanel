@@ -141,35 +141,46 @@ class PluginMigrations
             return ['executed' => 0, 'skipped' => 0, 'failed' => 1, 'lines' => $lines];
         }
 
-        foreach (self::listFiles($identifier, $pluginDir) as $file) {
-            $key = self::scriptKey($identifier, $file);
-            if (self::hasRun($pdo, $key)) {
-                $lines[] = 'Skipped (already executed): ' . $file;
-                ++$skipped;
-                continue;
-            }
+        $lockName = self::lockName($identifier);
+        if (!self::acquireLock($pdo, $lockName)) {
+            $lines[] = 'Skipped (migration already running): ' . $identifier;
 
-            $sql = @file_get_contents($dir . '/' . $file);
-            if ($sql === false) {
-                $lines[] = 'Skipped (unreadable): ' . $file;
-                ++$skipped;
-                continue;
-            }
-
-            try {
-                self::executeSql($pdo, $sql);
-                $ins = $pdo->prepare('INSERT INTO featherpanel_migrations (script, migrated) VALUES (:script, :migrated)');
-                $ins->execute(['script' => $key, 'migrated' => 'true']);
-                $ins->closeCursor();
-                $lines[] = 'Executed: ' . $file;
-                ++$executed;
-            } catch (\Throwable $ex) {
-                $lines[] = 'Failed: ' . $file . ' -> ' . $ex->getMessage();
-                ++$failed;
-            }
+            return ['executed' => 0, 'skipped' => count(self::listFiles($identifier, $pluginDir)), 'failed' => 0, 'lines' => $lines];
         }
 
-        return compact('executed', 'skipped', 'failed', 'lines');
+        try {
+            foreach (self::listFiles($identifier, $pluginDir) as $file) {
+                $key = self::scriptKey($identifier, $file);
+                if (self::hasRun($pdo, $key)) {
+                    $lines[] = 'Skipped (already executed): ' . $file;
+                    ++$skipped;
+                    continue;
+                }
+
+                $sql = @file_get_contents($dir . '/' . $file);
+                if ($sql === false) {
+                    $lines[] = 'Skipped (unreadable): ' . $file;
+                    ++$skipped;
+                    continue;
+                }
+
+                try {
+                    self::executeSql($pdo, $sql);
+                    $ins = $pdo->prepare('INSERT INTO featherpanel_migrations (script, migrated) VALUES (:script, :migrated)');
+                    $ins->execute(['script' => $key, 'migrated' => 'true']);
+                    $ins->closeCursor();
+                    $lines[] = 'Executed: ' . $file;
+                    ++$executed;
+                } catch (\Throwable $ex) {
+                    $lines[] = 'Failed: ' . $file . ' -> ' . $ex->getMessage();
+                    ++$failed;
+                }
+            }
+
+            return compact('executed', 'skipped', 'failed', 'lines');
+        } finally {
+            self::releaseLock($pdo, $lockName);
+        }
     }
 
     /**
@@ -224,9 +235,10 @@ class PluginMigrations
 
         if ($removeMigrations) {
             try {
-                $stmt = $pdo->prepare('DELETE FROM featherpanel_migrations WHERE script LIKE :prefix');
-                $stmt->execute([':prefix' => self::SCRIPT_PREFIX . $identifier . ':%']);
+                $stmt = $pdo->prepare("DELETE FROM featherpanel_migrations WHERE script LIKE :prefix ESCAPE '\\'");
+                $stmt->execute([':prefix' => self::SCRIPT_PREFIX . self::likeEscape($identifier) . ':%']);
                 $migrations = $stmt->rowCount();
+                $stmt->closeCursor();
             } catch (\Throwable $e) {
                 $errors[] = 'Failed to remove migration records: ' . $e->getMessage();
             }
@@ -271,6 +283,11 @@ class PluginMigrations
         return array_values(array_unique($out));
     }
 
+    public static function likeEscape(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
     private static function migrationsDir(string $identifier, ?string $pluginDir = null): ?string
     {
         $base = $pluginDir ?? (PluginHelper::getPluginsDir() . '/' . $identifier);
@@ -313,6 +330,35 @@ class PluginMigrations
             while ($stmt->nextRowset()) {
             }
             $stmt->closeCursor();
+        }
+    }
+
+    private static function lockName(string $identifier): string
+    {
+        return substr('fp_plugin_mig_' . $identifier, 0, 64);
+    }
+
+    private static function acquireLock(\PDO $pdo, string $name, int $timeout = 10): bool
+    {
+        try {
+            $stmt = $pdo->prepare('SELECT GET_LOCK(:name, :timeout)');
+            $stmt->execute(['name' => $name, 'timeout' => $timeout]);
+            $acquired = (int) $stmt->fetchColumn() === 1;
+            $stmt->closeCursor();
+
+            return $acquired;
+        } catch (\Throwable $e) {
+            return true;
+        }
+    }
+
+    private static function releaseLock(\PDO $pdo, string $name): void
+    {
+        try {
+            $stmt = $pdo->prepare('SELECT RELEASE_LOCK(:name)');
+            $stmt->execute(['name' => $name]);
+            $stmt->closeCursor();
+        } catch (\Throwable $e) {
         }
     }
 }

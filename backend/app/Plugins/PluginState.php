@@ -45,29 +45,33 @@ class PluginState
             return self::$cache;
         }
 
-        self::$cache = [];
         try {
             $pdo = Database::getPdoConnection();
             $stmt = $pdo->query("SELECT name, enabled FROM featherpanel_addons WHERE deleted = 'false'");
             if ($stmt === false) {
-                return self::$cache;
+                return [];
             }
+            $states = [];
             foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
                 $name = (string) ($row['name'] ?? '');
                 if ($name === '') {
                     continue;
                 }
-                self::$cache[$name] = ($row['enabled'] ?? 'true') === 'true';
+                $states[$name] = ($row['enabled'] ?? 'true') === 'true';
             }
+            $stmt->closeCursor();
+            self::$cache = $states;
+
+            return self::$cache;
         } catch (\Throwable $e) {
             try {
                 App::getInstance(true)->getLogger()->warning('Failed to load plugin enable states: ' . $e->getMessage());
             } catch (\Throwable $ignored) {
-                // The enable-state cache stays empty and isEnabled() defaults to enabled.
+                // Leave the cache empty so the next call retries the query.
             }
-        }
 
-        return self::$cache;
+            return [];
+        }
     }
 
     public static function isEnabled(string $identifier): bool

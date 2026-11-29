@@ -13,7 +13,7 @@
 (function (global) {
     'use strict';
 
-    if (global.FeatherPanelPlugin && global.FeatherPanelPlugin.__fpSdk) {
+    if (global.FeatherPanelPlugin) {
         return;
     }
 
@@ -94,14 +94,19 @@
 
     function reportHeight()
     {
-        var doc = document.documentElement;
         var body = document.body;
-        var height = Math.max(
-            doc ? doc.scrollHeight : 0,
-            doc ? doc.offsetHeight : 0,
-            body ? body.scrollHeight : 0,
-            body ? body.offsetHeight : 0
-        );
+        var height = 0;
+        if (body) {
+            var children = body.children;
+            for (var i = 0; i < children.length; i++) {
+                var rect = children[i].getBoundingClientRect();
+                var styles = global.getComputedStyle(children[i]);
+                var bottom = rect.bottom + (parseFloat(styles.marginBottom) || 0);
+                if (bottom > height) {
+                    height = bottom;
+                }
+            }
+        }
         height = Math.ceil(height);
         if (!isFinite(height) || height <= 0) {
             return;

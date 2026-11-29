@@ -135,7 +135,7 @@ export function WidgetRenderer({
         merged.set('__theme', theme);
 
         Object.entries(mergedContext).forEach(([key, value]) => {
-            if (value) {
+            if (value !== undefined && value !== null) {
                 merged.set(key, value);
             }
         });

@@ -109,10 +109,15 @@ export function FeatherPanelHost({ children }: { children: ReactNode }) {
     const userIdRef = useRef<string | number | null>(null);
     const [confirmRequest, setConfirmRequest] = useState<PluginConfirmRequest | null>(null);
     const confirmRequestRef = useRef<PluginConfirmRequest | null>(null);
+    const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const settleConfirm = useCallback((ok: boolean) => {
         const current = confirmRequestRef.current;
         if (!current) return;
+        if (confirmTimerRef.current !== null) {
+            clearTimeout(confirmTimerRef.current);
+            confirmTimerRef.current = null;
+        }
         confirmRequestRef.current = null;
         setConfirmRequest(null);
         replyPluginConfirm(current, ok);
@@ -282,6 +287,9 @@ export function FeatherPanelHost({ children }: { children: ReactNode }) {
             }
 
             if (data.type === 'featherpanel-confirm' && typeof data.requestId === 'string' && event.source) {
+                if (confirmRequestRef.current) {
+                    settleConfirm(false);
+                }
                 const options = data.options && typeof data.options === 'object' ? data.options : {};
                 const nextRequest: PluginConfirmRequest = {
                     requestId: data.requestId,
@@ -294,12 +302,22 @@ export function FeatherPanelHost({ children }: { children: ReactNode }) {
                 };
                 confirmRequestRef.current = nextRequest;
                 setConfirmRequest(nextRequest);
+                if (confirmTimerRef.current !== null) {
+                    clearTimeout(confirmTimerRef.current);
+                }
+                confirmTimerRef.current = setTimeout(() => settleConfirm(false), 60000);
             }
         };
 
         window.addEventListener('message', onMessage);
-        return () => window.removeEventListener('message', onMessage);
-    }, [theme, themePack, themePackId, accentColor]);
+        return () => {
+            window.removeEventListener('message', onMessage);
+            if (confirmTimerRef.current !== null) {
+                clearTimeout(confirmTimerRef.current);
+                confirmTimerRef.current = null;
+            }
+        };
+    }, [theme, themePack, themePackId, accentColor, settleConfirm]);
 
     return (
         <>

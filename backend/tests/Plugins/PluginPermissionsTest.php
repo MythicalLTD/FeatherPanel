@@ -15,6 +15,8 @@
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
 
+use App\Chat\Subuser;
+use App\SubuserPermissions;
 use PHPUnit\Framework\TestCase;
 use App\Plugins\PluginPermissions;
 
@@ -98,5 +100,18 @@ class PluginPermissionsTest extends TestCase
         $merged = PluginPermissions::mergeSubuserGrouped($grouped);
         $this->assertContains('file.read', $merged['file']['permissions']);
         $this->assertIsArray($merged);
+    }
+
+    public function testGetAllPermissionValuesIncludesCoreNodes(): void
+    {
+        $values = SubuserPermissions::getAllPermissionValues();
+        $this->assertContains(SubuserPermissions::FILE_READ, $values);
+        $this->assertContains(SubuserPermissions::CONTROL_CONSOLE, $values);
+    }
+
+    public function testValidatePermissionsAcceptsCoreNodesAndRejectsUnknown(): void
+    {
+        $this->assertTrue(Subuser::validatePermissions([SubuserPermissions::FILE_READ]));
+        $this->assertFalse(Subuser::validatePermissions(['plugin.missing.not-a-real-node']));
     }
 }
