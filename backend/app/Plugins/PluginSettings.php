@@ -67,12 +67,17 @@ class PluginSettings extends PluginDB
             if (!is_string($value)) {
                 $value = (string) $value;
             }
-            if ($value === PluginSettingCrypto::MASK) {
+            if ($value === PluginSettingCrypto::MASK && PluginSettingCrypto::isSensitiveType(PluginSettingCrypto::fieldType($identifier, $key))) {
                 $conn->rollBack();
 
                 return;
             }
-            $value = PluginSettingCrypto::encryptIfSensitive($identifier, $key, $value);
+            try {
+                $value = PluginSettingCrypto::encryptIfSensitive($identifier, $key, $value);
+            } catch (\Throwable $e) {
+                $conn->rollBack();
+                throw $e;
+            }
 
             if ($exists) {
                 $stmt = $conn->prepare("

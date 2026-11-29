@@ -76,9 +76,9 @@ Use `filter($event, $value, ...$args)` when a plugin should change a value. A li
 
 Mail and webhook hooks (string ids, not Event classes):
 
-- `onMailSending` — `filter($data)`. Return `false` or `['cancel' => true]` to skip queueing the message. Returning a modified array changes subject, body, or recipients before insert.
+- `onMailSending` — `filterCancellable($data)`. Return `false` or `['cancel' => true]` to skip queueing the message; later listeners cannot undo that. Returning a modified array changes subject, body, or recipients before insert.
 - `onMailSent` — `emit` after the row is queued. Payload is a single list element: `[id, user_uuid, subject, body]`.
-- `onWebhookDispatching` — `filter($data, $event)`. Same cancel rules as mail.
+- `onWebhookDispatching` — `filterCancellable($data, $event)`. Same cancel rules as mail.
 - `onWebhookDispatched` — `emit` after the delivery is queued: `[event, queued, payload]`.
 
 ```php
@@ -88,7 +88,7 @@ $event->on('onMailSending', function (array $data) {
 });
 ```
 
-Admin → Plugins → Health shows the last listener, load, or cron error plus a log tail. Copy diagnostics downloads a JSON snapshot for support.
+Admin → Plugins → Health shows the last listener, load, or cron error plus a log tail. Copy diagnostics copies a JSON snapshot to the clipboard for support.
 
 ## All events
 

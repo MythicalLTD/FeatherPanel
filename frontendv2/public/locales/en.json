@@ -14174,6 +14174,8 @@
                 "pending_migrations_description": "{count} database updates are waiting to be applied.",
                 "health_title": "Health",
                 "health_ok": "No recent errors recorded.",
+                "health_unavailable": "Health data is unavailable right now.",
+                "health_retry": "Try again",
                 "last_error": "Last error",
                 "copy_diagnostics": "Copy diagnostics",
                 "diagnostics_copied": "Diagnostics copied to the clipboard.",

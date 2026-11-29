@@ -175,4 +175,18 @@ class PluginEventsTest extends TestCase
         $this->assertSame('found', $events->until('lookup'));
         $this->assertNull((new PluginEvents())->until('missing'));
     }
+
+    public function testFilterCancellableKeepsCancellation(): void
+    {
+        $events = new PluginEvents();
+        $events->on('onMailSending', function (array $data) {
+            return false;
+        });
+        $events->on('onMailSending', function (array $data) {
+            $data['subject'] = 'replaced';
+
+            return $data;
+        });
+        $this->assertFalse($events->filterCancellable('onMailSending', ['subject' => 'hello', 'body' => 'x', 'user_uuid' => 'u']));
+    }
 }

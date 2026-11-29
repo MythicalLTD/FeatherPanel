@@ -158,6 +158,25 @@ class PluginEvents
     }
 
     /**
+     * Like filter(), but false or ['cancel' => true] stops later listeners from replacing it.
+     */
+    public function filterCancellable(string $event, mixed $value, mixed ...$args): mixed
+    {
+        foreach ($this->listeners($event) as $listener) {
+            $result = self::invokeListener($event, $listener, array_merge([$value], $args));
+            if ($result === null) {
+                continue;
+            }
+            $value = $result;
+            if ($result === false || (is_array($result) && !empty($result['cancel']))) {
+                break;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
      * Run listeners until one returns a non-null value, then stop.
      */
     public function until(string $event, mixed ...$args): mixed

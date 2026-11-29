@@ -56,10 +56,31 @@ class PluginHealth
             'message' => $message,
         ];
         $stateFile = $dir . '/' . $identifier . '.json';
-        $state = self::readState($identifier);
-        $state['lastError'] = $entry;
-        $state['errors'] = array_slice(array_merge($state['errors'], [$entry]), -20);
-        @file_put_contents($stateFile, json_encode($state, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+        $handle = @fopen($stateFile, 'c+');
+        if ($handle !== false) {
+            try {
+                flock($handle, LOCK_EX);
+                rewind($handle);
+                $raw = stream_get_contents($handle);
+                $decoded = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+                $state = [
+                    'lastError' => is_array($decoded) && is_array($decoded['lastError'] ?? null) ? $decoded['lastError'] : null,
+                    'errors' => is_array($decoded) && is_array($decoded['errors'] ?? null) ? array_values($decoded['errors']) : [],
+                ];
+                $state['lastError'] = $entry;
+                $state['errors'] = array_slice(array_merge($state['errors'], [$entry]), -20);
+                $encoded = json_encode($state, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                if (is_string($encoded)) {
+                    rewind($handle);
+                    ftruncate($handle, 0);
+                    fwrite($handle, $encoded);
+                    fflush($handle);
+                }
+            } finally {
+                flock($handle, LOCK_UN);
+                fclose($handle);
+            }
+        }
 
         $line = $entry['at'] . ' [' . $source . ($event !== '' ? ':' . $event : '') . '] ' . str_replace(["\r", "\n"], ' ', $message) . "\n";
         @file_put_contents($dir . '/' . $identifier . '.log', $line, FILE_APPEND | LOCK_EX);
@@ -74,7 +95,18 @@ class PluginHealth
         if (!is_file($file)) {
             return ['lastError' => null, 'errors' => []];
         }
-        $decoded = json_decode((string) file_get_contents($file), true);
+        $handle = @fopen($file, 'r');
+        if ($handle === false) {
+            return ['lastError' => null, 'errors' => []];
+        }
+        try {
+            flock($handle, LOCK_SH);
+            $raw = stream_get_contents($handle);
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
         if (!is_array($decoded)) {
             return ['lastError' => null, 'errors' => []];
         }
@@ -94,14 +126,40 @@ class PluginHealth
         if (!is_file($file)) {
             return [];
         }
-        $contents = @file($file, FILE_IGNORE_NEW_LINES) ?: [];
+        $wanted = max(1, $lines);
+        $handle = @fopen($file, 'r');
+        if ($handle === false) {
+            return [];
+        }
+        try {
+            flock($handle, LOCK_SH);
+            $stat = fstat($handle);
+            $size = is_array($stat) ? (int) $stat['size'] : 0;
+            if ($size <= 0) {
+                return [];
+            }
+            $buffer = '';
+            $chunk = 8192;
+            $pos = $size;
+            while ($pos > 0 && substr_count($buffer, "\n") <= $wanted) {
+                $read = min($chunk, $pos);
+                $pos -= $read;
+                fseek($handle, $pos);
+                $piece = fread($handle, $read);
+                $buffer = ($piece === false ? '' : $piece) . $buffer;
+            }
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+        $buffer = rtrim($buffer, "\n");
+        if ($buffer === '') {
+            return [];
+        }
 
-        return array_values(array_slice($contents, -max(1, $lines)));
+        return array_values(array_slice(explode("\n", $buffer), -$wanted));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public static function diagnostics(string $identifier): array
     {
         $state = self::readState($identifier);

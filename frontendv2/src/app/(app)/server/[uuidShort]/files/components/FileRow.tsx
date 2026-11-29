@@ -177,7 +177,7 @@ function RowContextMenu({
         }
         el.style.left = `${left}px`;
         el.style.top = `${top}px`;
-    }, [state.x, state.y]);
+    }, [state.x, state.y, actions]);
 
     return createPortal(
         <div
@@ -287,6 +287,7 @@ export function FileRow({
     const dragCounterRef = useRef(0);
     const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
     const [pluginMenuActions, setPluginMenuActions] = useState<MenuAction[]>([]);
+    const pluginMenuRequestId = useRef(0);
 
     useEffect(() => {
         const row = rowRef.current;
@@ -399,15 +400,21 @@ export function FileRow({
         onContextMenuOpen?.(file);
         setContextMenu({ x: e.clientX, y: e.clientY });
         setPluginMenuActions([]);
+        const requestId = ++pluginMenuRequestId.current;
+        const directory = currentDirectory || '/';
+        const fullPath = `${directory === '/' ? '' : directory.replace(/\/$/, '')}/${file.name}`;
         void pluginActionHooks
             .run(FP_ACTIONS.FILES_CONTEXTMENU, {
                 file,
-                path: file.name,
+                path: fullPath,
                 directory: Boolean(file.directory) || !file.isFile,
                 serverUuid,
                 items: [],
             })
             .then((ctx) => {
+                if (requestId !== pluginMenuRequestId.current) {
+                    return;
+                }
                 const items = Array.isArray(ctx.items) ? ctx.items : [];
                 const next: MenuAction[] = [];
                 items.forEach((item, index) => {
@@ -430,7 +437,9 @@ export function FileRow({
                 setPluginMenuActions(next);
             })
             .catch(() => {
-                setPluginMenuActions([]);
+                if (requestId === pluginMenuRequestId.current) {
+                    setPluginMenuActions([]);
+                }
             });
     };
 

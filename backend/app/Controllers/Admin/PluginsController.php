@@ -356,7 +356,8 @@ class PluginsController
             $key = $data['key'];
             $value = is_bool($data['value']) ? ($data['value'] ? 'true' : 'false') : (string) $data['value'];
 
-            if ($value === PluginSettingCrypto::MASK) {
+            $field = PluginSettingsSchema::field(PluginConfig::getPluginRequiredAdminConfig($identifier), $key);
+            if ($value === PluginSettingCrypto::MASK && $field !== null && PluginSettingCrypto::isSensitiveType($field['type'] ?? null)) {
                 return ApiResponse::success([
                     'identifier' => $identifier,
                     'key' => $key,
@@ -365,7 +366,6 @@ class PluginsController
             }
 
             // Enforce `required` and `validation` from the conf.yml `config:` block for declared settings.
-            $field = PluginSettingsSchema::field(PluginConfig::getPluginRequiredAdminConfig($identifier), $key);
             if ($field !== null) {
                 $errors = PluginSettingsSchema::validateValue($field, $value);
                 if ($errors !== []) {
@@ -376,7 +376,11 @@ class PluginsController
                 }
             }
 
-            PluginSettings::setSettings($identifier, $key, ['value' => $value]);
+            try {
+                PluginSettings::setSettings($identifier, $key, ['value' => $value]);
+            } catch (\Throwable $e) {
+                return ApiResponse::error('Could not store this setting', 'PLUGIN_SETTING_INVALID', 400);
+            }
 
             // Log activity
             $admin = $request->attributes->get('user');
