@@ -199,7 +199,8 @@ final class MailTemplateCatalog
             static fn (array $placeholder): string => $placeholder['key'],
             self::globalPlaceholders()
         );
-        $analysis = MailTemplateRenderer::analyze($subject . "\n" . $body, [], $known);
+        $expanded = MailTemplateComponents::expand($body, false);
+        $analysis = MailTemplateRenderer::analyze($subject . "\n" . $expanded, [], $known);
 
         $row['category'] = $meta['category'] ?? 'custom';
         $row['label'] = $meta['label'] ?? self::humanize($name);
@@ -231,12 +232,12 @@ final class MailTemplateCatalog
                     $p('reset_url', 'Reset URL', 'auth', 'https://panel.example.com/auth/reset?token=example', 'One-time password reset link.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Reset your password'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nWe received a request to reset the password for {username}. If this was you, use the button below. The link expires in 24 hours."],
                     ['type' => 'button', 'text' => 'Choose a new password', 'url' => '{reset_url}'],
                     ['type' => 'alert', 'tone' => 'warning', 'text' => 'If you did not ask for a password reset, you can ignore this email. Your password will stay the same.'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'account_created' => [
@@ -250,7 +251,7 @@ final class MailTemplateCatalog
                     $p('password', 'Password', 'account', '••••••••', 'Temporary password, when one was generated.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Welcome to {app_name}'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nYour account has been created. You can sign in with the details below."],
                     ['type' => 'info', 'rows' => [
@@ -260,7 +261,7 @@ final class MailTemplateCatalog
                     ]],
                     ['type' => 'button', 'text' => 'Open dashboard', 'url' => '{dashboard_url}'],
                     ['type' => 'text', 'text' => 'If a temporary password is shown, change it after you first sign in.'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'account_deleted' => [
@@ -272,11 +273,11 @@ final class MailTemplateCatalog
                 'preheader' => 'Your account and its data have been removed.',
                 'placeholders' => [],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your account has been deleted'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nYour {app_name} account has been deleted and the associated data has been removed."],
                     ['type' => 'alert', 'tone' => 'info', 'text' => 'If you did not expect this, contact support as soon as possible.'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'account_suspended' => [
@@ -291,7 +292,7 @@ final class MailTemplateCatalog
                     $p('suspension_reason', 'Reason', 'account', 'Terms of service', 'Why the account was suspended.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your account has been suspended'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nYour {app_name} account has been suspended and you will not be able to sign in until it is restored."],
                     ['type' => 'info', 'rows' => [
@@ -299,7 +300,7 @@ final class MailTemplateCatalog
                         ['label' => 'Reason', 'value' => '{suspension_reason}'],
                     ]],
                     ['type' => 'button', 'text' => 'Contact support', 'url' => '{support_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'account_unsuspended' => [
@@ -314,11 +315,11 @@ final class MailTemplateCatalog
                     $p('unsuspension_time', 'Restore time (alias)', 'account', date('Y-m-d H:i'), 'Same as unsuspend_time, kept for older templates.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your account has been restored'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe suspension on your {app_name} account was lifted at {unsuspend_time}. You can sign in again."],
                     ['type' => 'button', 'text' => 'Open dashboard', 'url' => '{dashboard_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'account_deletion_otp' => [
@@ -333,12 +334,12 @@ final class MailTemplateCatalog
                     $p('expires_minutes', 'Expires in minutes', 'account', '10', 'How long the code stays valid.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Confirm account deletion'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nUse the code below to confirm that you want to delete your {app_name} account. It expires in {expires_minutes} minutes."],
                     ['type' => 'code', 'label' => 'Confirmation code', 'value' => '{otp_code}'],
                     ['type' => 'alert', 'tone' => 'danger', 'text' => 'If you did not ask to delete your account, change your password and contact support.'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'account_deletion_scheduled' => [
@@ -353,7 +354,7 @@ final class MailTemplateCatalog
                     $p('deletion_mode_label', 'Deletion mode', 'account', 'after 7 days', 'How deletion is scheduled.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your account is scheduled for deletion'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nYour {app_name} account is scheduled to be deleted {deletion_mode_label}."],
                     ['type' => 'info', 'rows' => [
@@ -362,7 +363,7 @@ final class MailTemplateCatalog
                     ]],
                     ['type' => 'button', 'text' => 'Review account', 'url' => '{dashboard_url}'],
                     ['type' => 'text', 'text' => 'If you change your mind, cancel the deletion from your account settings before that date.'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'verify_email' => [
@@ -376,12 +377,12 @@ final class MailTemplateCatalog
                     $p('verify_url', 'Verification URL', 'auth', 'https://panel.example.com/auth/verify?token=example', 'Email verification link.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Verify your email'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nPlease confirm this email address for your {app_name} account."],
                     ['type' => 'button', 'text' => 'Verify email', 'url' => '{verify_url}'],
                     ['type' => 'text', 'text' => 'If you did not create this account, you can ignore this email.'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'email_login_code' => [
@@ -396,12 +397,12 @@ final class MailTemplateCatalog
                     $p('expires_minutes', 'Expires in minutes', 'auth', '10', 'How long the code stays valid.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your login code'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nUse this code to sign in to {app_name}. It expires in {expires_minutes} minutes."],
                     ['type' => 'code', 'label' => 'Login code', 'value' => '{login_code}'],
                     ['type' => 'alert', 'tone' => 'warning', 'text' => 'Never share this code with anyone. {app_name} will never ask you for it.'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'server_created' => [
@@ -418,7 +419,7 @@ final class MailTemplateCatalog
                     $p('server_url', 'Server URL', 'server', 'https://panel.example.com/dashboard', 'Link to manage the server. Same as panel_url when a direct link is not available.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your server is ready'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nA new server has been created on {app_name}."],
                     ['type' => 'info', 'rows' => [
@@ -426,7 +427,7 @@ final class MailTemplateCatalog
                         ['label' => 'Address', 'value' => '{server_ip}'],
                     ]],
                     ['type' => 'button', 'text' => 'Manage server', 'url' => '{server_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'server_suspended' => [
@@ -442,7 +443,7 @@ final class MailTemplateCatalog
                     $p('server_url', 'Server URL', 'server', 'https://panel.example.com/dashboard', 'Link to the server in the panel.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your server has been suspended'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe server {server_name} on {app_name} has been suspended and is no longer reachable."],
                     ['type' => 'info', 'rows' => [
@@ -450,7 +451,7 @@ final class MailTemplateCatalog
                         ['label' => 'Reason', 'value' => '{suspension_reason}'],
                     ]],
                     ['type' => 'button', 'text' => 'Contact support', 'url' => '{support_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'server_unsuspended' => [
@@ -467,11 +468,11 @@ final class MailTemplateCatalog
                     $p('panel_url', 'Panel URL', 'server', 'https://panel.example.com/dashboard', 'Dashboard or panel link.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your server has been restored'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\n{server_name} is available again as of {unsuspend_time}."],
                     ['type' => 'button', 'text' => 'Open server', 'url' => '{server_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'server_deleted' => [
@@ -486,11 +487,11 @@ final class MailTemplateCatalog
                     $p('deletion_time', 'Deletion time', 'server', date('Y-m-d H:i'), 'When the server was deleted.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your server has been deleted'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe server {server_name} was deleted from {app_name} at {deletion_time}."],
                     ['type' => 'button', 'text' => 'Open dashboard', 'url' => '{dashboard_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'vm_created' => [
@@ -507,7 +508,7 @@ final class MailTemplateCatalog
                     $p('dashboard_url', 'Dashboard URL', 'global', 'https://panel.example.com/dashboard', 'Link to the user dashboard.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your VDS is ready'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nYour VDS has been created on {app_name}."],
                     ['type' => 'info', 'rows' => [
@@ -517,7 +518,7 @@ final class MailTemplateCatalog
                     ]],
                     ['type' => 'button', 'text' => 'Manage VDS', 'url' => '{dashboard_url}'],
                     ['type' => 'alert', 'tone' => 'warning', 'text' => 'Change the initial password after you first sign in.'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'vm_deleted' => [
@@ -532,11 +533,11 @@ final class MailTemplateCatalog
                     $p('vm_ip', 'IP address', 'vds', '203.0.113.10', 'The primary IP address, if known.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your VDS has been deleted'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe VDS {vm_hostname} has been deleted from {app_name}."],
                     ['type' => 'button', 'text' => 'Open dashboard', 'url' => '{dashboard_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'vm_reinstall_completed' => [
@@ -552,7 +553,7 @@ final class MailTemplateCatalog
                     $p('vm_password', 'Password', 'vds', '••••••••', 'New sign-in password, when one was set.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your VDS was reinstalled'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe reinstall of {vm_hostname} has finished. Use the details below to connect."],
                     ['type' => 'info', 'rows' => [
@@ -561,7 +562,7 @@ final class MailTemplateCatalog
                         ['label' => 'Password', 'value' => '{vm_password}'],
                     ]],
                     ['type' => 'button', 'text' => 'Manage VDS', 'url' => '{dashboard_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'vm_suspended' => [
@@ -576,7 +577,7 @@ final class MailTemplateCatalog
                     $p('suspension_reason', 'Reason', 'vds', 'Unpaid invoice', 'Why the VDS was suspended.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your VDS has been suspended'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe VDS {vm_hostname} has been suspended and is no longer reachable."],
                     ['type' => 'info', 'rows' => [
@@ -584,7 +585,7 @@ final class MailTemplateCatalog
                         ['label' => 'Reason', 'value' => '{suspension_reason}'],
                     ]],
                     ['type' => 'button', 'text' => 'Contact support', 'url' => '{support_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'vm_unsuspended' => [
@@ -598,11 +599,11 @@ final class MailTemplateCatalog
                     $p('vm_hostname', 'Hostname', 'vds', 'vds-ada', 'The VDS hostname.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your VDS has been restored'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe VDS {vm_hostname} is available again."],
                     ['type' => 'button', 'text' => 'Manage VDS', 'url' => '{dashboard_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'ticket_replied' => [
@@ -619,12 +620,12 @@ final class MailTemplateCatalog
                     $p('reply_preview', 'Reply preview', 'ticket', 'We looked at the crash and restarted the process.', 'Short preview of the reply. May contain basic line breaks.', true),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'New reply on your ticket'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\n{replier_name} replied to {ticket_title}."],
                     ['type' => 'alert', 'tone' => 'info', 'text' => '{reply_preview}'],
                     ['type' => 'button', 'text' => 'Open ticket', 'url' => '{ticket_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'ticket_closed' => [
@@ -639,11 +640,11 @@ final class MailTemplateCatalog
                     $p('ticket_url', 'Ticket URL', 'ticket', 'https://panel.example.com/tickets/1', 'Link to the ticket.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your ticket was closed'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe ticket {ticket_title} has been marked as closed. You can reopen it from the panel if you still need help."],
                     ['type' => 'button', 'text' => 'View ticket', 'url' => '{ticket_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'ticket_reopened' => [
@@ -658,11 +659,11 @@ final class MailTemplateCatalog
                     $p('ticket_url', 'Ticket URL', 'ticket', 'https://panel.example.com/tickets/1', 'Link to the ticket.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Your ticket was reopened'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe ticket {ticket_title} has been reopened and is waiting for a reply."],
                     ['type' => 'button', 'text' => 'Open ticket', 'url' => '{ticket_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'ticket_admin_alert' => [
@@ -680,7 +681,7 @@ final class MailTemplateCatalog
                     $p('open_tickets_count', 'Open tickets', 'ticket', '4', 'How many tickets are currently open.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'Ticket {event_label}'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nA ticket on {app_name} needs attention."],
                     ['type' => 'info', 'rows' => [
@@ -690,7 +691,7 @@ final class MailTemplateCatalog
                         ['label' => 'Open tickets', 'value' => '{open_tickets_count}'],
                     ]],
                     ['type' => 'button', 'text' => 'Open ticket', 'url' => '{ticket_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'user_warning' => [
@@ -708,12 +709,12 @@ final class MailTemplateCatalog
                     $p('server_name_clause', 'Server name clause', 'server', ' / server Survival', 'Pre-built phrase used in older templates. Already encoded HTML.', true),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => '{warning_title}'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nThe staff at {app_name} sent you the following warning{server_name_clause}."],
                     ['type' => 'alert', 'tone' => 'warning', 'text' => '{warning_message}'],
                     ['type' => 'button', 'text' => 'Review details', 'url' => '{action_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
             'api_client_ip_blocked' => [
@@ -729,7 +730,7 @@ final class MailTemplateCatalog
                     $p('blocked_ip', 'Blocked IP', 'security', '198.51.100.20', 'The IP address that was blocked.'),
                 ],
                 'blocks' => [
-                    ['type' => 'header'],
+                    ['type' => 'component', 'slug' => 'default_header'],
                     ['type' => 'heading', 'text' => 'An API request was blocked'],
                     ['type' => 'text', 'text' => "Hello {first_name} {last_name},\n\nA request from one of your API clients was blocked because it came from an IP address that is not allowed."],
                     ['type' => 'info', 'rows' => [
@@ -738,7 +739,7 @@ final class MailTemplateCatalog
                         ['label' => 'IP address', 'value' => '{blocked_ip}'],
                     ]],
                     ['type' => 'button', 'text' => 'Review API clients', 'url' => '{dashboard_url}'],
-                    ['type' => 'footer'],
+                    ['type' => 'component', 'slug' => 'default_footer'],
                 ],
             ],
         ];

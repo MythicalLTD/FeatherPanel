@@ -23,11 +23,13 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import {
     createBlock,
+    createComponentBlock,
     ensureBlockIds,
     serializeBlocks,
     newBlockId,
     MailBlock,
     MailCategory,
+    MailComponentRow,
     MailPlaceholder,
     MailPreviewResult,
     MailTemplateMeta,
@@ -47,6 +49,7 @@ import { Sheet, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@
 import MailHtmlFrame from '@/components/common/MailHtmlFrame';
 import { FeatherIDE } from '@/components/featherui/FeatherIDE';
 import { EditorMode, fetchMailPreview, MailTemplateEditor } from '@/components/admin/mail-templates/MailTemplateEditor';
+import { MailComponentsPanel } from '@/components/admin/mail-templates/MailComponentsPanel';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -70,11 +73,11 @@ const FILTERS_DEFAULTS = {
 };
 
 const starterBlocks: MailBlock[] = [
-    createBlock('header'),
+    createComponentBlock('default_header'),
     { id: newBlockId(), type: 'heading', text: 'Hello {first_name}', align: 'left' },
     { id: newBlockId(), type: 'text', text: 'Write the message you want to send from {app_name}.', align: 'left' },
     createBlock('button'),
-    createBlock('footer'),
+    createComponentBlock('default_footer'),
 ];
 
 export default function MailTemplatesPage() {
@@ -83,6 +86,14 @@ export default function MailTemplatesPage() {
     const [templates, setTemplates] = useState<MailTemplateRow[]>([]);
     const [categories, setCategories] = useState<MailCategory[]>([]);
     const [meta, setMeta] = useState<MailTemplateMeta | null>(null);
+    const [section, setSection] = useState<'templates' | 'components'>('templates');
+    const [components, setComponents] = useState<MailComponentRow[]>([]);
+    const [componentsLoading, setComponentsLoading] = useState(false);
+    const [editComponentSlug, setEditComponentSlug] = useState<string | null>(null);
+    const [saveAsBlock, setSaveAsBlock] = useState<MailBlock | null>(null);
+    const [saveAsName, setSaveAsName] = useState('');
+    const [saveAsSlug, setSaveAsSlug] = useState('');
+    const [saveAsSaving, setSaveAsSaving] = useState(false);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
         FILTERS_KEY,
         FILTERS_DEFAULTS,
@@ -165,15 +176,30 @@ export default function MailTemplatesPage() {
         void fetchTemplates();
     }, [fetchTemplates, hydrated, refreshKey]);
 
+    const fetchComponents = useCallback(async () => {
+        setComponentsLoading(true);
+        try {
+            const { data } = await axios.get('/api/admin/mail-components');
+            if (data.success) {
+                setComponents(data.data.components || []);
+            }
+        } catch {
+            // The components tab can still be opened; actions will show errors.
+        } finally {
+            setComponentsLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
         void fetchWidgets();
+        void fetchComponents();
         void axios
             .get('/api/admin/mail-templates/meta')
             .then(({ data }) => {
                 if (data.success) setMeta(data.data);
             })
             .catch(() => undefined);
-    }, [fetchWidgets]);
+    }, [fetchWidgets, fetchComponents]);
 
     const placeholdersFor = useCallback(
         (name: string): MailPlaceholder[] => {
@@ -496,175 +522,207 @@ export default function MailTemplatesPage() {
             />
             <WidgetRenderer widgets={getWidgets('admin-mail-templates', 'after-header')} />
 
-            <div className='fp-surface flex flex-col gap-4 rounded-2xl border p-4'>
-                <div className='group relative w-full'>
-                    <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
-                    <Input
-                        className='h-11 w-full pl-10'
-                        placeholder={t('admin.mail_templates.search_placeholder')}
-                        value={searchQuery}
-                        onChange={(event) => patchFilters({ searchQuery: event.target.value, page: 1 })}
-                    />
-                </div>
-                {categories.length > 0 && (
-                    <div className='flex flex-wrap gap-2'>
-                        <Button
-                            size='sm'
-                            variant={category === '' ? 'default' : 'outline'}
-                            onClick={() => patchFilters({ category: '', page: 1 })}
-                        >
-                            All
-                        </Button>
-                        {categories.map((item) => (
-                            <Button
-                                key={item.id}
-                                size='sm'
-                                variant={category === item.id ? 'default' : 'outline'}
-                                onClick={() => patchFilters({ category: item.id, page: 1 })}
-                            >
-                                {item.label}
-                            </Button>
-                        ))}
-                    </div>
-                )}
+            <div className='bg-muted/40 inline-flex rounded-lg p-1'>
+                <Button
+                    type='button'
+                    size='sm'
+                    variant={section === 'templates' ? 'default' : 'ghost'}
+                    onClick={() => setSection('templates')}
+                >
+                    {t('admin.mail_templates.tabs.templates')}
+                </Button>
+                <Button
+                    type='button'
+                    size='sm'
+                    variant={section === 'components' ? 'default' : 'ghost'}
+                    onClick={() => setSection('components')}
+                >
+                    {t('admin.mail_templates.tabs.components')}
+                </Button>
             </div>
 
-            <WidgetRenderer widgets={getWidgets('admin-mail-templates', 'before-list')} />
-
-            {pagination.total > pageSize && !loading && (
-                <ListPagination
-                    page={page}
-                    totalPages={totalPages}
-                    onPageChange={(nextPage) => patchFilters({ page: nextPage })}
-                    className='mb-4'
+            {section === 'components' ? (
+                <MailComponentsPanel
+                    components={components}
+                    loading={componentsLoading}
+                    placeholders={meta?.globals ?? []}
+                    openSlug={editComponentSlug}
+                    onReload={fetchComponents}
+                    onCloseRequest={() => setEditComponentSlug(null)}
                 />
-            )}
-
-            {loading ? (
-                <TableSkeleton count={5} />
-            ) : templates.length > 0 ? (
-                <ResourceTable>
-                    {templates.map((template) => (
-                        <ResourceCard
-                            key={template.id}
-                            title={template.label || template.name}
-                            subtitle={
-                                <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-xs'>
-                                    <span className='font-mono'>{template.name}</span>
-                                    <span>{template.subject}</span>
-                                </div>
-                            }
-                            icon={Mail}
-                            badges={[
-                                {
-                                    label: template.category || 'custom',
-                                    className: 'bg-primary/10 text-primary border-primary/20 capitalize',
-                                },
-                                ...(template.unknown_placeholders && template.unknown_placeholders.length > 0
-                                    ? [
-                                          {
-                                              label: t('admin.mail_templates.unknown_badge'),
-                                              className: 'bg-amber-500/10 text-amber-200 border-amber-500/20',
-                                          },
-                                      ]
-                                    : []),
-                            ]}
-                            actions={
-                                <div className='flex flex-wrap items-center gap-1'>
-                                    <Button
-                                        variant='ghost'
-                                        size='sm'
-                                        title={t('common.preview')}
-                                        onClick={() => void openPreview(template)}
-                                    >
-                                        <Eye className='h-4 w-4' />
-                                    </Button>
-                                    <Button
-                                        variant='ghost'
-                                        size='sm'
-                                        title={t('common.edit')}
-                                        onClick={() => void openEdit(template)}
-                                    >
-                                        <Pencil className='h-4 w-4' />
-                                    </Button>
-                                    <Button
-                                        variant='ghost'
-                                        size='sm'
-                                        title={t('admin.mail_templates.duplicate')}
-                                        onClick={() => void handleDuplicate(template)}
-                                    >
-                                        <Copy className='h-4 w-4' />
-                                    </Button>
-                                    {template.has_default && (
-                                        <Button
-                                            variant='ghost'
-                                            size='sm'
-                                            title={t('admin.mail_templates.reset_default')}
-                                            onClick={() => void handleReset(template)}
-                                        >
-                                            <RotateCcw className='h-4 w-4' />
-                                        </Button>
-                                    )}
-                                    <Button
-                                        variant='ghost'
-                                        size='sm'
-                                        title={t('common.delete')}
-                                        className='text-destructive hover:text-destructive hover:bg-destructive/10'
-                                        onClick={() => void handleDelete(template.id)}
-                                    >
-                                        <Trash2 className='h-4 w-4' />
-                                    </Button>
-                                </div>
-                            }
-                            description={
-                                <p className='text-muted-foreground mt-2 line-clamp-2 text-sm'>
-                                    {template.description}
-                                </p>
-                            }
-                        />
-                    ))}
-                </ResourceTable>
             ) : (
-                <ListEmptyState
-                    icon={Mail}
-                    title={t('emptyStates.mailTemplates.title')}
-                    description={t('emptyStates.mailTemplates.description')}
-                    action={
-                        <Button onClick={openCreate}>
-                            <Plus className='mr-2 h-4 w-4' />
-                            {t('admin.mail_templates.create')}
-                        </Button>
-                    }
-                    filtered={isFiltered}
-                    onClearFilters={resetFilters}
-                />
-            )}
+                <>
+                    <div className='fp-surface flex flex-col gap-4 rounded-2xl border p-4'>
+                        <div className='group relative w-full'>
+                            <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
+                            <Input
+                                className='h-11 w-full pl-10'
+                                placeholder={t('admin.mail_templates.search_placeholder')}
+                                value={searchQuery}
+                                onChange={(event) => patchFilters({ searchQuery: event.target.value, page: 1 })}
+                            />
+                        </div>
+                        {categories.length > 0 && (
+                            <div className='flex flex-wrap gap-2'>
+                                <Button
+                                    size='sm'
+                                    variant={category === '' ? 'default' : 'outline'}
+                                    onClick={() => patchFilters({ category: '', page: 1 })}
+                                >
+                                    All
+                                </Button>
+                                {categories.map((item) => (
+                                    <Button
+                                        key={item.id}
+                                        size='sm'
+                                        variant={category === item.id ? 'default' : 'outline'}
+                                        onClick={() => patchFilters({ category: item.id, page: 1 })}
+                                    >
+                                        {item.label}
+                                    </Button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
 
-            {pagination.total > pageSize && !loading && (
-                <ListPagination
-                    page={page}
-                    totalPages={totalPages}
-                    onPageChange={(nextPage) => patchFilters({ page: nextPage })}
-                />
-            )}
+                    <WidgetRenderer widgets={getWidgets('admin-mail-templates', 'before-list')} />
 
-            <div className='border-border/50 grid grid-cols-1 gap-6 border-t pt-6 md:grid-cols-2 lg:grid-cols-3'>
-                <TipCard title={t('admin.mail_templates.help.what_is.title')} icon={FileText}>
-                    <p className='text-muted-foreground text-sm leading-relaxed'>
-                        {t('admin.mail_templates.help.what_is.description')}
-                    </p>
-                </TipCard>
-                <TipCard title={t('admin.mail_templates.help.mass_email.title')} icon={Send}>
-                    <p className='text-muted-foreground text-sm leading-relaxed'>
-                        {t('admin.mail_templates.help.mass_email.description')}
-                    </p>
-                </TipCard>
-                <TipCard title={t('admin.mail_templates.help.legal.title')} icon={Scale}>
-                    <p className='text-muted-foreground text-sm leading-relaxed'>
-                        {t('admin.mail_templates.help.legal.description')}
-                    </p>
-                </TipCard>
-            </div>
+                    {pagination.total > pageSize && !loading && (
+                        <ListPagination
+                            page={page}
+                            totalPages={totalPages}
+                            onPageChange={(nextPage) => patchFilters({ page: nextPage })}
+                            className='mb-4'
+                        />
+                    )}
+
+                    {loading ? (
+                        <TableSkeleton count={5} />
+                    ) : templates.length > 0 ? (
+                        <ResourceTable>
+                            {templates.map((template) => (
+                                <ResourceCard
+                                    key={template.id}
+                                    title={template.label || template.name}
+                                    subtitle={
+                                        <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-xs'>
+                                            <span className='font-mono'>{template.name}</span>
+                                            <span>{template.subject}</span>
+                                        </div>
+                                    }
+                                    icon={Mail}
+                                    badges={[
+                                        {
+                                            label: template.category || 'custom',
+                                            className: 'bg-primary/10 text-primary border-primary/20 capitalize',
+                                        },
+                                        ...(template.unknown_placeholders && template.unknown_placeholders.length > 0
+                                            ? [
+                                                  {
+                                                      label: t('admin.mail_templates.unknown_badge'),
+                                                      className: 'bg-amber-500/10 text-amber-200 border-amber-500/20',
+                                                  },
+                                              ]
+                                            : []),
+                                    ]}
+                                    actions={
+                                        <div className='flex flex-wrap items-center gap-1'>
+                                            <Button
+                                                variant='ghost'
+                                                size='sm'
+                                                title={t('common.preview')}
+                                                onClick={() => void openPreview(template)}
+                                            >
+                                                <Eye className='h-4 w-4' />
+                                            </Button>
+                                            <Button
+                                                variant='ghost'
+                                                size='sm'
+                                                title={t('common.edit')}
+                                                onClick={() => void openEdit(template)}
+                                            >
+                                                <Pencil className='h-4 w-4' />
+                                            </Button>
+                                            <Button
+                                                variant='ghost'
+                                                size='sm'
+                                                title={t('admin.mail_templates.duplicate')}
+                                                onClick={() => void handleDuplicate(template)}
+                                            >
+                                                <Copy className='h-4 w-4' />
+                                            </Button>
+                                            {template.has_default && (
+                                                <Button
+                                                    variant='ghost'
+                                                    size='sm'
+                                                    title={t('admin.mail_templates.reset_default')}
+                                                    onClick={() => void handleReset(template)}
+                                                >
+                                                    <RotateCcw className='h-4 w-4' />
+                                                </Button>
+                                            )}
+                                            <Button
+                                                variant='ghost'
+                                                size='sm'
+                                                title={t('common.delete')}
+                                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                onClick={() => void handleDelete(template.id)}
+                                            >
+                                                <Trash2 className='h-4 w-4' />
+                                            </Button>
+                                        </div>
+                                    }
+                                    description={
+                                        <p className='text-muted-foreground mt-2 line-clamp-2 text-sm'>
+                                            {template.description}
+                                        </p>
+                                    }
+                                />
+                            ))}
+                        </ResourceTable>
+                    ) : (
+                        <ListEmptyState
+                            icon={Mail}
+                            title={t('emptyStates.mailTemplates.title')}
+                            description={t('emptyStates.mailTemplates.description')}
+                            action={
+                                <Button onClick={openCreate}>
+                                    <Plus className='mr-2 h-4 w-4' />
+                                    {t('admin.mail_templates.create')}
+                                </Button>
+                            }
+                            filtered={isFiltered}
+                            onClearFilters={resetFilters}
+                        />
+                    )}
+
+                    {pagination.total > pageSize && !loading && (
+                        <ListPagination
+                            page={page}
+                            totalPages={totalPages}
+                            onPageChange={(nextPage) => patchFilters({ page: nextPage })}
+                        />
+                    )}
+
+                    <div className='border-border/50 grid grid-cols-1 gap-6 border-t pt-6 md:grid-cols-2 lg:grid-cols-3'>
+                        <TipCard title={t('admin.mail_templates.help.what_is.title')} icon={FileText}>
+                            <p className='text-muted-foreground text-sm leading-relaxed'>
+                                {t('admin.mail_templates.help.what_is.description')}
+                            </p>
+                        </TipCard>
+                        <TipCard title={t('admin.mail_templates.help.mass_email.title')} icon={Send}>
+                            <p className='text-muted-foreground text-sm leading-relaxed'>
+                                {t('admin.mail_templates.help.mass_email.description')}
+                            </p>
+                        </TipCard>
+                        <TipCard title={t('admin.mail_templates.help.legal.title')} icon={Scale}>
+                            <p className='text-muted-foreground text-sm leading-relaxed'>
+                                {t('admin.mail_templates.help.legal.description')}
+                            </p>
+                        </TipCard>
+                    </div>
+                </>
+            )}
 
             <Sheet open={editorOpen} onOpenChange={closeEditor} className='max-w-7xl'>
                 <form onSubmit={(event) => void handleSave(event)} className='flex h-full flex-col'>
@@ -692,6 +750,20 @@ export default function MailTemplatesPage() {
                             blockTypes={meta?.block_types}
                             preview={preview}
                             previewLoading={previewLoading}
+                            components={components}
+                            onEditComponent={(slug) => {
+                                setSection('components');
+                                setEditComponentSlug(slug);
+                            }}
+                            onSaveAsComponent={(block) => {
+                                setSaveAsBlock(block);
+                                setSaveAsName(
+                                    block.type === 'text' || block.type === 'heading'
+                                        ? (block.text || '').slice(0, 40) || block.type
+                                        : block.type,
+                                );
+                                setSaveAsSlug('');
+                            }}
                             onNameChange={(value) => setFormData((current) => ({ ...current, name: value }))}
                             onSubjectChange={(value) => setFormData((current) => ({ ...current, subject: value }))}
                             onBodyChange={(value) => setFormData((current) => ({ ...current, body: value }))}
@@ -823,6 +895,87 @@ export default function MailTemplatesPage() {
                         </Button>
                     </SheetFooter>
                 </form>
+            </Sheet>
+
+            <Sheet
+                open={!!saveAsBlock}
+                onOpenChange={(open) => {
+                    if (!open) setSaveAsBlock(null);
+                }}
+                className='max-w-md'
+            >
+                <SheetHeader>
+                    <SheetTitle>{t('admin.mail_templates.builder.save_as_component')}</SheetTitle>
+                    <SheetDescription>{t('admin.mail_templates.components.save_as_help')}</SheetDescription>
+                </SheetHeader>
+                <div className='space-y-4 px-1 py-4'>
+                    <div className='space-y-2'>
+                        <Label htmlFor='save-as-component-name'>{t('admin.mail_templates.components.name')}</Label>
+                        <Input
+                            id='save-as-component-name'
+                            value={saveAsName}
+                            onChange={(event) => setSaveAsName(event.target.value)}
+                        />
+                    </div>
+                    <div className='space-y-2'>
+                        <Label htmlFor='save-as-component-slug'>{t('admin.mail_templates.components.slug')}</Label>
+                        <Input
+                            id='save-as-component-slug'
+                            value={saveAsSlug}
+                            onChange={(event) => setSaveAsSlug(event.target.value)}
+                            placeholder={t('admin.mail_templates.components.slug_placeholder')}
+                        />
+                    </div>
+                </div>
+                <SheetFooter>
+                    <Button type='button' variant='outline' onClick={() => setSaveAsBlock(null)}>
+                        {t('common.cancel')}
+                    </Button>
+                    <Button
+                        type='button'
+                        disabled={saveAsSaving || !saveAsName.trim() || !saveAsBlock}
+                        onClick={async () => {
+                            if (!saveAsBlock) return;
+                            setSaveAsSaving(true);
+                            try {
+                                const { data } = await axios.post('/api/admin/mail-components', {
+                                    name: saveAsName.trim(),
+                                    slug: saveAsSlug.trim(),
+                                    blocks: serializeBlocks([saveAsBlock]),
+                                });
+                                if (!data.success) {
+                                    toast.error(
+                                        getApiErrorMessageFromPayload(
+                                            data,
+                                            t,
+                                            'admin.mail_templates.components.save_failed',
+                                        ),
+                                    );
+                                    return;
+                                }
+                                const slug = data.data.component.slug as string;
+                                setBlocks((current) =>
+                                    current.map((block) =>
+                                        saveAsBlock.id && block.id === saveAsBlock.id
+                                            ? { id: block.id, type: 'component', slug }
+                                            : block,
+                                    ),
+                                );
+                                toast.success(t('admin.mail_templates.components.created'));
+                                setSaveAsBlock(null);
+                                await fetchComponents();
+                            } catch (error: unknown) {
+                                toast.error(
+                                    getApiErrorMessage(error, t, 'admin.mail_templates.components.save_failed'),
+                                );
+                            } finally {
+                                setSaveAsSaving(false);
+                            }
+                        }}
+                    >
+                        {t('admin.mail_templates.components.submit_create')}
+                    </Button>
+                </SheetFooter>
             </Sheet>
         </div>
     );

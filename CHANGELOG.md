@@ -3,6 +3,7 @@
 ## v1.5.6 STABLE
 
 ### Added
+- Reusable mail components that update every template that uses them. by @nayskutzu
 - WebSpace AI copilot for DNS, WAF, SSL, deploys, backups and files (read + actions). by @nayskutzu
 - Unified status page: web nodes, VDS nodes, sanitized incidents, and location map. by @nayskutzu
 - Import Pelican eggs (PLCN_v1–v3) as spells, including from URL. by @nayskutzu
@@ -12,6 +13,7 @@
 - Admin webhooks for panel events (HMAC signed, queued, delivery log). by @nayskutzu
 
 ### Improved
+- Mail templates use a clean monochrome layout, with reusable components in the visual builder. by @nayskutzu
 - Mail templates: visual builder, placeholder picker, live preview, and cleaner default layouts. by @nayskutzu
 
 ### Fixed
