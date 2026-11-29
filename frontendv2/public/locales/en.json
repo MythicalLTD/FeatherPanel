@@ -1779,7 +1779,20 @@
             "WEBHOOK_SETTINGS_SAVE_FAILED": "Failed to save webhook settings",
             "FAILED_TO_DUPLICATE_TEMPLATE": "Failed to duplicate mail template",
             "FAILED_TO_RESET_TEMPLATE": "Failed to reset mail template",
-            "NO_DEFAULT_TEMPLATE": "This template has no default to restore"
+            "NO_DEFAULT_TEMPLATE": "This template has no default to restore",
+            "COMPONENT_NOT_FOUND": "Mail component not found",
+            "COMPONENT_SLUG_TAKEN": "A component with this key already exists",
+            "COMPONENT_LOCKED": "Built-in components cannot be deleted",
+            "COMPONENT_IN_USE": "This component is still used by templates or other components",
+            "COMPONENT_CYCLE": "A component cannot include itself or a cycle",
+            "INVALID_COMPONENT_ID": "Invalid component ID",
+            "INVALID_COMPONENT_SLUG": "A valid key is required (letters, numbers, underscores)",
+            "FAILED_TO_CREATE_COMPONENT": "Failed to create mail component",
+            "FAILED_TO_UPDATE_COMPONENT": "Failed to update mail component",
+            "FAILED_TO_DELETE_COMPONENT": "Failed to delete mail component",
+            "FAILED_TO_DUPLICATE_COMPONENT": "Failed to duplicate mail component",
+            "FAILED_TO_RESET_COMPONENT": "Failed to reset mail component",
+            "NO_DEFAULT_COMPONENT": "This component has no default to restore"
         },
         "global": {}
     },
