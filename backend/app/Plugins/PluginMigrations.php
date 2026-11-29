@@ -235,7 +235,7 @@ class PluginMigrations
 
         if ($removeMigrations) {
             try {
-                $stmt = $pdo->prepare("DELETE FROM featherpanel_migrations WHERE script LIKE :prefix ESCAPE '\\'");
+                $stmt = $pdo->prepare("DELETE FROM featherpanel_migrations WHERE script LIKE :prefix ESCAPE '!'");
                 $stmt->execute([':prefix' => self::SCRIPT_PREFIX . self::likeEscape($identifier) . ':%']);
                 $migrations = $stmt->rowCount();
                 $stmt->closeCursor();
@@ -285,7 +285,7 @@ class PluginMigrations
 
     public static function likeEscape(string $value): string
     {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
     }
 
     private static function migrationsDir(string $identifier, ?string $pluginDir = null): ?string
