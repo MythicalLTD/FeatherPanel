@@ -17,111 +17,46 @@
 
 namespace App\Mail\templates;
 
-use App\Chat\MailList;
-use App\Chat\MailQueue;
-use App\Chat\MailTemplate;
-use App\Mail\MailTemplateRenderer;
+use App\Mail\MailTemplateSupport;
 
 class TicketReopened
 {
+    public const NAME = 'ticket_reopened';
+
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function getTemplate(array $data): string
     {
-        if (!self::hasRequiredFields($data)) {
-            return '';
-        }
-
-        return self::parseTemplate(MailTemplate::getByName('ticket_reopened')['body'] ?? '', self::templateData($data));
-    }
-
-    public static function parseTemplate(string $template, array $data): string
-    {
-        return MailTemplateRenderer::renderHtml($template, $data);
-    }
-
-    public static function send(array $data): void
-    {
-        if (!self::hasRequiredFields($data)) {
-            return;
-        }
-
-        if ($data['enabled'] === 'false') {
-            return;
-        }
-
-        $template = self::getTemplate($data);
-        $subject = self::getSubject($data);
-        if ($template === '' || $subject === '') {
-            return;
-        }
-
-        $id = MailQueue::create([
-            'user_uuid' => $data['uuid'],
-            'subject' => $subject,
-            'body' => $template,
-        ]);
-
-        if ($id === false || $id === true) {
-            return;
-        }
-
-        MailList::create([
-            'queue_id' => $id,
-            'user_uuid' => $data['uuid'],
-        ]);
-    }
-
-    private static function getSubject(array $data): string
-    {
-        $row = MailTemplate::getByName('ticket_reopened');
-        $subjectTemplate = $row['subject'] ?? '';
-        if ($subjectTemplate === '') {
-            return $data['subject'] ?? '';
-        }
-
-        return MailTemplateRenderer::renderText($subjectTemplate, self::templateData($data));
+        return MailTemplateSupport::renderBody(self::NAME, $data, self::extras($data));
     }
 
     /**
-     * @return array<string, string>
+     * @param array<string, mixed> $data
      */
-    private static function templateData(array $data): array
+    public static function parseTemplate(string $template, array $data): string
     {
-        return [
-            'app_name' => $data['app_name'],
-            'app_url' => $data['app_url'],
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'],
-            'username' => $data['username'],
-            'dashboard_url' => $data['dashboard_url'] ?? ($data['app_url'] . '/dashboard'),
-            'support_url' => $data['support_url'] ?? $data['app_support_url'],
-            'ticket_title' => $data['ticket_title'],
-            'ticket_url' => $data['ticket_url'],
-        ];
+        return MailTemplateSupport::parseHtml(self::NAME, $template, $data);
     }
 
-    private static function hasRequiredFields(array $data): bool
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function send(array $data): void
     {
-        $required = [
-            'email',
-            'app_name',
-            'app_url',
-            'first_name',
-            'last_name',
-            'username',
-            'app_support_url',
-            'uuid',
-            'enabled',
-            'ticket_title',
-            'ticket_url',
+        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['ticket_title', 'ticket_url']]);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private static function extras(array $data): array
+    {
+        return [
+            'ticket_title' => (string) ($data['ticket_title'] ?? ''),
+            'ticket_url' => (string) ($data['ticket_url'] ?? ''),
         ];
-
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

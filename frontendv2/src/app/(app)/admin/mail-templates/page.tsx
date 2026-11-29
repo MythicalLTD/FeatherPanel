@@ -15,57 +15,42 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import MailHtmlFrame, { MAIL_FRAME_SANDBOX, buildMailFrameDocument } from '@/components/common/MailHtmlFrame';
-import { TipCard } from '@/components/featherui/TipCard';
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'sonner';
+import { Copy, Eye, Mail, Plus, RotateCcw, Search, Send, FileText, Scale, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import {
+    createBlock,
+    MailBlock,
+    MailCategory,
+    MailPlaceholder,
+    MailPreviewResult,
+    MailTemplateMeta,
+    MailTemplateRow,
+} from '@/lib/mail-templates';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { TipCard } from '@/components/featherui/TipCard';
+import { ListPagination } from '@/components/featherui/ListPagination';
 import { Label } from '@/components/ui/label';
-import { FeatherIDE } from '@/components/featherui/FeatherIDE';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
-import {
-    Plus,
-    Search,
-    Eye,
-    Pencil,
-    Trash2,
-    Mail,
-    FileText,
-    Send,
-    Scale,
-    AlertTriangle,
-    ChevronLeft,
-    ChevronRight,
-    Calendar,
-} from 'lucide-react';
-import axios from 'axios';
-import { toast } from 'sonner';
+import { Sheet, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import MailHtmlFrame from '@/components/common/MailHtmlFrame';
+import { FeatherIDE } from '@/components/featherui/FeatherIDE';
+import { EditorMode, fetchMailPreview, MailTemplateEditor } from '@/components/admin/mail-templates/MailTemplateEditor';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
 import { useDiscardConfirm } from '@/hooks/useUnsavedChangesGuard';
-import { ListPagination } from '@/components/featherui/ListPagination';
-
-interface MailTemplate {
-    id: number;
-    name: string;
-    subject: string;
-    body: string;
-    created_at: string;
-    updated_at: string;
-}
 
 interface Pagination {
-    page: number;
-    pageSize: number;
     total: number;
     hasNext: boolean;
     hasPrev: boolean;
@@ -73,34 +58,34 @@ interface Pagination {
     to: number;
 }
 
-function stripHtmlTags(input: string): string {
-    if (!input) return '';
-    let sanitized = input;
-    let previous: string;
-    do {
-        previous = sanitized;
-        sanitized = sanitized.replace(/<[^>]*>/g, '');
-    } while (sanitized !== previous);
-    return sanitized;
-}
-
-const MAIL_TEMPLATES_LIST_FILTERS_KEY = 'featherpanel_admin_mail_templates_filters_v1';
-const MAIL_TEMPLATES_LIST_FILTERS_DEFAULTS = {
+const FILTERS_KEY = 'featherpanel_admin_mail_templates_filters_v2';
+const FILTERS_DEFAULTS = {
     searchQuery: '',
+    category: '',
     page: 1,
-    pageSize: 10,
+    pageSize: 50,
 };
+
+const starterBlocks: MailBlock[] = [
+    createBlock('header'),
+    { type: 'heading', text: 'Hello {first_name}', align: 'left' },
+    { type: 'text', text: 'Write the message you want to send from {app_name}.', align: 'left' },
+    createBlock('button'),
+    createBlock('footer'),
+];
 
 export default function MailTemplatesPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
-    const [templates, setTemplates] = useState<MailTemplate[]>([]);
+    const [templates, setTemplates] = useState<MailTemplateRow[]>([]);
+    const [categories, setCategories] = useState<MailCategory[]>([]);
+    const [meta, setMeta] = useState<MailTemplateMeta | null>(null);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
-        MAIL_TEMPLATES_LIST_FILTERS_KEY,
-        MAIL_TEMPLATES_LIST_FILTERS_DEFAULTS,
+        FILTERS_KEY,
+        FILTERS_DEFAULTS,
     );
-    const { searchQuery, page, pageSize } = filters;
-    const [pagination, setPagination] = useState<Omit<Pagination, 'page' | 'pageSize'>>({
+    const { searchQuery, category, page, pageSize } = filters;
+    const [pagination, setPagination] = useState<Pagination>({
         total: 0,
         hasNext: false,
         hasPrev: false,
@@ -109,109 +94,245 @@ export default function MailTemplatesPage() {
     });
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
 
-    const [createOpen, setCreateOpen] = useState(false);
-    const [editOpen, setEditOpen] = useState(false);
+    const [editorOpen, setEditorOpen] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);
     const [massEmailOpen, setMassEmailOpen] = useState(false);
     const [testEmailOpen, setTestEmailOpen] = useState(false);
+    const [selectedTemplate, setSelectedTemplate] = useState<MailTemplateRow | null>(null);
 
-    const [selectedTemplate, setSelectedTemplate] = useState<MailTemplate | null>(null);
     const [formData, setFormData] = useState({ name: '', subject: '', body: '' });
-    const { dirty: templateFormDirty, commit: commitTemplateForm } = useFormBaseline(formData);
-    const guardClose = useDiscardConfirm(
-        (createOpen || editOpen) && templateFormDirty,
-        t('common.unsavedChanges.leaveConfirm'),
-    );
-    const [massEmailData, setMassEmailData] = useState({ subject: '', body: '' });
-    const [testEmailData, setTestEmailData] = useState({ email: '', subject: '', body: '' });
+    const [mode, setMode] = useState<EditorMode>('builder');
+    const [blocks, setBlocks] = useState<MailBlock[]>(starterBlocks);
+    const [preview, setPreview] = useState<MailPreviewResult | null>(null);
+    const [previewLoading, setPreviewLoading] = useState(false);
+    const { dirty: templateFormDirty, commit: commitTemplateForm } = useFormBaseline({ ...formData, mode, blocks });
+    const guardClose = useDiscardConfirm(templateFormDirty, t('admin.mail_templates.messages.unsaved_confirm'));
 
+    const [massEmailData, setMassEmailData] = useState({ subject: '', body: '' });
+    const [testEmailData, setTestEmailData] = useState({ email: '', subject: '', body: '', name: '' });
     const [processing, setProcessing] = useState(false);
     const [refreshKey, setRefreshKey] = useState(0);
-
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-mail-templates');
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearchQuery(searchQuery);
-            if (searchQuery !== debouncedSearchQuery) {
-                patchFilters({ page: 1 });
-            }
-        }, 500);
+        const timer = setTimeout(() => setDebouncedSearchQuery(searchQuery), 250);
         return () => clearTimeout(timer);
-    }, [searchQuery, debouncedSearchQuery, patchFilters]);
+    }, [searchQuery]);
 
     const totalPages = Math.ceil(pagination.total / pageSize) || 1;
 
     const fetchTemplates = useCallback(async () => {
-        if (!hydrated) {
-            return;
-        }
-
         setLoading(true);
         try {
             const { data } = await axios.get('/api/admin/mail-templates', {
                 params: {
                     page,
                     limit: pageSize,
-                    search: debouncedSearchQuery || undefined,
+                    search: debouncedSearchQuery,
+                    category: category || undefined,
                 },
             });
             if (data.success) {
                 setTemplates(data.data.templates || []);
+                setCategories(data.data.categories || []);
                 const apiPag = data.data.pagination;
                 setPagination({
-                    total: apiPag.total_records,
-                    hasNext: apiPag.has_next,
-                    hasPrev: apiPag.has_prev,
-                    from: apiPag.from,
-                    to: apiPag.to,
+                    total: apiPag.total_records ?? 0,
+                    hasNext: !!apiPag.has_next,
+                    hasPrev: !!apiPag.has_prev,
+                    from: apiPag.from ?? 0,
+                    to: apiPag.to ?? 0,
                 });
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.fetch_failed'));
             }
-        } catch (error) {
-            console.error('Error fetching templates:', error);
+        } catch (error: unknown) {
             toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
-    }, [page, pageSize, debouncedSearchQuery, t, hydrated]);
+    }, [category, debouncedSearchQuery, page, pageSize, t]);
 
     useEffect(() => {
-        fetchTemplates();
-        fetchWidgets();
-    }, [fetchTemplates, refreshKey, fetchWidgets]);
+        if (!hydrated) return;
+        void fetchTemplates();
+    }, [fetchTemplates, hydrated, refreshKey]);
 
-    const handleCreate = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setProcessing(true);
-        try {
-            const { data } = await axios.post('/api/admin/mail-templates', formData);
-            if (data.success) {
-                setRefreshKey((prev) => prev + 1);
-            } else {
-                toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.create_failed'));
+    useEffect(() => {
+        void fetchWidgets();
+        void axios
+            .get('/api/admin/mail-templates/meta')
+            .then(({ data }) => {
+                if (data.success) setMeta(data.data);
+            })
+            .catch(() => undefined);
+    }, [fetchWidgets]);
+
+    const placeholdersFor = useCallback(
+        (name: string): MailPlaceholder[] => {
+            const match = meta?.templates.find((item) => item.name === name);
+            return match?.placeholders ?? meta?.globals ?? [];
+        },
+        [meta],
+    );
+
+    const currentPlaceholders = useMemo(
+        () => placeholdersFor(formData.name || selectedTemplate?.name || ''),
+        [formData.name, placeholdersFor, selectedTemplate?.name],
+    );
+
+    const runPreview = useCallback(
+        async (next?: { subject?: string; body?: string; blocks?: MailBlock[]; name?: string; mode?: EditorMode }) => {
+            const nextMode = next?.mode ?? mode;
+            const nextSubject = next?.subject ?? formData.subject;
+            const nextBody = next?.body ?? formData.body;
+            const nextBlocks = next?.blocks ?? blocks;
+            const nextName = next?.name ?? formData.name;
+            setPreviewLoading(true);
+            try {
+                const result = await fetchMailPreview({
+                    name: nextName || undefined,
+                    id: selectedTemplate?.id,
+                    subject: nextSubject,
+                    body: nextMode === 'html' ? nextBody : undefined,
+                    blocks: nextMode === 'builder' ? nextBlocks : undefined,
+                    options: { title: nextSubject || '{app_name}' },
+                });
+                setPreview(result);
+                if (nextMode === 'builder' && result.source_html) {
+                    setFormData((current) => ({ ...current, body: result.source_html }));
+                }
+                return result;
+            } catch (error: unknown) {
+                toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.preview_failed'));
+                return null;
+            } finally {
+                setPreviewLoading(false);
             }
-        } catch (error: unknown) {
-            toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.create_failed'));
-        } finally {
-            setProcessing(false);
+        },
+        [blocks, formData.body, formData.name, formData.subject, mode, selectedTemplate?.id, t],
+    );
+
+    useEffect(() => {
+        if (!editorOpen) return;
+        const timer = setTimeout(() => {
+            void runPreview();
+        }, 350);
+        return () => clearTimeout(timer);
+    }, [blocks, editorOpen, formData.body, formData.subject, formData.name, mode, runPreview]);
+
+    const closeEditor = (nextOpen: boolean) => {
+        const guarded = guardClose((open: boolean) => {
+            setEditorOpen(open);
+            if (!open) {
+                setSelectedTemplate(null);
+                setPreview(null);
+            }
+        });
+        guarded(nextOpen);
+    };
+
+    const openCreate = () => {
+        const empty = { name: '', subject: 'A message from {app_name}', body: '' };
+        setSelectedTemplate(null);
+        setFormData(empty);
+        setBlocks(starterBlocks);
+        setMode('builder');
+        setPreview(null);
+        commitTemplateForm({ ...empty, mode: 'builder', blocks: starterBlocks });
+        setEditorOpen(true);
+    };
+
+    const openEdit = async (template: MailTemplateRow) => {
+        const loaded = { name: template.name, subject: template.subject, body: template.body };
+        setSelectedTemplate(template);
+        setFormData(loaded);
+        setPreview(null);
+        setEditorOpen(true);
+        try {
+            const result = await fetchMailPreview({
+                name: template.name,
+                id: template.id,
+                subject: template.subject,
+                body: template.body,
+            });
+            setPreview(result);
+            if (result.builder_supported && result.blocks && result.blocks.length > 0) {
+                setBlocks(result.blocks);
+                setMode('builder');
+                commitTemplateForm({ ...loaded, mode: 'builder', blocks: result.blocks });
+            } else {
+                setBlocks([]);
+                setMode('html');
+                commitTemplateForm({ ...loaded, mode: 'html', blocks: [] });
+            }
+        } catch {
+            setBlocks([]);
+            setMode('html');
+            commitTemplateForm({ ...loaded, mode: 'html', blocks: [] });
         }
     };
 
-    const handleUpdate = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!selectedTemplate) return;
+    const openPreview = async (template: MailTemplateRow) => {
+        setSelectedTemplate(template);
+        setPreviewOpen(true);
+        try {
+            const result = await fetchMailPreview({
+                name: template.name,
+                id: template.id,
+                subject: template.subject,
+                body: template.body,
+            });
+            setPreview(result);
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.preview_failed'));
+        }
+    };
+
+    const compiledBody = async (): Promise<string | null> => {
+        if (mode === 'html') return formData.body;
+        const result = preview?.source_html ? preview : await runPreview();
+        return result?.source_html ?? formData.body;
+    };
+
+    const handleSave = async (event: React.FormEvent) => {
+        event.preventDefault();
         setProcessing(true);
         try {
-            const { data } = await axios.patch(`/api/admin/mail-templates/${selectedTemplate.id}`, formData);
-            if (data.success) {
-                setRefreshKey((prev) => prev + 1);
-            } else {
-                toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.update_failed'));
+            const body = await compiledBody();
+            if (!body) {
+                toast.error(t('admin.mail_templates.messages.save_failed'));
+                return;
             }
+            const payload = { ...formData, body };
+            if (selectedTemplate) {
+                const { data } = await axios.patch(`/api/admin/mail-templates/${selectedTemplate.id}`, payload);
+                if (!data.success) {
+                    toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.update_failed'));
+                    return;
+                }
+                toast.success(t('admin.mail_templates.messages.updated'));
+            } else {
+                const { data } = await axios.post('/api/admin/mail-templates', payload);
+                if (!data.success) {
+                    toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.create_failed'));
+                    return;
+                }
+                toast.success(t('admin.mail_templates.messages.created'));
+            }
+            commitTemplateForm({ ...formData, body, mode, blocks });
+            setEditorOpen(false);
+            setRefreshKey((value) => value + 1);
         } catch (error: unknown) {
-            toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.update_failed'));
+            toast.error(
+                getApiErrorMessage(
+                    error,
+                    t,
+                    selectedTemplate
+                        ? 'admin.mail_templates.messages.update_failed'
+                        : 'admin.mail_templates.messages.create_failed',
+                ),
+            );
         } finally {
             setProcessing(false);
         }
@@ -223,7 +344,7 @@ export default function MailTemplatesPage() {
             const { data } = await axios.delete(`/api/admin/mail-templates/${id}`);
             if (data.success) {
                 toast.success(t('admin.mail_templates.messages.deleted'));
-                setRefreshKey((prev) => prev + 1);
+                setRefreshKey((value) => value + 1);
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.delete_failed'));
             }
@@ -232,8 +353,51 @@ export default function MailTemplatesPage() {
         }
     };
 
-    const handleSendMassEmail = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleReset = async (template: MailTemplateRow) => {
+        if (!confirm(t('admin.mail_templates.messages.reset_confirm'))) return;
+        try {
+            const { data } = await axios.post(`/api/admin/mail-templates/${template.id}/reset`);
+            if (!data.success) {
+                toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.reset_failed'));
+                return;
+            }
+            toast.success(t('admin.mail_templates.messages.reset'));
+            setRefreshKey((value) => value + 1);
+            if (editorOpen && selectedTemplate?.id === template.id && data.data?.template) {
+                const next = data.data.template as MailTemplateRow;
+                setSelectedTemplate(next);
+                setFormData({ name: next.name, subject: next.subject, body: next.body });
+                const result = await fetchMailPreview({
+                    name: next.name,
+                    id: next.id,
+                    subject: next.subject,
+                    body: next.body,
+                });
+                setPreview(result);
+                setBlocks(result.blocks ?? []);
+                setMode(result.builder_supported ? 'builder' : 'html');
+            }
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.reset_failed'));
+        }
+    };
+
+    const handleDuplicate = async (template: MailTemplateRow) => {
+        try {
+            const { data } = await axios.post(`/api/admin/mail-templates/${template.id}/duplicate`);
+            if (!data.success) {
+                toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.duplicate_failed'));
+                return;
+            }
+            toast.success(t('admin.mail_templates.messages.duplicated'));
+            setRefreshKey((value) => value + 1);
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.duplicate_failed'));
+        }
+    };
+
+    const handleSendMassEmail = async (event: React.FormEvent) => {
+        event.preventDefault();
         setProcessing(true);
         try {
             const { data } = await axios.post('/api/admin/mail-templates/mass-email', massEmailData);
@@ -251,15 +415,22 @@ export default function MailTemplatesPage() {
         }
     };
 
-    const handleSendTestEmail = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleSendTestEmail = async (event: React.FormEvent) => {
+        event.preventDefault();
         setProcessing(true);
         try {
-            const { data } = await axios.post('/api/admin/mail-templates/test-email', testEmailData);
+            const payload = editorOpen
+                ? {
+                      email: testEmailData.email,
+                      subject: formData.subject,
+                      body: (await compiledBody()) ?? formData.body,
+                      name: formData.name,
+                  }
+                : testEmailData;
+            const { data } = await axios.post('/api/admin/mail-templates/test-email', payload);
             if (data.success) {
                 toast.success(t('admin.mail_templates.messages.test_email_sent'));
                 setTestEmailOpen(false);
-                setTestEmailData({ email: '', subject: '', body: '' });
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.test_email_failed'));
             }
@@ -270,27 +441,6 @@ export default function MailTemplatesPage() {
         }
     };
 
-    const openCreate = () => {
-        setSelectedTemplate(null);
-        const empty = { name: '', subject: '', body: '' };
-        setFormData(empty);
-        commitTemplateForm(empty);
-        setCreateOpen(true);
-    };
-
-    const openEdit = (template: MailTemplate) => {
-        setSelectedTemplate(template);
-        const loaded = { name: template.name, subject: template.subject, body: template.body };
-        setFormData(loaded);
-        commitTemplateForm(loaded);
-        setEditOpen(true);
-    };
-
-    const openPreview = (template: MailTemplate) => {
-        setSelectedTemplate(template);
-        setPreviewOpen(true);
-    };
-
     return (
         <div className='animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-500'>
             <WidgetRenderer widgets={getWidgets('admin-mail-templates', 'top-of-page')} />
@@ -299,7 +449,7 @@ export default function MailTemplatesPage() {
                 description={t('admin.mail_templates.subtitle')}
                 icon={Mail}
                 actions={
-                    <div className='flex gap-2'>
+                    <div className='flex flex-wrap gap-2'>
                         <Button variant='outline' onClick={() => setTestEmailOpen(true)}>
                             <Mail className='mr-2 h-4 w-4' />
                             {t('admin.mail_templates.send_test_email')}
@@ -315,19 +465,39 @@ export default function MailTemplatesPage() {
                     </div>
                 }
             />
-
             <WidgetRenderer widgets={getWidgets('admin-mail-templates', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-2xl border p-4 sm:flex-row'>
-                <div className='group relative w-full flex-1'>
-                    <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
+            <div className='fp-surface flex flex-col gap-4 rounded-2xl border p-4'>
+                <div className='group relative w-full'>
+                    <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input
                         className='h-11 w-full pl-10'
                         placeholder={t('admin.mail_templates.search_placeholder')}
                         value={searchQuery}
-                        onChange={(e) => patchFilters({ searchQuery: e.target.value })}
+                        onChange={(event) => patchFilters({ searchQuery: event.target.value, page: 1 })}
                     />
                 </div>
+                {categories.length > 0 && (
+                    <div className='flex flex-wrap gap-2'>
+                        <Button
+                            size='sm'
+                            variant={category === '' ? 'default' : 'outline'}
+                            onClick={() => patchFilters({ category: '', page: 1 })}
+                        >
+                            All
+                        </Button>
+                        {categories.map((item) => (
+                            <Button
+                                key={item.id}
+                                size='sm'
+                                variant={category === item.id ? 'default' : 'outline'}
+                                onClick={() => patchFilters({ category: item.id, page: 1 })}
+                            >
+                                {item.label}
+                            </Button>
+                        ))}
+                    </div>
+                )}
             </div>
 
             <WidgetRenderer widgets={getWidgets('admin-mail-templates', 'before-list')} />
@@ -344,92 +514,87 @@ export default function MailTemplatesPage() {
             {loading ? (
                 <TableSkeleton count={5} />
             ) : templates.length > 0 ? (
-                <>
-                    <ResourceTable>
-                        {templates.map((template) => (
-                            <ResourceCard
-                                key={template.id}
-                                title={template.name}
-                                subtitle={
-                                    <div className='flex items-center gap-2 text-xs'>
-                                        <Calendar className='h-3 w-3' />
-                                        {new Date(template.updated_at).toLocaleDateString()}
-                                    </div>
-                                }
-                                icon={Mail}
-                                badges={[
-                                    {
-                                        label: template.subject,
-                                        className: 'bg-primary/10 text-primary border-primary/20',
-                                    },
-                                ]}
-                                actions={
-                                    <div className='flex items-center gap-2'>
+                <ResourceTable>
+                    {templates.map((template) => (
+                        <ResourceCard
+                            key={template.id}
+                            title={template.label || template.name}
+                            subtitle={
+                                <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-xs'>
+                                    <span className='font-mono'>{template.name}</span>
+                                    <span>{template.subject}</span>
+                                </div>
+                            }
+                            icon={Mail}
+                            badges={[
+                                {
+                                    label: template.category || 'custom',
+                                    className: 'bg-primary/10 text-primary border-primary/20 capitalize',
+                                },
+                                ...(template.unknown_placeholders && template.unknown_placeholders.length > 0
+                                    ? [
+                                          {
+                                              label: t('admin.mail_templates.unknown_badge'),
+                                              className: 'bg-amber-500/10 text-amber-200 border-amber-500/20',
+                                          },
+                                      ]
+                                    : []),
+                            ]}
+                            actions={
+                                <div className='flex flex-wrap items-center gap-1'>
+                                    <Button
+                                        variant='ghost'
+                                        size='sm'
+                                        title={t('common.preview')}
+                                        onClick={() => void openPreview(template)}
+                                    >
+                                        <Eye className='h-4 w-4' />
+                                    </Button>
+                                    <Button
+                                        variant='ghost'
+                                        size='sm'
+                                        title={t('common.edit')}
+                                        onClick={() => void openEdit(template)}
+                                    >
+                                        <Pencil className='h-4 w-4' />
+                                    </Button>
+                                    <Button
+                                        variant='ghost'
+                                        size='sm'
+                                        title={t('admin.mail_templates.duplicate')}
+                                        onClick={() => void handleDuplicate(template)}
+                                    >
+                                        <Copy className='h-4 w-4' />
+                                    </Button>
+                                    {template.has_default && (
                                         <Button
                                             variant='ghost'
                                             size='sm'
-                                            title={t('common.preview')}
-                                            onClick={() => openPreview(template)}
+                                            title={t('admin.mail_templates.reset_default')}
+                                            onClick={() => void handleReset(template)}
                                         >
-                                            <Eye className='h-4 w-4' />
+                                            <RotateCcw className='h-4 w-4' />
                                         </Button>
-                                        <Button
-                                            variant='ghost'
-                                            size='sm'
-                                            title={t('common.edit')}
-                                            onClick={() => openEdit(template)}
-                                        >
-                                            <Pencil className='h-4 w-4' />
-                                        </Button>
-                                        <Button
-                                            variant='ghost'
-                                            size='sm'
-                                            title={t('common.delete')}
-                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
-                                            onClick={() => handleDelete(template.id)}
-                                        >
-                                            <Trash2 className='h-4 w-4' />
-                                        </Button>
-                                    </div>
-                                }
-                                description={
-                                    <div className='text-muted-foreground mt-2 flex flex-col gap-1 text-sm'>
-                                        <div className='flex items-center gap-2 truncate'>
-                                            <FileText className='h-3 w-3 shrink-0 opacity-50' />
-                                            <span className='truncate italic opacity-70'>
-                                                {stripHtmlTags(template.body).substring(0, 100)}...
-                                            </span>
-                                        </div>
-                                    </div>
-                                }
-                            />
-                        ))}
-                    </ResourceTable>
-
-                    {pagination.total > pageSize && (
-                        <div className='mt-8 flex items-center justify-center gap-2'>
-                            <Button
-                                variant='outline'
-                                size='icon'
-                                disabled={page === 1}
-                                onClick={() => patchFilters({ page: page - 1 })}
-                            >
-                                <ChevronLeft className='h-4 w-4' />
-                            </Button>
-                            <span className='text-sm font-medium'>
-                                {page} / {totalPages}
-                            </span>
-                            <Button
-                                variant='outline'
-                                size='icon'
-                                disabled={page === totalPages}
-                                onClick={() => patchFilters({ page: page + 1 })}
-                            >
-                                <ChevronRight className='h-4 w-4' />
-                            </Button>
-                        </div>
-                    )}
-                </>
+                                    )}
+                                    <Button
+                                        variant='ghost'
+                                        size='sm'
+                                        title={t('common.delete')}
+                                        className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                        onClick={() => void handleDelete(template.id)}
+                                    >
+                                        <Trash2 className='h-4 w-4' />
+                                    </Button>
+                                </div>
+                            }
+                            description={
+                                <p className='text-muted-foreground mt-2 line-clamp-2 text-sm'>
+                                    {template.description}
+                                </p>
+                            }
+                        />
+                    ))}
+                </ResourceTable>
             ) : (
                 <ListEmptyState
                     icon={Mail}
@@ -443,6 +608,14 @@ export default function MailTemplatesPage() {
                     }
                     filtered={isFiltered}
                     onClearFilters={resetFilters}
+                />
+            )}
+
+            {pagination.total > pageSize && !loading && (
+                <ListPagination
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={(nextPage) => patchFilters({ page: nextPage })}
                 />
             )}
 
@@ -464,300 +637,164 @@ export default function MailTemplatesPage() {
                 </TipCard>
             </div>
 
-            <Sheet open={createOpen} onOpenChange={guardClose(setCreateOpen)} className='max-w-7xl'>
-                <div className='flex h-full flex-col space-y-6'>
-                    <SheetHeader>
-                        <SheetTitle>{t('admin.mail_templates.form.create_title')}</SheetTitle>
-                        <SheetDescription>{t('admin.mail_templates.form.create_description')}</SheetDescription>
-                    </SheetHeader>
-                    <form
-                        onSubmit={handleCreate}
-                        className='flex flex-1 flex-col gap-6 overflow-hidden'
-                        data-fp-save-shortcut
-                    >
-                        <div className='grid grid-cols-1 gap-6 lg:grid-cols-2 lg:overflow-hidden'>
-                            <div className='space-y-6 lg:overflow-y-auto lg:pr-2'>
-                                <div className='space-y-2'>
-                                    <Label htmlFor='create-name'>{t('admin.mail_templates.form.name')}</Label>
-                                    <Input
-                                        id='create-name'
-                                        value={formData.name}
-                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                        required
-                                    />
-                                </div>
-                                <div className='space-y-2'>
-                                    <Label htmlFor='create-subject'>{t('admin.mail_templates.form.subject')}</Label>
-                                    <Input
-                                        id='create-subject'
-                                        value={formData.subject}
-                                        onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                                        required
-                                    />
-                                </div>
-                                <div className='space-y-2'>
-                                    <Label htmlFor='create-body'>{t('admin.mail_templates.form.body')}</Label>
-                                    <FeatherIDE
-                                        height='600px'
-                                        defaultLanguage='html'
-                                        value={formData.body}
-                                        onChange={(value) => setFormData({ ...formData, body: value || '' })}
-                                        title={t('admin.mail_templates.form.editor')}
-                                    />
-                                    <p className='text-muted-foreground text-xs'>
-                                        {t('admin.mail_templates.form.html_help')}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className='flex flex-col space-y-2 lg:overflow-hidden'>
-                                <Label>
-                                    {t('admin.mail_templates.form.preview_title', {
-                                        name: formData.name || t('ui.admin.mailTemplates.template'),
-                                    })}
-                                </Label>
-                                <div className='border-border/50 relative flex-1 overflow-hidden rounded-2xl border bg-white shadow-xl'>
-                                    <iframe
-                                        srcDoc={buildMailFrameDocument(formData.body)}
-                                        sandbox={MAIL_FRAME_SANDBOX}
-                                        className='h-full w-full border-none'
-                                        title={t('admin.mail_templates.form.live_preview')}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                        <SheetFooter className='mt-0 pt-4'>
-                            <Button type='submit' loading={processing}>
-                                {t('admin.mail_templates.form.submit_create')}
-                            </Button>
-                        </SheetFooter>
-                    </form>
-                </div>
-            </Sheet>
-
-            <Sheet open={editOpen} onOpenChange={guardClose(setEditOpen)} className='max-w-7xl'>
-                <div className='flex h-full flex-col space-y-6'>
-                    <SheetHeader>
-                        <SheetTitle>{t('admin.mail_templates.form.edit_title')}</SheetTitle>
-                        <SheetDescription>
-                            {t('admin.mail_templates.form.edit_description', { name: selectedTemplate?.name ?? '' })}
-                        </SheetDescription>
-                    </SheetHeader>
-                    <form
-                        onSubmit={handleUpdate}
-                        className='flex flex-1 flex-col gap-6 overflow-hidden'
-                        data-fp-save-shortcut
-                    >
-                        <div className='grid grid-cols-1 gap-6 lg:grid-cols-2 lg:overflow-hidden'>
-                            <div className='space-y-6 lg:overflow-y-auto lg:pr-2'>
-                                <div className='space-y-2'>
-                                    <Label htmlFor='edit-name'>{t('admin.mail_templates.form.name')}</Label>
-                                    <Input
-                                        id='edit-name'
-                                        value={formData.name}
-                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                        required
-                                    />
-                                </div>
-                                <div className='space-y-2'>
-                                    <Label htmlFor='edit-subject'>{t('admin.mail_templates.form.subject')}</Label>
-                                    <Input
-                                        id='edit-subject'
-                                        value={formData.subject}
-                                        onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                                        required
-                                    />
-                                </div>
-                                <div className='space-y-2'>
-                                    <Label htmlFor='edit-body'>{t('admin.mail_templates.form.body')}</Label>
-                                    <FeatherIDE
-                                        height='600px'
-                                        defaultLanguage='html'
-                                        value={formData.body}
-                                        onChange={(value) => setFormData({ ...formData, body: value || '' })}
-                                        title={t('admin.mail_templates.form.editor')}
-                                    />
-                                    <p className='text-muted-foreground text-xs'>
-                                        {t('admin.mail_templates.form.html_help')}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className='flex flex-col space-y-2 lg:overflow-hidden'>
-                                <Label>
-                                    {t('admin.mail_templates.form.preview_title', {
-                                        name: formData.name || t('ui.admin.mailTemplates.template'),
-                                    })}
-                                </Label>
-                                <div className='border-border/50 relative flex-1 overflow-hidden rounded-2xl border bg-white shadow-xl'>
-                                    <iframe
-                                        srcDoc={buildMailFrameDocument(formData.body)}
-                                        sandbox={MAIL_FRAME_SANDBOX}
-                                        className='h-full w-full border-none'
-                                        title={t('admin.mail_templates.form.live_preview')}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                        <SheetFooter className='mt-0 pt-4'>
-                            <Button type='submit' loading={processing}>
-                                {t('admin.mail_templates.form.submit_update')}
-                            </Button>
-                        </SheetFooter>
-                    </form>
-                </div>
-            </Sheet>
-
-            <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
-                <div className='space-y-6'>
+            <Sheet open={editorOpen} onOpenChange={closeEditor} className='max-w-7xl'>
+                <form onSubmit={(event) => void handleSave(event)} className='flex h-full flex-col'>
                     <SheetHeader>
                         <SheetTitle>
-                            {String(
-                                t('admin.mail_templates.form.preview_title', { name: selectedTemplate?.name || '' }),
-                            )}
+                            {selectedTemplate
+                                ? t('admin.mail_templates.form.edit_title')
+                                : t('admin.mail_templates.form.create_title')}
                         </SheetTitle>
                         <SheetDescription>
-                            {String(
-                                t('admin.mail_templates.form.preview_description', {
-                                    name: selectedTemplate?.name || '',
-                                }),
-                            )}
+                            {selectedTemplate
+                                ? t('admin.mail_templates.form.edit_description', { name: selectedTemplate.name })
+                                : t('admin.mail_templates.form.create_description')}
                         </SheetDescription>
                     </SheetHeader>
-                    <div className='space-y-6 pt-6'>
-                        <div className='space-y-4'>
-                            <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                    {t('admin.mail_templates.form.subject')}
-                                </Label>
-                                <p className='text-base font-semibold'>{selectedTemplate?.subject}</p>
-                            </div>
-                            <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                    {t('admin.mail_templates.form.body')}
-                                </Label>
-                                <div className='border-border/50 min-h-[400px] overflow-hidden rounded-xl border bg-white dark:bg-zinc-950'>
-                                    <MailHtmlFrame
-                                        html={selectedTemplate?.body || ''}
-                                        title={selectedTemplate?.name || ''}
-                                        className='min-h-[400px]'
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                        <SheetFooter>
-                            <Button onClick={() => setPreviewOpen(false)}>{t('common.close')}</Button>
-                        </SheetFooter>
+                    <div className='flex-1 overflow-y-auto px-1 py-4'>
+                        <MailTemplateEditor
+                            name={formData.name}
+                            subject={formData.subject}
+                            body={formData.body}
+                            mode={mode}
+                            blocks={blocks}
+                            nameLocked={!!selectedTemplate?.has_default}
+                            placeholders={currentPlaceholders}
+                            blockTypes={meta?.block_types}
+                            preview={preview}
+                            previewLoading={previewLoading}
+                            onNameChange={(value) => setFormData((current) => ({ ...current, name: value }))}
+                            onSubjectChange={(value) => setFormData((current) => ({ ...current, subject: value }))}
+                            onBodyChange={(value) => setFormData((current) => ({ ...current, body: value }))}
+                            onBlocksChange={setBlocks}
+                            onModeChange={setMode}
+                            onRequestPreview={() => void runPreview()}
+                        />
                     </div>
+                    <SheetFooter className='mt-0 gap-2 pt-4'>
+                        <Button type='button' variant='outline' onClick={() => setTestEmailOpen(true)}>
+                            {t('admin.mail_templates.send_test_email')}
+                        </Button>
+                        {selectedTemplate?.has_default && (
+                            <Button type='button' variant='outline' onClick={() => void handleReset(selectedTemplate)}>
+                                {t('admin.mail_templates.reset_default')}
+                            </Button>
+                        )}
+                        <Button type='submit' disabled={processing}>
+                            {selectedTemplate
+                                ? t('admin.mail_templates.form.submit_update')
+                                : t('admin.mail_templates.form.submit_create')}
+                        </Button>
+                    </SheetFooter>
+                </form>
+            </Sheet>
+
+            <Sheet open={previewOpen} onOpenChange={setPreviewOpen} className='max-w-4xl'>
+                <SheetHeader>
+                    <SheetTitle>
+                        {t('admin.mail_templates.form.preview_title', {
+                            name: selectedTemplate?.label || selectedTemplate?.name || '',
+                        })}
+                    </SheetTitle>
+                    <SheetDescription>{preview?.subject || selectedTemplate?.subject}</SheetDescription>
+                </SheetHeader>
+                <div className='py-4'>
+                    <MailHtmlFrame
+                        html={preview?.html || selectedTemplate?.body || ''}
+                        title={t('admin.mail_templates.preview_frame')}
+                        className='min-h-[480px] rounded-xl'
+                    />
                 </div>
             </Sheet>
 
-            <Sheet open={massEmailOpen} onOpenChange={setMassEmailOpen}>
-                <div className='space-y-6'>
+            <Sheet open={massEmailOpen} onOpenChange={setMassEmailOpen} className='max-w-4xl'>
+                <form onSubmit={(event) => void handleSendMassEmail(event)}>
                     <SheetHeader>
                         <SheetTitle>{t('admin.mail_templates.form.mass_email_title')}</SheetTitle>
                         <SheetDescription>{t('admin.mail_templates.form.mass_email_description')}</SheetDescription>
                     </SheetHeader>
-                    <form onSubmit={handleSendMassEmail} className='space-y-4 pt-6' data-fp-save-shortcut>
-                        <div className='space-y-4'>
-                            <Alert variant='destructive' className='bg-destructive/5 border-destructive/20'>
-                                <AlertTriangle className='h-4 w-4' />
-                                <AlertTitle>{t('admin.mail_templates.messages.mass_email_warning_title')}</AlertTitle>
-                                <AlertDescription>
-                                    {t('admin.mail_templates.messages.mass_email_warning')}
-                                </AlertDescription>
-                            </Alert>
-                            <div className='space-y-2'>
-                                <Label htmlFor='mass-subject'>{t('admin.mail_templates.form.subject')}</Label>
-                                <Input
-                                    id='mass-subject'
-                                    value={massEmailData.subject}
-                                    onChange={(e) => setMassEmailData({ ...massEmailData, subject: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className='space-y-2'>
-                                <Label htmlFor='mass-body'>{t('admin.mail_templates.form.body')}</Label>
-                                <FeatherIDE
-                                    height='400px'
-                                    defaultLanguage='html'
-                                    value={massEmailData.body}
-                                    onChange={(value) => setMassEmailData({ ...massEmailData, body: value || '' })}
-                                />
-                                <p className='text-muted-foreground text-xs'>
-                                    {t('admin.mail_templates.form.html_help')}
-                                </p>
-                            </div>
+                    <div className='space-y-4 py-4'>
+                        <Alert>
+                            <AlertTitle>{t('admin.mail_templates.messages.mass_email_warning_title')}</AlertTitle>
+                            <AlertDescription>{t('admin.mail_templates.messages.mass_email_warning')}</AlertDescription>
+                        </Alert>
+                        <div className='space-y-2'>
+                            <Label htmlFor='mass-subject'>{t('admin.mail_templates.form.subject')}</Label>
+                            <Input
+                                id='mass-subject'
+                                value={massEmailData.subject}
+                                onChange={(event) =>
+                                    setMassEmailData({ ...massEmailData, subject: event.target.value })
+                                }
+                                required
+                            />
                         </div>
-                        <SheetFooter>
-                            <Button type='submit' variant='destructive' loading={processing}>
-                                {t('admin.mail_templates.form.send')}
-                            </Button>
-                        </SheetFooter>
-                    </form>
-                </div>
+                        <FeatherIDE
+                            height='360px'
+                            defaultLanguage='html'
+                            value={massEmailData.body}
+                            onChange={(value) => setMassEmailData({ ...massEmailData, body: value || '' })}
+                            title={t('admin.mail_templates.editor.html')}
+                        />
+                    </div>
+                    <SheetFooter>
+                        <Button type='submit' disabled={processing}>
+                            {t('admin.mail_templates.form.send')}
+                        </Button>
+                    </SheetFooter>
+                </form>
             </Sheet>
 
             <Sheet open={testEmailOpen} onOpenChange={setTestEmailOpen}>
-                <div className='space-y-6'>
+                <form onSubmit={(event) => void handleSendTestEmail(event)}>
                     <SheetHeader>
                         <SheetTitle>{t('admin.mail_templates.form.test_email_title')}</SheetTitle>
                         <SheetDescription>{t('admin.mail_templates.form.test_email_description')}</SheetDescription>
                     </SheetHeader>
-                    <form onSubmit={handleSendTestEmail} className='space-y-4 pt-6' data-fp-save-shortcut>
-                        <div className='space-y-4'>
-                            <Alert className='bg-primary/5 border-primary/20'>
-                                <Mail className='h-4 w-4' />
-                                <AlertTitle>{t('admin.mail_templates.messages.test_email_info_title')}</AlertTitle>
-                                <AlertDescription>
-                                    {t('admin.mail_templates.messages.test_email_info')}
-                                </AlertDescription>
-                            </Alert>
-                            <div className='space-y-2'>
-                                <Label htmlFor='test-email'>{t('admin.mail_templates.form.test_email_address')}</Label>
-                                <Input
-                                    id='test-email'
-                                    type='email'
-                                    placeholder='admin@example.com'
-                                    data-fp-sensitive=''
-                                    value={testEmailData.email}
-                                    onChange={(e) => setTestEmailData({ ...testEmailData, email: e.target.value })}
-                                    required
-                                />
-                                <p className='text-muted-foreground text-xs'>
-                                    {t('admin.mail_templates.form.test_email_help')}
-                                </p>
-                            </div>
-                            <div className='space-y-2'>
-                                <Label htmlFor='test-subject'>{t('admin.mail_templates.form.subject')}</Label>
-                                <Input
-                                    id='test-subject'
-                                    value={testEmailData.subject}
-                                    onChange={(e) => setTestEmailData({ ...testEmailData, subject: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className='space-y-2'>
-                                <Label htmlFor='test-body'>{t('admin.mail_templates.form.body')}</Label>
+                    <div className='space-y-4 py-4'>
+                        <div className='space-y-2'>
+                            <Label htmlFor='test-email'>{t('admin.mail_templates.form.test_email_address')}</Label>
+                            <Input
+                                id='test-email'
+                                type='email'
+                                value={testEmailData.email}
+                                onChange={(event) => setTestEmailData({ ...testEmailData, email: event.target.value })}
+                                required
+                            />
+                            <p className='text-muted-foreground text-xs'>
+                                {t('admin.mail_templates.form.test_email_help')}
+                            </p>
+                        </div>
+                        {!editorOpen && (
+                            <>
+                                <div className='space-y-2'>
+                                    <Label htmlFor='test-subject'>{t('admin.mail_templates.form.subject')}</Label>
+                                    <Input
+                                        id='test-subject'
+                                        value={testEmailData.subject}
+                                        onChange={(event) =>
+                                            setTestEmailData({ ...testEmailData, subject: event.target.value })
+                                        }
+                                        required
+                                    />
+                                </div>
                                 <FeatherIDE
-                                    height='300px'
+                                    height='280px'
                                     defaultLanguage='html'
                                     value={testEmailData.body}
                                     onChange={(value) => setTestEmailData({ ...testEmailData, body: value || '' })}
+                                    title={t('admin.mail_templates.editor.html')}
                                 />
-                                <p className='text-muted-foreground text-xs'>
-                                    {t('admin.mail_templates.form.html_help')}
-                                </p>
-                            </div>
-                        </div>
-                        <SheetFooter>
-                            <Button type='submit' loading={processing}>
-                                <Mail className='mr-2 h-4 w-4' />
-                                {t('admin.mail_templates.form.send_test')}
-                            </Button>
-                        </SheetFooter>
-                    </form>
-                </div>
+                            </>
+                        )}
+                    </div>
+                    <SheetFooter>
+                        <Button type='submit' disabled={processing}>
+                            {t('admin.mail_templates.form.send_test')}
+                        </Button>
+                    </SheetFooter>
+                </form>
             </Sheet>
-            <WidgetRenderer widgets={getWidgets('admin-mail-templates', 'bottom-of-page')} />
         </div>
     );
 }

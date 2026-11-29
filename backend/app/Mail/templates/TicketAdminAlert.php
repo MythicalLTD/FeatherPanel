@@ -17,110 +17,54 @@
 
 namespace App\Mail\templates;
 
-use App\Chat\MailList;
-use App\Chat\MailQueue;
-use App\Chat\MailTemplate;
-use App\Mail\MailTemplateRenderer;
+use App\Mail\MailTemplateSupport;
 
 class TicketAdminAlert
 {
+    public const NAME = 'ticket_admin_alert';
+
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function getTemplate(array $data): string
     {
-        $required = [
-            'app_name', 'app_url', 'first_name', 'last_name', 'email', 'username',
-            'app_support_url', 'ticket_title', 'ticket_url', 'ticket_owner', 'event', 'open_tickets_count',
-        ];
-        foreach ($required as $field) {
-            if (!isset($data[$field])) {
-                return '';
-            }
-        }
-
-        $row = MailTemplate::getByName('ticket_admin_alert');
-        if ($row === null || ($row['body'] ?? '') === '') {
-            return '';
-        }
-
-        return self::parseTemplate($row['body'], self::placeholderData($data));
-    }
-
-    public static function parseTemplate(string $template, array $data): string
-    {
-        return MailTemplateRenderer::renderHtml($template, $data);
-    }
-
-    public static function send(array $data): void
-    {
-        $required = [
-            'email', 'app_name', 'app_url', 'first_name', 'last_name', 'username',
-            'app_support_url', 'uuid', 'enabled', 'ticket_title', 'ticket_url', 'ticket_owner', 'event',
-        ];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || (is_string($data[$field]) && trim($data[$field]) === '')) {
-                return;
-            }
-        }
-
-        if ($data['enabled'] !== 'true') {
-            return;
-        }
-
-        $template = self::getTemplate($data);
-        $subject = self::getSubject($data);
-        if ($template === '' || $subject === '') {
-            return;
-        }
-
-        $id = MailQueue::create([
-            'user_uuid' => $data['uuid'],
-            'subject' => $subject,
-            'body' => $template,
-        ]);
-
-        if ($id === false || $id === true) {
-            return;
-        }
-
-        MailList::create([
-            'queue_id' => $id,
-            'user_uuid' => $data['uuid'],
-        ]);
-    }
-
-    private static function getSubject(array $data): string
-    {
-        $row = MailTemplate::getByName('ticket_admin_alert');
-        $subjectTemplate = $row['subject'] ?? '';
-        if ($subjectTemplate === '') {
-            return $data['event'] === 'user_reply'
-                ? '[' . $data['app_name'] . '] New reply on support ticket'
-                : '[' . $data['app_name'] . '] New support ticket';
-        }
-
-        return MailTemplateRenderer::renderText($subjectTemplate, self::placeholderData($data));
+        return MailTemplateSupport::renderBody(self::NAME, $data, self::extras($data));
     }
 
     /**
-     * @return array<string, string>
+     * @param array<string, mixed> $data
      */
-    private static function placeholderData(array $data): array
+    public static function parseTemplate(string $template, array $data): string
     {
-        $eventLabel = ($data['event'] ?? '') === 'user_reply'
-            ? 'A user replied to a support ticket'
-            : 'A new support ticket was opened';
+        return MailTemplateSupport::parseHtml(self::NAME, $template, $data);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function send(array $data): void
+    {
+        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['ticket_title', 'ticket_url'], 'fallback_subject' => (($data['event'] ?? '') === 'user_reply') ? '[' . (string) ($data['app_name'] ?? 'FeatherPanel') . '] New reply on support ticket' : '[' . (string) ($data['app_name'] ?? 'FeatherPanel') . '] New support ticket']);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private static function extras(array $data): array
+    {
+        $eventLabel = (string) ($data['event_label'] ?? '');
+        if ($eventLabel === '') {
+            $eventLabel = ($data['event'] ?? '') === 'user_reply'
+                ? 'A user replied to a support ticket'
+                : 'A new support ticket was opened';
+        }
 
         return [
-            'app_name' => $data['app_name'],
-            'app_url' => $data['app_url'],
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'],
-            'username' => $data['username'],
-            'dashboard_url' => $data['app_url'] . '/dashboard',
-            'support_url' => $data['app_support_url'],
-            'ticket_title' => (string) $data['ticket_title'],
-            'ticket_url' => (string) $data['ticket_url'],
-            'ticket_owner' => (string) $data['ticket_owner'],
+            'ticket_title' => (string) ($data['ticket_title'] ?? ''),
+            'ticket_url' => (string) ($data['ticket_url'] ?? ''),
+            'ticket_owner' => (string) ($data['ticket_owner'] ?? ''),
             'event_label' => $eventLabel,
             'open_tickets_count' => (string) ($data['open_tickets_count'] ?? '0'),
         ];

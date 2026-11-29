@@ -34,6 +34,7 @@ use App\Chat\Database;
 use App\Chat\VmInstance;
 use App\Chat\VmTemplate;
 use App\Chat\VmInstanceIp;
+use App\Mail\VmLifecycleMail;
 use App\Chat\VmInstanceBackup;
 use App\Config\ConfigInterface;
 use App\Chat\VmInstanceActivity;
@@ -650,6 +651,9 @@ final class VmInstanceUtil
                 $descParts[] = 'User: ' . $pending['user_uuid'];
             }
             $descParts[] = 'Reinstalled: ' . date('Y-m-d H:i:s');
+            if (!is_string($ciPassword) || $ciPassword === '') {
+                $ciPassword = bin2hex(random_bytes(6));
+            }
             $client->setVmConfig($node, $newVmid, 'qemu', [
                 'nameserver' => '1.1.1.1 8.8.8.8',
                 'boot' => $bootOrder,
@@ -657,7 +661,7 @@ final class VmInstanceUtil
                 'sockets' => $cpus > 0 ? $cpus : 1,
                 'cores' => $cores > 0 ? $cores : 1,
                 'ciuser' => $ciUser ?? 'debian',
-                'cipassword' => $ciPassword ?? bin2hex(random_bytes(6)),
+                'cipassword' => $ciPassword,
                 'tags' => 'FeatherPanel-Managed',
                 'description' => implode(' | ', $descParts),
             ] + $networkConfig['config'], $networkConfig['deleteKeys']);
@@ -743,6 +747,13 @@ final class VmInstanceUtil
         }
 
         VmTask::update($reinstallId, ['status' => 'completed']);
+
+        if (is_array($instance) && $instance !== []) {
+            VmLifecycleMail::send('vm_reinstall_completed', $instance, [
+                'vm_ip' => is_string($ipAddress) ? $ipAddress : (string) ($instance['ip_address'] ?? ''),
+                'vm_password' => is_string($ciPassword) ? $ciPassword : '',
+            ]);
+        }
 
         return ['instance' => $instance, 'new_vmid' => $newVmid];
     }
@@ -1193,6 +1204,13 @@ final class VmInstanceUtil
             }
         }
 
+        if ($instance) {
+            VmLifecycleMail::send('vm_deleted', $instance, [
+                'user_uuid' => $instance['user_uuid'] ?? $task['user_uuid'] ?? '',
+                'vm_ip' => $instance['ip_address'] ?? '',
+            ]);
+        }
+
         // 5. DB cleanup
         if ($instanceId > 0) {
             VmInstance::delete($instanceId);
@@ -1320,6 +1338,10 @@ final class VmInstanceUtil
             : null;
         $primaryVmIpId = (int) $primaryAssignment['vm_ip_id'];
 
+        $ciPassword = isset($meta['ci_password']) && is_string($meta['ci_password']) && $meta['ci_password'] !== ''
+            ? $meta['ci_password']
+            : bin2hex(random_bytes(6));
+
         if ($vmType === 'qemu') {
             $requestedDiskGb = (int) ($meta['disk'] ?? 0);
             if ($requestedDiskGb > 0 && !$skipStart) { // If skipStart is false, it means we are doing it all at once
@@ -1335,7 +1357,7 @@ final class VmInstanceUtil
                 'onboot' => $onBoot ? 1 : 0,
                 'boot' => 'order=scsi0',
                 'ciuser' => $meta['ci_user'] ?? 'debian',
-                'cipassword' => $meta['ci_password'] ?? bin2hex(random_bytes(6)),
+                'cipassword' => $ciPassword,
                 'tags' => 'FeatherPanel-Managed',
                 'description' => "FeatherPanel Managed VM | IP: {$primaryIpAddress} | Hostname: $hostname | User: {$task['user_uuid']} | Created: " . date('Y-m-d H:i:s'),
             ] + $networkConfig['config']);
@@ -1410,6 +1432,10 @@ final class VmInstanceUtil
             WebhookDispatcher::dispatch('vds.created', static fn (): array => [
                 'vds' => WebhookPayloads::vds(VmInstance::getById((int) $instance['id']) ?? $instance),
                 'actor' => null,
+            ]);
+            VmLifecycleMail::send('vm_created', $instance, [
+                'vm_ip' => $primaryIpAddress,
+                'vm_password' => $ciPassword,
             ]);
         }
     }

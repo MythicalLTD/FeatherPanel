@@ -17,131 +17,56 @@
 
 namespace App\Mail\templates;
 
-use App\Chat\MailList;
-use App\Chat\MailQueue;
-use App\Chat\MailTemplate;
-use App\Mail\MailTemplateRenderer;
+use App\Mail\MailTemplateSupport;
 
 class UserWarning
 {
+    public const NAME = 'user_warning';
+
     /**
-     * Get the user warning email body.
+     * @param array<string, mixed> $data
      */
     public static function getTemplate(array $data): string
     {
-        if (
-            isset($data['app_name'])
-            && isset($data['app_url'])
-            && isset($data['first_name'])
-            && isset($data['last_name'])
-            && isset($data['email'])
-            && isset($data['username'])
-            && isset($data['app_support_url'])
-            && isset($data['warning_title'])
-            && isset($data['warning_message'])
-        ) {
-            return self::parseTemplate(MailTemplate::getByName('user_warning')['body'] ?? '', [
-                'app_name' => $data['app_name'],
-                'app_url' => $data['app_url'],
-                'first_name' => $data['first_name'],
-                'last_name' => $data['last_name'],
-                'email' => $data['email'],
-                'username' => $data['username'],
-                'dashboard_url' => $data['app_url'] . '/dashboard',
-                'support_url' => $data['app_support_url'],
-                'action_url' => $data['action_url'] ?? ($data['app_url'] . '/dashboard'),
-                'warning_title' => $data['warning_title'],
-                'warning_message' => $data['warning_message'],
-                'server_name' => $data['server_name'] ?? '',
-                'server_name_clause' => !empty($data['server_name'])
-                    ? ' / server <b>' . htmlspecialchars((string) $data['server_name'], ENT_QUOTES, 'UTF-8') . '</b>'
-                    : '',
-            ]);
-        }
-
-        return '';
+        return MailTemplateSupport::renderBody(self::NAME, $data, self::extras($data));
     }
 
     /**
-     * Parse placeholders in the template.
+     * @param array<string, mixed> $data
      */
     public static function parseTemplate(string $template, array $data): string
     {
-        return MailTemplateRenderer::renderHtml($template, $data, ['server_name_clause']);
+        return MailTemplateSupport::parseHtml(self::NAME, $template, $data);
     }
 
     /**
-     * Queue the user warning email.
+     * @param array<string, mixed> $data
      */
     public static function send(array $data): void
     {
-        if (
-            !isset($data['email'])
-            || !isset($data['app_name'])
-            || !isset($data['app_url'])
-            || !isset($data['first_name'])
-            || !isset($data['last_name'])
-            || !isset($data['username'])
-            || !isset($data['app_support_url'])
-            || !isset($data['uuid'])
-            || !isset($data['enabled'])
-            || !isset($data['warning_title'])
-            || !isset($data['warning_message'])
-        ) {
-            return;
-        }
-
-        if ($data['enabled'] == 'false') {
-            return;
-        }
-
-        $template = self::getTemplate($data);
-        $subject = self::getSubject($data);
-        if ($template === '' || $subject === '') {
-            return;
-        }
-
-        $id = MailQueue::create([
-            'user_uuid' => $data['uuid'],
-            'subject' => $subject,
-            'body' => $template,
-        ]);
-
-        if ($id === false || $id === true) {
-            return;
-        }
-
-        $mailID = MailList::create([
-            'queue_id' => $id,
-            'user_uuid' => $data['uuid'],
-        ]);
-        if ($mailID == false) {
-            return;
-        }
+        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['warning_title', 'warning_message']]);
     }
 
-    private static function getSubject(array $data): string
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private static function extras(array $data): array
     {
-        $row = MailTemplate::getByName('user_warning');
-        $subjectTemplate = $row['subject'] ?? '';
-        if ($subjectTemplate === '') {
-            return $data['subject'] ?? '';
+        $serverName = (string) ($data['server_name'] ?? '');
+        $clause = (string) ($data['server_name_clause'] ?? '');
+        if ($clause === '' && $serverName !== '') {
+            $clause = ' / server <b>' . htmlspecialchars($serverName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</b>';
         }
+        $appUrl = rtrim((string) ($data['app_url'] ?? ''), '/');
 
-        return MailTemplateRenderer::renderText($subjectTemplate, [
-            'app_name' => $data['app_name'],
-            'app_url' => $data['app_url'],
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'],
-            'username' => $data['username'],
-            'dashboard_url' => $data['app_url'] . '/dashboard',
-            'support_url' => $data['app_support_url'],
-            'action_url' => $data['action_url'] ?? ($data['app_url'] . '/dashboard'),
-            'warning_title' => $data['warning_title'],
-            'warning_message' => $data['warning_message'],
-            'server_name' => $data['server_name'] ?? '',
-            'server_name_clause' => '',
-        ]);
+        return [
+            'warning_title' => (string) ($data['warning_title'] ?? ''),
+            'warning_message' => (string) ($data['warning_message'] ?? ''),
+            'action_url' => (string) ($data['action_url'] ?? ($appUrl !== '' ? $appUrl . '/dashboard' : '')),
+            'server_name' => $serverName,
+            'server_name_clause' => $clause,
+        ];
     }
 }

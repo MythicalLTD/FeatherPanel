@@ -17,107 +17,46 @@
 
 namespace App\Mail\templates;
 
-use App\Chat\MailList;
-use App\Chat\MailQueue;
-use App\Chat\MailTemplate;
-use App\Mail\MailTemplateRenderer;
+use App\Mail\MailTemplateSupport;
 
 class AccountDeletionOtp
 {
+    public const NAME = 'account_deletion_otp';
+
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function getTemplate(array $data): string
     {
-        if (
-            array_key_exists('app_name', $data)
-            && array_key_exists('app_url', $data)
-            && array_key_exists('first_name', $data)
-            && array_key_exists('last_name', $data)
-            && array_key_exists('email', $data)
-            && array_key_exists('username', $data)
-            && array_key_exists('app_support_url', $data)
-            && array_key_exists('otp_code', $data)
-        ) {
-            $row = MailTemplate::getByName('account_deletion_otp');
-            $bodyTemplate = ($row !== null && isset($row['body'])) ? (string) $row['body'] : '';
-
-            return self::parseTemplate($bodyTemplate, [
-                'app_name' => $data['app_name'],
-                'app_url' => $data['app_url'],
-                'first_name' => $data['first_name'],
-                'last_name' => $data['last_name'],
-                'email' => $data['email'],
-                'username' => $data['username'],
-                'dashboard_url' => $data['app_url'] . '/dashboard',
-                'support_url' => $data['app_support_url'],
-                'otp_code' => $data['otp_code'],
-                'expires_minutes' => $data['expires_minutes'] ?? 10,
-            ]);
-        }
-
-        return '';
+        return MailTemplateSupport::renderBody(self::NAME, $data, self::extras($data));
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function parseTemplate(string $template, array $data): string
     {
-        return MailTemplateRenderer::renderHtml($template, $data);
+        return MailTemplateSupport::parseHtml(self::NAME, $template, $data);
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public static function send(array $data): void
     {
-        $requiredKeys = ['uuid', 'enabled', 'app_name', 'app_url', 'email', 'username', 'otp_code'];
-        foreach ($requiredKeys as $key) {
-            if (!array_key_exists($key, $data)) {
-                return;
-            }
-        }
-
-        if ($data['enabled'] === 'false') {
-            return;
-        }
-
-        $data['first_name'] = (string) ($data['first_name'] ?? '');
-        $data['last_name'] = (string) ($data['last_name'] ?? '');
-        $data['app_support_url'] = (string) ($data['app_support_url'] ?? '');
-
-        $subject = self::getSubject($data);
-        $body = self::getTemplate($data);
-        if ($subject === '' || $body === '') {
-            return;
-        }
-
-        $id = MailQueue::create([
-            'user_uuid' => $data['uuid'],
-            'subject' => $subject,
-            'body' => $body,
-        ]);
-        if ($id === false || $id === true) {
-            return;
-        }
-
-        MailList::create([
-            'queue_id' => $id,
-            'user_uuid' => $data['uuid'],
-        ]);
+        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['otp_code']]);
     }
 
-    private static function getSubject(array $data): string
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private static function extras(array $data): array
     {
-        $row = MailTemplate::getByName('account_deletion_otp');
-        $subjectTemplate = ($row !== null && isset($row['subject'])) ? (string) $row['subject'] : '';
-        if ($subjectTemplate === '') {
-            return 'Your account deletion code for ' . $data['app_name'];
-        }
-
-        return MailTemplateRenderer::renderText($subjectTemplate, [
-            'app_name' => $data['app_name'],
-            'app_url' => $data['app_url'],
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'email' => $data['email'],
-            'username' => $data['username'],
-            'dashboard_url' => $data['app_url'] . '/dashboard',
-            'support_url' => $data['app_support_url'],
-            'otp_code' => $data['otp_code'],
-            'expires_minutes' => $data['expires_minutes'] ?? 10,
-        ]);
+        return [
+            'otp_code' => (string) ($data['otp_code'] ?? ''),
+            'expires_minutes' => (string) ($data['expires_minutes'] ?? 15),
+        ];
     }
 }

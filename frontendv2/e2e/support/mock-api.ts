@@ -107,6 +107,14 @@ export class MockApi {
         return this.on('PUT', path, respond);
     }
 
+    patch(path: string | RegExp, respond: Responder): this {
+        return this.on('PATCH', path, respond);
+    }
+
+    delete(path: string | RegExp, respond: Responder): this {
+        return this.on('DELETE', path, respond);
+    }
+
     callsTo(method: string, path: string | RegExp): ApiCall[] {
         const pattern = toPattern(path);
         return this.calls.filter((call) => call.method === method.toUpperCase() && pattern.test(call.path));
