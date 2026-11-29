@@ -23,6 +23,7 @@ use App\Chat\Server;
 use App\Chat\Notification;
 use App\Chat\ServerActivity;
 use App\Config\ConfigInterface;
+use App\Mail\MailTemplateSupport;
 use App\Mail\templates\UserWarning;
 use App\CloudFlare\CloudFlareRealIP;
 
@@ -179,13 +180,16 @@ class WarningService
         try {
             $config = App::getInstance(true)->getConfig();
             $appUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
-            $actionUrl = $appUrl . '/dashboard';
-            if ($server && !empty($server['uuidShort'])) {
-                $actionUrl = $appUrl . '/server/' . $server['uuidShort'];
-            }
+            $actionUrl = MailTemplateSupport::serverUrl(
+                $appUrl,
+                $server && !empty($server['uuidShort']) ? (string) $server['uuidShort'] : null
+            );
 
             // Strip basic markdown for the email body preview.
             $plainMessage = trim(strip_tags(str_replace(["\r\n", "\r"], "\n", $message)));
+            if ($plainMessage === '') {
+                return false;
+            }
 
             UserWarning::send([
                 'email' => $user['email'],

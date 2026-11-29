@@ -26,7 +26,15 @@ import { Input } from '@/components/featherui/Input';
 import { Label } from '@/components/ui/label';
 import { MailTemplateBuilder } from '@/components/admin/mail-templates/MailTemplateBuilder';
 import { PlaceholderPicker } from '@/components/admin/mail-templates/PlaceholderPicker';
-import { MailBlock, MailBlockType, MailPlaceholder, MailPreviewResult, insertAtCursor } from '@/lib/mail-templates';
+import {
+    MailBlock,
+    MailBlockType,
+    MailPlaceholder,
+    MailPreviewResult,
+    createBlock,
+    newBlockId,
+    insertAtCursor,
+} from '@/lib/mail-templates';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
 
@@ -81,19 +89,27 @@ export function MailTemplateEditor({
     }, [mode, preview?.builder_supported, blocks.length]);
 
     const handleModeChange = (next: EditorMode) => {
-        if (next === 'builder' && mode === 'html' && !preview?.builder_supported) {
-            const confirmed = window.confirm(t('admin.mail_templates.editor.custom_html_confirm'));
-            if (!confirmed) {
-                setCustomHtmlWarning(true);
-                return;
-            }
-            if (blocks.length === 0) {
+        if (next === 'builder' && mode === 'html') {
+            const safeToReuseBlocks = Boolean(
+                preview?.builder_supported && preview.source_html === body && blocks.length > 0,
+            );
+            if (!safeToReuseBlocks) {
+                const confirmed = window.confirm(t('admin.mail_templates.editor.custom_html_confirm'));
+                if (!confirmed) {
+                    setCustomHtmlWarning(true);
+                    return;
+                }
                 onBlocksChange([
-                    { type: 'header', show_logo: true, align: 'center' },
-                    { type: 'heading', text: 'Hello {first_name}', align: 'left' },
-                    { type: 'text', text: 'Write the message you want to send from {app_name}.', align: 'left' },
-                    { type: 'button', text: 'Open dashboard', url: '{dashboard_url}' },
-                    { type: 'footer', text: '' },
+                    createBlock('header'),
+                    { id: newBlockId(), type: 'heading', text: 'Hello {first_name}', align: 'left' },
+                    {
+                        id: newBlockId(),
+                        type: 'text',
+                        text: 'Write the message you want to send from {app_name}.',
+                        align: 'left',
+                    },
+                    createBlock('button'),
+                    createBlock('footer'),
                 ]);
             }
         }
@@ -140,11 +156,11 @@ export function MailTemplateEditor({
             }
             if (path.startsWith('block:')) {
                 const parts = path.split(':');
-                const index = Number(parts[1]);
+                const target = parts[1];
                 const field = parts.slice(2).join(':');
                 const next = blocks.map((block, i) => {
-                    if (i !== index) return block;
-                    return insertIntoBlock(block, field, token);
+                    const matches = block.id ? block.id === target : String(i) === target;
+                    return matches ? insertIntoBlock(block, field, token) : block;
                 });
                 onBlocksChange(next);
             }

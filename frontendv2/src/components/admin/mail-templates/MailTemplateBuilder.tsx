@@ -158,7 +158,7 @@ function BlockFields({
     onFocusField: (path: string) => void;
 }) {
     const { t } = useTranslation();
-    const focus = (field: string) => () => onFocusField(`block:${index}:${field}`);
+    const focus = (field: string) => () => onFocusField(`block:${block.id ?? String(index)}:${field}`);
     const fieldId = (field: string) => `mail-block-${index}-${field.replace(/\./g, '-')}`;
 
     if (block.type === 'header') {

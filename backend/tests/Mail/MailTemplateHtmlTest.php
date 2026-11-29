@@ -65,4 +65,20 @@ class MailTemplateHtmlTest extends TestCase
         $this->assertStringContainsString('Hello &lt;script&gt;x&lt;/script&gt; {first_name}', $html);
         $this->assertStringNotContainsString('<script>x</script>', $html);
     }
+
+    public function testMatchesSpecDetectsDivergedHtml(): void
+    {
+        $html = MailTemplateHtml::compile([
+            ['type' => 'text', 'text' => 'Hello {first_name}'],
+        ], ['title' => 'Hello']);
+
+        $this->assertTrue(MailTemplateHtml::hasSpec($html));
+        $this->assertTrue(MailTemplateHtml::matchesSpec($html));
+
+        $edited = str_replace('Hello {first_name}', 'Goodbye {first_name}', $html);
+        $this->assertFalse(MailTemplateHtml::matchesSpec($edited));
+        $this->assertSame(MailTemplateHtml::stripSpec($edited), MailTemplateHtml::sanitizeStoredBody($edited));
+        $this->assertStringNotContainsString('fp-mail-builder:1:', MailTemplateHtml::sanitizeStoredBody($edited));
+        $this->assertSame($html, MailTemplateHtml::sanitizeStoredBody($html));
+    }
 }

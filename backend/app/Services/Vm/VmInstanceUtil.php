@@ -567,6 +567,7 @@ final class VmInstanceUtil
         $instanceId = (int) ($reinstallMeta['instance_id'] ?? 0);
         $ciUser = $reinstallMeta['ci_user'] ?? null;
         $ciPassword = $reinstallMeta['ci_password'] ?? null;
+        $passwordApplied = false;
         $memory = (int) ($reinstallMeta['memory'] ?? 512);
         $cpus = (int) ($reinstallMeta['cpus'] ?? 1);
         $cores = (int) ($reinstallMeta['cores'] ?? 1);
@@ -654,7 +655,7 @@ final class VmInstanceUtil
             if (!is_string($ciPassword) || $ciPassword === '') {
                 $ciPassword = bin2hex(random_bytes(6));
             }
-            $client->setVmConfig($node, $newVmid, 'qemu', [
+            $configResult = $client->setVmConfig($node, $newVmid, 'qemu', [
                 'nameserver' => '1.1.1.1 8.8.8.8',
                 'boot' => $bootOrder,
                 'memory' => $memory,
@@ -665,6 +666,12 @@ final class VmInstanceUtil
                 'tags' => 'FeatherPanel-Managed',
                 'description' => implode(' | ', $descParts),
             ] + $networkConfig['config'], $networkConfig['deleteKeys']);
+            $passwordApplied = !empty($configResult['ok']);
+            if (!$passwordApplied) {
+                App::getInstance(true)->getLogger()->warning(
+                    'Reinstall: failed to apply QEMU password: ' . (string) ($configResult['error'] ?? 'unknown')
+                );
+            }
             if ($diskGb > 0) {
                 $cfgAfter = $client->getVmConfig($node, $newVmid, 'qemu');
                 $templateDiskGb = 0;
@@ -751,7 +758,7 @@ final class VmInstanceUtil
         if (is_array($instance) && $instance !== []) {
             VmLifecycleMail::send('vm_reinstall_completed', $instance, [
                 'vm_ip' => is_string($ipAddress) ? $ipAddress : (string) ($instance['ip_address'] ?? ''),
-                'vm_password' => is_string($ciPassword) ? $ciPassword : '',
+                'vm_password' => $passwordApplied ? (string) $ciPassword : '',
             ]);
         }
 
@@ -1341,6 +1348,7 @@ final class VmInstanceUtil
         $ciPassword = isset($meta['ci_password']) && is_string($meta['ci_password']) && $meta['ci_password'] !== ''
             ? $meta['ci_password']
             : bin2hex(random_bytes(6));
+        $passwordApplied = false;
 
         if ($vmType === 'qemu') {
             $requestedDiskGb = (int) ($meta['disk'] ?? 0);
@@ -1349,7 +1357,7 @@ final class VmInstanceUtil
             }
 
             $networkConfig = self::buildNetworkConfig('qemu', $networkAssignments, []);
-            $client->setVmConfig($node, $vmid, 'qemu', [
+            $configResult = $client->setVmConfig($node, $vmid, 'qemu', [
                 'memory' => $memory,
                 'sockets' => $cpus,
                 'cores' => $cores,
@@ -1361,6 +1369,12 @@ final class VmInstanceUtil
                 'tags' => 'FeatherPanel-Managed',
                 'description' => "FeatherPanel Managed VM | IP: {$primaryIpAddress} | Hostname: $hostname | User: {$task['user_uuid']} | Created: " . date('Y-m-d H:i:s'),
             ] + $networkConfig['config']);
+            $passwordApplied = !empty($configResult['ok']);
+            if (!$passwordApplied) {
+                App::getInstance(true)->getLogger()->warning(
+                    'VM create: failed to apply QEMU password: ' . (string) ($configResult['error'] ?? 'unknown')
+                );
+            }
         } else {
             $networkConfig = self::buildNetworkConfig('lxc', $networkAssignments, []);
             $client->setVmConfig($node, $vmid, 'lxc', [
@@ -1435,7 +1449,7 @@ final class VmInstanceUtil
             ]);
             VmLifecycleMail::send('vm_created', $instance, [
                 'vm_ip' => $primaryIpAddress,
-                'vm_password' => $ciPassword,
+                'vm_password' => $passwordApplied ? $ciPassword : '',
             ]);
         }
     }

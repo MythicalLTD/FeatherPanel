@@ -205,7 +205,7 @@ final class MailTemplateCatalog
         $row['label'] = $meta['label'] ?? self::humanize($name);
         $row['description'] = $meta['description'] ?? 'Custom mail template.';
         $row['has_default'] = $meta !== null;
-        $row['builder_supported'] = MailTemplateHtml::hasSpec($body);
+        $row['builder_supported'] = MailTemplateHtml::hasSpec($body) && MailTemplateHtml::matchesSpec($body);
         $row['placeholders'] = $meta !== null ? self::placeholdersFor($name) : self::globalPlaceholders();
         $row['unknown_placeholders'] = $analysis['unknown'];
 
@@ -330,7 +330,7 @@ final class MailTemplateCatalog
                 'preheader' => 'Use this code to confirm account deletion.',
                 'placeholders' => [
                     $p('otp_code', 'Confirmation code', 'account', '847291', 'One-time confirmation code.'),
-                    $p('expires_minutes', 'Expires in minutes', 'account', '15', 'How long the code stays valid.'),
+                    $p('expires_minutes', 'Expires in minutes', 'account', '10', 'How long the code stays valid.'),
                 ],
                 'blocks' => [
                     ['type' => 'header'],

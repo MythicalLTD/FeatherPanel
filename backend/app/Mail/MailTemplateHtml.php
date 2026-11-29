@@ -117,6 +117,34 @@ final class MailTemplateHtml
         return self::parseSpec($html) !== null;
     }
 
+    public static function stripSpec(string $html): string
+    {
+        $stripped = preg_replace('/<!--\s*' . preg_quote(self::SPEC_PREFIX, '/') . '[A-Za-z0-9+\/=]+\s*-->/', '', $html);
+
+        return is_string($stripped) ? trim($stripped) : trim($html);
+    }
+
+    public static function matchesSpec(string $html): bool
+    {
+        $spec = self::parseSpec($html);
+        if ($spec === null) {
+            return false;
+        }
+
+        $compiled = self::compile($spec['blocks'], $spec['options']);
+
+        return self::stripSpec($compiled) === self::stripSpec($html);
+    }
+
+    public static function sanitizeStoredBody(string $html): string
+    {
+        if (self::hasSpec($html) && !self::matchesSpec($html)) {
+            return self::stripSpec($html);
+        }
+
+        return $html;
+    }
+
     /**
      * @param list<array<string, mixed>> $blocks
      */

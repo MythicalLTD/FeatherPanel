@@ -325,6 +325,8 @@ class MailTemplatesController
             }
         }
 
+        $data['body'] = MailTemplateHtml::sanitizeStoredBody($data['body']);
+
         // Check if template name already exists
         $existingTemplate = MailTemplate::getByName($data['name']);
         if ($existingTemplate) {
@@ -444,6 +446,10 @@ class MailTemplatesController
                     return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be less than $maxLength characters long", 'INVALID_DATA_LENGTH', 400);
                 }
             }
+        }
+
+        if (isset($data['body']) && is_string($data['body'])) {
+            $data['body'] = MailTemplateHtml::sanitizeStoredBody($data['body']);
         }
 
         // Check if template name already exists (excluding current template)
@@ -1032,7 +1038,7 @@ class MailTemplatesController
             'text' => $preview['text'],
             'source_html' => $body,
             'source_subject' => $subject,
-            'builder_supported' => $spec !== null,
+            'builder_supported' => $spec !== null && MailTemplateHtml::matchesSpec($body),
             'blocks' => $spec['blocks'] ?? null,
             'options' => $spec['options'] ?? null,
             'placeholders' => $preview['placeholders'],
@@ -1087,14 +1093,17 @@ class MailTemplatesController
         }
 
         $base = (string) $template['name'];
-        $candidate = $base . '_copy';
-        $suffix = 2;
-        while (MailTemplate::getByName($candidate) && $suffix < 100) {
-            $candidate = $base . '_copy_' . $suffix;
-            ++$suffix;
+        $candidate = null;
+        for ($suffix = 0; $suffix < 100; ++$suffix) {
+            $ending = $suffix === 0 ? '_copy' : '_copy_' . ($suffix + 1);
+            $name = substr($base, 0, 255 - strlen($ending)) . $ending;
+            if (!MailTemplate::getByName($name)) {
+                $candidate = $name;
+                break;
+            }
         }
-        if (strlen($candidate) > 255) {
-            $candidate = substr($candidate, 0, 255);
+        if ($candidate === null) {
+            return ApiResponse::error('Template name already exists', 'TEMPLATE_NAME_EXISTS', 409);
         }
 
         $newId = MailTemplate::create([

@@ -15,6 +15,7 @@
 - Mail templates: visual builder, placeholder picker, live preview, and cleaner default layouts. by @nayskutzu
 
 ### Fixed
+- Mail template preview and save keep HTML edits, unique copy names, and filled-in server links. by @nayskutzu
 - Saves of the same file from the editor run in order. by @nayskutzu
 - File editor tabs no longer show or save another tab's content after switching; Cancel now asks about unsaved edits and closes the tab. by @nayskutzu
 - User external ID `0` lookup, validation, and concurrent conflict handling. by @nayskutzu
