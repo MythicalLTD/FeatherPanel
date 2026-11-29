@@ -110,18 +110,57 @@ final class MailTemplateComponents
                 }
                 $body = (string) ($row['body'] ?? '');
                 $spec = MailTemplateHtml::parseSpec($body);
-                if ($spec !== null) {
+                if ($spec !== null && $spec['blocks'] !== []) {
                     return $spec['blocks'];
                 }
-                if (trim($body) !== '') {
-                    return [];
-                }
+
+                return $spec['blocks'] ?? [];
             }
         }
 
         $builtin = self::builtins()[$slug] ?? null;
 
         return is_array($builtin) ? $builtin['blocks'] : null;
+    }
+
+    /**
+     * The stored or built-in HTML fragment for a slug, without expanding nested
+     * components. Returns null when the component does not exist.
+     */
+    public static function sourceFragment(string $slug): ?string
+    {
+        $slug = self::normalizeSlug($slug);
+        if ($slug === '') {
+            return null;
+        }
+
+        if (MailComponent::tableReady()) {
+            $row = MailComponent::getBySlug($slug);
+            if (is_array($row)) {
+                $blocks = MailComponent::decodeBlocks((string) ($row['blocks'] ?? ''));
+                if ($blocks !== []) {
+                    return MailTemplateHtml::stripSpec(MailTemplateHtml::renderBlocks($blocks));
+                }
+                $body = (string) ($row['body'] ?? '');
+                $spec = MailTemplateHtml::parseSpec($body);
+                if ($spec !== null && $spec['blocks'] !== []) {
+                    return MailTemplateHtml::stripSpec(MailTemplateHtml::renderBlocks($spec['blocks']));
+                }
+                $fragment = MailTemplateHtml::stripSpec($body);
+                if (trim($fragment) !== '') {
+                    return $fragment;
+                }
+
+                return $fragment;
+            }
+        }
+
+        $builtin = self::builtins()[$slug] ?? null;
+        if (!is_array($builtin)) {
+            return null;
+        }
+
+        return MailTemplateHtml::stripSpec(MailTemplateHtml::renderBlocks($builtin['blocks']));
     }
 
     /**
@@ -159,14 +198,13 @@ final class MailTemplateComponents
                     return $forPreview ? self::notice('Component cycle: ' . $path) : '';
                 }
 
-                $blocks = self::blocksFor($slug);
-                if ($blocks === null) {
+                $fragment = self::sourceFragment($slug);
+                if ($fragment === null) {
                     $missing[] = $slug;
 
                     return $forPreview ? self::notice('Missing component: ' . $slug) : '<!-- missing mail component: ' . htmlspecialchars($slug, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ' -->';
                 }
 
-                $fragment = MailTemplateHtml::stripSpec(MailTemplateHtml::renderBlocks($blocks));
                 $next = [...$stack, $slug];
 
                 return self::expand($fragment, $forPreview, $next, $missing, $cycles);
@@ -304,7 +342,40 @@ final class MailTemplateComponents
             return true;
         }
 
-        return in_array($parent, self::slugsInBlocks(self::blocksFor($child) ?? []), true);
+        return in_array($parent, self::referencesOf($child), true);
+    }
+
+    /**
+     * Nested component slugs referenced by a component, including tokens in text.
+     *
+     * @return list<string>
+     */
+    public static function referencesOf(string $slug, int $depth = 0): array
+    {
+        $slug = self::normalizeSlug($slug);
+        if ($slug === '' || $depth > self::MAX_DEPTH) {
+            return [];
+        }
+
+        $fragment = self::sourceFragment($slug);
+        if ($fragment === null) {
+            return [];
+        }
+
+        $found = self::directSlugs($fragment, self::blocksFor($slug) ?? []);
+        $all = $found;
+        foreach ($found as $child) {
+            if ($child === $slug) {
+                continue;
+            }
+            foreach (self::referencesOf($child, $depth + 1) as $nested) {
+                if (!in_array($nested, $all, true)) {
+                    $all[] = $nested;
+                }
+            }
+        }
+
+        return $all;
     }
 
     private static function notice(string $message): string

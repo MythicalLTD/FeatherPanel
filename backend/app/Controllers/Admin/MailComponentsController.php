@@ -113,19 +113,34 @@ class MailComponentsController
         }
 
         $locked = ($row['locked'] ?? 'false') === 'true';
-        if (isset($data['name']) || isset($data['slug']) || isset($data['description']) || isset($data['blocks']) || isset($data['body'])) {
+        if (isset($data['name']) || isset($data['slug']) || isset($data['description']) || array_key_exists('blocks', $data) || array_key_exists('body', $data)) {
             $merged = [
                 'name' => $data['name'] ?? $row['name'],
                 'slug' => $locked ? $row['slug'] : ($data['slug'] ?? $row['slug']),
                 'description' => $data['description'] ?? $row['description'] ?? '',
-                'blocks' => $data['blocks'] ?? MailComponent::decodeBlocks((string) ($row['blocks'] ?? '')),
-                'body' => $data['body'] ?? $row['body'] ?? '',
             ];
+            if (array_key_exists('blocks', $data)) {
+                $merged['blocks'] = $data['blocks'];
+            } elseif (array_key_exists('body', $data)) {
+                $merged['body'] = $data['body'];
+            } else {
+                $merged['blocks'] = MailComponent::decodeBlocks((string) ($row['blocks'] ?? ''));
+                $merged['body'] = $row['body'] ?? '';
+            }
             $compiled = $this->compileFromInput($merged);
             if ($compiled instanceof Response) {
                 return $compiled;
             }
             if ($compiled['slug'] !== (string) $row['slug']) {
+                $usages = MailTemplateComponents::usages((string) $row['slug']);
+                if ($usages !== []) {
+                    return ApiResponse::error(
+                        'Cannot change the key while this component is still in use',
+                        'COMPONENT_SLUG_IN_USE',
+                        409,
+                        ['used_by' => $usages]
+                    );
+                }
                 $taken = MailComponent::getBySlug($compiled['slug']);
                 if ($taken && (int) $taken['id'] !== $id) {
                     return ApiResponse::error('A component with this key already exists', 'COMPONENT_SLUG_TAKEN', 409);
@@ -297,8 +312,11 @@ class MailComponentsController
             if (!$row) {
                 return ApiResponse::error('Mail component not found', 'COMPONENT_NOT_FOUND', 404);
             }
-            $blocks = MailComponent::decodeBlocks((string) ($row['blocks'] ?? ''));
+            $loadedBlocks = MailComponent::decodeBlocks((string) ($row['blocks'] ?? ''));
             $body = (string) ($row['body'] ?? '');
+            if ($loadedBlocks !== []) {
+                $blocks = $loadedBlocks;
+            }
         }
         if ($blocks !== null) {
             $body = MailTemplateHtml::compileFragment($blocks);
@@ -403,6 +421,12 @@ class MailComponentsController
             $blocks = $spec['blocks'] ?? [];
         } else {
             return ApiResponse::error('A body or blocks are required', 'MISSING_REQUIRED_FIELDS', 400);
+        }
+
+        foreach (MailTemplateHtml::extractComponentSlugs($body) as $child) {
+            if (MailTemplateComponents::wouldCycle($slug, $child)) {
+                return ApiResponse::error('A component cannot include itself or a cycle', 'COMPONENT_CYCLE', 400);
+            }
         }
 
         if (trim(MailTemplateHtml::stripSpec($body)) === '' && $blocks === []) {

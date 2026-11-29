@@ -192,6 +192,14 @@ export function createBlock(type: string): MailBlock {
     }
 }
 
+export function blockContentEquals(left: MailBlock, right: MailBlock): boolean {
+    const a = { ...left };
+    const b = { ...right };
+    delete a.id;
+    delete b.id;
+    return JSON.stringify(a) === JSON.stringify(b);
+}
+
 export function createComponentBlock(slug: string): MailBlock {
     return { id: newBlockId(), type: 'component', slug };
 }

@@ -174,6 +174,96 @@ class MailComponentsControllerTest extends TestCase
         $cyclePayload = json_decode((string) $created->getContent(), true);
         $this->assertFalse($cyclePayload['success']);
         $this->assertSame('COMPONENT_CYCLE', $cyclePayload['error_code']);
+
+        $textLoop = $this->controller->create($this->request('POST', '/api/admin/mail-components', [
+            'name' => 'Loop text',
+            'slug' => 'loop_text_test',
+            'blocks' => [
+                ['type' => 'text', 'text' => 'See {component:loop_text_test}', 'align' => 'left'],
+            ],
+        ]));
+        $textPayload = json_decode((string) $textLoop->getContent(), true);
+        $this->assertFalse($textPayload['success']);
+        $this->assertSame('COMPONENT_CYCLE', $textPayload['error_code']);
+    }
+
+    public function testBodyOnlyUpdateKeepsSubmittedHtml(): void
+    {
+        $created = $this->controller->create($this->request('POST', '/api/admin/mail-components', [
+            'name' => 'Legal note',
+            'slug' => 'legal_note_test',
+            'blocks' => [
+                ['type' => 'text', 'text' => 'Original terms', 'align' => 'left'],
+            ],
+        ]));
+        $payload = json_decode((string) $created->getContent(), true);
+        $this->assertTrue($payload['success'], $payload['error_message'] ?? '');
+        $id = (int) $payload['data']['component']['id'];
+        $this->createdComponentIds[] = $id;
+
+        $updated = $this->controller->update($this->request('PATCH', '/api/admin/mail-components/' . $id, [
+            'body' => '<p>Updated terms apply.</p>',
+        ]), $id);
+        $updatePayload = json_decode((string) $updated->getContent(), true);
+        $this->assertTrue($updatePayload['success'], $updatePayload['error_message'] ?? '');
+        $this->assertStringContainsString('Updated terms apply.', (string) $updatePayload['data']['component']['body']);
+        $this->assertStringNotContainsString('Original terms', (string) $updatePayload['data']['component']['body']);
+
+        $expanded = MailTemplateComponents::expand('{component:legal_note_test}');
+        $this->assertStringContainsString('Updated terms apply.', $expanded);
+    }
+
+    public function testCannotRenameInUseSlug(): void
+    {
+        $created = $this->controller->create($this->request('POST', '/api/admin/mail-components', [
+            'name' => 'Named box',
+            'slug' => 'named_box_test',
+            'blocks' => [
+                ['type' => 'text', 'text' => 'Named copy', 'align' => 'left'],
+            ],
+        ]));
+        $payload = json_decode((string) $created->getContent(), true);
+        $this->assertTrue($payload['success'], $payload['error_message'] ?? '');
+        $id = (int) $payload['data']['component']['id'];
+        $this->createdComponentIds[] = $id;
+
+        $templateId = MailTemplate::create([
+            'name' => 'component_rename_test_' . bin2hex(random_bytes(3)),
+            'subject' => 'Hello',
+            'body' => MailTemplateHtml::compile([
+                ['type' => 'component', 'slug' => 'named_box_test'],
+            ], ['title' => 'Hello']),
+        ]);
+        $this->assertNotFalse($templateId);
+        $this->createdTemplateIds[] = (int) $templateId;
+
+        $renamed = $this->controller->update($this->request('PATCH', '/api/admin/mail-components/' . $id, [
+            'slug' => 'named_box_renamed',
+        ]), $id);
+        $renamePayload = json_decode((string) $renamed->getContent(), true);
+        $this->assertFalse($renamePayload['success']);
+        $this->assertSame('COMPONENT_SLUG_IN_USE', $renamePayload['error_code']);
+        $this->assertNotNull(MailComponent::getBySlug('named_box_test'));
+    }
+
+    public function testPreviewBySlugKeepsHtmlOnlyBody(): void
+    {
+        $created = $this->controller->create($this->request('POST', '/api/admin/mail-components', [
+            'name' => 'Html only',
+            'slug' => 'html_only_preview_test',
+            'body' => '<p>Standalone legal copy.</p>',
+        ]));
+        $payload = json_decode((string) $created->getContent(), true);
+        $this->assertTrue($payload['success'], $payload['error_message'] ?? '');
+        $id = (int) $payload['data']['component']['id'];
+        $this->createdComponentIds[] = $id;
+
+        $preview = $this->controller->preview($this->request('POST', '/api/admin/mail-components/preview', [
+            'slug' => 'html_only_preview_test',
+        ]));
+        $previewPayload = json_decode((string) $preview->getContent(), true);
+        $this->assertTrue($previewPayload['success'], $previewPayload['error_message'] ?? '');
+        $this->assertStringContainsString('Standalone legal copy.', (string) $previewPayload['data']['html']);
     }
 
     /**

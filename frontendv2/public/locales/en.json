@@ -1782,6 +1782,7 @@
             "NO_DEFAULT_TEMPLATE": "This template has no default to restore",
             "COMPONENT_NOT_FOUND": "Mail component not found",
             "COMPONENT_SLUG_TAKEN": "A component with this key already exists",
+            "COMPONENT_SLUG_IN_USE": "Cannot change the key while this component is still in use",
             "COMPONENT_LOCKED": "Built-in components cannot be deleted",
             "COMPONENT_IN_USE": "This component is still used by templates or other components",
             "COMPONENT_CYCLE": "A component cannot include itself or a cycle",
@@ -13702,13 +13703,7 @@
             "info": {
                 "title": "Excluded Data",
                 "description": "The following items are excluded from migration to ensure a clean import.",
-                "items": [
-                    null,
-                    null,
-                    null,
-                    null,
-                    null
-                ],
+                "items": [null, null, null, null, null],
                 "footer": "Excluding this data significantly reduces migration time."
             },
             "create_key": {
@@ -13724,12 +13719,7 @@
                 "creating": "Creating..."
             },
             "warning_dialog": {
-                "items": [
-                    null,
-                    null,
-                    null,
-                    null
-                ]
+                "items": [null, null, null, null]
             },
             "visibility": {
                 "hide": "Hide importer",
@@ -14805,6 +14795,7 @@
                 "submit_create": "Create component",
                 "submit_update": "Update component",
                 "created": "Component created.",
+                "created_not_replaced": "Component created. The block was left in place because it changed after you started saving.",
                 "updated": "Component updated.",
                 "deleted": "Component deleted.",
                 "duplicated": "Component duplicated.",
