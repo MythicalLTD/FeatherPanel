@@ -326,6 +326,9 @@ class MailTemplatesController
         }
 
         $data['body'] = MailTemplateHtml::sanitizeStoredBody($data['body']);
+        if ($data['body'] === '') {
+            return ApiResponse::error('Body must be at least 1 characters long', 'INVALID_DATA_LENGTH', 400);
+        }
 
         // Check if template name already exists
         $existingTemplate = MailTemplate::getByName($data['name']);
@@ -450,6 +453,9 @@ class MailTemplatesController
 
         if (isset($data['body']) && is_string($data['body'])) {
             $data['body'] = MailTemplateHtml::sanitizeStoredBody($data['body']);
+            if ($data['body'] === '') {
+                return ApiResponse::error('Body must be at least 1 characters long', 'INVALID_DATA_LENGTH', 400);
+            }
         }
 
         // Check if template name already exists (excluding current template)
@@ -1096,7 +1102,7 @@ class MailTemplatesController
         $candidate = null;
         for ($suffix = 0; $suffix < 100; ++$suffix) {
             $ending = $suffix === 0 ? '_copy' : '_copy_' . ($suffix + 1);
-            $name = substr($base, 0, 255 - strlen($ending)) . $ending;
+            $name = mb_strcut($base, 0, 255 - strlen($ending), 'UTF-8') . $ending;
             if (!MailTemplate::getByName($name)) {
                 $candidate = $name;
                 break;

@@ -32,6 +32,7 @@ import {
     MailPlaceholder,
     MailPreviewResult,
     createBlock,
+    ensureBlockIds,
     newBlockId,
     insertAtCursor,
 } from '@/lib/mail-templates';
@@ -90,10 +91,10 @@ export function MailTemplateEditor({
 
     const handleModeChange = (next: EditorMode) => {
         if (next === 'builder' && mode === 'html') {
-            const safeToReuseBlocks = Boolean(
-                preview?.builder_supported && preview.source_html === body && blocks.length > 0,
-            );
-            if (!safeToReuseBlocks) {
+            const reusableBlocks = preview?.builder_supported && preview.source_html === body ? preview.blocks : null;
+            if (reusableBlocks && reusableBlocks.length > 0) {
+                onBlocksChange(ensureBlockIds(reusableBlocks));
+            } else {
                 const confirmed = window.confirm(t('admin.mail_templates.editor.custom_html_confirm'));
                 if (!confirmed) {
                     setCustomHtmlWarning(true);

@@ -24,6 +24,7 @@ import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-err
 import {
     createBlock,
     ensureBlockIds,
+    serializeBlocks,
     newBlockId,
     MailBlock,
     MailCategory,
@@ -202,7 +203,7 @@ export default function MailTemplatesPage() {
                     id: selectedTemplate?.id,
                     subject: nextSubject,
                     body: nextMode === 'html' ? nextBody : undefined,
-                    blocks: nextMode === 'builder' ? nextBlocks : undefined,
+                    blocks: nextMode === 'builder' ? serializeBlocks(nextBlocks) : undefined,
                     options: { title: nextSubject || '{app_name}' },
                 });
                 if (requestId !== previewRequestId.current) {
@@ -239,6 +240,7 @@ export default function MailTemplatesPage() {
         const guarded = guardClose((open: boolean) => {
             setEditorOpen(open);
             if (!open) {
+                previewRequestId.current += 1;
                 setSelectedTemplate(null);
                 setPreview(null);
                 setEditorReady(false);
@@ -261,6 +263,7 @@ export default function MailTemplatesPage() {
 
     const openEdit = async (template: MailTemplateRow) => {
         const loaded = { name: template.name, subject: template.subject, body: template.body };
+        previewRequestId.current += 1;
         setSelectedTemplate(template);
         setFormData(loaded);
         setPreview(null);

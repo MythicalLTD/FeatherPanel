@@ -128,6 +128,15 @@ export function ensureBlockIds(blocks: MailBlock[]): MailBlock[] {
     return blocks.map(ensureBlockId);
 }
 
+/** Drop client-only ids before sending blocks to the API. */
+export function serializeBlocks(blocks: MailBlock[]): MailBlock[] {
+    return blocks.map((block) => {
+        const copy = { ...block };
+        delete copy.id;
+        return copy;
+    });
+}
+
 export function createBlock(type: string): MailBlock {
     const id = newBlockId();
     switch (type) {
