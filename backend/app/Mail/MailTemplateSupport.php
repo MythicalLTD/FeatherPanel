@@ -128,11 +128,11 @@ final class MailTemplateSupport
         if ($url === '') {
             return '';
         }
-        if (preg_match('#^(https?://)(.*)$#i', $url, $match)) {
-            return $match[1] . preg_replace('#/+#', '/', $match[2]);
+        if (!preg_match('~^(https?://)([^?#]*)(.*)$~i', $url, $match)) {
+            return $url;
         }
 
-        return $url;
+        return $match[1] . preg_replace('#/+#', '/', $match[2]) . $match[3];
     }
 
     public static function serverUrl(string $appUrl, ?string $uuidShort = null): string

@@ -35,5 +35,9 @@ class MailTemplateSupportTest extends TestCase
             'https://panel.example.com/dashboard',
             MailTemplateSupport::serverUrl('https://panel.example.com/', '')
         );
+        $this->assertSame(
+            'https://support.example/help?return=https://panel.example/dashboard',
+            MailTemplateSupport::normalizeUrl('https://support.example/help?return=https://panel.example/dashboard')
+        );
     }
 }
