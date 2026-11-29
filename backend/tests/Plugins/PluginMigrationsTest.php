@@ -62,7 +62,11 @@ class PluginMigrationsTest extends TestCase
     {
         try {
             $pdo = Database::getPdoConnection();
-            $pdo->query('SELECT 1');
+            $probe = $pdo->query('SELECT 1');
+            if ($probe !== false) {
+                $probe->fetchColumn();
+                $probe->closeCursor();
+            }
         } catch (Throwable $e) {
             $this->markTestSkipped('Database is not available: ' . $e->getMessage());
         }

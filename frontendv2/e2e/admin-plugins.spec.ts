@@ -13,9 +13,19 @@ by the Free Software Foundation, either version 3 of the License, or
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, ok } from './support/fixtures';
+
+function screenshotPath(name: string): string {
+    const preferred = '/workspace/fp-plugins-shots';
+    if (existsSync(preferred)) {
+        return path.join(preferred, name);
+    }
+    const fallback = path.join(process.cwd(), 'test-results', 'fp-plugins-shots');
+    mkdirSync(fallback, { recursive: true });
+    return path.join(fallback, name);
+}
 
 const pluginInfo = (overrides: Record<string, unknown> = {}) => ({
     name: 'Demo Players',
@@ -98,14 +108,14 @@ test('admin can disable a plugin, run pending migrations, and opt in to clean un
     await page.goto('/admin/plugins');
     await expect(page.getByText('Demo Players').first()).toBeVisible();
     await expect(page.getByTestId('plugin-pending-migrations-demoplayers').first()).toContainText('pending migrations');
-    await page.screenshot({ path: '/workspace/fp-plugins-shots/admin-plugins-list.png', fullPage: true });
+    await page.screenshot({ path: screenshotPath('admin-plugins-list.png'), fullPage: true });
 
     const enableSwitch = page.getByTestId('plugin-enabled-demoplayers').first();
     await expect(enableSwitch).toBeVisible();
     await enableSwitch.click();
     await expect.poll(() => state.enabled).toBe(false);
     await expect(page.getByText('Disabled').first()).toBeVisible();
-    await page.screenshot({ path: '/workspace/fp-plugins-shots/admin-plugins-disabled.png', fullPage: true });
+    await page.screenshot({ path: screenshotPath('admin-plugins-disabled.png'), fullPage: true });
 
     await page.getByTestId('plugin-run-migrations-demoplayers').first().click();
     await expect.poll(() => state.pendingMigrationCount).toBe(0);

@@ -157,9 +157,10 @@ class PluginMigrations
             }
 
             try {
-                $pdo->exec($sql);
+                self::executeSql($pdo, $sql);
                 $ins = $pdo->prepare('INSERT INTO featherpanel_migrations (script, migrated) VALUES (:script, :migrated)');
                 $ins->execute(['script' => $key, 'migrated' => 'true']);
+                $ins->closeCursor();
                 $lines[] = 'Executed: ' . $file;
                 ++$executed;
             } catch (\Throwable $ex) {
@@ -293,7 +294,25 @@ class PluginMigrations
     {
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM featherpanel_migrations WHERE script = :script AND migrated = 'true'");
         $stmt->execute(['script' => $scriptKey]);
+        $ran = (int) $stmt->fetchColumn() > 0;
+        $stmt->closeCursor();
 
-        return (int) $stmt->fetchColumn() > 0;
+        return $ran;
+    }
+
+    /**
+     * Execute a migration script and drain every result set.
+     *
+     * exec() only reports an error from the first statement and leaves SELECT
+     * results open, which makes the shared PDO connection unusable.
+     */
+    private static function executeSql(\PDO $pdo, string $sql): void
+    {
+        $stmt = $pdo->query($sql);
+        if ($stmt !== false) {
+            while ($stmt->nextRowset()) {
+            }
+            $stmt->closeCursor();
+        }
     }
 }
