@@ -37,7 +37,9 @@ export interface MailInfoRow {
     value: string;
 }
 
-export type MailBlock =
+export type MailBlock = {
+    id?: string;
+} & (
     | { type: 'header'; show_logo?: boolean; align?: 'left' | 'center' | 'right' }
     | { type: 'heading'; text: string; align?: 'left' | 'center' | 'right' }
     | { type: 'text'; text: string; align?: 'left' | 'center' | 'right' }
@@ -47,7 +49,8 @@ export type MailBlock =
     | { type: 'alert'; tone?: 'info' | 'warning' | 'danger' | 'success'; text: string }
     | { type: 'divider' }
     | { type: 'spacer'; height?: number }
-    | { type: 'footer'; text?: string };
+    | { type: 'footer'; text?: string }
+);
 
 export interface MailTemplateRow {
     id: number;
@@ -110,18 +113,35 @@ export const BLOCK_TYPES: MailBlockType[] = [
     { type: 'footer', label: 'Footer' },
 ];
 
+export function newBlockId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+    return `block-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+export function ensureBlockId(block: MailBlock): MailBlock {
+    return block.id ? block : { ...block, id: newBlockId() };
+}
+
+export function ensureBlockIds(blocks: MailBlock[]): MailBlock[] {
+    return blocks.map(ensureBlockId);
+}
+
 export function createBlock(type: string): MailBlock {
+    const id = newBlockId();
     switch (type) {
         case 'header':
-            return { type: 'header', show_logo: true, align: 'center' };
+            return { id, type: 'header', show_logo: true, align: 'center' };
         case 'heading':
-            return { type: 'heading', text: 'Heading', align: 'left' };
+            return { id, type: 'heading', text: 'Heading', align: 'left' };
         case 'text':
-            return { type: 'text', text: 'Write your message here.', align: 'left' };
+            return { id, type: 'text', text: 'Write your message here.', align: 'left' };
         case 'button':
-            return { type: 'button', text: 'Open dashboard', url: '{dashboard_url}' };
+            return { id, type: 'button', text: 'Open dashboard', url: '{dashboard_url}' };
         case 'info':
             return {
+                id,
                 type: 'info',
                 rows: [
                     { label: 'Label', value: '{username}' },
@@ -129,17 +149,17 @@ export function createBlock(type: string): MailBlock {
                 ],
             };
         case 'code':
-            return { type: 'code', label: 'Code', value: '{login_code}' };
+            return { id, type: 'code', label: 'Code', value: '{login_code}' };
         case 'alert':
-            return { type: 'alert', tone: 'info', text: 'Something the recipient should notice.' };
+            return { id, type: 'alert', tone: 'info', text: 'Something the recipient should notice.' };
         case 'divider':
-            return { type: 'divider' };
+            return { id, type: 'divider' };
         case 'spacer':
-            return { type: 'spacer', height: 16 };
+            return { id, type: 'spacer', height: 16 };
         case 'footer':
-            return { type: 'footer', text: '' };
+            return { id, type: 'footer', text: '' };
         default:
-            return { type: 'text', text: '', align: 'left' };
+            return { id, type: 'text', text: '', align: 'left' };
     }
 }
 

@@ -44,7 +44,7 @@ class VmSuspended
      */
     public static function send(array $data): void
     {
-        MailTemplateSupport::queue(self::NAME, $data, self::extras($data));
+        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['vm_hostname']]);
     }
 
     /**

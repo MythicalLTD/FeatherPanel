@@ -56,7 +56,7 @@ class AccountDeletionOtp
     {
         return [
             'otp_code' => (string) ($data['otp_code'] ?? ''),
-            'expires_minutes' => (string) ($data['expires_minutes'] ?? 15),
+            'expires_minutes' => (string) ($data['expires_minutes'] ?? 10),
         ];
     }
 }

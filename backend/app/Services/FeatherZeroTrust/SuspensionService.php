@@ -22,6 +22,7 @@ use App\Chat\Node;
 use App\Chat\User;
 use App\Chat\Server;
 use App\Config\ConfigInterface;
+use App\Mail\MailTemplateSupport;
 use App\Mail\templates\ServerBanned;
 use App\Helpers\ModerationReasonHelper;
 use App\Plugins\Events\Events\ServerEvent;
@@ -126,11 +127,12 @@ class SuspensionService
 
             if ($user) {
                 try {
+                    $appUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
                     ServerBanned::send([
                         'email' => $user['email'],
                         'subject' => 'Server suspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
                         'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                        'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
+                        'app_url' => $appUrl,
                         'first_name' => $user['first_name'],
                         'last_name' => $user['last_name'],
                         'username' => $user['username'],
@@ -139,6 +141,7 @@ class SuspensionService
                         'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
                         'server_name' => $server['name'],
                         'suspension_reason' => $reason,
+                        'server_url' => MailTemplateSupport::serverUrl($appUrl, (string) ($server['uuidShort'] ?? '')),
                     ]);
                 } catch (\Exception $e) {
                     App::getInstance(true)->getLogger()->error('FeatherZeroTrust: Failed to send server suspended email: ' . $e->getMessage());

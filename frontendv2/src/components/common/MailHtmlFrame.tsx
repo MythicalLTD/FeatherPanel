@@ -34,10 +34,17 @@ export function buildMailFrameDocument(html: string): string {
         if (/<head[^>]*>/i.test(trimmed)) {
             return trimmed.replace(/<head[^>]*>/i, (open) => `${open}${CSP}<base target="_blank">`);
         }
-
-        return trimmed.replace(/<html[^>]*>/i, (open) => `${open}<head>${CSP}<base target="_blank"></head>`);
+        if (/<html[^>]*>/i.test(trimmed)) {
+            return trimmed.replace(/<html[^>]*>/i, (open) => `${open}<head>${CSP}<base target="_blank"></head>`);
+        }
+        const withoutDoctype = trimmed.replace(/^<!DOCTYPE html[^>]*>/i, '').trim();
+        return buildWrappedDocument(withoutDoctype);
     }
 
+    return buildWrappedDocument(html);
+}
+
+function buildWrappedDocument(html: string): string {
     return `<!DOCTYPE html>
 <html>
 <head>

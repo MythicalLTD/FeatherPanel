@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Copy, Eye, Mail, Plus, RotateCcw, Search, Send, FileText, Scale, Pencil, Trash2 } from 'lucide-react';
@@ -23,6 +23,8 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import {
     createBlock,
+    ensureBlockIds,
+    newBlockId,
     MailBlock,
     MailCategory,
     MailPlaceholder,
@@ -68,8 +70,8 @@ const FILTERS_DEFAULTS = {
 
 const starterBlocks: MailBlock[] = [
     createBlock('header'),
-    { type: 'heading', text: 'Hello {first_name}', align: 'left' },
-    { type: 'text', text: 'Write the message you want to send from {app_name}.', align: 'left' },
+    { id: newBlockId(), type: 'heading', text: 'Hello {first_name}', align: 'left' },
+    { id: newBlockId(), type: 'text', text: 'Write the message you want to send from {app_name}.', align: 'left' },
     createBlock('button'),
     createBlock('footer'),
 ];
@@ -95,6 +97,7 @@ export default function MailTemplatesPage() {
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
 
     const [editorOpen, setEditorOpen] = useState(false);
+    const [editorReady, setEditorReady] = useState(false);
     const [previewOpen, setPreviewOpen] = useState(false);
     const [massEmailOpen, setMassEmailOpen] = useState(false);
     const [testEmailOpen, setTestEmailOpen] = useState(false);
@@ -102,6 +105,9 @@ export default function MailTemplatesPage() {
 
     const [formData, setFormData] = useState({ name: '', subject: '', body: '' });
     const [mode, setMode] = useState<EditorMode>('builder');
+    const modeRef = useRef<EditorMode>(mode);
+    modeRef.current = mode;
+    const previewRequestId = useRef(0);
     const [blocks, setBlocks] = useState<MailBlock[]>(starterBlocks);
     const [preview, setPreview] = useState<MailPreviewResult | null>(null);
     const [previewLoading, setPreviewLoading] = useState(false);
@@ -188,6 +194,7 @@ export default function MailTemplatesPage() {
             const nextBody = next?.body ?? formData.body;
             const nextBlocks = next?.blocks ?? blocks;
             const nextName = next?.name ?? formData.name;
+            const requestId = ++previewRequestId.current;
             setPreviewLoading(true);
             try {
                 const result = await fetchMailPreview({
@@ -198,28 +205,35 @@ export default function MailTemplatesPage() {
                     blocks: nextMode === 'builder' ? nextBlocks : undefined,
                     options: { title: nextSubject || '{app_name}' },
                 });
+                if (requestId !== previewRequestId.current) {
+                    return result;
+                }
                 setPreview(result);
-                if (nextMode === 'builder' && result.source_html) {
+                if (nextMode === 'builder' && modeRef.current === 'builder' && result.source_html) {
                     setFormData((current) => ({ ...current, body: result.source_html }));
                 }
                 return result;
             } catch (error: unknown) {
-                toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.preview_failed'));
+                if (requestId === previewRequestId.current) {
+                    toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.preview_failed'));
+                }
                 return null;
             } finally {
-                setPreviewLoading(false);
+                if (requestId === previewRequestId.current) {
+                    setPreviewLoading(false);
+                }
             }
         },
         [blocks, formData.body, formData.name, formData.subject, mode, selectedTemplate?.id, t],
     );
 
     useEffect(() => {
-        if (!editorOpen) return;
+        if (!editorOpen || !editorReady) return;
         const timer = setTimeout(() => {
             void runPreview();
         }, 350);
         return () => clearTimeout(timer);
-    }, [blocks, editorOpen, formData.body, formData.subject, formData.name, mode, runPreview]);
+    }, [blocks, editorOpen, editorReady, formData.body, formData.subject, formData.name, mode, runPreview]);
 
     const closeEditor = (nextOpen: boolean) => {
         const guarded = guardClose((open: boolean) => {
@@ -227,6 +241,7 @@ export default function MailTemplatesPage() {
             if (!open) {
                 setSelectedTemplate(null);
                 setPreview(null);
+                setEditorReady(false);
             }
         });
         guarded(nextOpen);
@@ -240,6 +255,7 @@ export default function MailTemplatesPage() {
         setMode('builder');
         setPreview(null);
         commitTemplateForm({ ...empty, mode: 'builder', blocks: starterBlocks });
+        setEditorReady(true);
         setEditorOpen(true);
     };
 
@@ -248,6 +264,7 @@ export default function MailTemplatesPage() {
         setSelectedTemplate(template);
         setFormData(loaded);
         setPreview(null);
+        setEditorReady(false);
         setEditorOpen(true);
         try {
             const result = await fetchMailPreview({
@@ -258,9 +275,10 @@ export default function MailTemplatesPage() {
             });
             setPreview(result);
             if (result.builder_supported && result.blocks && result.blocks.length > 0) {
-                setBlocks(result.blocks);
+                const nextBlocks = ensureBlockIds(result.blocks);
+                setBlocks(nextBlocks);
                 setMode('builder');
-                commitTemplateForm({ ...loaded, mode: 'builder', blocks: result.blocks });
+                commitTemplateForm({ ...loaded, mode: 'builder', blocks: nextBlocks });
             } else {
                 setBlocks([]);
                 setMode('html');
@@ -270,6 +288,8 @@ export default function MailTemplatesPage() {
             setBlocks([]);
             setMode('html');
             commitTemplateForm({ ...loaded, mode: 'html', blocks: [] });
+        } finally {
+            setEditorReady(true);
         }
     };
 
@@ -291,8 +311,14 @@ export default function MailTemplatesPage() {
 
     const compiledBody = async (): Promise<string | null> => {
         if (mode === 'html') return formData.body;
-        const result = preview?.source_html ? preview : await runPreview();
-        return result?.source_html ?? formData.body;
+        const result = await runPreview({
+            mode: 'builder',
+            blocks,
+            subject: formData.subject,
+            body: formData.body,
+            name: formData.name,
+        });
+        return result?.source_html ?? null;
     };
 
     const handleSave = async (event: React.FormEvent) => {
@@ -374,7 +400,7 @@ export default function MailTemplatesPage() {
                     body: next.body,
                 });
                 setPreview(result);
-                setBlocks(result.blocks ?? []);
+                setBlocks(ensureBlockIds(result.blocks ?? []));
                 setMode(result.builder_supported ? 'builder' : 'html');
             }
         } catch (error: unknown) {
@@ -666,7 +692,7 @@ export default function MailTemplatesPage() {
                             onNameChange={(value) => setFormData((current) => ({ ...current, name: value }))}
                             onSubjectChange={(value) => setFormData((current) => ({ ...current, subject: value }))}
                             onBodyChange={(value) => setFormData((current) => ({ ...current, body: value }))}
-                            onBlocksChange={setBlocks}
+                            onBlocksChange={(next) => setBlocks(ensureBlockIds(next))}
                             onModeChange={setMode}
                             onRequestPreview={() => void runPreview()}
                         />

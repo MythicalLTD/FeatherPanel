@@ -40,6 +40,7 @@ use OpenApi\Attributes as OA;
 use App\Chat\DatabaseInstance;
 use App\Config\ConfigInterface;
 use App\Helpers\WingsUrlHelper;
+use App\Mail\MailTemplateSupport;
 use App\Services\Quota\DiskQuota;
 use App\Chat\ServerCustomVariable;
 use App\Helpers\DaemonCapabilities;
@@ -1327,11 +1328,14 @@ class ServersController
 
         try {
             $allocation = Allocation::getAllocationById($data['allocation_id']);
+            $appUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
+            $createdServer = Server::getServerById((int) $serverId);
+            $uuidShort = is_array($createdServer) ? (string) ($createdServer['uuidShort'] ?? '') : '';
             ServerCreated::send([
                 'email' => $user['email'],
                 'subject' => 'New server created on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
                 'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
+                'app_url' => $appUrl,
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],
                 'username' => $user['username'],
@@ -1340,7 +1344,8 @@ class ServersController
                 'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
                 'server_name' => $data['name'],
                 'server_ip' => is_array($allocation) ? $allocation['ip'] . ':' . $allocation['port'] : '',
-                'panel_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems') . '/dashboard',
+                'panel_url' => MailTemplateSupport::joinUrl($appUrl, 'dashboard'),
+                'server_url' => MailTemplateSupport::serverUrl($appUrl, $uuidShort),
             ]);
         } catch (\Throwable $e) {
             $logger->error('Server ' . $serverId . ' created, but the server created email could not be sent: ' . $e->getMessage());
@@ -2749,11 +2754,12 @@ class ServersController
         ]);
 
         try {
+            $appUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
             ServerBanned::send([
                 'email' => $user['email'],
                 'subject' => 'Server suspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
                 'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
+                'app_url' => $appUrl,
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],
                 'username' => $user['username'],
@@ -2762,6 +2768,7 @@ class ServersController
                 'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
                 'server_name' => $server['name'],
                 'suspension_reason' => $parsed['reason'],
+                'server_url' => MailTemplateSupport::serverUrl($appUrl, (string) ($server['uuidShort'] ?? '')),
             ]);
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('Failed to send server suspended email: ' . $e->getMessage());
@@ -2956,11 +2963,13 @@ class ServersController
         ]);
 
         try {
+            $appUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
+            $restoredAt = date('Y-m-d H:i');
             ServerUnbanned::send([
                 'email' => $user['email'],
                 'subject' => 'Server unsuspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
                 'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'fhttps://eatherpanel.mythical.systems'),
+                'app_url' => $appUrl,
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],
                 'username' => $user['username'],
@@ -2968,6 +2977,10 @@ class ServersController
                 'uuid' => $user['uuid'],
                 'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
                 'server_name' => $server['name'],
+                'unsuspend_time' => $restoredAt,
+                'unsuspension_time' => $restoredAt,
+                'server_url' => MailTemplateSupport::serverUrl($appUrl, (string) ($server['uuidShort'] ?? '')),
+                'panel_url' => MailTemplateSupport::joinUrl($appUrl, 'dashboard'),
             ]);
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('Failed to send server suspended email: ' . $e->getMessage());

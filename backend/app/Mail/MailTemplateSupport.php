@@ -46,11 +46,18 @@ final class MailTemplateSupport
 
         $appUrl = rtrim((string) ($merged['app_url'] ?? ''), '/');
         if ($appUrl !== '') {
+            $merged['app_url'] = $appUrl;
             if (($merged['dashboard_url'] ?? '') === '') {
-                $merged['dashboard_url'] = $appUrl . '/dashboard';
+                $merged['dashboard_url'] = self::joinUrl($appUrl, 'dashboard');
             }
             if (($merged['support_url'] ?? '') === '' && ($merged['app_support_url'] ?? '') !== '') {
                 $merged['support_url'] = (string) $merged['app_support_url'];
+            }
+        }
+
+        foreach (['app_url', 'dashboard_url', 'support_url', 'app_support_url', 'panel_url', 'server_url', 'action_url'] as $urlKey) {
+            if (isset($merged[$urlKey]) && is_string($merged[$urlKey]) && $merged[$urlKey] !== '') {
+                $merged[$urlKey] = self::normalizeUrl($merged[$urlKey]);
             }
         }
 
@@ -91,7 +98,7 @@ final class MailTemplateSupport
             'app_url' => $appUrl,
             'app_support_url' => $support,
             'support_url' => $support,
-            'dashboard_url' => self::pick($data, 'dashboard_url', $appUrl !== '' ? $appUrl . '/dashboard' : ''),
+            'dashboard_url' => self::pick($data, 'dashboard_url', $appUrl !== '' ? self::joinUrl($appUrl, 'dashboard') : ''),
             'app_logo' => $logo,
             'app_logo_html' => self::logoHtml($logo, $appName),
             'year' => self::pick($data, 'year', (string) date('Y')),
@@ -102,6 +109,39 @@ final class MailTemplateSupport
             'email' => self::pick($data, 'email', ''),
             'username' => self::pick($data, 'username', ''),
         ];
+    }
+
+    public static function joinUrl(string $base, string $path = ''): string
+    {
+        $base = rtrim(trim($base), '/');
+        $path = ltrim($path, '/');
+        if ($base === '') {
+            return $path === '' ? '' : '/' . $path;
+        }
+
+        return $path === '' ? $base : $base . '/' . $path;
+    }
+
+    public static function normalizeUrl(string $url): string
+    {
+        $url = trim($url);
+        if ($url === '') {
+            return '';
+        }
+        if (preg_match('#^(https?://)(.*)$#i', $url, $match)) {
+            return $match[1] . preg_replace('#/+#', '/', $match[2]);
+        }
+
+        return $url;
+    }
+
+    public static function serverUrl(string $appUrl, ?string $uuidShort = null): string
+    {
+        $short = trim((string) $uuidShort);
+
+        return $short !== ''
+            ? self::joinUrl($appUrl, 'server/' . rawurlencode($short))
+            : self::joinUrl($appUrl, 'dashboard');
     }
 
     public static function logoHtml(string $url, string $appName): string
