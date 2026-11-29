@@ -352,7 +352,7 @@ class Saas extends App implements CommandBuilder
             return;
         }
 
-        if ($user['banned'] == 1 || $user['banned'] === true) {
+        if ($user['banned'] == 1) {
             self::$cliApp->send('&cError: User is already banned');
 
             return;
@@ -384,7 +384,7 @@ class Saas extends App implements CommandBuilder
             return;
         }
 
-        if (!($user['banned'] == 1 || $user['banned'] === true)) {
+        if (!($user['banned'] == 1)) {
             self::$cliApp->send('&cError: User is not banned');
 
             return;
@@ -472,8 +472,8 @@ class Saas extends App implements CommandBuilder
         self::$cliApp->send(self::$cliApp->color3 . 'First Name: &f' . $user['first_name']);
         self::$cliApp->send(self::$cliApp->color3 . 'Last Name: &f' . $user['last_name']);
         self::$cliApp->send(self::$cliApp->color3 . 'Role: &f' . $roleName . ' (ID: ' . $user['role_id'] . ')');
-        self::$cliApp->send(self::$cliApp->color3 . 'Banned: &f' . (($user['banned'] == 1 || $user['banned'] === true) ? '&cYes' : '&aNo'));
-        self::$cliApp->send(self::$cliApp->color3 . '2FA Enabled: &f' . (($user['two_fa_enabled'] == 1 || $user['two_fa_enabled'] === true) ? '&aYes' : '&cNo'));
+        self::$cliApp->send(self::$cliApp->color3 . 'Banned: &f' . (($user['banned'] == 1) ? '&cYes' : '&aNo'));
+        self::$cliApp->send(self::$cliApp->color3 . '2FA Enabled: &f' . (($user['two_fa_enabled'] == 1) ? '&aYes' : '&cNo'));
         self::$cliApp->send(self::$cliApp->color3 . 'Created At: &f' . $user['first_seen']);
         if ($user['last_seen']) {
             self::$cliApp->send(self::$cliApp->color3 . 'Last Seen: &f' . $user['last_seen']);
@@ -508,7 +508,7 @@ class Saas extends App implements CommandBuilder
         self::$cliApp->send('&7' . str_repeat('-', 100));
 
         foreach ($users as $user) {
-            $banned = ($user['banned'] == 1 || $user['banned'] === true) ? '&cYes' : '&aNo';
+            $banned = ($user['banned'] == 1) ? '&cYes' : '&aNo';
             self::$cliApp->send(sprintf(
                 '%-5s %-20s %-30s %-8s %s',
                 $user['id'],

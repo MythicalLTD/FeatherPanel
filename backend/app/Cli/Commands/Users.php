@@ -157,7 +157,7 @@ class Users extends App implements CommandBuilder
 
         foreach (self::$users as $index => $user) {
             $number = $index + 1;
-            $banned = ($user['banned'] == 1 || $user['banned'] === true || $user['banned'] === 'true') ? '&cBanned' : '&aActive';
+            $banned = ($user['banned'] == 1 || $user['banned'] === 'true') ? '&cBanned' : '&aActive';
             $username = substr($user['username'], 0, 18);
             $email = substr($user['email'], 0, 32);
             $uuid = substr($user['uuid'], 0, 8) . '...';
@@ -222,10 +222,10 @@ class Users extends App implements CommandBuilder
             self::$cliApp->send(self::$cliApp->color3 . 'Last Name:       &f' . $fullUser['last_name']);
             self::$cliApp->send(self::$cliApp->color3 . 'Role:            &f' . $roleName . ' &7(ID: ' . $fullUser['role_id'] . ')');
 
-            $bannedStatus = ($fullUser['banned'] == 1 || $fullUser['banned'] === true || $fullUser['banned'] === 'true') ? '&cYes' : '&aNo';
+            $bannedStatus = ($fullUser['banned'] == 1 || $fullUser['banned'] === 'true') ? '&cYes' : '&aNo';
             self::$cliApp->send(self::$cliApp->color3 . 'Banned:          ' . $bannedStatus);
 
-            $twoFaStatus = ($fullUser['two_fa_enabled'] == 1 || $fullUser['two_fa_enabled'] === true || $fullUser['two_fa_enabled'] === 'true') ? '&aYes' : '&cNo';
+            $twoFaStatus = ($fullUser['two_fa_enabled'] == 1 || $fullUser['two_fa_enabled'] === 'true') ? '&aYes' : '&cNo';
             self::$cliApp->send(self::$cliApp->color3 . '2FA Enabled:     ' . $twoFaStatus);
 
             self::$cliApp->send(self::$cliApp->color3 . 'Created At:      &f' . $fullUser['first_seen']);
@@ -236,7 +236,7 @@ class Users extends App implements CommandBuilder
             self::$cliApp->send('');
             self::$cliApp->send('&7' . str_repeat('─', 115));
 
-            $isBanned = ($fullUser['banned'] == 1 || $fullUser['banned'] === true || $fullUser['banned'] === 'true');
+            $isBanned = ($fullUser['banned'] == 1 || $fullUser['banned'] === 'true');
             $banAction = $isBanned ? '&fun&7=unban' : '&fb&7=ban';
 
             self::$cliApp->send(self::$cliApp->color3 . 'Actions: &fe&7=edit &7| &fd&7=delete &7| ' . $banAction . ' &7| &fback&7=return');
