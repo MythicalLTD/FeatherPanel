@@ -24,6 +24,7 @@ use App\Helpers\ModuleGate;
 use App\Routing\RouteCache;
 use Random\RandomException;
 use App\Helpers\ApiResponse;
+use App\Plugins\PluginState;
 use App\Config\ConfigFactory;
 use App\Logger\LoggerFactory;
 use App\Helpers\RequestOrigin;
@@ -359,6 +360,9 @@ class App
                     if (ObsoleteAddons::isObsolete($currentAddonId)) {
                         continue;
                     }
+                    if (!PluginState::isEnabled($currentAddonId)) {
+                        continue;
+                    }
                     $pluginRoutesDir = $pluginDir->getPathname() . '/Routes';
                     if (is_dir($pluginRoutesDir)) {
                         $pluginIterator = new \RecursiveIteratorIterator(
@@ -561,6 +565,7 @@ class App
      * @param Rate|null $rateLimit Optional default rate limit for this route (e.g., Rate::perMinute(60))
      *                             Admin can override this in ratelimit.json
      * @param string|null $rateLimitNamespace Optional default namespace for rate limiting (default: 'rate_limit')
+     * @param string|null $subuserPermission Optional subuser permission node required after server access is granted
      */
     public function registerServerRoute(
         RouteCollection $routes,
@@ -571,6 +576,7 @@ class App
         array $methods = ['GET'],
         ?Rate $rateLimit = null,
         ?string $rateLimitNamespace = null,
+        ?string $subuserPermission = null,
     ): void {
         $middleware = [AuthMiddleware::class, ServerMiddleware::class];
 
@@ -579,6 +585,9 @@ class App
             '_middleware' => $middleware,
             '_server' => $serverShortUuid,
         ];
+        if ($subuserPermission !== null && $subuserPermission !== '') {
+            $routeAttributes['_subuser_permission'] = $subuserPermission;
+        }
 
         // Get rate limit from config (admin can override) or use default
         $rateLimitConfig = $this->getRouteRateLimit($name, $rateLimit, $rateLimitNamespace);

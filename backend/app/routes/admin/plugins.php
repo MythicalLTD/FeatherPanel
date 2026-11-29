@@ -35,6 +35,59 @@ return function (RouteCollection $routes): void {
 
     App::getInstance(true)->registerAdminRoute(
         $routes,
+        'admin-plugins-permission-catalog',
+        '/api/admin/plugins/permission-catalog',
+        function (Request $request) {
+            return (new PluginsController())->permissionCatalog($request);
+        },
+        Permissions::ADMIN_PLUGINS_VIEW,
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-plugins-migrations-run-all',
+        '/api/admin/plugins/migrations/run',
+        function (Request $request) {
+            return (new PluginsController())->runAllMigrations($request);
+        },
+        Permissions::ADMIN_PLUGINS_MANAGE,
+        ['POST']
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-plugins-enabled',
+        '/api/admin/plugins/{identifier}/enabled',
+        function (Request $request, array $args) {
+            $identifier = $args['identifier'] ?? null;
+            if (!$identifier || !is_string($identifier)) {
+                return \App\Helpers\ApiResponse::error('Missing or invalid identifier', 'INVALID_IDENTIFIER', 400);
+            }
+
+            return (new PluginsController())->setEnabled($request, $identifier);
+        },
+        Permissions::ADMIN_PLUGINS_MANAGE,
+        ['POST']
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-plugins-migrations-run',
+        '/api/admin/plugins/{identifier}/migrations/run',
+        function (Request $request, array $args) {
+            $identifier = $args['identifier'] ?? null;
+            if (!$identifier || !is_string($identifier)) {
+                return \App\Helpers\ApiResponse::error('Missing or invalid identifier', 'INVALID_IDENTIFIER', 400);
+            }
+
+            return (new PluginsController())->runMigrations($request, $identifier);
+        },
+        Permissions::ADMIN_PLUGINS_MANAGE,
+        ['POST']
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
         'admin-plugins-config',
         '/api/admin/plugins/{identifier}/config',
         function (Request $request, array $args) {

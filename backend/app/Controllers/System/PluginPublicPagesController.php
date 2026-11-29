@@ -70,7 +70,7 @@ class PluginPublicPagesController
         $pluginDir = __DIR__ . '/../../../storage/addons';
 
         if (is_dir($pluginDir)) {
-            $plugins = array_diff(scandir($pluginDir), ['.', '..']);
+            $plugins = \App\Plugins\PluginFrontendScanner::listPluginIdentifiers();
 
             foreach ($plugins as $plugin) {
                 if (!is_string($plugin) || $plugin === '' || !is_dir($pluginDir . '/' . $plugin)) {

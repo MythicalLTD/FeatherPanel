@@ -188,7 +188,49 @@ export function RoleEditor({
     const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
     const [bulkTogglingCategory, setBulkTogglingCategory] = useState<string | null>(null);
 
-    const allPermissions = useMemo(() => Permissions.getAll(), []);
+    const [pluginPermissions, setPluginPermissions] = useState<
+        Array<{ constant: string; value: string; category: string; description: string }>
+    >([]);
+
+    useEffect(() => {
+        let cancelled = false;
+        axios
+            .get('/api/admin/plugins/permission-catalog')
+            .then(({ data }) => {
+                if (cancelled) return;
+                const admin = Array.isArray(data?.data?.admin) ? data.data.admin : [];
+                setPluginPermissions(
+                    admin
+                        .filter((item: { value?: string }) => typeof item?.value === 'string' && item.value !== '')
+                        .map(
+                            (item: {
+                                constant?: string;
+                                value: string;
+                                category?: string;
+                                description?: string;
+                                display_name?: string;
+                            }) => ({
+                                constant: item.constant || item.value,
+                                value: item.value,
+                                category: item.category || 'Plugin',
+                                description: item.description || item.display_name || item.value,
+                            }),
+                        ),
+                );
+            })
+            .catch(() => {
+                if (!cancelled) setPluginPermissions([]);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const allPermissions = useMemo(() => {
+        const core = Permissions.getAll();
+        const known = new Set(core.map((perm) => perm.value));
+        return [...core, ...pluginPermissions.filter((perm) => !known.has(perm.value))];
+    }, [pluginPermissions]);
     const [applyingPreset, setApplyingPreset] = useState<string | null>(null);
 
     const applyPreset = async (presetId: string) => {

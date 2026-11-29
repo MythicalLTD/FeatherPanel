@@ -94,7 +94,7 @@ final class PluginCommandLocator
             }
 
             foreach (array_diff($entries, ['.', '..']) as $plugin) {
-                if (isset($seenPlugins[$plugin]) || ObsoleteAddons::isObsolete($plugin)) {
+                if (isset($seenPlugins[$plugin]) || ObsoleteAddons::isObsolete($plugin) || !\App\Plugins\PluginState::isEnabled($plugin)) {
                     continue;
                 }
 

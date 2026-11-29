@@ -205,6 +205,29 @@ class PluginProcessor
     }
 
     /**
+     * Resolve the AppPlugin entry class name for an addon without instantiating it.
+     */
+    public static function resolveEntryClass(string $identifier): ?string
+    {
+        $config = PluginHelper::getPluginConfig($identifier);
+        $eventClass = null;
+        if (!empty($config['plugin']['name']) && is_string($config['plugin']['name'])) {
+            $eventClass = "App\\Addons\\{$identifier}\\{$config['plugin']['name']}";
+            if (!class_exists($eventClass)) {
+                $eventClass = null;
+            }
+        }
+        if ($eventClass === null) {
+            $eventClass = self::discoverAppPluginClassInAddonRoot($identifier);
+        }
+        if ($eventClass === null || !class_exists($eventClass) || !is_subclass_of($eventClass, AppPlugin::class)) {
+            return null;
+        }
+
+        return $eventClass;
+    }
+
+    /**
      * When plugin.name in conf.yml does not match the AppPlugin entry class (for example
      * after a copy-paste between similar addons), locate the single AppPlugin implementation
      * shipped at the root of the addon directory.

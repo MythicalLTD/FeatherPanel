@@ -15,10 +15,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useTranslation } from '@/contexts/TranslationContext';
 import { useSession } from '@/contexts/SessionContext';
 import { usePluginUiOptional } from '@/contexts/PluginUiContext';
 import { renderPluginReplace } from '@/components/plugins/PluginRemoteLoader';
@@ -35,6 +36,16 @@ import { PluginModalHost } from '@/components/plugins/PluginModalHost';
 import { PluginShortcutHost } from '@/components/plugins/PluginShortcutHost';
 import { SaveShortcutHost } from '@/components/featherui/SaveShortcutHost';
 import { PluginSlot } from '@/components/plugins/PluginSlot';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export { FEATHERPANEL_HOST_VERSION };
 export type { FeatherPanelHostApi };
@@ -52,17 +63,60 @@ function notifyContextListeners() {
     contextListeners.forEach((l) => l());
 }
 
+type PluginConfirmRequest = {
+    requestId: string;
+    message: string;
+    title?: string;
+    confirmLabel?: string;
+    cancelLabel?: string;
+    source: MessageEventSource;
+    origin: string;
+};
+
+function replyPluginConfirm(request: Pick<PluginConfirmRequest, 'source' | 'origin' | 'requestId'>, ok: boolean) {
+    request.source.postMessage(
+        { type: 'featherpanel-confirm-result', requestId: request.requestId, ok, confirmed: ok },
+        { targetOrigin: request.origin },
+    );
+}
+
+function applyIframeResize(source: MessageEventSource | null, height: number) {
+    const iframes = document.querySelectorAll('iframe');
+    iframes.forEach((iframe) => {
+        if (iframe.contentWindow !== source) return;
+        const px = `${Math.ceil(height)}px`;
+        iframe.style.height = px;
+        const container = iframe.parentElement;
+        if (container instanceof HTMLElement && container.dataset.fpAutoHeight !== 'false') {
+            container.style.height = px;
+            container.style.minHeight = px;
+        }
+        iframe.dataset.fpResized = 'true';
+    });
+}
+
 /**
  * Installs `window.FeatherPanel` v2 (events, actions, registries) and bridges.
  */
 export function FeatherPanelHost({ children }: { children: ReactNode }) {
     const { theme, accentColor, themePackId, themePack, setThemePackId } = useTheme();
+    const { t } = useTranslation();
     const { user } = useSession();
     const pluginUi = usePluginUiOptional();
     const pathname = usePathname();
     const router = useRouter();
     const prevPathRef = useRef<string | null>(null);
     const userIdRef = useRef<string | number | null>(null);
+    const [confirmRequest, setConfirmRequest] = useState<PluginConfirmRequest | null>(null);
+    const confirmRequestRef = useRef<PluginConfirmRequest | null>(null);
+
+    const settleConfirm = useCallback((ok: boolean) => {
+        const current = confirmRequestRef.current;
+        if (!current) return;
+        confirmRequestRef.current = null;
+        setConfirmRequest(null);
+        replyPluginConfirm(current, ok);
+    }, []);
 
     useEffect(() => {
         const packTheme = pluginUi?.activePack?.theme;
@@ -216,6 +270,30 @@ export function FeatherPanelHost({ children }: { children: ReactNode }) {
             if (data.type === 'featherpanel-toast' && typeof data.message === 'string') {
                 const level = data.level === 'error' ? 'error' : data.level === 'info' ? 'info' : 'success';
                 toast[level](data.message);
+                return;
+            }
+
+            if (data.type === 'featherpanel-resize') {
+                const height = Number(data.height);
+                if (Number.isFinite(height) && height > 0 && event.source) {
+                    applyIframeResize(event.source, height);
+                }
+                return;
+            }
+
+            if (data.type === 'featherpanel-confirm' && typeof data.requestId === 'string' && event.source) {
+                const options = data.options && typeof data.options === 'object' ? data.options : {};
+                const nextRequest: PluginConfirmRequest = {
+                    requestId: data.requestId,
+                    message: typeof data.message === 'string' ? data.message : '',
+                    title: typeof options.title === 'string' ? options.title : undefined,
+                    confirmLabel: typeof options.confirmLabel === 'string' ? options.confirmLabel : undefined,
+                    cancelLabel: typeof options.cancelLabel === 'string' ? options.cancelLabel : undefined,
+                    source: event.source,
+                    origin: event.origin,
+                };
+                confirmRequestRef.current = nextRequest;
+                setConfirmRequest(nextRequest);
             }
         };
 
@@ -231,6 +309,27 @@ export function FeatherPanelHost({ children }: { children: ReactNode }) {
             <PluginModalHost />
             <PluginShortcutHost />
             <SaveShortcutHost />
+            <AlertDialog
+                open={confirmRequest !== null}
+                onOpenChange={(open) => {
+                    if (!open) settleConfirm(false);
+                }}
+            >
+                <AlertDialogContent data-testid='plugin-sdk-confirm'>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{confirmRequest?.title || t('common.confirm')}</AlertDialogTitle>
+                        <AlertDialogDescription>{confirmRequest?.message || ''}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => settleConfirm(false)}>
+                            {confirmRequest?.cancelLabel || t('common.cancel')}
+                        </AlertDialogCancel>
+                        <AlertDialogAction onClick={() => settleConfirm(true)}>
+                            {confirmRequest?.confirmLabel || t('common.confirm')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 }

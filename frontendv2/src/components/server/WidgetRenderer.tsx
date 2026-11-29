@@ -15,10 +15,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useSession } from '@/contexts/SessionContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/featherui/Button';
 import { RotateCcw, AlertTriangle, Eye, EyeOff } from 'lucide-react';
@@ -48,7 +49,9 @@ export function WidgetRenderer({
     const { t } = useTranslation();
     const { theme, themePack } = useTheme();
     const pathname = usePathname();
+    const { user } = useSession();
     const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
+    const [resizedHeights, setResizedHeights] = useState<Record<string, number>>({});
     const [errorStates, setErrorStates] = useState<Record<string, string | null>>({});
     const [challengeRetries, setChallengeRetries] = useState<Record<string, number>>({});
     const [widgetSrcs, setWidgetSrcs] = useState<Record<string, string>>({});
@@ -62,6 +65,41 @@ export function WidgetRenderer({
         ? widgets.filter((widget) => isCustomizing || !hiddenSet.includes(widget.id))
         : widgets;
 
+    const derivedContext = useMemo(() => {
+        const derived: Record<string, string> = { theme };
+        const path = pathname || '';
+        const serverMatch = path.match(/^\/server\/([^/]+)/);
+        const vdsMatch = path.match(/^\/vds\/([^/]+)/);
+        const webspaceMatch = path.match(/^\/webspace\/([^/]+)/);
+        if (serverMatch?.[1]) derived.serverUuid = serverMatch[1];
+        if (vdsMatch?.[1]) derived.vdsId = vdsMatch[1];
+        if (webspaceMatch?.[1]) derived.webspaceUuid = webspaceMatch[1];
+        if (path.startsWith('/admin')) derived.area = 'admin';
+        else if (serverMatch) derived.area = 'server';
+        else if (webspaceMatch) derived.area = 'webspace';
+        else if (vdsMatch) derived.area = 'vds';
+        else if (path.startsWith('/dashboard') || path.startsWith('/account')) derived.area = 'client';
+        else derived.area = 'other';
+        if (user) {
+            derived.userUuid = user.uuid;
+            derived.userId = String(user.id);
+            derived.username = user.username;
+        }
+        return derived;
+    }, [pathname, theme, user]);
+
+    const mergedContext = useMemo(() => {
+        const merged: Record<string, string> = { ...derivedContext };
+        if (context) {
+            for (const [key, value] of Object.entries(context)) {
+                if (value !== null && value !== undefined) {
+                    merged[key] = String(value);
+                }
+            }
+        }
+        return merged;
+    }, [derivedContext, context]);
+
     // Stable fingerprints so useEffect does not re-fire every render when parents pass
     // a new `widgets` array (e.g. getWidgets()) or a new `context` object with the same values.
     const widgetsKey = JSON.stringify(
@@ -72,17 +110,9 @@ export function WidgetRenderer({
             enabled: w.enabled !== false,
         })),
     );
-    const contextKey =
-        context == null
-            ? ''
-            : JSON.stringify(
-                  Object.fromEntries(
-                      Object.entries(context)
-                          .filter(([, v]) => v !== null && v !== undefined)
-                          .sort(([a], [b]) => a.localeCompare(b))
-                          .map(([k, v]) => [k, String(v)] as [string, string]),
-                  ),
-              );
+    const contextKey = JSON.stringify(
+        Object.fromEntries(Object.entries(mergedContext).sort(([a], [b]) => a.localeCompare(b))),
+    );
 
     // Build widget src URLs with current theme
     const buildWidgetSrc = (widget: PluginWidget): string => {
@@ -104,13 +134,11 @@ export function WidgetRenderer({
         merged.set('route', pathname || '');
         merged.set('__theme', theme);
 
-        if (context) {
-            Object.entries(context).forEach(([key, value]) => {
-                if (value !== null && value !== undefined) {
-                    merged.set(key, String(value));
-                }
-            });
-        }
+        Object.entries(mergedContext).forEach(([key, value]) => {
+            if (value) {
+                merged.set(key, value);
+            }
+        });
 
         // Stable per session so theme/route updates do not force a full iframe reload flash.
         // Explicit retries still bust via withCacheBuster() in retry handlers.
@@ -154,6 +182,30 @@ export function WidgetRenderer({
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps -- injectThemeStyles below; widgets omitted (use widgetsKey)
     }, [theme, themePack, widgetsKey]);
+
+    useEffect(() => {
+        const handleResize = (event: MessageEvent) => {
+            if (event.origin !== window.location.origin) return;
+            const data = event.data;
+            if (!data || data.type !== 'featherpanel-resize') return;
+            const heightPx = Number(data.height);
+            if (!Number.isFinite(heightPx) || heightPx <= 0) return;
+
+            visibleWidgets.forEach((widget) => {
+                const iframe = document.querySelector(
+                    `iframe[data-widget-id="${widget.id}"]`,
+                ) as HTMLIFrameElement | null;
+                if (iframe?.contentWindow === event.source) {
+                    const next = Math.ceil(heightPx);
+                    setResizedHeights((prev) => (prev[widget.id] === next ? prev : { ...prev, [widget.id]: next }));
+                }
+            });
+        };
+
+        window.addEventListener('message', handleResize);
+        return () => window.removeEventListener('message', handleResize);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- visible widget ids covered by widgetsKey
+    }, [widgetsKey]);
 
     // Listen for widget ready signals and send theme + inject styles
     useEffect(() => {
@@ -327,12 +379,17 @@ export function WidgetRenderer({
     /** Map plugin iframe config to valid DOM attrs; keep layout-only keys out of the element. */
     const getIframeDomProps = (widget: PluginWidget) => {
         const { minHeight, maxHeight, ariaLabel, referrerPolicy, ...domAttrs } = widget.iframe ?? {};
-        const resolvedMinHeight = minHeight || height;
+        const resized = resizedHeights[widget.id];
+        const resolvedMinHeight = resized ? `${resized}px` : minHeight || height;
 
         return {
-            containerStyle: { minHeight: resolvedMinHeight } as React.CSSProperties,
+            containerStyle: {
+                minHeight: resolvedMinHeight,
+                ...(resized ? { height: `${resized}px` } : {}),
+            } as React.CSSProperties,
             iframeStyle: {
                 minHeight: resolvedMinHeight,
+                ...(resized ? { height: `${resized}px` } : {}),
                 ...(maxHeight ? { maxHeight } : {}),
                 // Must match parent `html.style.colorScheme` or Chromium paints
                 // an opaque white/dark Canvas instead of letting the backdrop through.

@@ -180,3 +180,43 @@ Do not use hyphens even if some installers are looser.
 3. `class {plugin.name} implements AppPlugin`
 
 Mismatch fails package validation.
+
+
+## Permissions
+
+Plugins can declare their own admin and subuser permission nodes in `conf.yml`. Nodes are stored as `plugin.{identifier}.{name}` and appear in the role editor and the subuser permission list.
+
+```yaml
+permissions:
+  - name: players.view
+    display_name: View players
+    description: View the player list and inventories
+  - name: players.manage
+    display_name: Manage players
+    description: Kick, ban, and edit players
+
+subuser_permissions:
+  - name: players.view
+    display_name: View players
+    group: plugin:myplugin
+  - name: players.manage
+    display_name: Manage players
+    group: plugin:myplugin
+```
+
+`registerAdminRoute` already enforces `_permission`. `registerServerRoute` accepts an optional last argument with a subuser permission node. Helpers live on `App\Plugins\PluginPermissions`.
+
+## Cleanup on uninstall
+
+By default, uninstalling a plugin only removes its files and runs `pluginUninstall()`. Admins can opt in to a clean uninstall, which also removes plugin settings, migration records, and tables listed here:
+
+```yaml
+cleanup:
+  tables:
+    - fp_myplugin_custom_commands
+```
+
+## Enable and disable
+
+Installed plugins stay enabled until an admin turns them off in Admin → Plugins. Disabled plugins are not booted, do not run cron jobs, and do not expose routes, widgets, or sidebar entries. Optional `pluginEnable()` and `pluginDisable()` hooks on the entry class run when the state changes.
+

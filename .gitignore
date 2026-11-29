@@ -45,6 +45,8 @@ backend/tests/*
 !backend/tests/Webhooks/*.php
 !backend/tests/Mail/
 !backend/tests/Mail/*.php
+!backend/tests/Plugins/
+!backend/tests/Plugins/*.php
 !backend/tests/fixtures/
 !backend/tests/fixtures/**
 runner/async-runner.out

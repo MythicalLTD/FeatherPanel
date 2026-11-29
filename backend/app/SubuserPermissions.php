@@ -131,7 +131,7 @@ class SubuserPermissions
      */
     public static function getGroupedPermissions(): array
     {
-        return [
+        $grouped = [
             'websocket' => [
                 'permissions' => ['websocket.connect'],
             ],
@@ -181,5 +181,7 @@ class SubuserPermissions
                 'permissions' => ['import.read', 'import.manage'],
             ],
         ];
+
+        return Plugins\PluginPermissions::mergeSubuserGrouped($grouped);
     }
 }

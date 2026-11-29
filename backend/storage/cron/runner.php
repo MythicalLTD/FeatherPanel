@@ -15,7 +15,10 @@
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
 
+use App\Plugins\PluginState;
 use App\Plugins\PluginManager;
+use App\Plugins\ObsoleteAddons;
+use App\Plugins\PluginMigrations;
 
 define('APP_STARTUP', microtime(true));
 define('APP_START', microtime(true));
@@ -82,9 +85,19 @@ foreach (glob(__DIR__ . '/php/*.php') as $file) {
         } else {
             App::sendOutputWithNewLine('&7Class &d' . $className . '&7 not found');
         }
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
         App::sendOutputWithNewLine('&7Error running &d' . $className . '&7: &c' . $e->getMessage());
     }
+}
+
+// Apply pending addon migrations before addon cron jobs.
+try {
+    $migrationResult = PluginMigrations::runAllPending();
+    if ($migrationResult['executed'] > 0 || $migrationResult['failed'] > 0) {
+        App::sendOutputWithNewLine('&7Plugin migrations: executed ' . $migrationResult['executed'] . ', failed ' . $migrationResult['failed']);
+    }
+} catch (Throwable $e) {
+    App::sendOutputWithNewLine('&7Plugin migrations failed: &c' . $e->getMessage());
 }
 
 // Run addon cronjobs
@@ -92,6 +105,9 @@ $addonsDir = APP_ADDONS_DIR;
 if (is_dir($addonsDir)) {
     $plugins = array_diff(scandir($addonsDir), ['.', '..']);
     foreach ($plugins as $plugin) {
+        if (ObsoleteAddons::isObsolete($plugin) || !PluginState::isEnabled($plugin)) {
+            continue;
+        }
         $cronDir = $addonsDir . '/' . $plugin . '/Cron';
         if (!is_dir($cronDir)) {
             continue;
@@ -111,7 +127,7 @@ if (is_dir($addonsDir)) {
                 } else {
                     App::sendOutputWithNewLine('&7Class &d' . $className . '&7 not found');
                 }
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 App::sendOutputWithNewLine('&7Error running &d' . $className . '&7: &c' . $e->getMessage());
             }
         }
