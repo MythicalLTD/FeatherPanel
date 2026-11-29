@@ -30,7 +30,7 @@
     var themeListeners = [];
     var currentTheme = params.get('__theme') || params.get('theme') || 'dark';
     var lastHeight = -1;
-    var pendingConfirms = {};
+    var pendingConfirms = new Map();
 
     function readContext()
     {
@@ -152,7 +152,7 @@
     {
         return new Promise(function (resolve) {
             var requestId = 'confirm-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-            pendingConfirms[requestId] = resolve;
+            pendingConfirms.set(requestId, resolve);
             postToParent({
                 type: 'featherpanel-confirm',
                 requestId: requestId,
@@ -160,8 +160,8 @@
                 options: options && typeof options === 'object' ? options : {},
             });
             setTimeout(function () {
-                if (pendingConfirms[requestId]) {
-                    delete pendingConfirms[requestId];
+                if (pendingConfirms.has(requestId)) {
+                    pendingConfirms.delete(requestId);
                     resolve(false);
                 }
             }, 60000);
@@ -181,10 +181,12 @@
             applyTheme(data.theme, data.tokens);
             return;
         }
-        if (data.type === 'featherpanel-confirm-result' && data.requestId && pendingConfirms[data.requestId]) {
-            var resolve = pendingConfirms[data.requestId];
-            delete pendingConfirms[data.requestId];
-            resolve(Boolean(data.ok));
+        if (data.type === 'featherpanel-confirm-result' && data.requestId && pendingConfirms.has(data.requestId)) {
+            var resolveConfirm = pendingConfirms.get(data.requestId);
+            pendingConfirms.delete(data.requestId);
+            if (typeof resolveConfirm === 'function') {
+                resolveConfirm(Boolean(data.ok));
+            }
         }
     }
 
