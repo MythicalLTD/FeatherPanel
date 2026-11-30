@@ -14113,6 +14113,7 @@
             "description": "Design a plugin visually, then install it or export a package.",
             "tabs": {
                 "canvas": "Canvas",
+                "logic": "Logic",
                 "architecture": "Architecture",
                 "files": "Files",
                 "preview": "Preview"
@@ -14145,6 +14146,18 @@
             "palette": {
                 "title": "Components",
                 "hint": "Drag a component onto the canvas, or click one to add it."
+            },
+            "logic": {
+                "palette": "Nodes",
+                "add_graph": "Add graph",
+                "empty": "Add a logic graph to start connecting nodes.",
+                "undo": "Undo",
+                "redo": "Redo",
+                "copy": "Copy",
+                "paste": "Paste",
+                "select_node": "Select a node to edit its options.",
+                "run": "Test run",
+                "running": "Running…"
             },
             "canvas": {
                 "empty": "Drag components here, or click one in the palette.",
@@ -14250,7 +14263,8 @@
                 "table": "Table",
                 "limit": "Row limit",
                 "action_log": "Write a log line",
-                "action_custom": "Run PHP"
+                "action_custom": "Run PHP",
+                    "action_graph": "Logic graph"
             },
             "blocks": {
                 "section": "Section",

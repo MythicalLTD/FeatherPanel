@@ -24,6 +24,7 @@ use App\Config\ConfigInterface;
 use App\Plugins\PluginSettings;
 use App\Plugins\PluginPermissions;
 use App\Plugins\Builder\PluginBuilderSpec;
+use App\Plugins\Builder\PluginBuilderGraph;
 use App\Plugins\Builder\PluginBuilderCatalog;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -276,6 +277,30 @@ class PluginBuilderController
         }
 
         return ApiResponse::success(['spec' => $spec], 'Plugin loaded', 200);
+    }
+
+    public function dryRun(Request $request): Response
+    {
+        if (($deny = $this->denyUnlessDeveloper()) !== null) {
+            return $deny;
+        }
+        [$spec, $errors] = $this->specFromRequest($request);
+        if ($spec === null) {
+            return ApiResponse::error('A plugin definition is required', 'BUILDER_SPEC_INVALID', 400);
+        }
+        $body = json_decode($request->getContent(), true);
+        $graphId = is_array($body) ? (string) ($body['graph_id'] ?? '') : '';
+        $input = is_array($body) && is_array($body['input'] ?? null) ? $body['input'] : [];
+        if ($graphId === '') {
+            return ApiResponse::error('Pick a logic graph to test', 'BUILDER_SPEC_INVALID', 400);
+        }
+        $result = PluginBuilderGraph::dryRun($spec, $graphId, $input);
+
+        return ApiResponse::success([
+            'result' => $result['result'],
+            'trace' => $result['trace'],
+            'error' => $result['error'],
+        ], $result['error'] === null ? 'Graph ran' : 'Graph finished with an error', 200);
     }
 
     /**

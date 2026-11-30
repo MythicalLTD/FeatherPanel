@@ -42,6 +42,7 @@ class PluginBuilderCatalog
             'route_areas' => PluginBuilderSpec::ROUTE_AREAS,
             'route_methods' => PluginBuilderSpec::ROUTE_METHODS,
             'route_handlers' => self::routeHandlers(),
+            'graph_nodes' => PluginBuilderGraph::catalog(),
             'flags' => self::flags(),
             'dependency_types' => PluginBuilderSpec::DEPENDENCY_TYPES,
             'events' => self::events(),
@@ -242,6 +243,7 @@ class PluginBuilderCatalog
             ['id' => 'db_list', 'name' => 'List table rows', 'description' => 'Return rows from a plugin table.'],
             ['id' => 'db_insert', 'name' => 'Insert a table row', 'description' => 'Insert a row into a plugin table.'],
             ['id' => 'custom', 'name' => 'Custom PHP', 'description' => 'A PHP snippet that returns an ApiResponse.'],
+            ['id' => 'graph', 'name' => 'Logic graph', 'description' => 'Run a visual logic graph and return its result.'],
         ];
     }
 

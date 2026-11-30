@@ -43,7 +43,7 @@ class PluginBuilderSpec
     public const PAGE_AREAS = ['admin', 'client', 'server', 'vds', 'webspace', 'public'];
     public const ROUTE_AREAS = ['admin', 'user', 'server', 'public'];
     public const ROUTE_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
-    public const ROUTE_HANDLERS = ['json', 'settings_read', 'settings_write', 'console', 'db_list', 'db_insert', 'custom'];
+    public const ROUTE_HANDLERS = ['json', 'settings_read', 'settings_write', 'console', 'db_list', 'db_insert', 'custom', 'graph'];
     public const SETTING_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'password', 'secret', 'url', 'email'];
     public const COLUMN_TYPES = ['int', 'bigint', 'varchar', 'text', 'longtext', 'boolean', 'decimal', 'datetime', 'timestamp', 'json'];
     public const WIDGET_SIZES = ['full', 'half', 'third', 'quarter'];
@@ -167,6 +167,7 @@ class PluginBuilderSpec
                         'table' => self::str($config['table'] ?? ''),
                         'limit' => max(1, min(500, (int) ($config['limit'] ?? 50))),
                         'code' => self::str($config['code'] ?? '', 20000),
+                        'graph_id' => self::str($config['graph_id'] ?? ''),
                     ],
                 ];
             }),
@@ -174,18 +175,21 @@ class PluginBuilderSpec
                 'id' => self::str($e['id'] ?? ''),
                 'event' => self::str($e['event'] ?? '', 128),
                 'mode' => ($e['mode'] ?? 'listen') === 'filter' ? 'filter' : 'listen',
-                'action' => ($e['action'] ?? 'log') === 'custom' ? 'custom' : 'log',
+                'action' => in_array($e['action'] ?? 'log', ['custom', 'graph'], true) ? $e['action'] : 'log',
                 'message' => self::str($e['message'] ?? '', 300),
                 'code' => self::str($e['code'] ?? '', 20000),
+                'graph_id' => self::str($e['graph_id'] ?? ''),
             ]),
             'crons' => self::mapList($raw['crons'] ?? [], static fn (array $c): array => [
                 'id' => self::str($c['id'] ?? ''),
                 'interval' => strtoupper(self::str($c['interval'] ?? '1H', 8)),
                 'description' => self::str($c['description'] ?? '', 300),
-                'action' => ($c['action'] ?? 'log') === 'custom' ? 'custom' : 'log',
+                'action' => in_array($c['action'] ?? 'log', ['custom', 'graph'], true) ? $c['action'] : 'log',
                 'message' => self::str($c['message'] ?? '', 300),
                 'code' => self::str($c['code'] ?? '', 20000),
+                'graph_id' => self::str($c['graph_id'] ?? ''),
             ]),
+            'graphs' => PluginBuilderGraph::normalizeList($raw['graphs'] ?? []),
             'tables' => self::mapList($raw['tables'] ?? [], static fn (array $t): array => [
                 'name' => self::str($t['name'] ?? ''),
                 'timestamps' => (bool) ($t['timestamps'] ?? true),
@@ -418,6 +422,8 @@ class PluginBuilderSpec
             }
         }
 
+        $errors = array_merge($errors, PluginBuilderGraph::validate($spec));
+
         return array_values(array_unique($errors));
     }
 
@@ -558,6 +564,11 @@ class PluginBuilderSpec
                     $errors[] = "{$label}: custom handlers need PHP code.";
                 } else {
                     $errors = array_merge($errors, PluginBuilderGenerator::snippetErrors($config['code'], $label));
+                }
+                break;
+            case 'graph':
+                if (trim((string) ($config['graph_id'] ?? '')) === '') {
+                    $errors[] = "{$label}: pick a logic graph.";
                 }
                 break;
         }

@@ -112,6 +112,7 @@ export interface EventField {
     action: string;
     message: string;
     code: string;
+    graph_id?: string;
 }
 
 export interface CronField {
@@ -121,6 +122,42 @@ export interface CronField {
     action: string;
     message: string;
     code: string;
+    graph_id?: string;
+}
+
+export interface LogicGraphNode {
+    id: string;
+    type: string;
+    position: { x: number; y: number };
+    data: Record<string, unknown>;
+}
+
+export interface LogicGraphEdge {
+    id: string;
+    source: string;
+    sourceHandle: string;
+    target: string;
+    targetHandle: string;
+}
+
+export interface LogicGraph {
+    id: string;
+    name: string;
+    nodes: LogicGraphNode[];
+    edges: LogicGraphEdge[];
+    viewport?: { x: number; y: number; zoom: number };
+}
+
+export interface GraphNodeCatalogItem {
+    id: string;
+    name: string;
+    group: string;
+    description: string;
+    exec_in: boolean;
+    exec_out: string[];
+    data_in: string[];
+    data_out: string[];
+    fields: string[];
 }
 
 export interface TableColumn {
@@ -165,6 +202,7 @@ export interface PluginSpec {
     routes: RouteField[];
     events: EventField[];
     crons: CronField[];
+    graphs: LogicGraph[];
     tables: TableField[];
 }
 
@@ -197,6 +235,7 @@ export interface BuilderCatalog {
     route_areas: string[];
     route_methods: string[];
     route_handlers: CatalogItem[];
+    graph_nodes?: GraphNodeCatalogItem[];
     flags: CatalogItem[];
     dependency_types: string[];
     events: CatalogItem[];
@@ -301,6 +340,7 @@ export function emptySpec(): PluginSpec {
         routes: [],
         events: [],
         crons: [],
+        graphs: [],
         tables: [],
     };
 }

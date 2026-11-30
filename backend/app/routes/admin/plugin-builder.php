@@ -40,6 +40,10 @@ return function (RouteCollection $routes): void {
         return (new PluginBuilderController())->preview($request);
     }, Permissions::ADMIN_ROOT, ['POST']);
 
+    $app->registerAdminRoute($routes, 'admin-plugin-builder-dry-run', '/api/admin/plugin-builder/dry-run', function (Request $request) {
+        return (new PluginBuilderController())->dryRun($request);
+    }, Permissions::ADMIN_ROOT, ['POST']);
+
     $app->registerAdminRoute($routes, 'admin-plugin-builder-install', '/api/admin/plugin-builder/install', function (Request $request) {
         return (new PluginBuilderController())->install($request);
     }, Permissions::ADMIN_ROOT, ['POST']);

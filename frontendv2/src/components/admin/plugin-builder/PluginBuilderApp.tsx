@@ -334,6 +334,9 @@ export function PluginBuilderApp() {
                     <TabsTrigger value='canvas' data-testid='plugin-builder-tab-canvas'>
                         {t('admin.dev.plugin_builder.tabs.canvas')}
                     </TabsTrigger>
+                    <TabsTrigger value='logic' data-testid='plugin-builder-tab-logic'>
+                        {t('admin.dev.plugin_builder.tabs.logic')}
+                    </TabsTrigger>
                     <TabsTrigger value='architecture' data-testid='plugin-builder-tab-architecture'>
                         {t('admin.dev.plugin_builder.tabs.architecture')}
                     </TabsTrigger>
@@ -354,6 +357,9 @@ export function PluginBuilderApp() {
                         onSurfaceChange={setSurface}
                         onSelectBlock={setSelectedBlockId}
                     />
+                </TabsContent>
+                <TabsContent value='logic' className='mt-4'>
+                    <LogicCanvas spec={spec} catalog={catalog} onChange={setSpec} />
                 </TabsContent>
                 <TabsContent value='architecture' className='mt-4'>
                     <ArchitecturePanel spec={spec} catalog={catalog} onChange={setSpec} />
