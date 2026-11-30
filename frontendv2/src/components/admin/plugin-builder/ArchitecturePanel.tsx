@@ -55,6 +55,9 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                 <TabsTrigger value='events'>{t('admin.dev.plugin_builder.architecture.events')}</TabsTrigger>
                 <TabsTrigger value='cron'>{t('admin.dev.plugin_builder.architecture.cron')}</TabsTrigger>
                 <TabsTrigger value='tables'>{t('admin.dev.plugin_builder.architecture.tables')}</TabsTrigger>
+                <TabsTrigger value='hooks'>{t('admin.dev.plugin_builder.architecture.hooks')}</TabsTrigger>
+                <TabsTrigger value='mail'>{t('admin.dev.plugin_builder.architecture.mail')}</TabsTrigger>
+                <TabsTrigger value='assets'>{t('admin.dev.plugin_builder.architecture.assets')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value='meta' className='fp-surface space-y-4 rounded-2xl border p-4'>
@@ -734,6 +737,251 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                     ))}
                 </ListEditor>
             </TabsContent>
+            <TabsContent value='hooks'>
+                <ListEditor
+                    title={t('admin.dev.plugin_builder.architecture.hooks')}
+                    onAdd={() =>
+                        onChange({
+                            ...spec,
+                            hooks: [
+                                ...spec.hooks,
+                                {
+                                    id: uniqueId(
+                                        'hook',
+                                        spec.hooks.map((item) => item.id),
+                                    ),
+                                    kind: 'slot',
+                                    target: catalog?.hook_targets?.find((item) => item.kind === 'slot')?.id ?? 'toolbar.server-console',
+                                    label: '',
+                                    graph_id: '',
+                                    route_id: '',
+                                    widget_id: '',
+                                },
+                            ],
+                        })
+                    }
+                >
+                    {spec.hooks.map((hook, index) => (
+                        <div
+                            key={`hook-${index}`}
+                            className='fp-surface space-y-3 rounded-2xl border p-3'
+                            data-testid='plugin-builder-hook'
+                        >
+                            <div className='grid gap-3 md:grid-cols-2'>
+                                <Field label={t('admin.dev.plugin_builder.fields.id')}>
+                                    <Input
+                                        value={hook.id}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'hooks', index, { ...hook, id: e.target.value })
+                                        }
+                                    />
+                                </Field>
+                                <Field label={t('admin.dev.plugin_builder.fields.kind')}>
+                                    <Select
+                                        value={hook.kind}
+                                        onChange={(e) => {
+                                            const kind = e.target.value === 'action' ? 'action' : 'slot';
+                                            const stillValid = (catalog?.hook_targets ?? []).some(
+                                                (item) =>
+                                                    item.id === hook.target && (!item.kind || item.kind === kind),
+                                            );
+                                            updateList(spec, onChange, 'hooks', index, {
+                                                ...hook,
+                                                kind,
+                                                target: stillValid ? hook.target : '',
+                                            });
+                                        }}
+                                    >
+                                        <option value='slot'>{t('admin.dev.plugin_builder.fields.slot')}</option>
+                                        <option value='action'>{t('admin.dev.plugin_builder.fields.action_hook')}</option>
+                                    </Select>
+                                </Field>
+                                <Field label={t('admin.dev.plugin_builder.fields.target')}>
+                                    <Select
+                                        value={hook.target}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'hooks', index, { ...hook, target: e.target.value })
+                                        }
+                                    >
+                                        {(catalog?.hook_targets ?? [])
+                                            .filter((item) => !item.kind || item.kind === hook.kind)
+                                            .map((item) => (
+                                                <option key={item.id} value={item.id}>
+                                                    {item.name || item.id}
+                                                </option>
+                                            ))}
+                                        {!(catalog?.hook_targets ?? []).some((item) => item.id === hook.target) && hook.target !== '' && (
+                                            <option value={hook.target}>{hook.target}</option>
+                                        )}
+                                    </Select>
+                                </Field>
+                                <Field label={t('admin.dev.plugin_builder.fields.label')}>
+                                    <Input
+                                        value={hook.label}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'hooks', index, { ...hook, label: e.target.value })
+                                        }
+                                    />
+                                </Field>
+                                <Field label={t('admin.dev.plugin_builder.fields.graph')}>
+                                    <Select
+                                        value={hook.graph_id}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'hooks', index, { ...hook, graph_id: e.target.value })
+                                        }
+                                    >
+                                        <option value=''>{t('admin.dev.plugin_builder.fields.choose_graph')}</option>
+                                        {spec.graphs.map((graph) => (
+                                            <option key={graph.id} value={graph.id}>
+                                                {graph.name || graph.id}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+                                <Field label={t('admin.dev.plugin_builder.fields.route')}>
+                                    <Select
+                                        value={hook.route_id}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'hooks', index, { ...hook, route_id: e.target.value })
+                                        }
+                                    >
+                                        <option value=''>{t('admin.dev.plugin_builder.fields.no_route')}</option>
+                                        {spec.routes.map((route) => (
+                                            <option key={route.id} value={route.id}>
+                                                {route.id}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+                                <Field label={t('admin.dev.plugin_builder.fields.widget')}>
+                                    <Select
+                                        value={hook.widget_id}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'hooks', index, { ...hook, widget_id: e.target.value })
+                                        }
+                                    >
+                                        <option value=''>—</option>
+                                        {spec.widgets.map((widget) => (
+                                            <option key={widget.id} value={widget.id}>
+                                                {widget.title || widget.id}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+                            </div>
+                            <div className='flex justify-end'>
+                                <Button type='button' variant='outline' onClick={() => removeAt(spec, onChange, 'hooks', index)}>
+                                    <Trash2 className='mr-2 h-4 w-4' />
+                                    {t('admin.dev.plugin_builder.actions.remove')}
+                                </Button>
+                            </div>
+                        </div>
+                    ))}
+                </ListEditor>
+            </TabsContent>
+            <TabsContent value='mail'>
+                <ListEditor
+                    title={t('admin.dev.plugin_builder.architecture.mail')}
+                    onAdd={() =>
+                        onChange({
+                            ...spec,
+                            mail_templates: [
+                                ...spec.mail_templates,
+                                {
+                                    name: uniqueId(
+                                        `${spec.meta.identifier || 'plugin'}_mail`,
+                                        spec.mail_templates.map((item) => item.name),
+                                    ),
+                                    subject: '',
+                                    body: '{component:default_header}\n<p></p>\n{component:default_footer}\n',
+                                    locked: false,
+                                },
+                            ],
+                        })
+                    }
+                >
+                    {spec.mail_templates.map((mail, index) => (
+                        <div
+                            key={`mail-${index}`}
+                            className='fp-surface space-y-3 rounded-2xl border p-3'
+                            data-testid='plugin-builder-mail'
+                        >
+                            <div className='grid gap-3 md:grid-cols-2'>
+                                <Field label={t('admin.dev.plugin_builder.fields.name')}>
+                                    <Input
+                                        value={mail.name}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'mail_templates', index, {
+                                                ...mail,
+                                                name: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </Field>
+                                <Field label={t('admin.dev.plugin_builder.fields.subject')}>
+                                    <Input
+                                        value={mail.subject}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'mail_templates', index, {
+                                                ...mail,
+                                                subject: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            </div>
+                            <Field label={t('admin.dev.plugin_builder.fields.body')}>
+                                <Textarea
+                                    className='min-h-40 font-mono text-sm'
+                                    value={mail.body}
+                                    onChange={(e) =>
+                                        updateList(spec, onChange, 'mail_templates', index, { ...mail, body: e.target.value })
+                                    }
+                                />
+                            </Field>
+                            <div className='flex items-center justify-between'>
+                                <label className='flex items-center gap-2 text-sm'>
+                                    <Switch
+                                        checked={mail.locked}
+                                        onCheckedChange={(checked) =>
+                                            updateList(spec, onChange, 'mail_templates', index, { ...mail, locked: checked })
+                                        }
+                                    />
+                                    {t('admin.dev.plugin_builder.fields.locked')}
+                                </label>
+                                <Button
+                                    type='button'
+                                    variant='outline'
+                                    onClick={() => removeAt(spec, onChange, 'mail_templates', index)}
+                                >
+                                    <Trash2 className='mr-2 h-4 w-4' />
+                                    {t('admin.dev.plugin_builder.actions.remove')}
+                                </Button>
+                            </div>
+                        </div>
+                    ))}
+                </ListEditor>
+            </TabsContent>
+            <TabsContent value='assets'>
+                <div className='fp-surface space-y-4 rounded-2xl border p-4' data-testid='plugin-builder-assets'>
+                    <Field label={t('admin.dev.plugin_builder.fields.css')}>
+                        <Textarea
+                            className='min-h-40 font-mono text-sm'
+                            value={spec.assets.css}
+                            onChange={(e) => onChange({ ...spec, assets: { ...spec.assets, css: e.target.value } })}
+                            data-testid='plugin-builder-assets-css'
+                        />
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.js')}>
+                        <Textarea
+                            className='min-h-40 font-mono text-sm'
+                            value={spec.assets.js}
+                            onChange={(e) => onChange({ ...spec, assets: { ...spec.assets, js: e.target.value } })}
+                            data-testid='plugin-builder-assets-js'
+                        />
+                    </Field>
+                </div>
+            </TabsContent>
         </Tabs>
     );
 }
@@ -1209,7 +1457,7 @@ function TableCard({
     );
 }
 
-function updateList<K extends 'settings' | 'routes' | 'events' | 'crons' | 'tables'>(
+function updateList<K extends 'settings' | 'routes' | 'events' | 'crons' | 'tables' | 'hooks' | 'mail_templates'>(
     spec: PluginSpec,
     onChange: (spec: PluginSpec) => void,
     key: K,
@@ -1221,7 +1469,7 @@ function updateList<K extends 'settings' | 'routes' | 'events' | 'crons' | 'tabl
     onChange({ ...spec, [key]: list });
 }
 
-function removeAt<K extends 'settings' | 'routes' | 'events' | 'crons' | 'tables'>(
+function removeAt<K extends 'settings' | 'routes' | 'events' | 'crons' | 'tables' | 'hooks' | 'mail_templates'>(
     spec: PluginSpec,
     onChange: (spec: PluginSpec) => void,
     key: K,

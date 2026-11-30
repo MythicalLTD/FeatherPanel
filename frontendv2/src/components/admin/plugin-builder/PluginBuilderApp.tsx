@@ -18,11 +18,10 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
-import { Download, LayoutTemplate, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { Download, LayoutGrid, LayoutTemplate, RefreshCw, Save, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
-import { Select } from '@/components/ui/select-native';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDeveloperMode } from '@/hooks/useDeveloperMode';
@@ -30,6 +29,7 @@ import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-err
 import {
     emptySpec,
     firstSurface,
+    hydrateSpec,
     type BuilderCatalog,
     type GeneratedFile,
     type PluginSpec,
@@ -40,6 +40,7 @@ import { LogicCanvas } from './LogicCanvas';
 import { ArchitecturePanel } from './ArchitecturePanel';
 import { FileTreeViewer } from './FileTreeViewer';
 import { LivePreview } from './LivePreview';
+import { TemplateGallery } from './TemplateGallery';
 
 interface GenerateResponse {
     valid: boolean;
@@ -65,13 +66,14 @@ export function PluginBuilderApp() {
     const [previewLoading, setPreviewLoading] = useState(false);
     const [busy, setBusy] = useState(false);
     const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+    const [galleryOpen, setGalleryOpen] = useState(false);
     const pluginParam = (searchParams.get('plugin') ?? '').trim();
     const presetParam = (searchParams.get('preset') ?? '').trim();
     const hasPluginParam = Boolean(pluginParam) && pluginParam !== 'undefined' && pluginParam !== 'null';
     const hasPresetParam = Boolean(presetParam) && presetParam !== 'undefined' && presetParam !== 'null';
 
     const applySpec = useCallback((next: PluginSpec) => {
-        setSpec(next);
+        setSpec(hydrateSpec(next));
         setSurface((current) => {
             if (
                 current &&
@@ -152,8 +154,10 @@ export function PluginBuilderApp() {
                 applySpec(response.data.data.spec as PluginSpec);
                 setFiles([]);
                 setErrors([]);
-                toast.success(t('admin.dev.plugin_builder.messages.preset_loaded'));
-                router.replace('/admin/dev/plugins/builder');
+                toast.success(t('admin.dev.plugin_builder.messages.template_loaded'));
+                if (hasPluginParam || hasPresetParam) {
+                    router.replace('/admin/dev/plugins/builder');
+                }
             }
         } catch (error) {
             toast.error(getApiErrorMessage(error, t, 'admin.dev.plugin_builder.messages.load_failed'));
@@ -270,19 +274,14 @@ export function PluginBuilderApp() {
                 icon={LayoutTemplate}
                 actions={
                     <div className='flex flex-wrap gap-2'>
-                        <Select
-                            className='h-11 w-56'
-                            value=''
-                            onChange={(e) => void loadPreset(e.target.value)}
+                        <Button
+                            variant='outline'
+                            onClick={() => setGalleryOpen(true)}
                             data-testid='plugin-builder-preset'
                         >
-                            <option value=''>{t('admin.dev.plugin_builder.actions.load_preset')}</option>
-                            {(catalog?.presets ?? []).map((preset) => (
-                                <option key={preset.id} value={preset.id}>
-                                    {preset.name}
-                                </option>
-                            ))}
-                        </Select>
+                            <LayoutGrid className='mr-2 h-4 w-4' />
+                            {t('admin.dev.plugin_builder.actions.templates')}
+                        </Button>
                         <Button
                             variant='outline'
                             onClick={() => void generate(true)}
@@ -384,6 +383,15 @@ export function PluginBuilderApp() {
                     />
                 </TabsContent>
             </Tabs>
+            <TemplateGallery
+                open={galleryOpen}
+                presets={catalog?.presets ?? []}
+                onClose={() => setGalleryOpen(false)}
+                onSelect={(id) => {
+                    setGalleryOpen(false);
+                    void loadPreset(id);
+                }}
+            />
         </div>
     );
 }

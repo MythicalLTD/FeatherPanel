@@ -45,6 +45,22 @@ class PluginBuilderSpec
     public const ROUTE_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
     public const ROUTE_HANDLERS = ['json', 'settings_read', 'settings_write', 'console', 'db_list', 'db_insert', 'custom', 'graph'];
     public const SETTING_TYPES = ['text', 'textarea', 'number', 'boolean', 'select', 'password', 'secret', 'url', 'email'];
+
+    public const HOOK_KINDS = ['slot', 'action'];
+
+    public const ACTION_HOOKS = [
+        'fp:server:power',
+        'fp:files:save',
+        'fp:files:upload',
+        'fp:files:contextmenu',
+        'fp:nav:push',
+        'fp:form:submit',
+        'fp:ui:confirm',
+        'fp:api:request',
+        'fp:search:query',
+        'fp:shortcut:invoke',
+        'fp:data:action',
+    ];
     public const COLUMN_TYPES = ['int', 'bigint', 'varchar', 'text', 'longtext', 'boolean', 'decimal', 'datetime', 'timestamp', 'json'];
     public const WIDGET_SIZES = ['full', 'half', 'third', 'quarter'];
     public const DEPENDENCY_TYPES = ['php', 'php-ext', 'plugin'];
@@ -204,6 +220,25 @@ class PluginBuilderSpec
                     'index' => (bool) ($c['index'] ?? false),
                 ]),
             ]),
+            'hooks' => self::mapList($raw['hooks'] ?? [], static fn (array $h): array => [
+                'id' => self::str($h['id'] ?? ''),
+                'kind' => self::oneOf($h['kind'] ?? 'slot', self::HOOK_KINDS, 'slot'),
+                'target' => self::str($h['target'] ?? '', 120),
+                'label' => self::str($h['label'] ?? '', 120),
+                'graph_id' => self::str($h['graph_id'] ?? ''),
+                'route_id' => self::str($h['route_id'] ?? ''),
+                'widget_id' => self::str($h['widget_id'] ?? ''),
+            ]),
+            'mail_templates' => self::mapList($raw['mail_templates'] ?? [], static fn (array $m): array => [
+                'name' => self::slugIdentifier($m['name'] ?? ''),
+                'subject' => self::str($m['subject'] ?? '', 200),
+                'body' => self::str($m['body'] ?? '', 20000),
+                'locked' => (bool) ($m['locked'] ?? false),
+            ]),
+            'assets' => [
+                'css' => self::str(is_array($raw['assets'] ?? null) ? ($raw['assets']['css'] ?? '') : '', 80000),
+                'js' => self::str(is_array($raw['assets'] ?? null) ? ($raw['assets']['js'] ?? '') : '', 80000),
+            ],
         ];
     }
 
@@ -427,6 +462,51 @@ class PluginBuilderSpec
             }
             if ($cron['action'] === 'custom') {
                 $errors = array_merge($errors, PluginBuilderGenerator::snippetErrors($cron['code'], $label));
+            }
+        }
+
+        $graphIds = array_column($spec['graphs'], 'id');
+        $routeIds = array_column($spec['routes'], 'id');
+        $widgetIds = array_column($spec['widgets'], 'id');
+        $hookIds = [];
+        foreach ($spec['hooks'] as $i => $hook) {
+            $label = 'Hook #' . ($i + 1);
+            if ($hook['id'] === '' || preg_match('/^[A-Za-z][A-Za-z0-9_]{0,47}$/', $hook['id']) !== 1) {
+                $errors[] = "{$label}: id must be 1-48 letters, digits or underscores, starting with a letter.";
+            } elseif (isset($hookIds[$hook['id']])) {
+                $errors[] = "{$label}: hook id \"{$hook['id']}\" is already used.";
+            } else {
+                $hookIds[$hook['id']] = true;
+            }
+            if ($hook['target'] === '' || preg_match('/^[A-Za-z][A-Za-z0-9_.:\\-]{0,119}$/', $hook['target']) !== 1) {
+                $errors[] = "{$label}: target is required and may only contain letters, digits, \"_\", \".\", \":\" and \"-\".";
+            }
+            if ($hook['graph_id'] !== '' && !in_array($hook['graph_id'], $graphIds, true)) {
+                $errors[] = "{$label}: graph \"{$hook['graph_id']}\" was not found.";
+            }
+            if ($hook['route_id'] !== '' && !in_array($hook['route_id'], $routeIds, true)) {
+                $errors[] = "{$label}: route \"{$hook['route_id']}\" was not found.";
+            }
+            if ($hook['widget_id'] !== '' && !in_array($hook['widget_id'], $widgetIds, true)) {
+                $errors[] = "{$label}: widget \"{$hook['widget_id']}\" was not found.";
+            }
+        }
+
+        $mailNames = [];
+        foreach ($spec['mail_templates'] as $i => $mail) {
+            $label = 'Mail template #' . ($i + 1);
+            if ($mail['name'] === '' || preg_match(self::IDENTIFIER_REGEX, $mail['name']) !== 1) {
+                $errors[] = "{$label}: name must look like a plugin identifier.";
+            } elseif (isset($mailNames[$mail['name']])) {
+                $errors[] = "{$label}: name \"{$mail['name']}\" is already used.";
+            } else {
+                $mailNames[$mail['name']] = true;
+            }
+            if ($mail['subject'] === '') {
+                $errors[] = "{$label}: subject is required.";
+            }
+            if ($mail['body'] === '') {
+                $errors[] = "{$label}: body is required.";
             }
         }
 

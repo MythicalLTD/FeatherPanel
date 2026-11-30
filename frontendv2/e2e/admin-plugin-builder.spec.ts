@@ -246,7 +246,8 @@ test('developer can build a plugin on the canvas and browse architecture, files 
     await expect(page.getByTestId('plugin-builder-identifier')).toBeVisible();
     await page.screenshot({ path: screenshotPath('02-architecture.png'), fullPage: true });
 
-    await page.getByTestId('plugin-builder-preset').selectOption('admin_dashboard');
+    await page.getByTestId('plugin-builder-preset').click();
+    await page.getByTestId('plugin-builder-template-admin_dashboard').click();
     await page.getByTestId('plugin-builder-tab-files').click();
     await expect(page.getByTestId('plugin-builder-files')).toBeVisible();
     await expect(page.getByRole('button', { name: 'conf.yml' })).toBeVisible();

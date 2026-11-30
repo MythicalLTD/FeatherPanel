@@ -198,6 +198,28 @@ export interface PluginMeta {
     dependencies: DependencyField[];
 }
 
+export interface HookField {
+    id: string;
+    kind: 'slot' | 'action';
+    target: string;
+    label: string;
+    graph_id: string;
+    route_id: string;
+    widget_id: string;
+}
+
+export interface MailTemplateField {
+    name: string;
+    subject: string;
+    body: string;
+    locked: boolean;
+}
+
+export interface AssetField {
+    css: string;
+    js: string;
+}
+
 export interface PluginSpec {
     builder_version?: number;
     meta: PluginMeta;
@@ -211,6 +233,9 @@ export interface PluginSpec {
     crons: CronField[];
     graphs: LogicGraph[];
     tables: TableField[];
+    hooks: HookField[];
+    mail_templates: MailTemplateField[];
+    assets: AssetField;
 }
 
 export interface CatalogComponent {
@@ -228,6 +253,9 @@ export interface CatalogItem {
     group?: string;
     label?: string;
     mode?: string;
+    kind?: string;
+    featured?: boolean;
+    icon?: string;
 }
 
 export interface BuilderCatalog {
@@ -248,6 +276,8 @@ export interface BuilderCatalog {
     events: CatalogItem[];
     cron_intervals: CatalogItem[];
     icons: string[];
+    hook_kinds?: string[];
+    hook_targets?: CatalogItem[];
     presets: CatalogItem[];
 }
 
@@ -412,6 +442,35 @@ export function emptySpec(): PluginSpec {
         crons: [],
         graphs: [],
         tables: [],
+        hooks: [],
+        mail_templates: [],
+        assets: { css: '', js: '' },
+    };
+}
+
+
+export function hydrateSpec(spec: PluginSpec): PluginSpec {
+    const fallback = emptySpec();
+    return {
+        ...fallback,
+        ...spec,
+        meta: { ...fallback.meta, ...spec.meta },
+        settings: spec.settings ?? [],
+        permissions: spec.permissions ?? [],
+        subuser_permissions: spec.subuser_permissions ?? [],
+        pages: spec.pages ?? [],
+        widgets: spec.widgets ?? [],
+        routes: spec.routes ?? [],
+        events: spec.events ?? [],
+        crons: spec.crons ?? [],
+        graphs: spec.graphs ?? [],
+        tables: spec.tables ?? [],
+        hooks: spec.hooks ?? [],
+        mail_templates: spec.mail_templates ?? [],
+        assets: {
+            css: spec.assets?.css ?? '',
+            js: spec.assets?.js ?? '',
+        },
     };
 }
 

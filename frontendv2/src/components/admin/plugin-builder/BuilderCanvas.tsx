@@ -135,8 +135,15 @@ export function BuilderCanvas({
     const [device, setDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
     const frameClass =
         device === 'mobile' ? 'max-w-[390px]' : device === 'tablet' ? 'max-w-[768px]' : 'max-w-none';
-    const routeMap = Object.fromEntries(
-        spec.routes.map((route) => [route.id, { area: route.area, method: route.method, path: route.path, handler: route.handler }]),
+    const routeMap = useMemo(
+        () =>
+            Object.fromEntries(
+                spec.routes.map((route) => [
+                    route.id,
+                    { area: route.area, method: route.method, path: route.path, handler: route.handler },
+                ]),
+            ),
+        [spec.routes],
     );
 
     return (

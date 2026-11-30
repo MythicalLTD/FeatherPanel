@@ -3,6 +3,7 @@
 ## v1.5.6 STABLE
 
 ### Added
+- Plugin Builder template gallery and full plugin coverage: mail templates, frontend assets, UI hooks, plus ready-made server stats, ticket form, webhook notifier and player list plugins. by @nayskutzu
 - Plugin Builder page designer: a visual canvas of shadcn components with data binding to routes or logic graphs, a native in-panel preview, and device widths. by @nayskutzu
 - Plugin Builder logic graphs: a node canvas with if/else, loops, data nodes and actions, plus a test run that shows each step. by @nayskutzu
 - Broken plugins are skipped automatically so core pages and `/api/system/settings` keep working, with health details and a retry action in Admin → Plugins. by @nayskutzu

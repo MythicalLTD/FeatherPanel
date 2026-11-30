@@ -92,9 +92,16 @@ class PluginBuilderGeneratorTest extends TestCase
         $presetIds = array_column($catalog['presets'], 'id');
         $this->assertContains('blank', $presetIds);
         $this->assertContains('admin_dashboard', $presetIds);
+        $this->assertContains('server_stats', $presetIds);
+        $this->assertContains('ticket_form', $presetIds);
+        $this->assertContains('webhook_notifier', $presetIds);
+        $this->assertContains('player_list', $presetIds);
         $this->assertNotEmpty($catalog['events']);
         $this->assertNotEmpty($catalog['widget_pages']);
         $this->assertNotEmpty($catalog['widget_locations']);
+        $this->assertContains('slot', $catalog['hook_kinds']);
+        $this->assertContains('action', $catalog['hook_kinds']);
+        $this->assertNotEmpty($catalog['hook_targets']);
     }
 
     public function testDefaultDraftGeneratesAndLints(): void
