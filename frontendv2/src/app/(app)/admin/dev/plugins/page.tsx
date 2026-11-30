@@ -60,6 +60,7 @@ import {
     Users,
     Lock,
     Loader2,
+    LayoutTemplate,
 } from 'lucide-react';
 import type { ResourceBadge } from '@/components/featherui/ResourceCard';
 
@@ -78,6 +79,7 @@ interface Plugin {
     status: string;
     dependencies_met: boolean;
     required_configs_set: boolean;
+    has_builder?: boolean;
     settings: Array<{
         key: string;
         value: string;
@@ -454,6 +456,10 @@ export default function PluginManagerPage() {
                             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                             {t('admin.dev.plugins.actions.refresh')}
                         </Button>
+                        <Button variant='outline' onClick={() => router.push('/admin/dev/plugins/builder')}>
+                            <LayoutTemplate className='mr-2 h-4 w-4' />
+                            {t('admin.dev.plugin_builder.title')}
+                        </Button>
                         <Button onClick={() => router.push('/admin/dev/plugins/create')}>
                             <Plus className='mr-2 h-4 w-4' />
                             {t('admin.dev.plugins.actions.create')}
@@ -605,6 +611,21 @@ export default function PluginManagerPage() {
                                         <Button variant='outline' size='sm' onClick={() => showPluginDetails(plugin)}>
                                             <Info className='h-4 w-4' />
                                         </Button>
+                                        {plugin.has_builder && (
+                                            <Button
+                                                variant='outline'
+                                                size='sm'
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    e.preventDefault();
+                                                    router.push(
+                                                        `/admin/dev/plugins/builder?plugin=${plugin.identifier}`,
+                                                    );
+                                                }}
+                                            >
+                                                <LayoutTemplate className='h-4 w-4' />
+                                            </Button>
+                                        )}
                                         <Button
                                             variant='outline'
                                             size='sm'

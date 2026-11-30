@@ -1,0 +1,374 @@
+/*
+This file is part of FeatherPanel.
+
+Copyright (C) 2025 MythicalSystems Studios
+Copyright (C) 2025 FeatherPanel Contributors
+Copyright (C) 2025 Cassian Gherman (aka NaysKutzu)
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+See the LICENSE file or <https://www.gnu.org/licenses/>.
+*/
+
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import axios from 'axios';
+import { Download, LayoutTemplate, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
+import { PageHeader } from '@/components/featherui/PageHeader';
+import { Button } from '@/components/featherui/Button';
+import { Select } from '@/components/ui/select-native';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useTranslation } from '@/contexts/TranslationContext';
+import { useDeveloperMode } from '@/hooks/useDeveloperMode';
+import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import {
+    emptySpec,
+    firstSurface,
+    type BuilderCatalog,
+    type GeneratedFile,
+    type PluginSpec,
+    type SurfaceRef,
+} from '@/lib/plugin-builder';
+import { BuilderCanvas } from './BuilderCanvas';
+import { ArchitecturePanel } from './ArchitecturePanel';
+import { FileTreeViewer } from './FileTreeViewer';
+import { LivePreview } from './LivePreview';
+
+interface GenerateResponse {
+    valid: boolean;
+    errors: string[];
+    spec: PluginSpec;
+    files: GeneratedFile[];
+    existing?: { exists: boolean; has_builder: boolean } | null;
+}
+
+export function PluginBuilderApp() {
+    const { t } = useTranslation();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { isDeveloperModeEnabled, loading: developerModeLoading } = useDeveloperMode();
+    const [spec, setSpec] = useState<PluginSpec>(emptySpec);
+    const [catalog, setCatalog] = useState<BuilderCatalog | null>(null);
+    const [surface, setSurface] = useState<SurfaceRef | null>(null);
+    const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+    const [tab, setTab] = useState('canvas');
+    const [files, setFiles] = useState<GeneratedFile[]>([]);
+    const [errors, setErrors] = useState<string[]>([]);
+    const [previewHtml, setPreviewHtml] = useState('');
+    const [previewLoading, setPreviewLoading] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+    const pluginParam = searchParams.get('plugin');
+    const presetParam = searchParams.get('preset');
+
+    const applySpec = useCallback((next: PluginSpec) => {
+        setSpec(next);
+        setSurface((current) => {
+            if (
+                current &&
+                (current.kind === 'page' ? next.pages : next.widgets).some((item) => item.id === current.id)
+            ) {
+                return current;
+            }
+            return firstSurface(next);
+        });
+        setSelectedBlockId(null);
+        setConfirmOverwrite(false);
+    }, []);
+
+    useEffect(() => {
+        if (isDeveloperModeEnabled !== true) return;
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const catalogRes = await axios.get('/api/admin/plugin-builder/catalog');
+                if (cancelled) return;
+                if (catalogRes.data?.success) setCatalog(catalogRes.data.data as BuilderCatalog);
+                if (pluginParam) {
+                    const loaded = await axios.get(`/api/admin/plugin-builder/plugins/${pluginParam}`);
+                    if (cancelled) return;
+                    if (loaded.data?.success && loaded.data.data?.spec) {
+                        applySpec(loaded.data.data.spec as PluginSpec);
+                        toast.success(t('admin.dev.plugin_builder.messages.loaded'));
+                    }
+                    return;
+                }
+                if (presetParam) {
+                    const preset = await axios.get(`/api/admin/plugin-builder/presets/${presetParam}`);
+                    if (cancelled) return;
+                    if (preset.data?.success && preset.data.data?.spec) {
+                        applySpec(preset.data.data.spec as PluginSpec);
+                    }
+                }
+            } catch (error) {
+                if (!cancelled)
+                    toast.error(getApiErrorMessage(error, t, 'admin.dev.plugin_builder.messages.load_failed'));
+            }
+        };
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [isDeveloperModeEnabled, pluginParam, presetParam, applySpec, t]);
+
+    const generate = async (showToast = true): Promise<GenerateResponse | null> => {
+        setBusy(true);
+        try {
+            const response = await axios.post('/api/admin/plugin-builder/generate', { spec });
+            const data = response.data?.data as GenerateResponse | undefined;
+            if (!data) throw new Error('empty');
+            setErrors(data.errors ?? []);
+            setFiles(data.files ?? []);
+            if (data.spec) setSpec(data.spec);
+            if (!data.valid) {
+                toast.error(data.errors?.[0] ?? t('admin.dev.plugin_builder.messages.invalid'));
+                return data;
+            }
+            if (showToast) toast.success(t('admin.dev.plugin_builder.messages.generated'));
+            return data;
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.dev.plugin_builder.messages.generate_failed'));
+            return null;
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const loadPreset = async (id: string) => {
+        if (!id) return;
+        try {
+            const response = await axios.get(`/api/admin/plugin-builder/presets/${id}`);
+            if (response.data?.success && response.data.data?.spec) {
+                applySpec(response.data.data.spec as PluginSpec);
+                setFiles([]);
+                setErrors([]);
+                toast.success(t('admin.dev.plugin_builder.messages.preset_loaded'));
+                router.replace('/admin/dev/plugins/builder');
+            }
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.dev.plugin_builder.messages.load_failed'));
+        }
+    };
+
+    const install = async (force = false) => {
+        const generated = await generate(false);
+        if (!generated?.valid) return;
+        if (generated.existing?.exists && !generated.existing.has_builder && !force) {
+            setConfirmOverwrite(true);
+            toast.error(t('admin.dev.plugin_builder.messages.exists'));
+            return;
+        }
+        setBusy(true);
+        try {
+            const response = await axios.post('/api/admin/plugin-builder/install', { spec, force });
+            if (response.data?.success) {
+                setConfirmOverwrite(false);
+                toast.success(t('admin.dev.plugin_builder.messages.installed'));
+            } else {
+                toast.error(
+                    getApiErrorMessageFromPayload(response.data, t, 'admin.dev.plugin_builder.messages.install_failed'),
+                );
+            }
+        } catch (error) {
+            const status = axios.isAxiosError(error) ? error.response?.status : 0;
+            if (status === 409) {
+                setConfirmOverwrite(true);
+                toast.error(t('admin.dev.plugin_builder.messages.exists'));
+            } else {
+                toast.error(getApiErrorMessage(error, t, 'admin.dev.plugin_builder.messages.install_failed'));
+            }
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const exportPlugin = async () => {
+        const generated = await generate(false);
+        if (!generated?.valid) return;
+        setBusy(true);
+        try {
+            const response = await axios.post('/api/admin/plugin-builder/export', { spec }, { responseType: 'blob' });
+            const disposition = String(response.headers['content-disposition'] ?? '');
+            const match = disposition.match(/filename="([^"]+)"/);
+            const filename = match?.[1] ?? `${spec.meta.identifier || 'plugin'}.fpa`;
+            const url = URL.createObjectURL(response.data as Blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            toast.success(t('admin.dev.plugin_builder.messages.exported'));
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.dev.plugin_builder.messages.export_failed'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const loadPreview = useCallback(async () => {
+        if (!surface) {
+            setPreviewHtml('');
+            return;
+        }
+        setPreviewLoading(true);
+        try {
+            const response = await axios.post('/api/admin/plugin-builder/preview', {
+                spec,
+                kind: surface.kind,
+                id: surface.id,
+            });
+            if (response.data?.success) {
+                setPreviewHtml(String(response.data.data?.html ?? ''));
+            }
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.dev.plugin_builder.messages.preview_failed'));
+        } finally {
+            setPreviewLoading(false);
+        }
+    }, [spec, surface, t]);
+
+    useEffect(() => {
+        if (tab === 'preview') void loadPreview();
+        if (tab === 'files' && files.length === 0) void generate(false);
+    }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps -- refresh when the tab is opened
+
+    if (developerModeLoading) {
+        return <div className='text-muted-foreground p-8 text-sm'>{t('admin.dev.plugins.loading')}</div>;
+    }
+
+    if (isDeveloperModeEnabled === false) {
+        return (
+            <div className='space-y-6'>
+                <PageHeader
+                    title={t('admin.dev.developerModeRequired')}
+                    description={t('admin.dev.developerModeDescription')}
+                    icon={LayoutTemplate}
+                    actions={
+                        <Button onClick={() => router.push('/admin/settings')}>{t('admin.dev.goToSettings')}</Button>
+                    }
+                />
+            </div>
+        );
+    }
+
+    return (
+        <div className='space-y-6' data-testid='plugin-builder-page'>
+            <PageHeader
+                title={t('admin.dev.plugin_builder.title')}
+                description={t('admin.dev.plugin_builder.description')}
+                icon={LayoutTemplate}
+                actions={
+                    <div className='flex flex-wrap gap-2'>
+                        <Select
+                            className='h-11 w-56'
+                            value=''
+                            onChange={(e) => void loadPreset(e.target.value)}
+                            data-testid='plugin-builder-preset'
+                        >
+                            <option value=''>{t('admin.dev.plugin_builder.actions.load_preset')}</option>
+                            {(catalog?.presets ?? []).map((preset) => (
+                                <option key={preset.id} value={preset.id}>
+                                    {preset.name}
+                                </option>
+                            ))}
+                        </Select>
+                        <Button variant='outline' onClick={() => void generate(true)} disabled={busy}>
+                            <RefreshCw className={`mr-2 h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
+                            {t('admin.dev.plugin_builder.actions.generate')}
+                        </Button>
+                        <Button
+                            variant='outline'
+                            onClick={() => void exportPlugin()}
+                            disabled={busy}
+                            data-testid='plugin-builder-export'
+                        >
+                            <Download className='mr-2 h-4 w-4' />
+                            {t('admin.dev.plugin_builder.actions.export')}
+                        </Button>
+                        <Button
+                            onClick={() => void install(confirmOverwrite)}
+                            disabled={busy}
+                            data-testid='plugin-builder-install'
+                        >
+                            {confirmOverwrite ? (
+                                <Sparkles className='mr-2 h-4 w-4' />
+                            ) : (
+                                <Save className='mr-2 h-4 w-4' />
+                            )}
+                            {confirmOverwrite
+                                ? t('admin.dev.plugin_builder.actions.install_anyway')
+                                : t('admin.dev.plugin_builder.actions.install')}
+                        </Button>
+                    </div>
+                }
+            />
+
+            {errors.length > 0 && (
+                <div
+                    className='border-destructive/30 bg-destructive/5 rounded-2xl border px-4 py-3 text-sm'
+                    data-testid='plugin-builder-errors'
+                >
+                    <ul className='list-disc space-y-1 pl-4'>
+                        {errors.map((error) => (
+                            <li key={error}>{error}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            <Tabs value={tab} onValueChange={setTab}>
+                <TabsList>
+                    <TabsTrigger value='canvas' data-testid='plugin-builder-tab-canvas'>
+                        {t('admin.dev.plugin_builder.tabs.canvas')}
+                    </TabsTrigger>
+                    <TabsTrigger value='architecture' data-testid='plugin-builder-tab-architecture'>
+                        {t('admin.dev.plugin_builder.tabs.architecture')}
+                    </TabsTrigger>
+                    <TabsTrigger value='files' data-testid='plugin-builder-tab-files'>
+                        {t('admin.dev.plugin_builder.tabs.files')}
+                    </TabsTrigger>
+                    <TabsTrigger value='preview' data-testid='plugin-builder-tab-preview'>
+                        {t('admin.dev.plugin_builder.tabs.preview')}
+                    </TabsTrigger>
+                </TabsList>
+                <TabsContent value='canvas' className='mt-4'>
+                    <BuilderCanvas
+                        spec={spec}
+                        catalog={catalog}
+                        surface={surface}
+                        selectedBlockId={selectedBlockId}
+                        onSpecChange={setSpec}
+                        onSurfaceChange={setSurface}
+                        onSelectBlock={setSelectedBlockId}
+                    />
+                </TabsContent>
+                <TabsContent value='architecture' className='mt-4'>
+                    <ArchitecturePanel spec={spec} catalog={catalog} onChange={setSpec} />
+                </TabsContent>
+                <TabsContent value='files' className='mt-4'>
+                    <FileTreeViewer files={files} />
+                </TabsContent>
+                <TabsContent value='preview' className='mt-4'>
+                    <LivePreview
+                        html={previewHtml}
+                        loading={previewLoading}
+                        spec={spec}
+                        surface={surface}
+                        onSurfaceChange={(next) => {
+                            setSurface(next);
+                            setTab('preview');
+                        }}
+                    />
+                </TabsContent>
+            </Tabs>
+        </div>
+    );
+}

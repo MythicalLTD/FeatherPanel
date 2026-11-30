@@ -46,6 +46,7 @@ export const BREADCRUMB_SEGMENTS = [
     'plugins',
     'policies',
     'priorities',
+    'builder',
     'products',
     'runs',
     'servers',

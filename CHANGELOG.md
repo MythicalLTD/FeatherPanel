@@ -3,6 +3,7 @@
 ## v1.5.6 STABLE
 
 ### Added
+- Visual drag-and-drop Plugin Builder in Admin → Dev → Plugins, with live preview, install, and .fpa export. by @nayskutzu
 - Plugin iframe SDK, enable/disable, pending-migration runner, clean uninstall, and custom plugin permissions. by @nayskutzu
 - Plugin event filters, safer listeners, select and per-server settings, and Admin plugin health diagnostics. by @nayskutzu
 - Plugin settings, health diagnostics, and event filter follow-ups. by @nayskutzu

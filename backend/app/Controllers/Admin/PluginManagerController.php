@@ -220,6 +220,7 @@ class PluginManagerController
                     $plugin['required_configs_set'] = PluginRequiredConfigs::areRequiredConfigsSet($pluginDir);
                     $plugin['settings'] = PluginSettings::getSettings($pluginDir);
                     $plugin['config'] = $config['config'] ?? [];
+                    $plugin['has_builder'] = is_file($this->pluginsDir . '/' . $pluginDir . '/builder.json');
                     $plugins[] = $plugin;
                 }
             }
@@ -623,6 +624,7 @@ class PluginManagerController
 
             // Include the config schema from conf.yml
             $plugin['config'] = $config['config'] ?? [];
+            $plugin['has_builder'] = is_file($this->pluginsDir . '/' . $identifier . '/builder.json');
 
             return ApiResponse::success($plugin, 'Plugin details fetched successfully', 200);
         } catch (\Exception $e) {

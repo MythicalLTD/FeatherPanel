@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\Request;
 final class WorkerRestart
 {
     /** Admin endpoints whose successful writes change boot-time state. */
-    private const ADMIN_PATH_PATTERN = '#^/api/admin/(plugins|plugin-manager|plugin-tools|rate-limits)(/|$)#';
+    private const ADMIN_PATH_PATTERN = '#^/api/admin/(plugins|plugin-manager|plugin-tools|plugin-builder|rate-limits)(/|$)#';
 
     private static bool $workerMode = false;
     private static float $bootTime = 0.0;
