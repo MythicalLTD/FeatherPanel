@@ -94,15 +94,18 @@ class PluginBuilderInstaller
 
     /**
      * Write the generated files of a normalized, validated spec into a fresh staging directory.
+     * When updating a builder plugin, previous SQL migrations are kept and any new
+     * tables or columns are written as a new numbered migration so they actually run.
      *
      * @param array<string, mixed> $spec
      *
-     * @return array{identifier: string, dir: string, files: list<string>}
+     * @return array{identifier: string, dir: string, files: list<string>, migrations: list<string>, migration_warnings: list<string>}
      */
     public function stage(array $spec, bool $force = false): array
     {
         $generated = PluginBuilderGenerator::generate($spec);
         $identifier = $generated['identifier'];
+        $files = $generated['files'];
         $info = $this->inspect($identifier);
         if ($info === null) {
             throw new \InvalidArgumentException('Invalid plugin identifier.');
@@ -111,13 +114,54 @@ class PluginBuilderInstaller
             throw new PluginBuilderConflictException('A plugin with this identifier already exists and was not created by the builder.');
         }
 
+        $migrations = [];
+        $warnings = [];
+        if ($info['exists'] && $info['has_builder']) {
+            $existing = [];
+            $migDir = $info['plugin_dir'] . '/Migrations';
+            if (is_dir($migDir)) {
+                foreach (scandir($migDir) ?: [] as $file) {
+                    if ($file === '.' || $file === '..' || pathinfo($file, PATHINFO_EXTENSION) !== 'sql') {
+                        continue;
+                    }
+                    $full = $migDir . '/' . $file;
+                    if (!is_file($full)) {
+                        continue;
+                    }
+                    $existing[] = $file;
+                    $key = 'Migrations/' . $file;
+                    if (!isset($files[$key])) {
+                        $contents = file_get_contents($full);
+                        if ($contents !== false) {
+                            $files[$key] = $contents;
+                        }
+                    }
+                }
+            }
+            $previous = $this->loadSpec($identifier) ?? ['tables' => []];
+            $upgrade = PluginBuilderGenerator::schemaUpgrade($spec, $previous, $existing);
+            if ($upgrade !== null) {
+                $warnings = $upgrade['warnings'];
+                if ($upgrade['path'] !== '' && $upgrade['sql'] !== '') {
+                    $files[$upgrade['path']] = $upgrade['sql'];
+                    $migrations[] = $upgrade['path'];
+                }
+            }
+        }
+
         $dir = sys_get_temp_dir() . '/fpb-install-' . $identifier . '-' . bin2hex(random_bytes(8));
         if (!@mkdir($dir, 0755, true)) {
             throw new \RuntimeException('Failed to create a staging directory.');
         }
-        $this->writeFiles($dir, $generated['files']);
+        $this->writeFiles($dir, $files);
 
-        return ['identifier' => $identifier, 'dir' => $dir, 'files' => array_keys($generated['files'])];
+        return [
+            'identifier' => $identifier,
+            'dir' => $dir,
+            'files' => array_keys($files),
+            'migrations' => $migrations,
+            'migration_warnings' => $warnings,
+        ];
     }
 
     /**

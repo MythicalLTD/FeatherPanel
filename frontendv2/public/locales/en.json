@@ -345,6 +345,7 @@
                 "BUILDER_EXPORT_FAILED": "The plugin package could not be exported.",
                 "BUILDER_SPEC_INVALID": "The plugin definition is not valid.",
                 "BUILDER_STAGE_FAILED": "The plugin could not be prepared for install.",
+                "HANDLER_NOT_ALLOWED": "This action is not available on public routes.",
                 "PLUGIN_EXISTS": "A plugin with this identifier already exists.",
                 "PRESET_NOT_FOUND": "Preset not found.",
                 "NOT_BUILDER_PLUGIN": "This plugin was not created with the plugin builder.",
@@ -14238,7 +14239,16 @@
                 "method": "Method",
                 "handler": "Handler",
                 "json": "JSON payload",
-                "column": "Column"
+                "column": "Column",
+                "subuser_permission": "Subuser permission",
+                "options": "Options",
+                "option_value": "Value",
+                "option_label": "Label",
+                "keys": "Settings",
+                "table": "Table",
+                "limit": "Row limit",
+                "action_log": "Write a log line",
+                "action_custom": "Run PHP"
             },
             "blocks": {
                 "section": "Section",

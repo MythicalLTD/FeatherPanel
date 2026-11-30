@@ -129,4 +129,84 @@ class PluginBuilderInstallerTest extends TestCase
         $this->assertNull($installer->inspect('../etc'));
         $this->assertNull($installer->inspect('AB'));
     }
+
+    public function testStageWritesIncrementalMigrationWhenSchemaGrows(): void
+    {
+        $installer = new PluginBuilderInstaller($this->addons);
+        $initial = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'schemaplug', 'name' => 'Schema Plug', 'version' => '1.0.0'],
+            'tables' => [[
+                'name' => 'items',
+                'timestamps' => true,
+                'columns' => [['name' => 'name', 'type' => 'varchar', 'length' => 191]],
+            ]],
+        ]);
+        $generated = App\Plugins\Builder\PluginBuilderGenerator::generate($initial);
+        $dir = $this->addons . '/schemaplug';
+        mkdir($dir, 0755, true);
+        $installer->writeFiles($dir, $generated['files']);
+        $this->assertFileExists($dir . '/Migrations/001_schema.sql');
+        $this->assertFileDoesNotExist($dir . '/Migrations/002_schema.sql');
+
+        $updated = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'schemaplug', 'name' => 'Schema Plug', 'version' => '1.1.0'],
+            'tables' => [[
+                'name' => 'items',
+                'timestamps' => true,
+                'columns' => [
+                    ['name' => 'name', 'type' => 'varchar', 'length' => 191],
+                    ['name' => 'qty', 'type' => 'int', 'nullable' => true],
+                ],
+            ]],
+        ]);
+        $staged = $installer->stage($updated, false);
+        $this->assertContains('Migrations/002_schema.sql', $staged['migrations']);
+        $this->assertFileExists($staged['dir'] . '/Migrations/001_schema.sql');
+        $this->assertFileExists($staged['dir'] . '/Migrations/002_schema.sql');
+        $sql = file_get_contents($staged['dir'] . '/Migrations/002_schema.sql');
+        $this->assertIsString($sql);
+        $this->assertStringContainsString('ALTER TABLE', $sql);
+        $this->assertStringContainsString('`qty`', $sql);
+        $this->assertSame([], $staged['migration_warnings']);
+
+        PluginBuilderInstaller::rrmdir($staged['dir']);
+    }
+
+    public function testStageKeepsPreviousMigrationsAndReportsUnappliedDrops(): void
+    {
+        $installer = new PluginBuilderInstaller($this->addons);
+        $initial = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'schemaplug', 'name' => 'Schema Plug', 'version' => '1.0.0'],
+            'tables' => [[
+                'name' => 'items',
+                'timestamps' => true,
+                'columns' => [
+                    ['name' => 'name', 'type' => 'varchar', 'length' => 191],
+                    ['name' => 'legacy', 'type' => 'varchar', 'length' => 64],
+                ],
+            ]],
+        ]);
+        $generated = App\Plugins\Builder\PluginBuilderGenerator::generate($initial);
+        $dir = $this->addons . '/schemaplug';
+        mkdir($dir, 0755, true);
+        $installer->writeFiles($dir, $generated['files']);
+        file_put_contents($dir . '/Migrations/002_schema.sql', "-- already applied\n");
+
+        $updated = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'schemaplug', 'name' => 'Schema Plug', 'version' => '1.1.0'],
+            'tables' => [[
+                'name' => 'items',
+                'timestamps' => true,
+                'columns' => [['name' => 'name', 'type' => 'varchar', 'length' => 191]],
+            ]],
+        ]);
+        $staged = $installer->stage($updated, false);
+        $this->assertFileExists($staged['dir'] . '/Migrations/002_schema.sql');
+        $this->assertSame("-- already applied\n", file_get_contents($staged['dir'] . '/Migrations/002_schema.sql'));
+        $this->assertNotEmpty($staged['migration_warnings']);
+        $this->assertTrue(str_contains(strtolower(implode(' ', $staged['migration_warnings'])), 'legacy'));
+        $this->assertSame([], $staged['migrations']);
+
+        PluginBuilderInstaller::rrmdir($staged['dir']);
+    }
 }

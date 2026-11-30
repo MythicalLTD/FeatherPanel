@@ -194,6 +194,105 @@ class PluginBuilderGenerator
     }
 
     /**
+     * Build an incremental SQL migration when an already-installed builder plugin
+     * gains tables or columns. Previously executed 001_schema.sql is left alone.
+     *
+     * @param array<string, mixed> $current normalized spec
+     * @param array<string, mixed> $previous normalized spec
+     * @param list<string> $existingFiles migration filenames already on disk
+     *
+     * @return array{path: string, sql: string, warnings: list<string>}|null
+     */
+    public static function schemaUpgrade(array $current, array $previous, array $existingFiles = []): ?array
+    {
+        $identifier = (string) ($current['meta']['identifier'] ?? '');
+        $warnings = [];
+        $statements = [];
+        $previousTables = [];
+        foreach ($previous['tables'] ?? [] as $table) {
+            if (is_array($table) && isset($table['name'])) {
+                $previousTables[$table['name']] = $table;
+            }
+        }
+        $currentTables = [];
+        foreach ($current['tables'] ?? [] as $table) {
+            if (is_array($table) && isset($table['name'])) {
+                $currentTables[$table['name']] = $table;
+            }
+        }
+
+        foreach ($currentTables as $name => $table) {
+            if (!isset($previousTables[$name])) {
+                $statements[] = rtrim(self::migrationSql($identifier, [$table]));
+                continue;
+            }
+            $previousColumns = [];
+            foreach ($previousTables[$name]['columns'] ?? [] as $column) {
+                if (is_array($column) && isset($column['name'])) {
+                    $previousColumns[$column['name']] = $column;
+                }
+            }
+            $tableName = self::tableName($identifier, $name);
+            foreach ($table['columns'] as $column) {
+                $colName = $column['name'];
+                if (!isset($previousColumns[$colName])) {
+                    $statements[] = 'ALTER TABLE `' . $tableName . '` ADD COLUMN ' . self::columnSql($column) . ';';
+                    if ($column['unique']) {
+                        $statements[] = 'ALTER TABLE `' . $tableName . '` ADD UNIQUE KEY `uniq_' . $colName . '` (`' . $colName . '`);';
+                    } elseif ($column['index']) {
+                        $statements[] = 'ALTER TABLE `' . $tableName . '` ADD KEY `idx_' . $colName . '` (`' . $colName . '`);';
+                    }
+                    continue;
+                }
+                $was = $previousColumns[$colName];
+                if (($was['type'] ?? '') !== ($column['type'] ?? '') || (int) ($was['length'] ?? 0) !== (int) ($column['length'] ?? 0)) {
+                    $warnings[] = 'Column ' . $name . '.' . $colName . ' changed type; update the database manually.';
+                }
+                if (!$was['unique'] && $column['unique']) {
+                    $statements[] = 'ALTER TABLE `' . $tableName . '` ADD UNIQUE KEY `uniq_' . $colName . '` (`' . $colName . '`);';
+                } elseif (!$was['index'] && $column['index'] && !$column['unique']) {
+                    $statements[] = 'ALTER TABLE `' . $tableName . '` ADD KEY `idx_' . $colName . '` (`' . $colName . '`);';
+                }
+            }
+            foreach ($previousColumns as $colName => $_column) {
+                $still = false;
+                foreach ($table['columns'] as $column) {
+                    if ($column['name'] === $colName) {
+                        $still = true;
+                        break;
+                    }
+                }
+                if (!$still) {
+                    $warnings[] = 'Column ' . $name . '.' . $colName . ' was removed from the plugin but left in the database.';
+                }
+            }
+            if (empty($previousTables[$name]['timestamps']) && !empty($table['timestamps'])) {
+                $statements[] = 'ALTER TABLE `' . $tableName . '` ADD COLUMN `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, ADD COLUMN `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;';
+            }
+        }
+        foreach ($previousTables as $name => $_table) {
+            if (!isset($currentTables[$name])) {
+                $warnings[] = 'Table ' . $name . ' was removed from the plugin but left in the database.';
+            }
+        }
+
+        if ($statements === []) {
+            return $warnings === [] ? null : ['path' => '', 'sql' => '', 'warnings' => $warnings];
+        }
+
+        $next = 2;
+        foreach ($existingFiles as $file) {
+            if (preg_match('/^(\d+)_/', basename((string) $file), $match) === 1) {
+                $next = max($next, ((int) $match[1]) + 1);
+            }
+        }
+        $path = 'Migrations/' . sprintf('%03d', $next) . '_schema.sql';
+        $sql = '-- ' . trim(self::MANAGED_MARKER) . "\n" . implode("\n", $statements) . "\n";
+
+        return ['path' => $path, 'sql' => $sql, 'warnings' => $warnings];
+    }
+
+    /**
      * @param array<string, mixed> $spec
      */
     private static function confYaml(array $spec, string $className): string
@@ -529,15 +628,19 @@ class PluginBuilderGenerator
     {
         $name = self::methodName($route['id']);
         $sig = $route['area'] === 'server' ? 'Request $request, string $uuidShort' : 'Request $request';
-        $body = match ($route['handler']) {
-            'json' => self::jsonHandler($route),
-            'settings_read' => self::settingsReadHandler($route),
-            'settings_write' => self::settingsWriteHandler($route),
-            'console' => self::consoleHandler($route),
-            'db_list' => self::dbListHandler($spec['meta']['identifier'], $route),
-            'db_insert' => self::dbInsertHandler($spec, $route),
-            default => self::customHandler($route),
-        };
+        if (($route['area'] ?? '') === 'public' && PluginBuilderSpec::isRestrictedPublicHandler($route['handler'])) {
+            $body = "            return ApiResponse::error('This handler is not available on public routes', 'HANDLER_NOT_ALLOWED', 403);";
+        } else {
+            $body = match ($route['handler']) {
+                'json' => self::jsonHandler($route),
+                'settings_read' => self::settingsReadHandler($route),
+                'settings_write' => self::settingsWriteHandler($route),
+                'console' => self::consoleHandler($route),
+                'db_list' => self::dbListHandler($spec['meta']['identifier'], $route),
+                'db_insert' => self::dbInsertHandler($spec, $route),
+                default => self::customHandler($route),
+            };
+        }
 
         return "    public function {$name}({$sig}): Response\n    {\n        try {\n{$body}\n        } catch (\\Throwable \$e) {\n            return ApiResponse::error('Request failed: ' . \$e->getMessage(), 'PLUGIN_HANDLER_FAILED', 500);\n        }\n    }";
     }
@@ -831,7 +934,12 @@ PHP;
                 'group' => $page['group'] !== '' ? $page['group'] : $spec['meta']['name'],
             ];
             if ($page['permission'] !== '') {
-                $item['permission'] = 'plugin.' . $identifier . '.' . $page['permission'];
+                $adminPerms = array_column($spec['permissions'], 'name');
+                $subuserPerms = array_column($spec['subuser_permissions'], 'name');
+                $isPluginPerm = in_array($page['permission'], $adminPerms, true) || in_array($page['permission'], $subuserPerms, true);
+                $item['permission'] = $isPluginPerm
+                    ? 'plugin.' . $identifier . '.' . $page['permission']
+                    : $page['permission'];
             }
             $out[$page['area']][$page['path']] = $item;
         }
@@ -914,8 +1022,20 @@ PHP;
      */
     private static function routeMap(array $spec, string $area): array
     {
+        $allowed = match ($area) {
+            'admin' => ['admin'],
+            'server' => ['server'],
+            'public' => ['public'],
+            default => ['user'],
+        };
         $map = [];
         foreach (self::allRoutes($spec) as $route) {
+            if (!in_array($route['area'], $allowed, true)) {
+                continue;
+            }
+            if ($area === 'public' && PluginBuilderSpec::isRestrictedPublicHandler($route['handler'])) {
+                continue;
+            }
             $map[$route['id']] = [
                 'area' => $route['area'],
                 'method' => $route['method'],
