@@ -489,7 +489,7 @@ class PluginBuilderCatalog
         foreach (self::widgetLocations() as $item) {
             $out[] = [
                 'id' => $item['id'],
-                'name' => $item['name'] ?? self::labelize($item['id']),
+                'name' => $item['name'],
                 'group' => 'Slots',
                 'kind' => 'slot',
             ];

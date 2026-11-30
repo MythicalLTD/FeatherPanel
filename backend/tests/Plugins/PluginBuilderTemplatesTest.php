@@ -16,12 +16,12 @@
  */
 
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Yaml\Yaml;
 use App\Plugins\Builder\PluginBuilderSpec;
 use App\Plugins\Builder\PluginBuilderCatalog;
-use App\Plugins\Builder\PluginBuilderTemplates;
 use App\Plugins\Builder\PluginBuilderGenerator;
 use App\Plugins\Builder\PluginBuilderInstaller;
-use Symfony\Component\Yaml\Yaml;
+use App\Plugins\Builder\PluginBuilderTemplates;
 
 class PluginBuilderTemplatesTest extends TestCase
 {

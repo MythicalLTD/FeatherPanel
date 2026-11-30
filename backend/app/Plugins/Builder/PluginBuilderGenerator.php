@@ -1369,6 +1369,7 @@ PHP;
     private static function clientRoutePath(string $identifier, array $route): string
     {
         $suffix = ltrim((string) $route['path'], '/');
+
         return match ($route['area']) {
             'admin' => '/api/admin/' . $identifier . '/' . $suffix,
             'user' => '/api/user/' . $identifier . '/' . $suffix,
