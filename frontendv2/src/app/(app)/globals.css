@@ -20,7 +20,10 @@
     }
 }
 
-:root {
+:root,
+.light,
+[data-fp-theme='light'],
+[data-fos-theme='light'] {
     --background: 0 0% 100%;
     --foreground: 0 0% 9%;
     --card: 0 0% 100%;
@@ -80,7 +83,8 @@
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 }
 
-.dark {
+.dark,
+[data-fp-theme='dark'] {
     --background: 220 15% 6%;
     --foreground: 210 20% 98%;
     --card: 220 15% 9%;
