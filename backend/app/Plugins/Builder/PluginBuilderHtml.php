@@ -161,10 +161,34 @@ class PluginBuilderHtml
 
                 return '<section class="fpb-card"' . $attr . '>' . $head . '<div class="fpb-stack">' . self::renderBlocks(self::childBlocks($block, 0), $actions) . '</div></section>';
             case 'grid':
-                return '<div class="fpb-grid"' . $attr . '>'
-                    . '<div class="fpb-stack">' . self::renderBlocks(self::childBlocks($block, 0), $actions) . '</div>'
-                    . '<div class="fpb-stack">' . self::renderBlocks(self::childBlocks($block, 1), $actions) . '</div>'
-                    . '</div>';
+                $cols = max(2, min(4, (int) ($p['columns'] ?? 2)));
+                $cells = '';
+                for ($i = 0; $i < $cols; ++$i) {
+                    $cells .= '<div class="fpb-stack">' . self::renderBlocks(self::childBlocks($block, $i), $actions) . '</div>';
+                }
+
+                return '<div class="fpb-grid fpb-grid-' . $cols . '"' . $attr . '>' . $cells . '</div>';
+            case 'stack':
+                $dir = ($p['direction'] ?? 'vertical') === 'horizontal' ? 'horizontal' : 'vertical';
+                $gap = self::e((string) ($p['gap'] ?? 'md'));
+
+                return '<div class="fpb-stack fpb-stack-' . $dir . ' fpb-gap-' . $gap . '"' . $attr . '>'
+                    . self::renderBlocks(self::childBlocks($block, 0), $actions) . '</div>';
+            case 'tabs':
+                $tabs = is_array($p['tabs'] ?? null) ? $p['tabs'] : [];
+                $nav = '';
+                $panels = '';
+                foreach ($tabs as $i => $tab) {
+                    $tabId = self::e((string) ($tab['id'] ?? $i));
+                    $selected = $i === 0 ? 'true' : 'false';
+                    $hidden = $i === 0 ? '' : ' hidden';
+                    $nav .= '<button type="button" class="fpb-tab" data-fpb-tab="' . $tabId . '" aria-selected="' . $selected . '">' . self::e((string) ($tab['label'] ?? $tabId)) . '</button>';
+                    $panels .= '<div class="fpb-tab-panel" data-fpb-tab-panel="' . $tabId . '"' . $hidden . '>'
+                        . self::renderBlocks(self::childBlocks($block, $i), $actions) . '</div>';
+                }
+                $actions[(string) $block['id']] = ['type' => 'tabs'];
+
+                return '<div class="fpb-tabs"' . $attr . '><div class="fpb-tab-list" role="tablist">' . $nav . '</div>' . $panels . '</div>';
             case 'heading':
                 $level = (int) $p['level'];
 
@@ -172,9 +196,7 @@ class PluginBuilderHtml
             case 'text':
                 return '<div class="fpb-text"' . $attr . '>' . self::markdown($p['text']) . '</div>';
             case 'stat':
-                if ($p['route'] !== '') {
-                    $actions[(string) $block['id']] = ['type' => 'stat', 'route' => $p['route'], 'field' => $p['field']];
-                }
+                $actions[(string) $block['id']] = self::bindAction('stat', $p, ['field' => $p['field'] ?? '']);
 
                 return '<div class="fpb-stat"' . $attr . '>'
                     . '<span class="fpb-stat-label">' . self::e($p['label']) . '</span>'
@@ -189,7 +211,7 @@ class PluginBuilderHtml
 
                 return '<div class="fpb-badges"' . $attr . '>' . $items . '</div>';
             case 'table':
-                $actions[(string) $block['id']] = ['type' => 'table', 'route' => $p['route'], 'columns' => $p['columns'], 'empty' => $p['empty']];
+                $actions[(string) $block['id']] = self::bindAction('table', $p, ['columns' => $p['columns'], 'empty' => $p['empty']]);
                 $head = '';
                 foreach ($p['columns'] as $column) {
                     $head .= '<th scope="col">' . self::e($column['label'] !== '' ? $column['label'] : $column['key']) . '</th>';
@@ -215,9 +237,7 @@ class PluginBuilderHtml
             case 'spacer':
                 return '<div class="fpb-spacer fpb-spacer-' . self::e($p['size']) . '" aria-hidden="true"' . $attr . '></div>';
             case 'code':
-                if ($p['route'] !== '') {
-                    $actions[(string) $block['id']] = ['type' => 'code', 'route' => $p['route']];
-                }
+                $actions[(string) $block['id']] = self::bindAction('code', $p);
 
                 return '<figure class="fpb-code"' . $attr . '>'
                     . ($p['title'] !== '' ? '<figcaption>' . self::e($p['title']) . '</figcaption>' : '')
@@ -233,6 +253,7 @@ class PluginBuilderHtml
                     'type' => 'button',
                     'action' => $p['action'],
                     'route' => $p['route'],
+                    'graph_id' => $p['graph_id'] ?? '',
                     'command' => $p['command'],
                     'url' => $p['url'],
                     'message' => $p['message'],
@@ -273,9 +294,70 @@ class PluginBuilderHtml
                     . '<select id="' . $inputId . '" class="fpb-input">' . $options . '</select>'
                     . ($p['description'] !== '' ? '<p class="fpb-muted fpb-small">' . self::e($p['description']) . '</p>' : '')
                     . '</div>';
+            case 'list':
+                $actions[(string) $block['id']] = self::bindAction('list', $p, [
+                    'title_key' => $p['title_key'] ?? 'name',
+                    'subtitle_key' => $p['subtitle_key'] ?? '',
+                    'empty' => $p['empty'] ?? '',
+                ]);
+
+                return '<ul class="fpb-list"' . $attr . ' data-fpb-rows><li class="fpb-muted">Loading…</li></ul>';
+            case 'chart':
+                $actions[(string) $block['id']] = self::bindAction('chart', $p, [
+                    'chart' => $p['chart'] ?? 'bar',
+                    'label_key' => $p['label_key'] ?? 'label',
+                    'value_key' => $p['value_key'] ?? 'value',
+                    'empty' => $p['empty'] ?? '',
+                ]);
+
+                return '<div class="fpb-chart"' . $attr . '><div class="fpb-chart-bars" data-fpb-chart></div><p class="fpb-muted fpb-small" data-fpb-empty>' . self::e((string) ($p['empty'] ?? '')) . '</p></div>';
+            case 'image':
+                $src = (string) ($p['src'] ?? '');
+                if ($src === '' || (!PluginBuilderSpec::isSafeLink($src) && !PluginBuilderSpec::isHttpUrl($src))) {
+                    return '<div class="fpb-image fpb-muted"' . $attr . '>' . self::e((string) (($p['alt'] ?? '') !== '' ? $p['alt'] : 'Image')) . '</div>';
+                }
+
+                return '<img class="fpb-image fpb-image-' . self::e((string) ($p['fit'] ?? 'contain')) . '"' . $attr
+                    . ' src="' . self::e($src) . '" alt="' . self::e((string) ($p['alt'] ?? '')) . '" style="max-height:' . (int) ($p['height'] ?? 180) . 'px">';
+            case 'modal':
+                $actions[(string) $block['id']] = ['type' => 'modal'];
+
+                return '<div class="fpb-modal-wrap"' . $attr . '>'
+                    . '<button type="button" class="fpb-btn fpb-btn-' . self::e((string) ($p['variant'] ?? 'outline')) . '" data-fpb-modal-open>' . self::e((string) ($p['label'] ?? 'Open')) . '</button>'
+                    . '<dialog class="fpb-dialog"><div class="fpb-dialog-head"><strong>' . self::e((string) ($p['title'] ?? '')) . '</strong>'
+                    . '<button type="button" class="fpb-btn fpb-btn-outline" data-fpb-modal-close>&times;</button></div>'
+                    . '<div class="fpb-stack">' . self::renderBlocks(self::childBlocks($block, 0), $actions) . '</div></dialog></div>';
+            case 'file':
+                $actions[(string) $block['id']] = self::bindAction('file', $p, [
+                    'target' => $p['target'] ?? 'route',
+                    'setting' => $p['setting'] ?? '',
+                    'multiple' => (bool) ($p['multiple'] ?? false),
+                ]);
+                $accept = ($p['accept'] ?? '') !== '' ? ' accept="' . self::e((string) $p['accept']) . '"' : '';
+                $multi = !empty($p['multiple']) ? ' multiple' : '';
+
+                return '<div class="fpb-field"' . $attr . '><label>' . self::e((string) ($p['label'] ?? 'Choose file')) . '</label>'
+                    . '<input type="file" class="fpb-input" data-fpb-file' . $multi . $accept . '></div>';
         }
 
         return '';
+    }
+
+    /**
+     * @param array<string, mixed> $p
+     * @param array<string, mixed> $extra
+     *
+     * @return array<string, mixed>
+     */
+    private static function bindAction(string $type, array $p, array $extra = []): array
+    {
+        return array_merge([
+            'type' => $type,
+            'source' => $p['source'] ?? 'static',
+            'route' => $p['route'] ?? '',
+            'graph_id' => $p['graph_id'] ?? '',
+            'field' => $p['field'] ?? '',
+        ], $extra);
     }
 
     /**
@@ -374,6 +456,24 @@ html,body{margin:0;background:var(--fpb-bg);color:var(--fpb-fg);font:14px/1.55 u
 .fpb-switch{appearance:none;width:36px;height:20px;border-radius:999px;background:var(--fpb-border);position:relative;cursor:pointer;flex:none;margin:0;transition:background .15s}
 .fpb-switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
 .fpb-switch:checked{background:var(--fpb-primary)}.fpb-switch:checked::after{transform:translateX(16px);background:var(--fpb-primary-fg)}
+.fpb-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fpb-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fpb-stack-horizontal{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+.fpb-gap-sm{gap:8px}.fpb-gap-md{gap:14px}.fpb-gap-lg{gap:22px}
+.fpb-tabs{display:flex;flex-direction:column;gap:12px}
+.fpb-tab-list{display:flex;gap:4px;border-bottom:1px solid var(--fpb-border);padding-bottom:0}
+.fpb-tab{background:transparent;border:0;border-bottom:2px solid transparent;color:var(--fpb-muted);padding:8px 12px;cursor:pointer;font:inherit}
+.fpb-tab[aria-selected="true"]{color:var(--fpb-fg);border-bottom-color:var(--fpb-primary)}
+.fpb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.fpb-list li{border:1px solid var(--fpb-border);border-radius:10px;padding:10px 12px;background:var(--fpb-card)}
+.fpb-chart{min-height:140px}
+.fpb-chart-bars{display:flex;align-items:flex-end;gap:8px;height:140px}
+.fpb-chart-bar{flex:1;background:var(--fpb-primary);border-radius:4px 4px 0 0;min-height:2px}
+.fpb-image{display:block;max-width:100%;border-radius:12px;border:1px solid var(--fpb-border);object-fit:contain;background:var(--fpb-card)}
+.fpb-image-cover{object-fit:cover}
+.fpb-dialog{border:1px solid var(--fpb-border);border-radius:16px;background:var(--fpb-bg);color:var(--fpb-fg);padding:16px;max-width:min(560px,92vw)}
+.fpb-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+@media(max-width:720px){.fpb-grid,.fpb-grid-3,.fpb-grid-4,.fpb-stack-horizontal{grid-template-columns:1fr;flex-direction:column}}
 CSS;
     }
 
@@ -619,6 +719,23 @@ CSS;
 
   if (fp && fp.ready) { try { fp.ready(); } catch (e) {} }
 })();
+
+document.querySelectorAll('.fpb-tabs').forEach(function(root){
+  root.querySelectorAll('[data-fpb-tab]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-fpb-tab');
+      root.querySelectorAll('[data-fpb-tab]').forEach(function(b){ b.setAttribute('aria-selected', b===btn ? 'true':'false'); });
+      root.querySelectorAll('[data-fpb-tab-panel]').forEach(function(p){ p.hidden = p.getAttribute('data-fpb-tab-panel') !== id; });
+    });
+  });
+});
+document.querySelectorAll('.fpb-modal-wrap').forEach(function(root){
+  var dlg = root.querySelector('dialog');
+  var open = root.querySelector('[data-fpb-modal-open]');
+  var close = root.querySelector('[data-fpb-modal-close]');
+  if (open && dlg) open.addEventListener('click', function(){ dlg.showModal(); });
+  if (close && dlg) close.addEventListener('click', function(){ dlg.close(); });
+});
 JS;
     }
 }

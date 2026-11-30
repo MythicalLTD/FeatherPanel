@@ -72,7 +72,7 @@ class PluginBuilderGenerator
         foreach ($spec['widgets'] as $widget) {
             $rel = $identifier . '/' . $widget['id'] . '.html';
             $files['Frontend/Components/' . $rel] = self::compileSurface($spec, $widget['blocks'], $widget['title'], self::widgetArea($widget['page']), true);
-            $widgets[] = self::widgetManifest($identifier, $widget, $rel);
+            $widgets[] = self::widgetManifest($spec, $identifier, $widget, $rel);
         }
         if ($widgets !== []) {
             $files['Frontend/widgets.json'] = self::encodeJson($widgets);
@@ -290,6 +290,64 @@ class PluginBuilderGenerator
         $sql = '-- ' . trim(self::MANAGED_MARKER) . "\n" . implode("\n", $statements) . "\n";
 
         return ['path' => $path, 'sql' => $sql, 'warnings' => $warnings];
+    }
+
+    /**
+     * Graphs referenced by pages or widgets, grouped by route area.
+     *
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, list<string>>
+     */
+    public static function usedUiGraphs(array $spec): array
+    {
+        $out = [];
+        $add = static function (string $graphId, string $area) use (&$out): void {
+            if ($graphId === '') {
+                return;
+            }
+            $out[$graphId] ??= [];
+            if (!in_array($area, $out[$graphId], true)) {
+                $out[$graphId][] = $area;
+            }
+        };
+        foreach ($spec['pages'] as $page) {
+            $area = self::pageRouteArea((string) $page['area']);
+            foreach (PluginBuilderSpec::flattenBlocks($page['blocks']) as $block) {
+                $add(self::blockGraphId($block), $area);
+            }
+        }
+        foreach ($spec['widgets'] as $widget) {
+            $area = self::pageRouteArea(self::widgetArea((string) $widget['page']));
+            foreach (PluginBuilderSpec::flattenBlocks($widget['blocks']) as $block) {
+                $add(self::blockGraphId($block), $area);
+            }
+        }
+
+        return $out;
+    }
+
+    public static function pageRouteArea(string $pageArea): string
+    {
+        return match ($pageArea) {
+            'admin' => 'admin',
+            'server', 'vds', 'webspace' => 'server',
+            'public' => 'public',
+            default => 'user',
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $block
+     */
+    public static function blockGraphId(array $block): string
+    {
+        $p = is_array($block['props'] ?? null) ? $block['props'] : [];
+        $usesGraph = ($p['source'] ?? '') === 'graph'
+            || (($block['type'] ?? '') === 'button' && ($p['action'] ?? '') === 'graph')
+            || ($p['target'] ?? '') === 'graph';
+
+        return $usesGraph ? (string) ($p['graph_id'] ?? '') : '';
     }
 
     /**
@@ -577,6 +635,37 @@ class PluginBuilderGenerator
                 'handler' => 'settings_write',
                 'config' => ['keys' => array_column(array_filter($spec['settings'], static fn (array $s): bool => $s['scope'] === 'server'), 'name')],
             ];
+        }
+
+        $existingGraph = [];
+        foreach ($routes as $route) {
+            $gid = (string) (($route['config']['graph_id'] ?? '') ?: '');
+            if ($gid !== '' && ($route['handler'] ?? '') === 'graph') {
+                $existingGraph[$route['area'] . ':' . $gid] = true;
+            }
+        }
+        foreach (self::usedUiGraphs($spec) as $graphId => $areas) {
+            foreach ($areas as $area) {
+                $key = $area . ':' . $graphId;
+                if (isset($existingGraph[$key])) {
+                    continue;
+                }
+                $id = 'ui_graph_' . $area . '_' . $graphId;
+                if (in_array($id, array_column($routes, 'id'), true)) {
+                    continue;
+                }
+                $routes[] = [
+                    'id' => $id,
+                    'area' => $area,
+                    'method' => 'POST',
+                    'path' => '_graph/' . $graphId,
+                    'permission' => '',
+                    'subuser_permission' => '',
+                    'handler' => 'graph',
+                    'config' => ['graph_id' => $graphId],
+                ];
+                $existingGraph[$key] = true;
+            }
         }
 
         return $routes;
@@ -941,6 +1030,9 @@ PHP;
                 'description' => $page['description'],
                 'category' => $page['area'],
                 'group' => $page['group'] !== '' ? $page['group'] : $spec['meta']['name'],
+                'render' => 'native',
+                'blocks' => $page['blocks'],
+                'routes' => self::routeMap($spec, $page['area']),
             ];
             if ($page['permission'] !== '') {
                 $adminPerms = array_column($spec['permissions'], 'name');
@@ -973,6 +1065,9 @@ PHP;
                 'name' => $page['title'] !== '' ? $page['title'] : $page['id'],
                 'component' => '/' . $identifier . '/' . $page['id'] . '.html',
                 'enabled' => true,
+                'render' => 'native',
+                'blocks' => $page['blocks'],
+                'routes' => self::routeMap($spec, 'public'),
             ];
         }
 
@@ -984,7 +1079,13 @@ PHP;
      *
      * @return array<string, mixed>
      */
-    private static function widgetManifest(string $identifier, array $widget, string $rel): array
+    /**
+     * @param array<string, mixed> $spec
+     * @param array<string, mixed> $widget
+     *
+     * @return array<string, mixed>
+     */
+    private static function widgetManifest(array $spec, string $identifier, array $widget, string $rel): array
     {
         return [
             'id' => $identifier . '-' . $widget['id'],
@@ -1005,6 +1106,9 @@ PHP;
                 'minHeight' => $widget['min_height'] . 'px',
                 'title' => $widget['title'] !== '' ? $widget['title'] : $widget['id'],
             ],
+            'render' => 'native',
+            'blocks' => $widget['blocks'],
+            'routes' => self::routeMap($spec, self::widgetArea((string) $widget['page'])),
         ];
     }
 

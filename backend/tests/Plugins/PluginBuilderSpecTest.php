@@ -247,7 +247,12 @@ class PluginBuilderSpecTest extends TestCase
     {
         $blocks = [];
         foreach (PluginBuilderSpec::BLOCK_TYPES as $type) {
-            $blocks[] = ['type' => $type, 'props' => [], 'children' => $type === 'grid' ? [[], []] : ($type === 'section' ? [[]] : [])];
+            $children = [];
+            if (in_array($type, PluginBuilderSpec::CONTAINER_BLOCKS, true)) {
+                $slots = PluginBuilderSpec::childSlotCount($type, $type === 'tabs' ? ['tabs' => [['id' => 'tab_one', 'label' => 'One'], ['id' => 'tab_two', 'label' => 'Two']]] : []);
+                $children = array_fill(0, $slots, []);
+            }
+            $blocks[] = ['type' => $type, 'props' => [], 'children' => $children];
         }
         $spec = PluginBuilderSpec::normalize([
             'meta' => ['identifier' => 'myplugin', 'name' => 'My Plugin', 'version' => '1.0.0'],
@@ -268,6 +273,74 @@ class PluginBuilderSpecTest extends TestCase
             ]],
         ]);
         $this->assertSame([], PluginBuilderSpec::validate($spec));
+    }
+
+    public function testGraphBoundBlocksValidateAndCompileToNativeManifest(): void
+    {
+        $graph = [
+            'id' => 'stats',
+            'name' => 'Stats',
+            'nodes' => [
+                ['id' => 'start', 'type' => 'route_request', 'position' => ['x' => 0, 'y' => 0], 'data' => []],
+                ['id' => 'ret', 'type' => 'json_response', 'position' => ['x' => 200, 'y' => 0], 'data' => ['data' => ['online' => 12], 'message' => 'OK']],
+            ],
+            'edges' => [
+                ['id' => 'e1', 'source' => 'start', 'sourceHandle' => 'exec', 'target' => 'ret', 'targetHandle' => 'exec'],
+            ],
+        ];
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => [
+                'identifier' => 'uibuild',
+                'name' => 'UI Build',
+                'version' => '1.0.0',
+                'flags' => ['hasEvents'],
+                'target' => 'v1.5.6',
+                'icon' => 'https://github.com/featherpanel-com.png',
+                'dependencies' => [],
+                'requiredConfigs' => [],
+            ],
+            'graphs' => [$graph],
+            'pages' => [[
+                'id' => 'overview',
+                'title' => 'Overview',
+                'area' => 'admin',
+                'path' => '/overview',
+                'icon' => 'puzzle',
+                'blocks' => [
+                    [
+                        'type' => 'stat',
+                        'props' => ['label' => 'Online', 'value' => '0', 'source' => 'graph', 'graph_id' => 'stats', 'field' => 'online'],
+                    ],
+                    [
+                        'type' => 'button',
+                        'props' => ['label' => 'Refresh', 'action' => 'graph', 'graph_id' => 'stats'],
+                    ],
+                    [
+                        'type' => 'tabs',
+                        'props' => ['tabs' => [['id' => 'one', 'label' => 'One'], ['id' => 'two', 'label' => 'Two']]],
+                        'children' => [
+                            [['type' => 'heading', 'props' => ['text' => 'Hello']]],
+                            [['type' => 'chart', 'props' => ['source' => 'graph', 'graph_id' => 'stats']]],
+                        ],
+                    ],
+                ],
+            ]],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+        $generated = App\Plugins\Builder\PluginBuilderGenerator::generate($spec);
+        $this->assertArrayHasKey('Frontend/sidebar.json', $generated['files']);
+        $sidebar = json_decode($generated['files']['Frontend/sidebar.json'], true);
+        $this->assertIsArray($sidebar);
+        $item = $sidebar['admin']['/overview'] ?? null;
+        $this->assertIsArray($item);
+        $this->assertSame('native', $item['render']);
+        $this->assertNotEmpty($item['blocks']);
+        $this->assertNotEmpty($item['routes']);
+        $routePhp = $generated['files']['Routes/BuilderRoutes.php'] ?? '';
+        $this->assertStringContainsString('_graph/stats', $routePhp);
+        $html = $generated['files']['Frontend/Components/uibuild/overview.html'] ?? '';
+        $this->assertStringContainsString('fpb-tabs', $html);
+        $this->assertStringContainsString('fpb-stat', $html);
     }
 
     /**

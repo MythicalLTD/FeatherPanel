@@ -58,12 +58,13 @@ class PluginBuilderSpec
         'hasEvents',
     ];
 
-    public const CONTAINER_BLOCKS = ['section', 'grid'];
+    public const CONTAINER_BLOCKS = ['section', 'grid', 'stack', 'tabs', 'modal'];
     public const BLOCK_TYPES = [
-        'section', 'grid', 'heading', 'text', 'stat', 'badges', 'table', 'keyvalue', 'alert',
-        'divider', 'spacer', 'code', 'embed', 'button', 'form', 'toggle', 'select',
+        'section', 'grid', 'stack', 'tabs', 'heading', 'text', 'stat', 'badges', 'table', 'list',
+        'keyvalue', 'alert', 'divider', 'spacer', 'code', 'embed', 'image', 'chart', 'button',
+        'form', 'toggle', 'select', 'modal', 'file',
     ];
-    public const BUTTON_ACTIONS = ['route', 'console', 'confirm', 'navigate', 'toast'];
+    public const BUTTON_ACTIONS = ['route', 'console', 'confirm', 'navigate', 'toast', 'graph'];
     public const TONES = ['neutral', 'info', 'success', 'warning', 'danger'];
 
     /** Public page prefixes owned by the panel itself. */
@@ -339,6 +340,13 @@ class PluginBuilderSpec
             $errors = array_merge($errors, self::validateHandler($label, $route, $settingNames, $tableNames));
         }
 
+        $graphIds = [];
+        foreach ($spec['graphs'] ?? [] as $graph) {
+            if (is_array($graph) && isset($graph['id']) && is_string($graph['id']) && $graph['id'] !== '') {
+                $graphIds[$graph['id']] = $graph;
+            }
+        }
+
         $pageKeys = [];
         $ids = [];
         foreach ($spec['pages'] as $i => $page) {
@@ -375,7 +383,7 @@ class PluginBuilderSpec
             } elseif ($page['permission'] !== '' && !in_array($page['permission'], $adminPerms, true)) {
                 $errors[] = "{$label}: permission \"{$page['permission']}\" is not declared in Permissions.";
             }
-            $errors = array_merge($errors, self::validateBlocks($label, $page['blocks'], $routeIds, $settingNames, $page['area']));
+            $errors = array_merge($errors, self::validateBlocks($label, $page['blocks'], $routeIds, $settingNames, $graphIds, $page['area']));
         }
 
         foreach ($spec['widgets'] as $i => $widget) {
@@ -389,7 +397,7 @@ class PluginBuilderSpec
             if (preg_match(self::WIDGET_SLUG_REGEX, $widget['page']) !== 1 || preg_match(self::WIDGET_SLUG_REGEX, $widget['location']) !== 1) {
                 $errors[] = "{$label}: pick a page slug and a location.";
             }
-            $errors = array_merge($errors, self::validateBlocks($label, $widget['blocks'], $routeIds, $settingNames, PluginBuilderGenerator::widgetArea($widget['page'])));
+            $errors = array_merge($errors, self::validateBlocks($label, $widget['blocks'], $routeIds, $settingNames, $graphIds, PluginBuilderGenerator::widgetArea($widget['page'])));
         }
 
         $eventIds = [];
@@ -498,6 +506,43 @@ class PluginBuilderSpec
     }
 
     /**
+     * How many child columns a container block holds.
+     *
+     * @param array<string, mixed> $props
+     */
+    public static function childSlotCount(string $type, array $props): int
+    {
+        return match ($type) {
+            'grid' => max(2, min(4, (int) ($props['columns'] ?? 2))),
+            'tabs' => max(1, min(8, count($props['tabs'] ?? []))),
+            'section', 'stack', 'modal' => 1,
+            default => 0,
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $p
+     *
+     * @return array{source: string, route: string, graph_id: string, field: string}
+     */
+    public static function bindProps(array $p): array
+    {
+        $route = self::str($p['route'] ?? '');
+        $graphId = self::str($p['graph_id'] ?? '');
+        $source = self::oneOf($p['source'] ?? '', ['static', 'route', 'graph'], '');
+        if ($source === '') {
+            $source = $graphId !== '' ? 'graph' : ($route !== '' ? 'route' : 'static');
+        }
+
+        return [
+            'source' => $source,
+            'route' => $route,
+            'graph_id' => $graphId,
+            'field' => self::str($p['field'] ?? '', 80),
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $route
      * @param array<string, array<string, mixed>> $settings
      * @param array<string, array<string, mixed>> $tables
@@ -580,10 +625,11 @@ class PluginBuilderSpec
      * @param list<array<string, mixed>> $blocks
      * @param array<string, array<string, mixed>> $routes
      * @param array<string, array<string, mixed>> $settings
+     * @param array<string, array<string, mixed>> $graphs
      *
      * @return list<string>
      */
-    private static function validateBlocks(string $label, array $blocks, array $routes, array $settings, string $surface): array
+    private static function validateBlocks(string $label, array $blocks, array $routes, array $settings, array $graphs, string $surface): array
     {
         $errors = [];
         $checkScope = static function (string $key) use ($label, $settings, $surface, &$errors): void {
@@ -602,9 +648,14 @@ class PluginBuilderSpec
         foreach (self::flattenBlocks($blocks) as $block) {
             $props = $block['props'];
             $type = $block['type'];
-            $needsRoute = ($type === 'table')
-                || ($type === 'stat' && $props['route'] !== '')
-                || ($type === 'code' && $props['route'] !== '')
+            $source = (string) ($props['source'] ?? '');
+            $needsRoute = ($source === 'route' && in_array($type, ['table', 'list', 'stat', 'code', 'chart', 'file'], true))
+                || ($type === 'table' && $source !== 'graph' && $source !== 'static' && ($props['route'] ?? '') !== '')
+                || ($type === 'stat' && ($props['route'] ?? '') !== '' && $source !== 'graph')
+                || ($type === 'code' && ($props['route'] ?? '') !== '' && $source !== 'graph')
+                || ($type === 'chart' && $source === 'route')
+                || ($type === 'list' && $source === 'route')
+                || ($type === 'file' && ($props['target'] ?? '') === 'route')
                 || ($type === 'button' && $props['action'] === 'route')
                 || ($type === 'form' && $props['target'] === 'route')
                 || (in_array($type, ['toggle', 'select'], true) && $props['target'] === 'route');
@@ -649,6 +700,23 @@ class PluginBuilderSpec
             } elseif ($type === 'button' && $props['action'] === 'console' && (trim($props['command']) === '' || preg_match('/[\r\n]/', $props['command']) === 1)) {
                 $errors[] = "{$label}: console buttons need one command.";
             }
+            $graphId = (string) ($props['graph_id'] ?? '');
+            $needsGraph = $source === 'graph' || ($type === 'button' && ($props['action'] ?? '') === 'graph') || ($type === 'file' && ($props['target'] ?? '') === 'graph');
+            if ($needsGraph && $graphId !== '' && !isset($graphs[$graphId])) {
+                $errors[] = "{$label}: a {$type} block is linked to a logic graph that does not exist.";
+            }
+            if ($needsGraph && $graphId !== '' && isset($graphs[$graphId]) && $surface === 'public') {
+                foreach (($graphs[$graphId]['nodes'] ?? []) as $node) {
+                    $nodeType = is_array($node) ? (string) ($node['type'] ?? '') : '';
+                    if (in_array($nodeType, \App\Plugins\PluginGraphRuntime::PUBLIC_BLOCKED_TYPES, true)) {
+                        $errors[] = "{$label}: public pages cannot use a graph that contains {$nodeType}.";
+                        break;
+                    }
+                }
+            }
+            if ($type === 'image' && ($props['src'] ?? '') !== '' && !self::isSafeLink((string) $props['src']) && !self::isHttpUrl((string) $props['src'])) {
+                $errors[] = "{$label}: images need a panel path or http(s) URL.";
+            }
         }
 
         return $errors;
@@ -676,10 +744,11 @@ class PluginBuilderSpec
             if (preg_match('/^[A-Za-z0-9_\-]{1,40}$/', $id) !== 1) {
                 $id = 'b' . substr(hash('sha256', $type . $count . json_encode($block)), 0, 10);
             }
+            $props = self::normalizeProps($type, is_array($block['props'] ?? null) ? $block['props'] : []);
             $children = [];
             if (in_array($type, self::CONTAINER_BLOCKS, true)) {
                 $rawChildren = is_array($block['children'] ?? null) ? array_values($block['children']) : [];
-                $columns = $type === 'grid' ? 2 : 1;
+                $columns = self::childSlotCount($type, $props);
                 for ($c = 0; $c < $columns; ++$c) {
                     $children[] = self::normalizeBlocks($rawChildren[$c] ?? [], $depth + 1, $count);
                 }
@@ -687,7 +756,7 @@ class PluginBuilderSpec
             $out[] = [
                 'id' => $id,
                 'type' => $type,
-                'props' => self::normalizeProps($type, is_array($block['props'] ?? null) ? $block['props'] : []),
+                'props' => $props,
                 'children' => $children,
             ];
         }
@@ -706,28 +775,56 @@ class PluginBuilderSpec
 
         return match ($type) {
             'section' => ['title' => self::str($p['title'] ?? '', 120), 'description' => self::str($p['description'] ?? '', 300)],
-            'grid' => [],
+            'stack' => ['direction' => self::oneOf($p['direction'] ?? 'vertical', ['vertical', 'horizontal'], 'vertical'), 'gap' => self::oneOf($p['gap'] ?? 'md', ['sm', 'md', 'lg'], 'md')],
+            'tabs' => ['tabs' => self::normalizeTabItems($p['tabs'] ?? [])],
+            'grid' => ['columns' => max(2, min(4, (int) ($p['columns'] ?? 2)))],
             'heading' => ['text' => self::str($p['text'] ?? 'Heading', 200), 'level' => max(1, min(3, (int) ($p['level'] ?? 2)))],
             'text' => ['text' => self::str($p['text'] ?? '', 5000)],
-            'stat' => [
+            'stat' => array_merge([
                 'label' => self::str($p['label'] ?? 'Metric', 80),
                 'value' => self::str($p['value'] ?? '0', 80),
                 'hint' => self::str($p['hint'] ?? '', 120),
-                'route' => self::str($p['route'] ?? ''),
-                'field' => self::str($p['field'] ?? '', 80),
-            ],
+            ], self::bindProps($p)),
             'badges' => ['items' => self::mapList($p['items'] ?? [], static fn (array $i): array => [
                 'label' => self::str($i['label'] ?? '', 60),
                 'tone' => self::oneOf($i['tone'] ?? 'neutral', self::TONES, 'neutral'),
             ])],
-            'table' => [
-                'route' => self::str($p['route'] ?? ''),
+            'table' => array_merge([
                 'columns' => self::mapList($p['columns'] ?? [], static fn (array $c): array => [
                     'key' => self::str($c['key'] ?? '', 80),
                     'label' => self::str($c['label'] ?? ($c['key'] ?? ''), 80),
                 ]),
                 'empty' => self::str($p['empty'] ?? 'Nothing here yet.', 200),
+            ], self::bindProps($p)),
+            'list' => array_merge([
+                'title_key' => self::str($p['title_key'] ?? 'name', 80),
+                'subtitle_key' => self::str($p['subtitle_key'] ?? '', 80),
+                'empty' => self::str($p['empty'] ?? 'Nothing here yet.', 200),
+            ], self::bindProps($p)),
+            'chart' => array_merge([
+                'chart' => self::oneOf($p['chart'] ?? 'bar', ['bar', 'line', 'pie'], 'bar'),
+                'label_key' => self::str($p['label_key'] ?? 'label', 80),
+                'value_key' => self::str($p['value_key'] ?? 'value', 80),
+                'empty' => self::str($p['empty'] ?? 'No data yet.', 200),
+            ], self::bindProps($p)),
+            'image' => [
+                'src' => self::str($p['src'] ?? '', 500),
+                'alt' => self::str($p['alt'] ?? '', 200),
+                'fit' => self::oneOf($p['fit'] ?? 'contain', ['contain', 'cover'], 'contain'),
+                'height' => max(40, min(1200, (int) ($p['height'] ?? 180))),
             ],
+            'modal' => [
+                'label' => self::str($p['label'] ?? 'Open', 80),
+                'title' => self::str($p['title'] ?? '', 120),
+                'variant' => self::oneOf($p['variant'] ?? 'outline', ['primary', 'outline', 'danger'], 'outline'),
+            ],
+            'file' => array_merge([
+                'label' => self::str($p['label'] ?? 'Choose file', 120),
+                'accept' => self::str($p['accept'] ?? '', 200),
+                'multiple' => (bool) ($p['multiple'] ?? false),
+                'target' => self::oneOf($p['target'] ?? 'route', ['route', 'setting', 'graph'], 'route'),
+                'setting' => self::str($p['setting'] ?? ''),
+            ], self::bindProps($p)),
             'keyvalue' => ['items' => self::mapList($p['items'] ?? [], static fn (array $i): array => [
                 'key' => self::str($i['key'] ?? '', 80),
                 'value' => self::str($i['value'] ?? '', 300),
@@ -735,13 +832,14 @@ class PluginBuilderSpec
             'alert' => ['tone' => $tone === 'neutral' ? 'info' : $tone, 'title' => self::str($p['title'] ?? '', 120), 'text' => self::str($p['text'] ?? '', 1000)],
             'divider' => [],
             'spacer' => ['size' => self::oneOf($p['size'] ?? 'md', ['sm', 'md', 'lg'], 'md')],
-            'code' => ['text' => self::str($p['text'] ?? '', 10000), 'route' => self::str($p['route'] ?? ''), 'title' => self::str($p['title'] ?? '', 120)],
+            'code' => array_merge(['text' => self::str($p['text'] ?? '', 10000), 'title' => self::str($p['title'] ?? '', 120)], self::bindProps($p)),
             'embed' => ['url' => self::str($p['url'] ?? '', 500), 'height' => max(80, min(2000, (int) ($p['height'] ?? 320))), 'title' => self::str($p['title'] ?? 'Embedded content', 120)],
             'button' => [
                 'label' => self::str($p['label'] ?? 'Run', 80),
                 'variant' => self::oneOf($p['variant'] ?? 'primary', ['primary', 'outline', 'danger'], 'primary'),
                 'action' => self::oneOf($p['action'] ?? 'toast', self::BUTTON_ACTIONS, 'toast'),
                 'route' => self::str($p['route'] ?? ''),
+                'graph_id' => self::str($p['graph_id'] ?? ''),
                 'command' => self::str($p['command'] ?? '', 500),
                 'url' => self::str($p['url'] ?? '', 500),
                 'message' => self::str($p['message'] ?? '', 300),
@@ -772,6 +870,30 @@ class PluginBuilderSpec
             ],
             default => [],
         };
+    }
+
+    /**
+     * @return list<array{id: string, label: string}>
+     */
+    private static function normalizeTabItems(mixed $raw): array
+    {
+        $items = self::mapList(is_array($raw) ? $raw : [], static function (array $t): array {
+            $label = self::str($t['label'] ?? $t['name'] ?? $t['id'] ?? '', 80);
+            $id = self::str($t['id'] ?? '', 40);
+            if (preg_match('/^[A-Za-z0-9_\-]{1,40}$/', $id) !== 1) {
+                $id = 'tab_' . substr(hash('sha256', $label), 0, 8);
+            }
+
+            return ['id' => $id, 'label' => $label !== '' ? $label : $id];
+        });
+        if ($items === []) {
+            $items = [
+                ['id' => 'tab_one', 'label' => 'Tab 1'],
+                ['id' => 'tab_two', 'label' => 'Tab 2'],
+            ];
+        }
+
+        return array_slice($items, 0, 8);
     }
 
     private static function slugIdentifier(mixed $value): string
