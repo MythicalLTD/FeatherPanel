@@ -17,6 +17,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import React, { type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
 
 interface PluginErrorBoundaryProps {
@@ -52,6 +53,7 @@ export function PluginUnavailableFallback({
     onRetry?: () => void;
     className?: string;
 }) {
+    const { t } = useTranslation();
     const showReason = Boolean(reason) && isAdminView();
 
     return (
@@ -64,7 +66,7 @@ export function PluginUnavailableFallback({
             data-plugin={plugin || undefined}
         >
             <AlertTriangle className='text-muted-foreground h-4 w-4' aria-hidden='true' />
-            <p className='text-foreground text-sm font-medium'>Plugin unavailable</p>
+            <p className='text-foreground text-sm font-medium'>{t('plugins.unavailable')}</p>
             {plugin ? <p className='text-xs'>{plugin}</p> : null}
             {showReason ? <p className='text-muted-foreground max-w-full text-xs break-words'>{reason}</p> : null}
             {onRetry ? (
@@ -74,7 +76,7 @@ export function PluginUnavailableFallback({
                     className='border-border bg-background text-foreground rounded-md border px-2.5 py-1 text-xs font-medium'
                     data-testid='plugin-unavailable-retry'
                 >
-                    Try again
+                    {t('plugins.retry')}
                 </button>
             ) : null}
         </div>

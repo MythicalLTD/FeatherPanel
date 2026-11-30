@@ -18391,6 +18391,7 @@
     "plugins": {
         "failedToLoadContent": "Failed to load content.",
         "loadingContent": "Loading content...",
+        "unavailable": "Plugin unavailable",
         "retry": "Retry",
         "modal": {
             "loading": "Loading modal…",
