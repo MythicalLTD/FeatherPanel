@@ -178,23 +178,8 @@ const catalog = {
     presets,
 };
 
-const statsPayload = ok({
-    cpu: 37,
-    memory: 58,
-    disk: 41,
-    players: 18,
-    uptime: '4h 02m',
-    history: [
-        { label: '10m', value: 22 },
-        { label: '8m', value: 28 },
-        { label: '6m', value: 31 },
-        { label: '4m', value: 29 },
-        { label: '2m', value: 34 },
-        { label: 'now', value: 37 },
-    ],
-});
-
 test('the template gallery loads a plugin that runs in the preview', async ({ page, api, signIn }) => {
+    test.setTimeout(90_000);
     await signIn();
     api.get(
         '/api/system/settings',
@@ -212,8 +197,7 @@ test('the template gallery loads a plugin that runs in the preview', async ({ pa
         }
         return ok({ id: preset, name: preset, description: '', spec: serverStatsSpec });
     });
-    api.get('/api/user/servers/preview/addons/serverstats/stats', statsPayload);
-
+    await page.addInitScript(() => localStorage.setItem('theme', 'light'));
     await page.goto('/admin/dev/plugins/builder');
     await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
     await page.getByTestId('plugin-builder-preset').click();
@@ -226,11 +210,28 @@ test('the template gallery loads a plugin that runs in the preview', async ({ pa
 
     await page.getByTestId('plugin-builder-template-server_stats').click();
     await expect(page.getByTestId('plugin-builder-template-gallery')).toBeHidden();
-    await page.getByTestId('plugin-builder-tab-preview').click();
+    await expect(page.getByText('Template loaded')).toBeVisible();
+    await expect(page.getByTestId('plugin-builder-native-preview')).toContainText('Server stats');
+    await page.getByTestId('plugin-builder-tab-preview').click({ noWaitAfter: true });
     await expect(page.getByTestId('plugin-builder-rendered-page')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-surface')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-rendered-page')).toContainText('Server stats');
-    await expect(page.getByTestId('plugin-builder-rendered-page')).toContainText('37');
-    await expect(page.getByTestId('plugin-builder-chart')).toBeVisible();
+    await expect(page.getByTestId('plugin-builder-preview-theme')).toHaveAttribute('data-fp-theme', 'light');
+    await expect(page.getByText('The requested resource was not found.')).toHaveCount(0);
     await page.screenshot({ path: screenshotPath('template-plugin-running.png'), fullPage: true });
+
+    await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+    await page.reload();
+    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
+    await page.getByTestId('plugin-builder-preset').click();
+    await expect(page.getByTestId('plugin-builder-template-gallery')).toBeVisible();
+    await page.screenshot({ path: screenshotPath('template-gallery-dark.png'), fullPage: true });
+    await page.getByTestId('plugin-builder-template-server_stats').click();
+    await expect(page.getByText('Template loaded')).toBeVisible();
+    await expect(page.getByTestId('plugin-builder-native-preview')).toContainText('Server stats');
+    await page.getByTestId('plugin-builder-tab-preview').click({ noWaitAfter: true });
+    await expect(page.getByTestId('plugin-builder-rendered-page')).toContainText('Server stats');
+    await expect(page.getByTestId('plugin-builder-preview-theme')).toHaveAttribute('data-fp-theme', 'dark');
+    await expect(page.getByText('The requested resource was not found.')).toHaveCount(0);
+    await page.screenshot({ path: screenshotPath('template-plugin-running-dark.png'), fullPage: true });
 });

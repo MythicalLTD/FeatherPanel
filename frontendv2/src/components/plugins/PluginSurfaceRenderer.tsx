@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import axios from 'axios';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
@@ -79,46 +79,58 @@ export function PluginSurfaceRenderer({
 }: PluginSurfaceRendererProps) {
     const { t } = useTranslation();
     const [bound, setBound] = useState<Record<string, BoundState>>({});
+    const pluginRef = useRef(plugin);
+    const routesRef = useRef(routes);
+    const specRef = useRef(spec);
+    const contextRef = useRef(context);
+    const tRef = useRef(t);
+    pluginRef.current = plugin;
+    routesRef.current = routes;
+    specRef.current = spec;
+    contextRef.current = context;
+    tRef.current = t;
 
-    const loadBinding = useCallback(
-        async (block: BuilderBlock, extra?: Record<string, unknown>) => {
-            const props = block.props;
-            const source = String(props.source ?? (props.graph_id ? 'graph' : props.route ? 'route' : 'static'));
-            if (source === 'static') return;
-            setBound((current) => ({ ...current, [block.id]: { loading: true, error: null, data: current[block.id]?.data ?? null } }));
-            try {
-                const data = await fetchBoundData({
-                    plugin,
-                    block,
-                    source,
-                    routes,
-                    spec,
-                    context,
-                    extra,
-                });
-                setBound((current) => ({ ...current, [block.id]: { loading: false, error: null, data } }));
-            } catch (error) {
-                setBound((current) => ({
-                    ...current,
-                    [block.id]: {
-                        loading: false,
-                        error: getApiErrorMessage(error, t, 'plugins.surface.load_failed'),
-                        data: null,
-                    },
-                }));
-            }
-        },
-        [context, plugin, routes, spec, t],
-    );
+    const loadBinding = useCallback(async (block: BuilderBlock, extra?: Record<string, unknown>) => {
+        const props = block.props;
+        const source = String(props.source ?? (props.graph_id ? 'graph' : props.route ? 'route' : 'static'));
+        if (source === 'static') return;
+        setBound((current) => ({ ...current, [block.id]: { loading: true, error: null, data: current[block.id]?.data ?? null } }));
+        try {
+            const data = await fetchBoundData({
+                plugin: pluginRef.current,
+                block,
+                source,
+                routes: routesRef.current,
+                spec: specRef.current,
+                context: contextRef.current,
+                extra,
+            });
+            setBound((current) => ({ ...current, [block.id]: { loading: false, error: null, data } }));
+        } catch (error) {
+            setBound((current) => ({
+                ...current,
+                [block.id]: {
+                    loading: false,
+                    error: getApiErrorMessage(error, tRef.current, 'plugins.surface.load_failed'),
+                    data: null,
+                },
+            }));
+        }
+    }, []);
 
     const boundBlocks = useMemo(() => flattenBlocks(blocks).filter((block) => hasBinding(block)), [blocks]);
+    const bindingKey = boundBlocks
+        .map((block) =>
+            [block.id, block.props.source, block.props.route, block.props.graph_id, block.props.field, block.props.path].join(':'),
+        )
+        .join('|');
 
     useEffect(() => {
         if (mode === 'edit') return;
         boundBlocks.forEach((block) => {
             void loadBinding(block);
         });
-    }, [boundBlocks, loadBinding, mode]);
+    }, [bindingKey, boundBlocks, loadBinding, mode, plugin]);
 
     return (
         <div className={cn('space-y-4', className)} data-testid='plugin-builder-surface'>

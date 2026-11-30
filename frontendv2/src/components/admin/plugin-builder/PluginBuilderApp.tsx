@@ -155,7 +155,9 @@ export function PluginBuilderApp() {
                 setFiles([]);
                 setErrors([]);
                 toast.success(t('admin.dev.plugin_builder.messages.template_loaded'));
-                router.replace('/admin/dev/plugins/builder');
+                if (hasPluginParam || hasPresetParam) {
+                    router.replace('/admin/dev/plugins/builder');
+                }
             }
         } catch (error) {
             toast.error(getApiErrorMessage(error, t, 'admin.dev.plugin_builder.messages.load_failed'));

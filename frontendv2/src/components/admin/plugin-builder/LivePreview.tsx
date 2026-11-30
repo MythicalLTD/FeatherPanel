@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Monitor, Moon, Smartphone, Sun, Tablet } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { Select } from '@/components/ui/select-native';
@@ -66,7 +66,18 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
         return () => frame.removeEventListener('load', apply);
     }, [theme, html]);
 
+    const routes = useMemo(
+        () =>
+            Object.fromEntries(
+                spec.routes.map((route) => [
+                    route.id,
+                    { area: route.area, method: route.method, path: route.path, handler: route.handler },
+                ]),
+            ),
+        [spec.routes],
+    );
     const surfaces = [
+
         ...spec.pages.map((page) => ({ kind: 'page' as const, id: page.id, label: page.title || page.id })),
         ...spec.widgets.map((widget) => ({ kind: 'widget' as const, id: widget.id, label: widget.title || widget.id })),
     ];
@@ -184,12 +195,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                                     ? spec.pages.find((item) => item.id === surface.id)?.blocks
                                     : spec.widgets.find((item) => item.id === surface?.id)?.blocks) ?? []
                             }
-                            routes={Object.fromEntries(
-                                spec.routes.map((route) => [
-                                    route.id,
-                                    { area: route.area, method: route.method, path: route.path, handler: route.handler },
-                                ]),
-                            )}
+                            routes={routes}
                             graphs={spec.graphs ?? []}
                             spec={spec}
                             mode='preview'
