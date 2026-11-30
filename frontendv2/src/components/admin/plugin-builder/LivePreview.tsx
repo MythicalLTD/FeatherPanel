@@ -193,7 +193,6 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                             graphs={spec.graphs ?? []}
                             spec={spec}
                             mode='preview'
-                            context={{ serverUuid: 'preview' }}
                         />
                     </div>
                 ) : (

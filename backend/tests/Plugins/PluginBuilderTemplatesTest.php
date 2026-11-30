@@ -75,6 +75,10 @@ class PluginBuilderTemplatesTest extends TestCase
         $this->assertArrayHasKey('Frontend/index.css', $generated['files']);
         $this->assertArrayHasKey('Frontend/hooks.json', $generated['files']);
         $this->assertStringContainsString('toolbar.server-console', $generated['files']['Frontend/hooks.json']);
+        $this->assertArrayHasKey('Frontend/overrides.json', $generated['files']);
+        $this->assertStringContainsString('toolbar.server-console', $generated['files']['Frontend/overrides.json']);
+        $this->assertStringContainsString('getServerByUuidShort', $generated['files']['Controllers/BuilderController.php']);
+        $this->assertStringNotContainsString('"cpu": 24', $generated['files']['Controllers/BuilderController.php']);
         $htmlFiles = array_filter(array_keys($generated['files']), static fn (string $path): bool => str_ends_with($path, 'stats_card.html'));
         $this->assertNotEmpty($htmlFiles);
         $this->assertStringContainsString('CPU', $generated['files'][array_values($htmlFiles)[0]]);
@@ -91,6 +95,8 @@ class PluginBuilderTemplatesTest extends TestCase
         $this->assertStringContainsString('syncMailTemplates', $entry);
         $this->assertStringContainsString('MailTemplate::create', $entry);
         $this->assertStringContainsString('ticketform_received', $entry);
+        $this->assertStringContainsString("'deleted' => 'false'", $entry);
+        $this->assertStringContainsString('We received your ticket', $generated['files']['Controllers/BuilderController.php']);
         $this->assertStringContainsString('Frontend/sidebar.json', implode(',', array_keys($generated['files'])));
     }
 
@@ -104,6 +110,9 @@ class PluginBuilderTemplatesTest extends TestCase
         $this->assertSame('global', array_column($conf['config'], 'scope', 'name')['webhook_url']);
         $this->assertStringContainsString('onAuthLoginSuccess', $generated['files'][$generated['class_name'] . '.php']);
         $this->assertNotEmpty(array_filter(array_keys($generated['files']), static fn (string $path): bool => str_starts_with($path, 'Cron/')));
+        $controller = $generated['files']['Controllers/BuilderController.php'];
+        $this->assertStringContainsString("'key' => 'enabled'", $controller);
+        $this->assertStringContainsString("'key' => 'webhook_secret'", $controller);
     }
 
     public function testPlayerListEmitsActionHookJavascript(): void
@@ -113,6 +122,10 @@ class PluginBuilderTemplatesTest extends TestCase
         $this->assertStringContainsString('fp:files:contextmenu', $generated['files']['Frontend/index.js']);
         $this->assertStringContainsString('Online players', $generated['files']['Frontend/index.js']);
         $this->assertArrayHasKey('Frontend/hooks.json', $generated['files']);
+        $this->assertArrayHasKey('Frontend/overrides.json', $generated['files']);
+        $this->assertStringContainsString('presentHookResult', $generated['files']['Frontend/index.js']);
+        $this->assertStringNotContainsString('Steve', $generated['files']['Controllers/BuilderController.php']);
+        $this->assertStringContainsString('getServerByUuidShort', $generated['files']['Controllers/BuilderController.php']);
     }
 
     public function testGalleryTemplatesExportAsFpa(): void

@@ -118,8 +118,8 @@ class PluginBuilderTemplates
             'path' => 'stats',
             'permission' => '',
             'subuser_permission' => 'stats.view',
-            'handler' => 'json',
-            'config' => ['json' => '{"cpu":24,"memory":61,"disk":44,"players":12,"uptime":"3h 12m","history":[{"label":"10m","value":18},{"label":"8m","value":22},{"label":"6m","value":27},{"label":"4m","value":21},{"label":"2m","value":24},{"label":"now","value":24}]}'],
+            'handler' => 'custom',
+            'config' => ['code' => self::liveServerStatsCode()],
         ]];
         $spec['widgets'] = [[
             'id' => 'stats_card',
@@ -133,10 +133,10 @@ class PluginBuilderTemplates
             'blocks' => [
                 ['id' => 'title', 'type' => 'heading', 'props' => ['text' => 'Server stats', 'level' => 3]],
                 ['id' => 'kpis', 'type' => 'grid', 'props' => ['columns' => 4], 'children' => [
-                    [['id' => 'cpu', 'type' => 'stat', 'props' => ['label' => 'CPU', 'value' => '24%', 'route' => 'stats', 'field' => 'cpu']]],
-                    [['id' => 'memory', 'type' => 'stat', 'props' => ['label' => 'Memory', 'value' => '61%', 'route' => 'stats', 'field' => 'memory']]],
-                    [['id' => 'disk', 'type' => 'stat', 'props' => ['label' => 'Disk', 'value' => '44%', 'route' => 'stats', 'field' => 'disk']]],
-                    [['id' => 'players', 'type' => 'stat', 'props' => ['label' => 'Players', 'value' => '12', 'route' => 'stats', 'field' => 'players']]],
+                    [['id' => 'cpu', 'type' => 'stat', 'props' => ['label' => 'CPU', 'value' => '—', 'route' => 'stats', 'field' => 'cpu', 'source' => 'route']]],
+                    [['id' => 'memory', 'type' => 'stat', 'props' => ['label' => 'Memory', 'value' => '—', 'route' => 'stats', 'field' => 'memory', 'source' => 'route']]],
+                    [['id' => 'disk', 'type' => 'stat', 'props' => ['label' => 'Disk', 'value' => '—', 'route' => 'stats', 'field' => 'disk', 'source' => 'route']]],
+                    [['id' => 'players', 'type' => 'stat', 'props' => ['label' => 'Players', 'value' => '—', 'route' => 'stats', 'field' => 'players', 'source' => 'route']]],
                 ]],
                 ['id' => 'chart', 'type' => 'chart', 'props' => ['chart' => 'line', 'title' => 'CPU over time', 'route' => 'stats', 'field' => 'history', 'label_key' => 'label', 'value_key' => 'value']],
             ],
@@ -284,7 +284,12 @@ class PluginBuilderTemplates
                 self::node('subject', 'literal', 260, 360, ['kind' => 'string', 'value' => 'New support ticket']),
                 self::node('body', 'literal', 260, 460, ['kind' => 'string', 'value' => 'A new support ticket was submitted.']),
                 self::node('mail', 'mail', 520, 80),
-                self::node('done', 'json_response', 780, 80, ['message' => 'Ticket submitted.', 'status' => 200]),
+                self::node('email_key', 'literal', 260, 560, ['kind' => 'string', 'value' => 'email']),
+                self::node('user_email', 'object_op', 260, 640, ['op' => 'get']),
+                self::node('confirm_subject', 'literal', 520, 360, ['kind' => 'string', 'value' => 'We received your ticket']),
+                self::node('confirm_body', 'literal', 520, 460, ['kind' => 'string', 'value' => 'Thanks, we received your support ticket and will get back to you shortly.']),
+                self::node('confirm', 'mail', 780, 80),
+                self::node('done', 'json_response', 1040, 80, ['message' => 'Ticket submitted.', 'status' => 200]),
             ],
             'edges' => [
                 self::edge('e1', 'start', 'insert'),
@@ -293,7 +298,13 @@ class PluginBuilderTemplates
                 self::edge('e4', 'notify', 'mail', 'value', 'to'),
                 self::edge('e5', 'subject', 'mail', 'value', 'subject'),
                 self::edge('e6', 'body', 'mail', 'value', 'body'),
-                self::edge('e7', 'mail', 'done'),
+                self::edge('e7', 'start', 'user_email', 'body', 'object'),
+                self::edge('e8', 'email_key', 'user_email', 'value', 'key'),
+                self::edge('e9', 'mail', 'confirm'),
+                self::edge('e10', 'user_email', 'confirm', 'value', 'to'),
+                self::edge('e11', 'confirm_subject', 'confirm', 'value', 'subject'),
+                self::edge('e12', 'confirm_body', 'confirm', 'value', 'body'),
+                self::edge('e13', 'confirm', 'done'),
             ],
         ];
     }
@@ -376,20 +387,7 @@ class PluginBuilderTemplates
      */
     private static function webhookEventGraph(): array
     {
-        return [
-            'id' => 'notify_event',
-            'name' => 'Notify on event',
-            'nodes' => [
-                self::node('start', 'panel_event', 0, 80),
-                self::node('url', 'settings_read', 0, 240, ['key' => 'webhook_url']),
-                self::node('http', 'http_request', 280, 80, ['method' => 'POST']),
-            ],
-            'edges' => [
-                self::edge('e1', 'start', 'http'),
-                self::edge('e2', 'url', 'http', 'value', 'url'),
-                self::edge('e3', 'start', 'http', 'payload', 'body'),
-            ],
-        ];
+        return self::webhookGraph('notify_event', 'Notify on event', 'panel_event', 'payload', null);
     }
 
     /**
@@ -397,21 +395,7 @@ class PluginBuilderTemplates
      */
     private static function webhookCronGraph(): array
     {
-        return [
-            'id' => 'notify_cron',
-            'name' => 'Daily heartbeat',
-            'nodes' => [
-                self::node('start', 'cron_tick', 0, 80),
-                self::node('url', 'settings_read', 0, 240, ['key' => 'webhook_url']),
-                self::node('payload', 'literal', 0, 340, ['kind' => 'json', 'value' => '{"event":"heartbeat"}']),
-                self::node('http', 'http_request', 280, 80, ['method' => 'POST']),
-            ],
-            'edges' => [
-                self::edge('e1', 'start', 'http'),
-                self::edge('e2', 'url', 'http', 'value', 'url'),
-                self::edge('e3', 'payload', 'http', 'value', 'body'),
-            ],
-        ];
+        return self::webhookGraph('notify_cron', 'Daily heartbeat', 'cron_tick', '', '{"event":"heartbeat"}');
     }
 
     /**
@@ -419,23 +403,7 @@ class PluginBuilderTemplates
      */
     private static function webhookTestGraph(): array
     {
-        return [
-            'id' => 'test_webhook',
-            'name' => 'Test webhook',
-            'nodes' => [
-                self::node('start', 'button_click', 0, 80),
-                self::node('url', 'settings_read', 0, 240, ['key' => 'webhook_url']),
-                self::node('payload', 'literal', 0, 340, ['kind' => 'json', 'value' => '{"event":"test"}']),
-                self::node('http', 'http_request', 280, 80, ['method' => 'POST']),
-                self::node('done', 'json_response', 560, 80, ['message' => 'Test webhook sent.', 'status' => 200]),
-            ],
-            'edges' => [
-                self::edge('e1', 'start', 'http'),
-                self::edge('e2', 'url', 'http', 'value', 'url'),
-                self::edge('e3', 'payload', 'http', 'value', 'body'),
-                self::edge('e4', 'http', 'done'),
-            ],
-        ];
+        return self::webhookGraph('test_webhook', 'Test webhook', 'button_click', '', '{"event":"test"}', true);
     }
 
     /**
@@ -454,8 +422,8 @@ class PluginBuilderTemplates
             'path' => 'players',
             'permission' => '',
             'subuser_permission' => 'players.view',
-            'handler' => 'json',
-            'config' => ['json' => '{"players":[{"name":"Steve","uuid":"8667ba71-b85a-4004-af54-457a9734eed7","ping":32},{"name":"Alex","uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","ping":48},{"name":"Noor","uuid":"4d8d3c56-2080-4c14-8c47-0d0c3c6b1e11","ping":21}]}'],
+            'handler' => 'custom',
+            'config' => ['code' => self::liveServerPlayersCode()],
         ]];
         $spec['pages'] = [[
             'id' => 'roster',
@@ -520,10 +488,137 @@ class PluginBuilderTemplates
     }
 
     /**
-     * @param array<string, mixed> $data
-     *
      * @return array<string, mixed>
      */
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function webhookGraph(string $id, string $name, string $startType, string $payloadPin, ?string $literalPayload, bool $respond = false): array
+    {
+        $nodes = [
+            self::node('start', $startType, 0, 80),
+            self::node('enabled', 'settings_read', 0, 200, ['key' => 'enabled']),
+            self::node('expected', 'literal', 0, 280, ['kind' => 'string', 'value' => 'true']),
+            self::node('ok', 'compare', 0, 360, ['op' => 'eq']),
+            self::node('gate', 'branch', 220, 80),
+            self::node('url', 'settings_read', 440, 200, ['key' => 'webhook_url']),
+            self::node('secret', 'settings_read', 440, 280, ['key' => 'webhook_secret']),
+            self::node('secret_key', 'literal', 440, 360, ['kind' => 'string', 'value' => 'secret']),
+            self::node('body', 'object_op', 660, 200, ['op' => 'set']),
+            self::node('http', 'http_request', 880, 80, ['method' => 'POST']),
+            self::node('skip', 'return_value', 440, 20),
+        ];
+        $edges = [
+            self::edge('e1', 'start', 'gate'),
+            self::edge('e2', 'enabled', 'ok', 'value', 'a'),
+            self::edge('e3', 'expected', 'ok', 'value', 'b'),
+            self::edge('e4', 'ok', 'gate', 'value', 'condition'),
+            self::edge('e5', 'gate', 'skip', 'false', 'exec'),
+            self::edge('e6', 'gate', 'http', 'true', 'exec'),
+            self::edge('e7', 'url', 'http', 'value', 'url'),
+            self::edge('e8', 'secret', 'body', 'value', 'value'),
+            self::edge('e9', 'secret_key', 'body', 'value', 'key'),
+            self::edge('e10', 'body', 'http', 'value', 'body'),
+        ];
+        if ($literalPayload !== null) {
+            $nodes[] = self::node('payload', 'literal', 440, 440, ['kind' => 'json', 'value' => $literalPayload]);
+            $edges[] = self::edge('e11', 'payload', 'body', 'value', 'object');
+        } elseif ($payloadPin !== '') {
+            $edges[] = self::edge('e11', 'start', 'body', $payloadPin, 'object');
+        }
+        if ($respond) {
+            $nodes[] = self::node('done', 'json_response', 1100, 80, ['message' => 'Test webhook sent.', 'status' => 200]);
+            $edges[] = self::edge('e12', 'http', 'done');
+        }
+
+        return ['id' => $id, 'name' => $name, 'nodes' => $nodes, 'edges' => $edges];
+    }
+
+    private static function liveServerStatsCode(): string
+    {
+        return <<<'PHP'
+$server = \App\Chat\Server::getServerByUuidShort($uuidShort);
+if (!$server) {
+    return ApiResponse::error('Server not found', 'NOT_FOUND', 404);
+}
+$node = \App\Chat\Node::getNodeById((int) $server['node_id']);
+if (!$node) {
+    return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+}
+$limits = [
+    'memory_mb' => max(1, (int) ($server['memory'] ?? 0)),
+    'disk_mb' => max(1, (int) ($server['disk'] ?? 0)),
+    'cpu' => max(1, (int) ($server['cpu'] ?? 0)),
+];
+$utilization = [];
+$uptime = '';
+try {
+    $response = \App\Services\Wings\Wings::fromNode($node, 10)->getServer()->getServer((string) $server['uuid']);
+    if ($response->isSuccessful()) {
+        $data = $response->getData();
+        $utilization = is_array($data) && is_array($data['utilization'] ?? null) ? $data['utilization'] : [];
+        if (is_array($data) && isset($data['uptime'])) {
+            $uptime = (string) $data['uptime'];
+        }
+    }
+} catch (\Throwable $e) {
+    $utilization = [];
+}
+$memoryPct = round(((int) ($utilization['memory_bytes'] ?? 0)) / ($limits['memory_mb'] * 1024 * 1024) * 100, 1);
+$diskPct = round(((int) ($utilization['disk_bytes'] ?? 0)) / ($limits['disk_mb'] * 1024 * 1024) * 100, 1);
+$cpuPct = round(((float) ($utilization['cpu_absolute'] ?? 0)) / $limits['cpu'] * 100, 1);
+$players = isset($utilization['players']) && is_numeric($utilization['players']) ? (int) $utilization['players'] : 0;
+
+return ApiResponse::success([
+    'cpu' => $cpuPct,
+    'memory' => $memoryPct,
+    'disk' => $diskPct,
+    'players' => $players,
+    'uptime' => $uptime,
+    'history' => [['label' => 'now', 'value' => $cpuPct]],
+], 'OK');
+PHP;
+    }
+
+    private static function liveServerPlayersCode(): string
+    {
+        return <<<'PHP'
+$server = \App\Chat\Server::getServerByUuidShort($uuidShort);
+if (!$server) {
+    return ApiResponse::error('Server not found', 'NOT_FOUND', 404);
+}
+$node = \App\Chat\Node::getNodeById((int) $server['node_id']);
+$players = [];
+if ($node) {
+    try {
+        $response = \App\Services\Wings\Wings::fromNode($node, 10)->getServer()->getServer((string) $server['uuid']);
+        if ($response->isSuccessful()) {
+            $data = $response->getData();
+            $raw = is_array($data) ? ($data['players'] ?? ($data['utilization']['players'] ?? [])) : [];
+            if (is_array($raw)) {
+                foreach ($raw as $player) {
+                    if (is_string($player)) {
+                        $players[] = ['name' => $player, 'uuid' => '', 'ping' => null];
+                    } elseif (is_array($player)) {
+                        $players[] = [
+                            'name' => (string) ($player['name'] ?? $player['username'] ?? ''),
+                            'uuid' => (string) ($player['uuid'] ?? $player['id'] ?? ''),
+                            'ping' => isset($player['ping']) && is_numeric($player['ping']) ? (int) $player['ping'] : null,
+                        ];
+                    }
+                }
+            }
+        }
+    } catch (\Throwable $e) {
+        $players = [];
+    }
+}
+
+return ApiResponse::success(['players' => $players], 'OK');
+PHP;
+    }
+
     private static function node(string $id, string $type, int $x, int $y, array $data = []): array
     {
         return [

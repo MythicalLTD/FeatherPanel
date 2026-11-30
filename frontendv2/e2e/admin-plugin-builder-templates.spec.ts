@@ -13,23 +13,23 @@ by the Free Software Foundation, either version 3 of the License, or
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
-import { existsSync, mkdirSync } from 'node:fs';
+import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, ok } from './support/fixtures';
 
 function screenshotPath(name: string): string {
     const preferred = '/workspace/fp-plugin-isolation-shots';
+    const fallback = path.join(process.cwd(), 'test-results', 'fp-plugin-isolation-shots');
     try {
         mkdirSync(preferred, { recursive: true });
-    } catch {
-        // CI runners cannot write to /workspace; fall back to the test-results folder.
-    }
-    if (existsSync(preferred)) {
+        const probe = path.join(preferred, `.write-test-${process.pid}`);
+        writeFileSync(probe, '');
+        unlinkSync(probe);
         return path.join(preferred, name);
+    } catch {
+        mkdirSync(fallback, { recursive: true });
+        return path.join(fallback, name);
     }
-    const fallback = path.join(process.cwd(), 'test-results', 'fp-plugin-isolation-shots');
-    mkdirSync(fallback, { recursive: true });
-    return path.join(fallback, name);
 }
 
 const presets = [

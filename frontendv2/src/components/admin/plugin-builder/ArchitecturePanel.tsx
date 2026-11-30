@@ -763,7 +763,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                 >
                     {spec.hooks.map((hook, index) => (
                         <div
-                            key={`${hook.id}-${index}`}
+                            key={`hook-${index}`}
                             className='fp-surface space-y-3 rounded-2xl border p-3'
                             data-testid='plugin-builder-hook'
                         >
@@ -779,12 +779,18 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                 <Field label={t('admin.dev.plugin_builder.fields.kind')}>
                                     <Select
                                         value={hook.kind}
-                                        onChange={(e) =>
+                                        onChange={(e) => {
+                                            const kind = e.target.value === 'action' ? 'action' : 'slot';
+                                            const stillValid = (catalog?.hook_targets ?? []).some(
+                                                (item) =>
+                                                    item.id === hook.target && (!item.kind || item.kind === kind),
+                                            );
                                             updateList(spec, onChange, 'hooks', index, {
                                                 ...hook,
-                                                kind: e.target.value === 'action' ? 'action' : 'slot',
-                                            })
-                                        }
+                                                kind,
+                                                target: stillValid ? hook.target : '',
+                                            });
+                                        }}
                                     >
                                         <option value='slot'>{t('admin.dev.plugin_builder.fields.slot')}</option>
                                         <option value='action'>{t('admin.dev.plugin_builder.fields.action_hook')}</option>
@@ -896,7 +902,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                 >
                     {spec.mail_templates.map((mail, index) => (
                         <div
-                            key={`${mail.name}-${index}`}
+                            key={`mail-${index}`}
                             className='fp-surface space-y-3 rounded-2xl border p-3'
                             data-testid='plugin-builder-mail'
                         >
