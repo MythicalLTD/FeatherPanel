@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { test, expect, ok } from './support/fixtures';
+import { test, expect, ok, fail } from './support/fixtures';
 
 function screenshotPath(name: string): string {
     const preferred = '/workspace/fp-plugin-builder-shots';
@@ -99,7 +99,7 @@ const blankSpec = {
         description: '',
         authors: [],
         website: '',
-        icon: 'puzzle',
+        icon: 'https://github.com/featherpanel-com.png',
         min_panel_version: '',
         max_panel_version: '',
         flags: [],
@@ -154,7 +154,10 @@ const dashboardSpec = {
     ],
 };
 
-function mockBuilderApis(api: { get: (path: string | RegExp, respond: unknown) => unknown; post: (path: string | RegExp, respond: unknown) => unknown }) {
+function mockBuilderApis(api: {
+    get: (path: string | RegExp, respond: unknown) => unknown;
+    post: (path: string | RegExp, respond: unknown) => unknown;
+}) {
     api.get(
         '/api/system/settings',
         ok({
@@ -178,27 +181,35 @@ function mockBuilderApis(api: { get: (path: string | RegExp, respond: unknown) =
     });
     api.post(
         '/api/admin/plugin-builder/generate',
-        ok({
-            valid: true,
-            errors: [],
-            spec: dashboardSpec,
-            files: [
-                {
-                    path: 'conf.yml',
-                    language: 'yaml',
-                    bytes: 120,
-                    content: 'plugin:\n  identifier: admindash\n  name: AdminDashboard\n',
-                },
-                { path: 'builder.json', language: 'json', bytes: 80, content: '{"builder_version":1}' },
-                {
-                    path: 'AdminDashboard.php',
-                    language: 'php',
-                    bytes: 200,
-                    content: '<?php\nnamespace App\\Addons\\admindash;\n',
-                },
-            ],
-            existing: { exists: false, has_builder: false },
-        }),
+        (request: { postDataJSON: () => { spec?: { meta?: { identifier?: string; icon?: string } } } }) => {
+            const spec = request.postDataJSON()?.spec;
+            const icon = spec?.meta?.icon ?? '';
+            const identifier = spec?.meta?.identifier ?? '';
+            if (!/^[a-z][a-z0-9_]{1,47}$/.test(identifier) || !/^https?:\/\//i.test(icon)) {
+                return fail(422, 'BUILDER_SPEC_INVALID', 'Icon must be an http(s) URL.');
+            }
+            return ok({
+                valid: true,
+                errors: [],
+                spec: { ...blankSpec, ...spec, meta: { ...blankSpec.meta, ...(spec?.meta ?? {}) } },
+                files: [
+                    {
+                        path: 'conf.yml',
+                        language: 'yaml',
+                        bytes: 120,
+                        content: `plugin:\n  identifier: ${identifier}\n  name: MyPlugin\n`,
+                    },
+                    { path: 'builder.json', language: 'json', bytes: 80, content: '{"builder_version":1}' },
+                    {
+                        path: 'AdminDashboard.php',
+                        language: 'php',
+                        bytes: 200,
+                        content: `<?php\nnamespace App\\Addons\\${identifier};\n`,
+                    },
+                ],
+                existing: { exists: false, has_builder: false },
+            });
+        },
     );
     api.post(
         '/api/admin/plugin-builder/preview',
@@ -245,4 +256,23 @@ test('developer can build a plugin on the canvas and browse architecture, files 
     await expect(page.getByTestId('plugin-builder-preview')).toBeVisible();
     await expect(page.locator('iframe[title="Plugin preview"]')).toBeVisible();
     await page.screenshot({ path: screenshotPath('04-preview.png'), fullPage: true });
+});
+
+test('the default Plugin Builder draft generates without validation errors', async ({ page, api, signIn }) => {
+    await signIn();
+    mockBuilderApis(api);
+
+    await page.goto('/admin/dev/plugins/builder');
+    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
+    await page.getByTestId('plugin-builder-tab-architecture').click();
+    await expect(page.getByTestId('plugin-builder-icon')).toHaveValue(/https?:\/\//);
+
+    const generate = page.waitForRequest((request) => request.url().includes('/api/admin/plugin-builder/generate'));
+    await page.getByTestId('plugin-builder-generate').click();
+    const request = await generate;
+    const posted = request.postDataJSON() as { spec?: { meta?: { identifier?: string; icon?: string } } };
+    expect(posted.spec?.meta?.identifier).toMatch(/^[a-z][a-z0-9_]{1,47}$/);
+    expect(posted.spec?.meta?.icon).toMatch(/^https?:\/\//i);
+    await expect(page.getByText('Plugin files generated')).toBeVisible();
+    await expect(page.getByTestId('plugin-builder-errors')).toHaveCount(0);
 });

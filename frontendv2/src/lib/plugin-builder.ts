@@ -37,6 +37,7 @@ export type BlockType = (typeof BLOCK_TYPES)[number];
 
 export const CONTAINER_BLOCKS: BlockType[] = ['section', 'grid'];
 export const MAX_BLOCK_DEPTH = 3;
+export const DEFAULT_PLUGIN_ICON = 'https://github.com/featherpanel-com.png';
 
 export interface BuilderBlock {
     id: string;
@@ -286,7 +287,7 @@ export function emptySpec(): PluginSpec {
             description: '',
             authors: [],
             website: '',
-            icon: 'puzzle',
+            icon: DEFAULT_PLUGIN_ICON,
             min_panel_version: '',
             max_panel_version: '',
             flags: [],

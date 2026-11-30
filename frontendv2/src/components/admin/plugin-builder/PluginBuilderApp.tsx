@@ -280,7 +280,12 @@ export function PluginBuilderApp() {
                                 </option>
                             ))}
                         </Select>
-                        <Button variant='outline' onClick={() => void generate(true)} disabled={busy}>
+                        <Button
+                            variant='outline'
+                            onClick={() => void generate(true)}
+                            disabled={busy}
+                            data-testid='plugin-builder-generate'
+                        >
                             <RefreshCw className={`mr-2 h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
                             {t('admin.dev.plugin_builder.actions.generate')}
                         </Button>

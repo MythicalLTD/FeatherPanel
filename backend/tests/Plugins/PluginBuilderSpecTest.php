@@ -154,6 +154,122 @@ class PluginBuilderSpecTest extends TestCase
         $this->assertFalse(PluginBuilderSpec::isHttpUrl('javascript:alert(1)'));
     }
 
+    public function testDefaultDraftAndLucideIconNormalizeAndValidate(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => [
+                'identifier' => 'myplugin',
+                'name' => 'My Plugin',
+                'version' => '1.0.0',
+                'icon' => 'puzzle',
+                'website' => '',
+                'authors' => [],
+                'dependencies' => [['type' => 'php', 'value' => '8.3']],
+            ],
+        ]);
+        $this->assertSame(PluginBuilderSpec::DEFAULT_ICON, $spec['meta']['icon']);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+    }
+
+    public function testRouteJsonObjectSurvivesNormalize(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'myplugin', 'name' => 'My Plugin', 'version' => '1.0.0'],
+            'routes' => [[
+                'id' => 'status',
+                'area' => 'admin',
+                'method' => 'GET',
+                'path' => 'status',
+                'handler' => 'json',
+                'config' => ['json' => ['ok' => true]],
+            ]],
+        ]);
+        $decoded = json_decode($spec['routes'][0]['config']['json'], true);
+        $this->assertIsArray($decoded);
+        $this->assertTrue($decoded['ok']);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+    }
+
+    public function testWidgetLocationsWithDotsAreValid(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'myplugin', 'name' => 'My Plugin', 'version' => '1.0.0'],
+            'widgets' => [[
+                'id' => 'status',
+                'title' => 'Status',
+                'page' => 'server-console',
+                'location' => 'toolbar.server-header',
+                'blocks' => [],
+            ]],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+    }
+
+    public function testPublicRoutesCannotReadSettingsOrRequirePermissions(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'myplugin', 'name' => 'My Plugin', 'version' => '1.0.0'],
+            'settings' => [[
+                'name' => 'api_key',
+                'display_name' => 'API key',
+                'type' => 'secret',
+                'scope' => 'global',
+            ]],
+            'routes' => [[
+                'id' => 'public_settings',
+                'area' => 'public',
+                'method' => 'GET',
+                'path' => 'settings',
+                'permission' => 'view',
+                'handler' => 'settings_read',
+                'config' => ['keys' => ['api_key']],
+            ]],
+            'permissions' => [['name' => 'view', 'display_name' => 'View', 'description' => '']],
+            'pages' => [[
+                'id' => 'landing',
+                'title' => 'Landing',
+                'area' => 'public',
+                'path' => '/landing',
+                'permission' => 'view',
+                'blocks' => [[
+                    'type' => 'table',
+                    'props' => ['route' => 'public_settings', 'columns' => [['key' => 'api_key', 'label' => 'Key']]],
+                ]],
+            ]],
+        ]);
+        $errors = PluginBuilderSpec::validate($spec);
+        $this->assertTrue($this->containsAny($errors, 'public routes cannot use the settings_read'));
+        $this->assertTrue($this->containsAny($errors, 'public routes cannot require a permission'));
+        $this->assertTrue($this->containsAny($errors, 'public pages cannot require a permission'));
+    }
+
+    public function testFreshBlocksAndSelectSettingValidate(): void
+    {
+        $blocks = [];
+        foreach (PluginBuilderSpec::BLOCK_TYPES as $type) {
+            $blocks[] = ['type' => $type, 'props' => [], 'children' => $type === 'grid' ? [[], []] : ($type === 'section' ? [[]] : [])];
+        }
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'myplugin', 'name' => 'My Plugin', 'version' => '1.0.0'],
+            'settings' => [[
+                'name' => 'mode',
+                'display_name' => 'Mode',
+                'type' => 'select',
+                'scope' => 'global',
+                'options' => [['value' => 'option_1', 'label' => 'Option 1']],
+            ]],
+            'pages' => [[
+                'id' => 'overview',
+                'title' => 'Overview',
+                'area' => 'admin',
+                'path' => '/overview',
+                'icon' => 'puzzle',
+                'blocks' => $blocks,
+            ]],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+    }
+
     /**
      * @param list<string> $errors
      */

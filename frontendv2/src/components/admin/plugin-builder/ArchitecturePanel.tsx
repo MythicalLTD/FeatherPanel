@@ -24,7 +24,14 @@ import { Select } from '@/components/ui/select-native';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTranslation } from '@/contexts/TranslationContext';
-import type { BuilderCatalog, PermissionField, PluginSpec, RouteField, TableField } from '@/lib/plugin-builder';
+import type {
+    BuilderCatalog,
+    PermissionField,
+    PluginSpec,
+    RouteField,
+    SettingField,
+    TableField,
+} from '@/lib/plugin-builder';
 import { uniqueId } from '@/lib/plugin-builder';
 
 interface ArchitecturePanelProps {
@@ -71,16 +78,13 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                         />
                     </Field>
                     <Field label={t('admin.dev.plugin_builder.fields.icon')}>
-                        <Select
+                        <Input
+                            type='url'
                             value={meta.icon}
                             onChange={(e) => onChange({ ...spec, meta: { ...meta, icon: e.target.value } })}
-                        >
-                            {(catalog?.icons ?? ['puzzle']).map((icon) => (
-                                <option key={icon} value={icon}>
-                                    {icon}
-                                </option>
-                            ))}
-                        </Select>
+                            placeholder='https://github.com/featherpanel-com.png'
+                            data-testid='plugin-builder-icon'
+                        />
                     </Field>
                     <Field label={t('admin.dev.plugin_builder.fields.website')}>
                         <Input
@@ -217,6 +221,10 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                         updateList(spec, onChange, 'settings', index, {
                                             ...setting,
                                             type: e.target.value,
+                                            options:
+                                                e.target.value === 'select' && setting.options.length === 0
+                                                    ? [{ value: 'option_1', label: 'Option 1' }]
+                                                    : setting.options,
                                         })
                                     }
                                 >
@@ -276,6 +284,83 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                     />
                                 </Field>
                             </div>
+                            {setting.type === 'select' && (
+                                <div className='space-y-2 md:col-span-2'>
+                                    <Label className='text-xs font-semibold'>
+                                        {t('admin.dev.plugin_builder.fields.options')}
+                                    </Label>
+                                    {setting.options.map((option, optionIndex) => (
+                                        <div key={`${option.value}-${optionIndex}`} className='flex items-end gap-2'>
+                                            <Field label={t('admin.dev.plugin_builder.fields.option_value')}>
+                                                <Input
+                                                    value={option.value}
+                                                    onChange={(e) =>
+                                                        updateList(spec, onChange, 'settings', index, {
+                                                            ...setting,
+                                                            options: setting.options.map((row, i) =>
+                                                                i === optionIndex
+                                                                    ? { ...row, value: e.target.value }
+                                                                    : row,
+                                                            ),
+                                                        })
+                                                    }
+                                                />
+                                            </Field>
+                                            <Field label={t('admin.dev.plugin_builder.fields.option_label')}>
+                                                <Input
+                                                    value={option.label ?? ''}
+                                                    onChange={(e) =>
+                                                        updateList(spec, onChange, 'settings', index, {
+                                                            ...setting,
+                                                            options: setting.options.map((row, i) =>
+                                                                i === optionIndex
+                                                                    ? { ...row, label: e.target.value }
+                                                                    : row,
+                                                            ),
+                                                        })
+                                                    }
+                                                />
+                                            </Field>
+                                            <Button
+                                                type='button'
+                                                size='sm'
+                                                variant='ghost'
+                                                onClick={() =>
+                                                    updateList(spec, onChange, 'settings', index, {
+                                                        ...setting,
+                                                        options: setting.options.filter((_, i) => i !== optionIndex),
+                                                    })
+                                                }
+                                            >
+                                                <Trash2 className='h-3.5 w-3.5' />
+                                            </Button>
+                                        </div>
+                                    ))}
+                                    <Button
+                                        type='button'
+                                        size='sm'
+                                        variant='outline'
+                                        onClick={() =>
+                                            updateList(spec, onChange, 'settings', index, {
+                                                ...setting,
+                                                options: [
+                                                    ...setting.options,
+                                                    {
+                                                        value: uniqueId(
+                                                            'option',
+                                                            setting.options.map((item) => item.value),
+                                                        ),
+                                                        label: 'Option',
+                                                    },
+                                                ],
+                                            })
+                                        }
+                                    >
+                                        <Plus className='mr-2 h-3.5 w-3.5' />
+                                        {t('admin.dev.plugin_builder.actions.add')}
+                                    </Button>
+                                </div>
+                            )}
                             <div className='flex justify-end md:col-span-2'>
                                 <Button
                                     type='button'
@@ -324,7 +409,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                     permission: '',
                                     subuser_permission: '',
                                     handler: 'json',
-                                    config: { json: { ok: true } },
+                                    config: { json: '{\n  "ok": true\n}' },
                                 },
                             ],
                         })
@@ -335,6 +420,8 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                             key={`${route.id}-${index}`}
                             route={route}
                             catalog={catalog}
+                            settings={spec.settings}
+                            tables={spec.tables}
                             onChange={(next) => updateList(spec, onChange, 'routes', index, next)}
                             onRemove={() => removeAt(spec, onChange, 'routes', index)}
                         />
@@ -404,16 +491,52 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                     </Select>
                                 </Field>
                             </div>
-                            <Field label={t('admin.dev.plugin_builder.fields.code')}>
-                                <Textarea
-                                    className='font-mono text-xs'
-                                    rows={6}
-                                    value={event.code}
+                            <Field label={t('admin.dev.plugin_builder.fields.action')}>
+                                <Select
+                                    value={event.action}
                                     onChange={(e) =>
-                                        updateList(spec, onChange, 'events', index, { ...event, code: e.target.value })
+                                        updateList(spec, onChange, 'events', index, {
+                                            ...event,
+                                            action: e.target.value,
+                                            code:
+                                                e.target.value === 'custom' && event.code === ''
+                                                    ? 'return $value ?? null;'
+                                                    : event.code,
+                                        })
                                     }
-                                />
+                                >
+                                    <option value='log'>{t('admin.dev.plugin_builder.fields.action_log')}</option>
+                                    <option value='custom'>{t('admin.dev.plugin_builder.fields.action_custom')}</option>
+                                </Select>
                             </Field>
+                            {event.action === 'log' && (
+                                <Field label={t('admin.dev.plugin_builder.fields.message')}>
+                                    <Input
+                                        value={event.message}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'events', index, {
+                                                ...event,
+                                                message: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            )}
+                            {event.action === 'custom' && (
+                                <Field label={t('admin.dev.plugin_builder.fields.code')}>
+                                    <Textarea
+                                        className='font-mono text-xs'
+                                        rows={6}
+                                        value={event.code}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'events', index, {
+                                                ...event,
+                                                code: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            )}
                             <div className='flex justify-end'>
                                 <Button
                                     type='button'
@@ -493,16 +616,52 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                     }
                                 />
                             </Field>
-                            <Field label={t('admin.dev.plugin_builder.fields.code')}>
-                                <Textarea
-                                    className='font-mono text-xs'
-                                    rows={6}
-                                    value={cron.code}
+                            <Field label={t('admin.dev.plugin_builder.fields.action')}>
+                                <Select
+                                    value={cron.action}
                                     onChange={(e) =>
-                                        updateList(spec, onChange, 'crons', index, { ...cron, code: e.target.value })
+                                        updateList(spec, onChange, 'crons', index, {
+                                            ...cron,
+                                            action: e.target.value,
+                                            code:
+                                                e.target.value === 'custom' && cron.code === ''
+                                                    ? '// no-op'
+                                                    : cron.code,
+                                        })
                                     }
-                                />
+                                >
+                                    <option value='log'>{t('admin.dev.plugin_builder.fields.action_log')}</option>
+                                    <option value='custom'>{t('admin.dev.plugin_builder.fields.action_custom')}</option>
+                                </Select>
                             </Field>
+                            {cron.action === 'log' && (
+                                <Field label={t('admin.dev.plugin_builder.fields.message')}>
+                                    <Input
+                                        value={cron.message}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'crons', index, {
+                                                ...cron,
+                                                message: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            )}
+                            {cron.action === 'custom' && (
+                                <Field label={t('admin.dev.plugin_builder.fields.code')}>
+                                    <Textarea
+                                        className='font-mono text-xs'
+                                        rows={6}
+                                        value={cron.code}
+                                        onChange={(e) =>
+                                            updateList(spec, onChange, 'crons', index, {
+                                                ...cron,
+                                                code: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            )}
                             <div className='flex justify-end'>
                                 <Button
                                     type='button'
@@ -662,19 +821,62 @@ function PermissionList({
     );
 }
 
+function applyRouteHandler(
+    route: RouteField,
+    handler: string,
+    settings: SettingField[],
+    tables: TableField[],
+): RouteField {
+    const config = { ...route.config };
+    const next: RouteField = { ...route, handler, config };
+    if (handler === 'json' && (config.json === undefined || config.json === '')) {
+        config.json = '{\n  "ok": true\n}';
+    }
+    if (handler === 'custom' && String(config.code ?? '').trim() === '') {
+        config.code = "return \\App\\Helpers\\ApiResponse::success([], 'OK');";
+    }
+    if (handler === 'console') {
+        next.area = 'server';
+        if (next.method === 'GET') next.method = 'POST';
+        if (String(config.command ?? '').trim() === '') config.command = '{command}';
+    }
+    if ((handler === 'settings_write' || handler === 'db_insert') && next.method === 'GET') {
+        next.method = 'POST';
+    }
+    if ((handler === 'settings_read' || handler === 'settings_write') && !Array.isArray(config.keys)) {
+        config.keys = settings.map((item) => item.name);
+    }
+    if ((handler === 'db_list' || handler === 'db_insert') && tables[0] && !config.table) {
+        config.table = tables[0].name;
+        config.limit = 50;
+    }
+    next.config = config;
+    return next;
+}
+
+const PUBLIC_BLOCKED_HANDLERS = ['settings_read', 'settings_write', 'console', 'db_insert'];
+
 function RouteCard({
     route,
     catalog,
+    settings,
+    tables,
     onChange,
     onRemove,
 }: {
     route: RouteField;
     catalog: BuilderCatalog | null;
+    settings: SettingField[];
+    tables: TableField[];
     onChange: (route: RouteField) => void;
     onRemove: () => void;
 }) {
     const { t } = useTranslation();
-    const jsonText = JSON.stringify(route.config.json ?? { ok: true }, null, 2);
+    const jsonText =
+        typeof route.config.json === 'string'
+            ? route.config.json
+            : JSON.stringify(route.config.json ?? { ok: true }, null, 2);
+    const selectedKeys = Array.isArray(route.config.keys) ? (route.config.keys as string[]) : [];
     return (
         <div className='fp-surface space-y-3 rounded-2xl border p-3'>
             <div className='grid gap-3 md:grid-cols-2'>
@@ -685,7 +887,18 @@ function RouteCard({
                     <Input value={route.path} onChange={(e) => onChange({ ...route, path: e.target.value })} />
                 </Field>
                 <Field label={t('admin.dev.plugin_builder.fields.area')}>
-                    <Select value={route.area} onChange={(e) => onChange({ ...route, area: e.target.value })}>
+                    <Select
+                        value={route.area}
+                        onChange={(e) => {
+                            const area = e.target.value;
+                            const blocked = area === 'public' && PUBLIC_BLOCKED_HANDLERS.includes(route.handler);
+                            onChange(
+                                blocked
+                                    ? applyRouteHandler({ ...route, area }, 'json', settings, tables)
+                                    : { ...route, area },
+                            );
+                        }}
+                    >
                         {(catalog?.route_areas ?? []).map((area) => (
                             <option key={area} value={area}>
                                 {area}
@@ -703,20 +916,37 @@ function RouteCard({
                     </Select>
                 </Field>
                 <Field label={t('admin.dev.plugin_builder.fields.handler')}>
-                    <Select value={route.handler} onChange={(e) => onChange({ ...route, handler: e.target.value })}>
+                    <Select
+                        value={route.handler}
+                        onChange={(e) => onChange(applyRouteHandler(route, e.target.value, settings, tables))}
+                    >
                         {(catalog?.route_handlers ?? []).map((handler) => (
-                            <option key={handler.id} value={handler.id}>
+                            <option
+                                key={handler.id}
+                                value={handler.id}
+                                disabled={route.area === 'public' && PUBLIC_BLOCKED_HANDLERS.includes(handler.id)}
+                            >
                                 {handler.name}
                             </option>
                         ))}
                     </Select>
                 </Field>
-                <Field label={t('admin.dev.plugin_builder.fields.permission')}>
-                    <Input
-                        value={route.permission}
-                        onChange={(e) => onChange({ ...route, permission: e.target.value })}
-                    />
-                </Field>
+                {route.area === 'admin' && (
+                    <Field label={t('admin.dev.plugin_builder.fields.permission')}>
+                        <Input
+                            value={route.permission}
+                            onChange={(e) => onChange({ ...route, permission: e.target.value })}
+                        />
+                    </Field>
+                )}
+                {route.area === 'server' && (
+                    <Field label={t('admin.dev.plugin_builder.fields.subuser_permission')}>
+                        <Input
+                            value={route.subuser_permission}
+                            onChange={(e) => onChange({ ...route, subuser_permission: e.target.value })}
+                        />
+                    </Field>
+                )}
             </div>
             {route.handler === 'json' && (
                 <Field label={t('admin.dev.plugin_builder.fields.json')}>
@@ -724,13 +954,7 @@ function RouteCard({
                         className='font-mono text-xs'
                         rows={6}
                         value={jsonText}
-                        onChange={(e) => {
-                            try {
-                                onChange({ ...route, config: { ...route.config, json: JSON.parse(e.target.value) } });
-                            } catch {
-                                // Keep typing until the JSON is valid.
-                            }
-                        }}
+                        onChange={(e) => onChange({ ...route, config: { ...route.config, json: e.target.value } })}
                     />
                 </Field>
             )}
@@ -743,6 +967,79 @@ function RouteCard({
                         onChange={(e) => onChange({ ...route, config: { ...route.config, code: e.target.value } })}
                     />
                 </Field>
+            )}
+            {(route.handler === 'settings_read' || route.handler === 'settings_write') && (
+                <Field label={t('admin.dev.plugin_builder.fields.keys')}>
+                    <div className='flex flex-wrap gap-2'>
+                        {settings.length === 0 && (
+                            <p className='text-muted-foreground text-xs'>
+                                {t('admin.dev.plugin_builder.fields.no_setting')}
+                            </p>
+                        )}
+                        {settings.map((setting) => {
+                            const checked = selectedKeys.includes(setting.name);
+                            return (
+                                <label
+                                    key={setting.name}
+                                    className='bg-muted/40 flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm'
+                                >
+                                    <input
+                                        type='checkbox'
+                                        checked={checked}
+                                        onChange={(e) => {
+                                            const keys = e.target.checked
+                                                ? [...selectedKeys, setting.name]
+                                                : selectedKeys.filter((item) => item !== setting.name);
+                                            onChange({ ...route, config: { ...route.config, keys } });
+                                        }}
+                                    />
+                                    {setting.display_name || setting.name}
+                                </label>
+                            );
+                        })}
+                    </div>
+                </Field>
+            )}
+            {route.handler === 'console' && (
+                <Field label={t('admin.dev.plugin_builder.fields.command')}>
+                    <Input
+                        value={String(route.config.command ?? '')}
+                        onChange={(e) => onChange({ ...route, config: { ...route.config, command: e.target.value } })}
+                    />
+                </Field>
+            )}
+            {(route.handler === 'db_list' || route.handler === 'db_insert') && (
+                <div className='grid gap-3 md:grid-cols-2'>
+                    <Field label={t('admin.dev.plugin_builder.fields.table')}>
+                        <Select
+                            value={String(route.config.table ?? '')}
+                            onChange={(e) => onChange({ ...route, config: { ...route.config, table: e.target.value } })}
+                        >
+                            <option value=''>{t('admin.dev.plugin_builder.fields.empty')}</option>
+                            {tables.map((table) => (
+                                <option key={table.name} value={table.name}>
+                                    {table.name}
+                                </option>
+                            ))}
+                        </Select>
+                    </Field>
+                    {route.handler === 'db_list' && (
+                        <Field label={t('admin.dev.plugin_builder.fields.limit')}>
+                            <Input
+                                type='number'
+                                min={1}
+                                max={500}
+                                value={Number(route.config.limit ?? 50)}
+                                onChange={(e) =>
+                                    onChange({
+                                        ...route,
+                                        config: { ...route.config, limit: Number(e.target.value) || 50 },
+                                    })
+                                }
+                            />
+                        </Field>
+                    )}
+                </div>
             )}
             <div className='flex justify-end'>
                 <Button type='button' variant='ghost' size='sm' onClick={onRemove}>
@@ -825,7 +1122,15 @@ function TableCard({
                             ...table,
                             columns: [
                                 ...table.columns,
-                                { name: 'value', type: 'varchar', length: 191, nullable: true },
+                                {
+                                    name: uniqueId(
+                                        'value',
+                                        table.columns.map((item) => item.name),
+                                    ),
+                                    type: 'varchar',
+                                    length: 191,
+                                    nullable: true,
+                                },
                             ],
                         })
                     }

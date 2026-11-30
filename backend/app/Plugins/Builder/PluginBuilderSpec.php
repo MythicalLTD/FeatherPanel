@@ -28,11 +28,14 @@ class PluginBuilderSpec
 {
     public const VERSION = 1;
 
+    public const DEFAULT_ICON = 'https://github.com/featherpanel-com.png';
     public const IDENTIFIER_REGEX = '/^[a-z][a-z0-9_]{1,47}$/';
     public const SLUG_REGEX = '/^[a-z][a-z0-9_]{0,47}$/';
     public const PERMISSION_REGEX = '/^[a-z0-9][a-z0-9_.:-]{0,63}$/';
     public const ROUTE_PATH_REGEX = '#^[a-z0-9][a-z0-9_\-]*(/[a-z0-9][a-z0-9_\-]*)*$#';
     public const PAGE_PATH_REGEX = '#^/[a-z0-9][a-z0-9_\-]*(/[a-z0-9][a-z0-9_\-]*)*$#';
+    public const WIDGET_SLUG_REGEX = '/^[a-z0-9][a-z0-9.\-]{0,79}$/';
+    public const PUBLIC_BLOCKED_HANDLERS = ['settings_read', 'settings_write', 'console', 'db_insert'];
     public const EVENT_REGEX = '/^[A-Za-z0-9_:.\-]{1,128}$/';
     public const INTERVAL_REGEX = '/^\d{1,4}(MO|[SMHDWY])$/';
     public const VERSION_REGEX = '/^\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/';
@@ -89,7 +92,7 @@ class PluginBuilderSpec
                 'description' => self::str($meta['description'] ?? '', 500),
                 'authors' => self::strList($meta['authors'] ?? [], 20, 120),
                 'website' => self::str($meta['website'] ?? '', 300),
-                'icon' => self::str($meta['icon'] ?? '', 300),
+                'icon' => self::normalizePluginIcon($meta['icon'] ?? ''),
                 'min_panel_version' => self::str($meta['min_panel_version'] ?? ''),
                 'max_panel_version' => self::str($meta['max_panel_version'] ?? ''),
                 'flags' => array_values(array_intersect(self::strList($meta['flags'] ?? [], 20), self::FLAGS)),
@@ -158,7 +161,7 @@ class PluginBuilderSpec
                     'subuser_permission' => self::str($r['subuser_permission'] ?? ''),
                     'handler' => self::oneOf($r['handler'] ?? 'json', self::ROUTE_HANDLERS, 'json'),
                     'config' => [
-                        'json' => self::str($config['json'] ?? '', 20000),
+                        'json' => self::jsonString($config['json'] ?? ''),
                         'keys' => self::strList($config['keys'] ?? [], 50),
                         'command' => self::str($config['command'] ?? '', 500),
                         'table' => self::str($config['table'] ?? ''),
@@ -317,6 +320,9 @@ class PluginBuilderSpec
                 $errors[] = "{$label}: another route already uses {$route['method']} {$route['path']} in this area.";
             }
             $routeKeys[$key] = true;
+            if ($route['area'] === 'public' && ($route['permission'] !== '' || $route['subuser_permission'] !== '')) {
+                $errors[] = "{$label}: public routes cannot require a permission.";
+            }
             if ($route['permission'] !== '' && $route['area'] === 'admin' && !in_array($route['permission'], $adminPerms, true)) {
                 $errors[] = "{$label}: permission \"{$route['permission']}\" is not declared in Permissions.";
             }
@@ -354,7 +360,15 @@ class PluginBuilderSpec
                 $errors[] = "{$label}: another {$page['area']} page already uses {$page['path']}.";
             }
             $pageKeys[$key] = true;
-            if ($page['permission'] !== '' && !in_array($page['permission'], $adminPerms, true)) {
+            if ($page['area'] === 'public' && $page['permission'] !== '') {
+                $errors[] = "{$label}: public pages cannot require a permission.";
+            } elseif ($page['permission'] !== '' && in_array($page['area'], ['server', 'vds', 'webspace'], true)) {
+                $isDeclared = in_array($page['permission'], $subuserPerms, true) || in_array($page['permission'], $adminPerms, true);
+                $isCore = preg_match('/^[a-z]+\.[a-z_]+$/', $page['permission']) === 1;
+                if (!$isDeclared && !$isCore) {
+                    $errors[] = "{$label}: permission \"{$page['permission']}\" is not declared.";
+                }
+            } elseif ($page['permission'] !== '' && !in_array($page['permission'], $adminPerms, true)) {
                 $errors[] = "{$label}: permission \"{$page['permission']}\" is not declared in Permissions.";
             }
             $errors = array_merge($errors, self::validateBlocks($label, $page['blocks'], $routeIds, $settingNames, $page['area']));
@@ -368,7 +382,7 @@ class PluginBuilderSpec
                 $errors[] = "{$label}: id \"{$widget['id']}\" is already used by another page or widget.";
             }
             $ids[$widget['id']] = true;
-            if (preg_match('/^[a-z0-9][a-z0-9\-]{0,79}$/', $widget['page']) !== 1 || preg_match('/^[a-z0-9][a-z0-9\-]{0,79}$/', $widget['location']) !== 1) {
+            if (preg_match(self::WIDGET_SLUG_REGEX, $widget['page']) !== 1 || preg_match(self::WIDGET_SLUG_REGEX, $widget['location']) !== 1) {
                 $errors[] = "{$label}: pick a page slug and a location.";
             }
             $errors = array_merge($errors, self::validateBlocks($label, $widget['blocks'], $routeIds, $settingNames, PluginBuilderGenerator::widgetArea($widget['page'])));
@@ -441,6 +455,28 @@ class PluginBuilderSpec
         ];
     }
 
+    /**
+     * Plugin icons in conf.yml must be an http(s) URL. Lucide names (used for pages)
+     * and empty values fall back to the default marketplace icon.
+     */
+    public static function normalizePluginIcon(mixed $icon): string
+    {
+        $icon = self::str($icon, 300);
+        if ($icon === '' || self::isHttpUrl($icon)) {
+            return $icon === '' ? self::DEFAULT_ICON : $icon;
+        }
+        if (preg_match('/^[a-z0-9][a-z0-9_-]{0,62}$/', $icon) === 1) {
+            return self::DEFAULT_ICON;
+        }
+
+        return $icon;
+    }
+
+    public static function isRestrictedPublicHandler(string $handler): bool
+    {
+        return in_array($handler, self::PUBLIC_BLOCKED_HANDLERS, true);
+    }
+
     public static function isHttpUrl(string $url): bool
     {
         return preg_match('#^https?://[^\s"\'<>]+$#i', $url) === 1 && filter_var($url, FILTER_VALIDATE_URL) !== false;
@@ -466,6 +502,9 @@ class PluginBuilderSpec
     {
         $errors = [];
         $config = $route['config'];
+        if ($route['area'] === 'public' && in_array($route['handler'], self::PUBLIC_BLOCKED_HANDLERS, true)) {
+            $errors[] = "{$label}: public routes cannot use the {$route['handler']} handler.";
+        }
         switch ($route['handler']) {
             case 'json':
                 if ($config['json'] !== '') {
@@ -477,14 +516,12 @@ class PluginBuilderSpec
                 break;
             case 'settings_read':
             case 'settings_write':
-                if ($config['keys'] === []) {
+                if ($route['handler'] === 'settings_write' && $config['keys'] === [] && $settings === []) {
                     $errors[] = "{$label}: pick at least one setting.";
                 }
                 foreach ($config['keys'] as $key) {
                     if (!isset($settings[$key])) {
                         $errors[] = "{$label}: setting \"{$key}\" does not exist.";
-                    } elseif ($route['handler'] === 'settings_write' && $route['area'] === 'public') {
-                        $errors[] = "{$label}: public routes cannot change settings.";
                     } elseif ($route['area'] === 'server' && ($settings[$key]['scope'] ?? 'global') !== 'server' && $route['handler'] === 'settings_write') {
                         $errors[] = "{$label}: server routes can only change server-scoped settings.";
                     }
@@ -560,11 +597,23 @@ class PluginBuilderSpec
                 || ($type === 'button' && $props['action'] === 'route')
                 || ($type === 'form' && $props['target'] === 'route')
                 || (in_array($type, ['toggle', 'select'], true) && $props['target'] === 'route');
-            if ($needsRoute && !isset($routes[$props['route']])) {
+            if ($needsRoute && ($props['route'] ?? '') === '') {
+                // Not wired yet — adding the block must still produce a valid draft.
+            } elseif ($needsRoute && !isset($routes[$props['route']])) {
                 $errors[] = "{$label}: a {$type} block is linked to a route that does not exist.";
+            } elseif ($needsRoute) {
+                $bound = $routes[$props['route']];
+                if ($surface === 'public' && ($bound['area'] ?? '') !== 'public') {
+                    $errors[] = "{$label}: public pages and widgets can only use public routes.";
+                }
+                if ($surface === 'public' && in_array($bound['handler'] ?? '', self::PUBLIC_BLOCKED_HANDLERS, true)) {
+                    $errors[] = "{$label}: public pages cannot use the {$bound['handler']} handler.";
+                }
             }
             $needsSetting = (in_array($type, ['toggle', 'select'], true) && $props['target'] === 'setting');
-            if ($needsSetting && !isset($settings[$props['setting']])) {
+            if ($needsSetting && ($props['setting'] ?? '') === '') {
+                // Not wired yet.
+            } elseif ($needsSetting && !isset($settings[$props['setting']])) {
                 $errors[] = "{$label}: a {$type} block is linked to a setting that does not exist.";
             } elseif ($needsSetting) {
                 $checkScope($props['setting']);
@@ -578,13 +627,15 @@ class PluginBuilderSpec
                     }
                 }
             }
-            if ($type === 'embed' && !self::isHttpUrl($props['url'])) {
+            if ($type === 'embed' && $props['url'] !== '' && !self::isHttpUrl($props['url'])) {
                 $errors[] = "{$label}: embeds need an http(s) URL.";
             }
-            if ($type === 'button' && $props['action'] === 'navigate' && !self::isSafeLink($props['url'])) {
+            if ($type === 'button' && $props['action'] === 'navigate' && $props['url'] !== '' && !self::isSafeLink($props['url'])) {
                 $errors[] = "{$label}: navigation buttons need a panel path or http(s) URL.";
             }
-            if ($type === 'button' && $props['action'] === 'console' && (trim($props['command']) === '' || preg_match('/[\r\n]/', $props['command']) === 1)) {
+            if ($type === 'button' && $props['action'] === 'console' && $surface === 'public') {
+                $errors[] = "{$label}: public pages cannot run console commands.";
+            } elseif ($type === 'button' && $props['action'] === 'console' && (trim($props['command']) === '' || preg_match('/[\r\n]/', $props['command']) === 1)) {
                 $errors[] = "{$label}: console buttons need one command.";
             }
         }
@@ -722,6 +773,19 @@ class PluginBuilderSpec
         }
 
         return mb_substr($value, 0, 48);
+    }
+
+    /**
+     * Accept a JSON object/array from the editor or a JSON string.
+     */
+    private static function jsonString(mixed $value, int $max = 20000): string
+    {
+        if (is_array($value)) {
+            $encoded = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $value = $encoded === false ? '' : $encoded;
+        }
+
+        return self::str($value, $max);
     }
 
     private static function str(mixed $value, int $max = 64): string

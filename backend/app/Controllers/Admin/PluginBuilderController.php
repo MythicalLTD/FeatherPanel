@@ -185,10 +185,48 @@ class PluginBuilderController
             App::getInstance(true)->getLogger()->warning('Plugin builder post-install step failed for ' . $identifier . ': ' . $e->getMessage());
         }
 
-        return ApiResponse::success([
+        $migrationLines = [];
+        $migrationFailed = false;
+        try {
+            $result = \App\Plugins\PluginMigrations::run($identifier);
+            $migrationLines = $result['lines'];
+            $migrationFailed = $result['failed'] > 0;
+        } catch (\Throwable $e) {
+            $migrationFailed = true;
+            $migrationLines[] = $e->getMessage();
+        }
+
+        $payload = [
             'identifier' => $identifier,
             'files' => $staged['files'],
-        ], 'Plugin installed', 200);
+            'migrations' => $staged['migrations'],
+            'migration_warnings' => $staged['migration_warnings'],
+            'migration_log' => $migrationLines,
+        ];
+        if ($migrationFailed) {
+            return ApiResponse::error(
+                'Schema changes could not be applied: ' . implode(' ', $migrationLines),
+                'ADDON_MIGRATION_FAILED',
+                422,
+                $payload
+            );
+        }
+        $pending = [];
+        try {
+            $pending = \App\Plugins\PluginMigrations::pending($identifier);
+        } catch (\Throwable $e) {
+            $pending = [];
+        }
+        if ($pending !== [] && $staged['migrations'] !== []) {
+            return ApiResponse::error(
+                'Schema changes were not applied: ' . implode(', ', $pending),
+                'ADDON_MIGRATION_FAILED',
+                422,
+                $payload + ['pending_migrations' => $pending]
+            );
+        }
+
+        return ApiResponse::success($payload, 'Plugin installed', 200);
     }
 
     public function export(Request $request): Response

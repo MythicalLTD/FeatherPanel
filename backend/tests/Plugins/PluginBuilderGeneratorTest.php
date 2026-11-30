@@ -96,4 +96,128 @@ class PluginBuilderGeneratorTest extends TestCase
         $this->assertNotEmpty($catalog['widget_pages']);
         $this->assertNotEmpty($catalog['widget_locations']);
     }
+
+    public function testDefaultDraftGeneratesAndLints(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => [
+                'identifier' => 'myplugin',
+                'name' => 'My Plugin',
+                'version' => '1.0.0',
+                'icon' => 'puzzle',
+                'dependencies' => [['type' => 'php', 'value' => '8.3']],
+            ],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+        $generated = PluginBuilderGenerator::generate($spec);
+        $this->assertSame([], PluginBuilderGenerator::lintFiles($generated['files']));
+        $this->assertStringContainsString(PluginBuilderSpec::DEFAULT_ICON, $generated['files']['conf.yml']);
+    }
+
+    public function testPublicSettingsHandlerIsRejectedInGeneratedController(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'myplugin', 'name' => 'My Plugin', 'version' => '1.0.0'],
+            'settings' => [['name' => 'api_key', 'display_name' => 'API key', 'type' => 'secret', 'scope' => 'global']],
+            'routes' => [[
+                'id' => 'public_settings',
+                'area' => 'public',
+                'method' => 'GET',
+                'path' => 'settings',
+                'handler' => 'settings_read',
+                'config' => ['keys' => ['api_key']],
+            ]],
+            'pages' => [[
+                'id' => 'landing',
+                'title' => 'Landing',
+                'area' => 'public',
+                'path' => '/landing',
+                'blocks' => [],
+            ]],
+        ]);
+        // Bypass validate() so generation itself cannot expose settings.
+        $generated = PluginBuilderGenerator::generate($spec);
+        $controller = $generated['files']['Controllers/BuilderController.php'];
+        $this->assertStringContainsString('HANDLER_NOT_ALLOWED', $controller);
+        $this->assertStringNotContainsString('getSettingValues', $controller);
+        $html = $generated['files']['Frontend/Components/myplugin/landing.html'];
+        $this->assertStringNotContainsString('builder_settings', $html);
+        $this->assertStringNotContainsString('public_settings', $html);
+        $routes = $generated['files']['Routes/BuilderRoutes.php'];
+        $this->assertStringContainsString('registerApiRoute', $routes);
+    }
+
+    public function testAdminAndServerRoutesKeepTheirGuards(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'myplugin', 'name' => 'My Plugin', 'version' => '1.0.0'],
+            'permissions' => [['name' => 'view', 'display_name' => 'View', 'description' => '']],
+            'subuser_permissions' => [['name' => 'console', 'display_name' => 'Console', 'description' => '']],
+            'routes' => [
+                [
+                    'id' => 'status',
+                    'area' => 'admin',
+                    'method' => 'GET',
+                    'path' => 'status',
+                    'permission' => 'view',
+                    'handler' => 'json',
+                    'config' => ['json' => ['ok' => true]],
+                ],
+                [
+                    'id' => 'run',
+                    'area' => 'server',
+                    'method' => 'POST',
+                    'path' => 'run',
+                    'subuser_permission' => 'console',
+                    'handler' => 'console',
+                    'config' => ['command' => 'say Hello'],
+                ],
+            ],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+        $generated = PluginBuilderGenerator::generate($spec);
+        $this->assertSame([], PluginBuilderGenerator::lintFiles($generated['files']));
+        $routes = $generated['files']['Routes/BuilderRoutes.php'];
+        $this->assertStringContainsString('registerAdminRoute', $routes);
+        $this->assertStringContainsString('PluginPermissions::node', $routes);
+        $this->assertStringContainsString('registerServerRoute', $routes);
+        $this->assertStringContainsString('PluginPermissions::node', $routes);
+        $this->assertStringContainsString('console', $routes);
+    }
+
+    public function testSchemaUpgradeAddsANewNumberedMigration(): void
+    {
+        $previous = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'schemaplug', 'name' => 'Schema Plug', 'version' => '1.0.0'],
+            'tables' => [[
+                'name' => 'items',
+                'timestamps' => true,
+                'columns' => [['name' => 'name', 'type' => 'varchar', 'length' => 191]],
+            ]],
+        ]);
+        $current = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'schemaplug', 'name' => 'Schema Plug', 'version' => '1.1.0'],
+            'tables' => [[
+                'name' => 'items',
+                'timestamps' => true,
+                'columns' => [
+                    ['name' => 'name', 'type' => 'varchar', 'length' => 191],
+                    ['name' => 'qty', 'type' => 'int', 'nullable' => true],
+                ],
+            ], [
+                'name' => 'logs',
+                'timestamps' => true,
+                'columns' => [['name' => 'message', 'type' => 'text']],
+            ]],
+        ]);
+        $upgrade = PluginBuilderGenerator::schemaUpgrade($current, $previous, ['001_schema.sql']);
+        $this->assertIsArray($upgrade);
+        $this->assertSame('Migrations/002_schema.sql', $upgrade['path']);
+        $this->assertStringContainsString('ALTER TABLE', $upgrade['sql']);
+        $this->assertStringContainsString('`qty`', $upgrade['sql']);
+        $this->assertStringContainsString('CREATE TABLE IF NOT EXISTS', $upgrade['sql']);
+        $this->assertStringContainsString('featherpanel_schemaplug_logs', $upgrade['sql']);
+        $this->assertSame([], $upgrade['warnings']);
+        $this->assertNull(PluginBuilderGenerator::schemaUpgrade($current, $current, ['001_schema.sql', '002_schema.sql']));
+    }
 }
