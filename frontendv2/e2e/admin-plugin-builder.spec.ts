@@ -19,7 +19,11 @@ import { test, expect, ok } from './support/fixtures';
 
 function screenshotPath(name: string): string {
     const preferred = '/workspace/fp-plugin-builder-shots';
-    mkdirSync(preferred, { recursive: true });
+    try {
+        mkdirSync(preferred, { recursive: true });
+    } catch {
+        // CI runners cannot write to /workspace; fall back to the test-results folder.
+    }
     if (existsSync(preferred)) {
         return path.join(preferred, name);
     }
