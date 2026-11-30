@@ -54,6 +54,16 @@ class PluginProcessor
             $entryClass = $config['plugin']['name'];
 
             $eventClass = "App\\Addons\\{$identifier}\\{$entryClass}";
+            $entryFile = PluginHelper::getPluginsDir() . '/' . $identifier . '/' . $entryClass . '.php';
+            if (is_file($entryFile)) {
+                $lint = PluginIsolation::lintFile($entryFile);
+                if ($lint !== null) {
+                    PluginIsolation::fail($identifier, 'lint', $lint, $entryFile);
+                    self::$validationCache[$identifier] = false;
+
+                    return null;
+                }
+            }
             if (!class_exists($eventClass)) {
                 $discovered = self::discoverAppPluginClassInAddonRoot($identifier);
                 if ($discovered !== null) {
@@ -73,12 +83,18 @@ class PluginProcessor
             }
 
             // Create and cache instance
-            $instance = new $eventClass();
+            $instance = PluginIsolation::run($identifier, 'constructor', static function () use ($eventClass) {
+                return new $eventClass();
+            });
+            if (!$instance instanceof AppPlugin) {
+                return null;
+            }
             self::$pluginCache[$identifier] = $instance;
 
             return $instance;
         } catch (\Throwable $e) {
             $logger->error('Failed to initialize plugin event processor: ' . $e->getMessage(), false);
+            PluginIsolation::fail($identifier, 'constructor', $e);
 
             return null;
         }
@@ -110,7 +126,10 @@ class PluginProcessor
      * @param string $identifier The plugin identifier
      * @param PluginEvents $event The event to process
      */
-    public static function process(string $identifier, PluginEvents $event): void
+    /**
+     * @return bool True when processEvents ran without isolating a failure
+     */
+    public static function process(string $identifier, PluginEvents $event): bool
     {
         $logger = App::getInstance(true)->getLogger();
         try {
@@ -118,12 +137,19 @@ class PluginProcessor
             if ($processor === null) {
                 $logger->warning('No valid event processor found for plugin: ' . $identifier);
 
-                return;
+                return false;
             }
 
-            $processor->processEvents($event);
+            PluginIsolation::run($identifier, 'processEvents', static function () use ($processor, $event) {
+                $processor->processEvents($event);
+            });
+
+            return !PluginIsolation::isQuarantined($identifier);
         } catch (\Throwable $e) {
             $logger->error('Failed to process plugin event', false);
+            PluginIsolation::fail($identifier, 'processEvents', $e);
+
+            return false;
         }
     }
 
@@ -241,10 +267,19 @@ class PluginProcessor
 
         $candidates = [];
         foreach (glob($dir . '/*.php') ?: [] as $file) {
+            $lint = PluginIsolation::lintFile($file);
+            if ($lint !== null) {
+                PluginIsolation::fail($identifier, 'lint', $lint, $file);
+                continue;
+            }
             $basename = basename($file, '.php');
             $class = "App\\Addons\\{$identifier}\\{$basename}";
-            if (class_exists($class) && is_subclass_of($class, AppPlugin::class)) {
-                $candidates[] = $class;
+            try {
+                if (class_exists($class) && is_subclass_of($class, AppPlugin::class)) {
+                    $candidates[] = $class;
+                }
+            } catch (\Throwable $e) {
+                PluginIsolation::fail($identifier, 'autoload', $e, $file);
             }
         }
 

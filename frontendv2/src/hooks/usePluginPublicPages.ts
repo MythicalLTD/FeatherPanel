@@ -35,6 +35,7 @@ async function fetchPluginPublicPagesClient(): Promise<PluginPublicPage[]> {
             const res = await fetch('/api/system/plugin-public-pages', {
                 headers: { Accept: 'application/json' },
                 cache: 'no-store',
+                signal: AbortSignal.timeout(8000),
             });
 
             if (!res.ok) {

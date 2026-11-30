@@ -39,6 +39,16 @@ class App extends Utils\MinecraftColorCodeSupport
 
         self::$instance = $this;
 
+        // Allow `php cli plugins:safe-mode on` in addition to `php cli plugins safe-mode on`.
+        if (str_contains($commandName, ':')) {
+            $parts = explode(':', $commandName, 2);
+            $commandName = $parts[0];
+            if (isset($args[0]) && is_string($args[0]) && str_contains($args[0], ':')) {
+                array_shift($args);
+            }
+            array_unshift($args, $commandName, $parts[1]);
+        }
+
         // Check for the --skip-path-check flag and skip path validation if present
         $skipPathCheck = in_array('--skip-path-check', $args, true);
         if ($skipPathCheck) {

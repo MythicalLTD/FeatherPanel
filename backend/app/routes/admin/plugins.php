@@ -72,6 +72,22 @@ return function (RouteCollection $routes): void {
 
     App::getInstance(true)->registerAdminRoute(
         $routes,
+        'admin-plugins-retry',
+        '/api/admin/plugins/{identifier}/retry',
+        function (Request $request, array $args) {
+            $identifier = $args['identifier'] ?? null;
+            if (!$identifier || !is_string($identifier)) {
+                return \App\Helpers\ApiResponse::error('Missing or invalid identifier', 'INVALID_IDENTIFIER', 400);
+            }
+
+            return (new PluginsController())->retry($request, $identifier);
+        },
+        Permissions::ADMIN_PLUGINS_MANAGE,
+        ['POST']
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
         'admin-plugins-migrations-run',
         '/api/admin/plugins/{identifier}/migrations/run',
         function (Request $request, array $args) {

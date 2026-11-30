@@ -21,6 +21,7 @@ import { renderPluginReplace } from '@/components/plugins/PluginRemoteLoader';
 import { runPluginJs } from '@/lib/run-plugin-js';
 import { pluginModalRegistry } from '@/lib/plugin-sdk/registries';
 import { cn } from '@/lib/utils';
+import { PluginErrorBoundary } from '@/components/plugins/PluginErrorBoundary';
 
 interface PluginSlotProps {
     /** Stable slot id, e.g. `shell.sidebar` or `toolbar.server-console`. */
@@ -76,48 +77,52 @@ export function PluginSlot({
         });
         const wrapClass = className === 'contents' ? undefined : className;
         return (
-            <div className={cn('fp-plugin-slot', wrapClass)} data-fp-slot={id} data-fp-slot-replaced='1'>
-                {replaced}
-            </div>
+            <PluginErrorBoundary>
+                <div className={cn('fp-plugin-slot', wrapClass)} data-fp-slot={id} data-fp-slot-replaced='1'>
+                    {replaced}
+                </div>
+            </PluginErrorBoundary>
         );
     }
 
     const actions = showActions ? getActions(id) : [];
 
     return (
-        <div className={cn('fp-plugin-slot', className)} data-fp-slot={id}>
-            {children}
-            {actions.length > 0 ? (
-                <div className='fp-plugin-slot-actions mt-2 flex flex-wrap gap-2' data-fp-slot-actions={id}>
-                    {actions.map((action) => (
-                        <button
-                            key={action.id}
-                            type='button'
-                            className='border-border/60 bg-card/60 hover:bg-accent/40 rounded-md border px-2.5 py-1.5 text-xs font-medium'
-                            onClick={() => {
-                                if (action.js) {
-                                    runPluginJs(action.js);
-                                    return;
-                                }
-                                if (action.remoteUrl || action.componentUrl) {
-                                    const modalId = `slot-action-${action.id}`;
-                                    pluginModalRegistry.register({
-                                        id: modalId,
-                                        title: action.label,
-                                        remoteUrl: action.remoteUrl ?? undefined,
-                                        componentUrl: action.componentUrl ?? undefined,
-                                        size: 'lg',
-                                    });
-                                    pluginModalRegistry.open(modalId, { slot: id, actionId: action.id });
-                                    return;
-                                }
-                            }}
-                        >
-                            {action.label}
-                        </button>
-                    ))}
-                </div>
-            ) : null}
-        </div>
+        <PluginErrorBoundary>
+            <div className={cn('fp-plugin-slot', className)} data-fp-slot={id}>
+                {children}
+                {actions.length > 0 ? (
+                    <div className='fp-plugin-slot-actions mt-2 flex flex-wrap gap-2' data-fp-slot-actions={id}>
+                        {actions.map((action) => (
+                            <button
+                                key={action.id}
+                                type='button'
+                                className='border-border/60 bg-card/60 hover:bg-accent/40 rounded-md border px-2.5 py-1.5 text-xs font-medium'
+                                onClick={() => {
+                                    if (action.js) {
+                                        runPluginJs(action.js);
+                                        return;
+                                    }
+                                    if (action.remoteUrl || action.componentUrl) {
+                                        const modalId = `slot-action-${action.id}`;
+                                        pluginModalRegistry.register({
+                                            id: modalId,
+                                            title: action.label,
+                                            remoteUrl: action.remoteUrl ?? undefined,
+                                            componentUrl: action.componentUrl ?? undefined,
+                                            size: 'lg',
+                                        });
+                                        pluginModalRegistry.open(modalId, { slot: id, actionId: action.id });
+                                        return;
+                                    }
+                                }}
+                            >
+                                {action.label}
+                            </button>
+                        ))}
+                    </div>
+                ) : null}
+            </div>
+        </PluginErrorBoundary>
     );
 }

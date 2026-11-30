@@ -24,15 +24,16 @@ use App\Helpers\ModuleGate;
 use App\Routing\RouteCache;
 use Random\RandomException;
 use App\Helpers\ApiResponse;
-use App\Plugins\PluginState;
 use App\Config\ConfigFactory;
 use App\Logger\LoggerFactory;
+use App\Plugins\PluginHelper;
 use App\Helpers\RequestOrigin;
 use App\Runtime\WorkerRestart;
 use App\Config\ConfigInterface;
 use App\Plugins\ObsoleteAddons;
 use App\Runtime\RequestContext;
 use App\Helpers\RateLimitConfig;
+use App\Plugins\PluginIsolation;
 use App\Runtime\RequestLifecycle;
 use App\Middleware\AuthMiddleware;
 use App\Observability\HealthProbe;
@@ -210,6 +211,7 @@ class App
         /**
          * Initialize the plugin manager.
          */
+        PluginIsolation::register();
         if (!defined('CRON_MODE')) {
             if (isset($pluginManager)) {
                 $pluginManager->loadKernel();
@@ -344,8 +346,8 @@ class App
         }
 
         // Plugin routes from backend/storage/addons/*/Routes/
-        $addonsDir = __DIR__ . '/../storage/addons';
-        if (is_dir($addonsDir)) {
+        $addonsDir = PluginHelper::getPluginsDir();
+        if ($addonsDir !== '' && is_dir($addonsDir)) {
             $addonIdentifiers = [];
             foreach (new \DirectoryIterator($addonsDir) as $entry) {
                 if ($entry->isDir() && !$entry->isDot()) {
@@ -360,7 +362,7 @@ class App
                     if (ObsoleteAddons::isObsolete($currentAddonId)) {
                         continue;
                     }
-                    if (!PluginState::isEnabled($currentAddonId)) {
+                    if (PluginIsolation::shouldSkip($currentAddonId)) {
                         continue;
                     }
                     $pluginRoutesDir = $pluginDir->getPathname() . '/Routes';
@@ -402,15 +404,43 @@ class App
     public function registerRouteFile(RouteCollection $routes, string $file): void
     {
         $isCore = str_starts_with($file, __DIR__ . '/routes');
-        try {
-            $register = require $file;
-            if (is_callable($register)) {
-                $register($routes);
-            }
-        } catch (\Throwable $e) {
-            if ($isCore) {
+        if ($isCore) {
+            try {
+                $register = require $file;
+                if (is_callable($register)) {
+                    $register($routes);
+                }
+            } catch (\Throwable $e) {
                 throw $e;
             }
+
+            return;
+        }
+
+        $plugin = PluginIsolation::identifierFromPath($file) ?? 'unknown';
+        if ($plugin !== 'unknown' && PluginIsolation::shouldSkip($plugin)) {
+            return;
+        }
+
+        $fileRoutes = new RouteCollection();
+        try {
+            $register = PluginIsolation::includeFile($plugin, $file, 'routes');
+            if (is_callable($register)) {
+                PluginIsolation::run($plugin, 'routes', static function () use ($register, $fileRoutes) {
+                    $register($fileRoutes);
+                });
+            }
+            foreach ($fileRoutes->all() as $name => $route) {
+                $controller = $route->getDefault('_controller');
+                if (is_callable($controller)) {
+                    $route->setDefault('_controller', PluginIsolation::wrapRouteController($controller, $plugin, (string) $name));
+                }
+            }
+            if (!PluginIsolation::isQuarantined($plugin)) {
+                $routes->addCollection($fileRoutes);
+            }
+        } catch (\Throwable $e) {
+            PluginIsolation::fail($plugin, 'routes', $e, $file);
             self::getLogger()->error('Failed to load plugin routes from ' . $file . ': ' . $e->getMessage());
         }
     }

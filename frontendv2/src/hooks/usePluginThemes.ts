@@ -39,6 +39,7 @@ export async function fetchPluginThemes(force = false): Promise<PluginThemePack[
     try {
         const res = await axios.get<{ success: boolean; data: { themes: PluginThemePack[] } }>(
             '/api/system/plugin-themes',
+            { timeout: 8000 },
         );
         globalThemes = res.data?.data?.themes ?? [];
         return globalThemes;

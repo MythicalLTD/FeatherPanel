@@ -113,6 +113,10 @@ class PluginState
 
         self::resetCache();
 
+        if ($enabled) {
+            PluginIsolation::clearFailures($identifier);
+        }
+
         if ($invokeHooks && $previous !== $enabled) {
             self::invokeLifecycleHook($identifier, $enabled ? 'pluginEnable' : 'pluginDisable');
         }

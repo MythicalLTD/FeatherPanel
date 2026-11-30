@@ -37,6 +37,7 @@ export async function fetchPluginUiPacks(force = false): Promise<PluginUiPack[]>
     try {
         const res = await axios.get<{ success: boolean; data: { packs: PluginUiPack[] } }>(
             '/api/system/plugin-ui-packs',
+            { timeout: 8000 },
         );
         globalPacks = res.data?.data?.packs ?? [];
         return globalPacks;

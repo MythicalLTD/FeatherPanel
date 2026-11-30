@@ -35,6 +35,14 @@ class PluginManager
     {
         global $eventManager;
 
+        PluginIsolation::register();
+
+        if (PluginIsolation::isSafeMode()) {
+            $this->logger->warning('Plugin safe mode is on; installed plugins will not be loaded.');
+
+            return;
+        }
+
         // Mixin classes must be registered before plugins declare which ones they use.
         try {
             MixinRegistry::registerMixins();
@@ -45,15 +53,12 @@ class PluginManager
         try {
             $pluginFiles = $this->getPluginFiles();
             foreach ($pluginFiles as $plugin) {
-                try {
-                    $this->processPlugin($plugin, $eventManager);
-                } catch (\Throwable $e) {
-                    $this->logger->error('Failed to load plugin "' . $plugin . '": ' . $e->getMessage());
-                    try {
-                        PluginHealth::record($plugin, 'load', $e->getMessage());
-                    } catch (\Throwable $ignored) {
-                    }
+                if (PluginIsolation::shouldSkip($plugin)) {
+                    continue;
                 }
+                PluginIsolation::run($plugin, 'load', function () use ($plugin, $eventManager) {
+                    $this->processPlugin($plugin, $eventManager);
+                });
             }
         } catch (\Throwable $e) {
             $this->logger->error('Failed to start plugins: ' . $e->getMessage());
@@ -160,7 +165,7 @@ class PluginManager
                 return false;
             }
 
-            if (!PluginState::isEnabled($file)) {
+            if (PluginIsolation::shouldSkip($file)) {
                 return false;
             }
 
@@ -175,12 +180,13 @@ class PluginManager
             return;
         }
 
-        if (!PluginState::isEnabled($plugin)) {
+        if (PluginIsolation::shouldSkip($plugin)) {
             return;
         }
 
         if (!PluginConfig::isValidIdentifier($plugin)) {
             $this->logger->warning('Invalid plugin identifier: ' . $plugin);
+            PluginIsolation::fail($plugin, 'config', 'Invalid plugin identifier');
 
             return;
         }
@@ -207,12 +213,14 @@ class PluginManager
         $config = PluginHelper::getPluginConfig($plugin);
         if (empty($config)) {
             $this->logger->warning('Plugin config is empty for: ' . $plugin);
+            PluginIsolation::fail($plugin, 'config', 'Plugin config is empty or could not be parsed');
 
             return null;
         }
 
         if (!PluginConfig::isConfigValid($config)) {
             $this->logger->warning('Invalid config for plugin: ' . $plugin);
+            PluginIsolation::fail($plugin, 'config', 'Plugin conf.yml is invalid');
 
             return null;
         }
@@ -243,16 +251,19 @@ class PluginManager
     private function loadPlugin(string $plugin, array $config, $eventManager): void
     {
         if (!PluginProcessor::hasValidEvent($config['plugin']['identifier'])) {
-            $this->logger->error(
-                'Skipping plugin "' . $plugin . '": entry class could not be resolved. '
-                . 'Ensure plugin.name, the PHP class name, and namespace App\\Addons\\' . $plugin . ' all match.'
-            );
+            $message = 'Entry class could not be resolved. Ensure plugin.name, the PHP class name, and namespace App\\Addons\\' . $plugin . ' all match.';
+            $this->logger->error('Skipping plugin "' . $plugin . '": ' . $message);
+            if (!PluginIsolation::isQuarantined($plugin)) {
+                PluginIsolation::fail($plugin, 'load', $message);
+            }
 
             return;
         }
 
-        $this->plugins[] = $plugin;
-        PluginProcessor::process($config['plugin']['identifier'], $eventManager);
+        $ok = PluginProcessor::process($config['plugin']['identifier'], $eventManager);
+        if ($ok && !PluginIsolation::isQuarantined($plugin)) {
+            $this->plugins[] = $plugin;
+        }
     }
 
     /**
@@ -269,9 +280,12 @@ class PluginManager
                 return;
             }
 
-            MixinManager::loadMixinsForPlugin($plugin);
+            PluginIsolation::run($plugin, 'mixins', static function () use ($plugin) {
+                MixinManager::loadMixinsForPlugin($plugin);
+            });
         } catch (\Throwable $e) {
             $this->logger->error("Failed to load mixins for plugin {$plugin}: " . $e->getMessage());
+            PluginIsolation::fail($plugin, 'mixins', $e);
         }
     }
 }

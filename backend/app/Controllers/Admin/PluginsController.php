@@ -30,6 +30,7 @@ use App\Helpers\PanelAssetUrl;
 use App\Config\ConfigInterface;
 use App\Helpers\SafeUrlFetcher;
 use App\Plugins\PluginSettings;
+use App\Plugins\PluginIsolation;
 use App\Plugins\PluginMigrations;
 use App\Plugins\PluginPermissions;
 use App\Helpers\AddonPackageHelper;
@@ -162,7 +163,10 @@ class PluginsController
                 $pluginsList[$identifier] = $info;
             }
 
-            return ApiResponse::success(['plugins' => $pluginsList], 'Successfully fetched plugins overview', 200);
+            return ApiResponse::success([
+                'plugins' => $pluginsList,
+                'safeMode' => PluginIsolation::isSafeMode(),
+            ], 'Successfully fetched plugins overview', 200);
         } catch (\Exception $e) {
             return ApiResponse::error('Failed to fetch plugins statistics: ' . $e->getMessage(), 'INTERNAL_SERVER_ERROR', 500);
         }
@@ -1083,6 +1087,39 @@ class PluginsController
         ], $result['message'], 200);
     }
 
+    public function retry(Request $request, string $identifier): Response
+    {
+        if (($demoDeny = DemoGuard::denyIfDemo()) !== null) {
+            return $demoDeny;
+        }
+
+        if (!preg_match('/^[a-zA-Z0-9_\-]+$/', $identifier)) {
+            return ApiResponse::error('Invalid addon identifier', 'INVALID_IDENTIFIER', 400);
+        }
+
+        $info = PluginConfig::getConfig($identifier);
+        if (empty($info) || !isset($info['plugin'])) {
+            return ApiResponse::error('Plugin not found', 'PLUGIN_NOT_FOUND', 404);
+        }
+
+        PluginIsolation::clearFailures($identifier);
+        $result = PluginState::setEnabled($identifier, true);
+        if (!$result['ok']) {
+            $code = str_contains(strtolower($result['message']), 'not found') ? 404 : 400;
+
+            return ApiResponse::error($result['message'], 'PLUGIN_STATE_FAILED', $code);
+        }
+
+        PluginPermissions::resetCache();
+        $this->logPluginActivity($request, $identifier, 'plugin_retry');
+
+        return ApiResponse::success([
+            'identifier' => $identifier,
+            'enabled' => true,
+            'diagnostics' => PluginHealth::diagnostics($identifier),
+        ], 'Plugin is ready to load again', 200);
+    }
+
     public function runMigrations(Request $request, string $identifier): Response
     {
         if (($demoDeny = DemoGuard::denyIfDemo()) !== null) {
@@ -1187,6 +1224,20 @@ class PluginsController
         $info['plugin']['permissions'] = $declared['admin'];
         $info['plugin']['subuserPermissions'] = $declared['subuser'];
         $info['plugin']['cleanupTables'] = PluginMigrations::declaredTables($identifier);
+        try {
+            $health = PluginHealth::diagnostics($identifier);
+            $info['plugin']['autoDisabled'] = !empty($health['autoDisabled']);
+            $info['plugin']['autoDisabledReason'] = (string) ($health['autoDisabledReason'] ?? '');
+            $info['plugin']['failureCount'] = (int) ($health['failureCount'] ?? 0);
+            $info['plugin']['quarantined'] = !empty($health['quarantined']);
+            $info['plugin']['lastError'] = $health['lastError'] ?? null;
+        } catch (\Throwable $e) {
+            $info['plugin']['autoDisabled'] = false;
+            $info['plugin']['autoDisabledReason'] = '';
+            $info['plugin']['failureCount'] = 0;
+            $info['plugin']['quarantined'] = false;
+            $info['plugin']['lastError'] = null;
+        }
 
         return $info;
     }

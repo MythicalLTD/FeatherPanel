@@ -22,6 +22,16 @@ use Symfony\Component\Yaml\Exception\ParseException;
 
 class PluginHelper
 {
+    private static ?string $pluginsDirOverride = null;
+
+    /**
+     * Override the plugins directory (used by tests). Pass null to restore the default.
+     */
+    public static function setPluginsDir(?string $dir): void
+    {
+        self::$pluginsDirOverride = $dir;
+    }
+
     /**
      * Get the plugins directory.
      *
@@ -29,6 +39,10 @@ class PluginHelper
      */
     public static function getPluginsDir(): string
     {
+        if (self::$pluginsDirOverride !== null) {
+            return self::$pluginsDirOverride;
+        }
+
         try {
             $pluginsDir = APP_ADDONS_DIR;
             if (is_dir($pluginsDir) && is_readable($pluginsDir) && is_writable($pluginsDir)) {

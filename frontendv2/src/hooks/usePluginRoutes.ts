@@ -31,7 +31,7 @@ const getServerSidebarContext = (): string | null => {
 
 const fetchPluginSidebar = async (): Promise<PluginSidebarResponse['data']['sidebar'] | null> => {
     const { data } = await axios
-        .get<PluginSidebarResponse>('/api/system/plugin-sidebar')
+        .get<PluginSidebarResponse>('/api/system/plugin-sidebar', { timeout: 8000 })
         .catch(() => ({ data: { success: false, data: null } }));
 
     if (data.success && data.data?.sidebar) {
