@@ -19,6 +19,11 @@ namespace App\Plugins;
 
 use App\App;
 use App\Helpers\ApiResponse;
+use App\Runtime\RequestLifecycle;
+use App\Services\Wings\Exceptions\WingsConnectionException;
+use Symfony\Component\Routing\Exception\MethodNotAllowedException;
+use Symfony\Component\Routing\Exception\ResourceNotFoundException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 
 /**
  * Per-plugin fault isolation so a broken addon cannot take down the panel.
@@ -52,17 +57,31 @@ class PluginIsolation
     /** @var array<string, array{mtime: int, size: int, ok: bool, error: string}> */
     private static array $lintMemory = [];
 
+    /** @var list<string>|null */
+    private static ?array $phpLintPrefix = null;
+
+    private static bool $phpLintResolved = false;
+
     public static function reset(): void
     {
-        self::$quarantined = [];
-        self::$current = null;
-        self::$currentStage = null;
+        self::clearRequestState();
         self::$safeModeOverride = null;
         self::$lintMemory = [];
     }
 
+    /**
+     * A quarantine applies only to the request that recorded the failure.
+     */
+    public static function clearRequestState(): void
+    {
+        self::$quarantined = [];
+        self::$current = null;
+        self::$currentStage = null;
+    }
+
     public static function register(): void
     {
+        RequestLifecycle::onReset('plugin-isolation', [self::class, 'clearRequestState']);
         self::registerShutdownHandler();
         self::registerAutoloadGuard();
     }
@@ -336,16 +355,29 @@ class PluginIsolation
         self::$currentStage = $stage;
         $startedLevel = ob_get_level();
         ob_start();
+        $caught = null;
+        $result = $fallback;
         try {
-            return $fn();
+            $result = $fn();
         } catch (\Throwable $e) {
-            self::fail($plugin, $stage, $e, $event);
-
-            return $fallback;
+            $caught = $e;
         } finally {
-            while (ob_get_level() > $startedLevel) {
-                $leaked = (string) ob_get_clean();
-                if (trim($leaked) !== '') {
+            $guard = 0;
+            while (ob_get_level() > $startedLevel && $guard < 32) {
+                ++$guard;
+                $levelBefore = ob_get_level();
+                $status = @ob_get_status();
+                $flags = (int) ($status['flags'] ?? 0);
+                $removable = !defined('PHP_OUTPUT_HANDLER_REMOVABLE')
+                    || ($flags & PHP_OUTPUT_HANDLER_REMOVABLE) === PHP_OUTPUT_HANDLER_REMOVABLE;
+                if (!$removable) {
+                    break;
+                }
+                $leaked = @ob_get_clean();
+                if (ob_get_level() >= $levelBefore) {
+                    break;
+                }
+                if (is_string($leaked) && trim($leaked) !== '') {
                     try {
                         PluginHealth::record($plugin, 'output', 'Plugin wrote unexpected output during ' . $stage);
                     } catch (\Throwable $e) {
@@ -355,6 +387,17 @@ class PluginIsolation
             self::$current = $previous;
             self::$currentStage = $previousStage;
         }
+
+        if ($caught !== null) {
+            if (self::isExpectedRequestException($caught)) {
+                throw $caught;
+            }
+            self::fail($plugin, $stage, $caught, $event);
+
+            return $fallback;
+        }
+
+        return $result;
     }
 
     /**
@@ -455,15 +498,16 @@ class PluginIsolation
                 return ApiResponse::error('This plugin is unavailable', 'PLUGIN_UNAVAILABLE', 500);
             }
 
+            $failed = new \stdClass();
             $result = self::run($plugin, 'route', static function () use ($controller, $args) {
                 return $controller(...$args);
-            }, null, $routeName);
+            }, $failed, $routeName);
 
-            if ($result instanceof \Symfony\Component\HttpFoundation\Response) {
-                return $result;
+            if ($result === $failed) {
+                return ApiResponse::error('This plugin route could not be completed', 'PLUGIN_ROUTE_FAILED', 500);
             }
 
-            return ApiResponse::error('This plugin route could not be completed', 'PLUGIN_ROUTE_FAILED', 500);
+            return $result;
         };
     }
 
@@ -474,26 +518,82 @@ class PluginIsolation
             return false;
         }
         $tokens = token_get_all($code);
-        $depth = 0;
-        foreach ($tokens as $token) {
+        $braceDepth = 0;
+        $functionDepths = [];
+        $constructDepths = [];
+        $pendingFunction = false;
+        $pendingConstruct = false;
+        $count = count($tokens);
+
+        for ($i = 0; $i < $count; ++$i) {
+            $token = $tokens[$i];
             if (is_array($token)) {
-                if ($token[0] === T_CURLY_OPEN || $token[0] === T_DOLLAR_OPEN_CURLY_BRACES) {
-                    ++$depth;
+                $id = $token[0];
+                if ($id === T_CURLY_OPEN || $id === T_DOLLAR_OPEN_CURLY_BRACES) {
+                    ++$braceDepth;
                     continue;
                 }
-                if ($token[0] === T_EXIT && ($anywhere || $depth === 0)) {
-                    return true;
+                if ($id === T_FUNCTION || $id === T_FN) {
+                    $pendingFunction = true;
+                    $pendingConstruct = false;
+                    for ($j = $i + 1; $j < $count; ++$j) {
+                        $next = $tokens[$j];
+                        if (is_array($next)) {
+                            if (in_array($next[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG, T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG], true)) {
+                                continue;
+                            }
+                            if ($next[0] === T_STRING && $next[1] === '__construct') {
+                                $pendingConstruct = true;
+                            }
+                        } elseif ($next === '&') {
+                            continue;
+                        }
+                        break;
+                    }
+                    continue;
+                }
+                if ($id === T_EXIT) {
+                    $inFunction = $functionDepths !== [];
+                    $inConstruct = $constructDepths !== [];
+                    if ($anywhere || !$inFunction || $inConstruct) {
+                        return true;
+                    }
                 }
                 continue;
             }
             if ($token === '{') {
-                ++$depth;
+                ++$braceDepth;
+                if ($pendingFunction) {
+                    $functionDepths[] = $braceDepth;
+                    if ($pendingConstruct) {
+                        $constructDepths[] = $braceDepth;
+                    }
+                    $pendingFunction = false;
+                    $pendingConstruct = false;
+                }
             } elseif ($token === '}') {
-                $depth = max(0, $depth - 1);
+                if ($functionDepths !== [] && $braceDepth === end($functionDepths)) {
+                    array_pop($functionDepths);
+                }
+                if ($constructDepths !== [] && $braceDepth === end($constructDepths)) {
+                    array_pop($constructDepths);
+                }
+                $braceDepth = max(0, $braceDepth - 1);
+            } elseif ($token === ';' && $pendingFunction) {
+                $pendingFunction = false;
+                $pendingConstruct = false;
             }
         }
 
         return false;
+    }
+
+    private static function isExpectedRequestException(\Throwable $e): bool
+    {
+        return $e instanceof BadRequestException
+            || $e instanceof ResourceNotFoundException
+            || $e instanceof MethodNotAllowedException
+            || $e instanceof WingsConnectionException;
     }
 
     private static function autoDisable(string $plugin, string $stage, string $message): void
@@ -519,8 +619,14 @@ class PluginIsolation
 
     private static function runPhpLint(string $path): ?string
     {
-        $binary = defined('PHP_BINARY') ? PHP_BINARY : 'php';
-        $cmd = escapeshellarg($binary) . ' -l -n ' . escapeshellarg($path) . ' 2>&1';
+        $prefix = self::phpLintPrefix();
+        if ($prefix === null) {
+            // No usable PHP CLI in this runtime (for example a FrankenPHP
+            // server binary). Skip the syntax check rather than treating
+            // every plugin as a failure.
+            return null;
+        }
+        $cmd = implode(' ', array_map('escapeshellarg', array_merge($prefix, ['-l', '-n', $path]))) . ' 2>&1';
         $output = [];
         $code = 0;
         @exec($cmd, $output, $code);
@@ -533,6 +639,61 @@ class PluginIsolation
         }
 
         return $text;
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    private static function phpLintPrefix(): ?array
+    {
+        if (self::$phpLintResolved) {
+            return self::$phpLintPrefix;
+        }
+        self::$phpLintResolved = true;
+        foreach (self::phpLintCandidates() as $prefix) {
+            if (self::phpCliWorks($prefix)) {
+                self::$phpLintPrefix = $prefix;
+
+                return $prefix;
+            }
+        }
+        self::$phpLintPrefix = null;
+
+        return null;
+    }
+
+    /**
+     * @return list<list<string>>
+     */
+    private static function phpLintCandidates(): array
+    {
+        $candidates = [];
+        $binary = defined('PHP_BINARY') ? PHP_BINARY : '';
+        $base = $binary !== '' ? basename($binary) : '';
+        $isFranken = $base === 'frankenphp' || function_exists('frankenphp_handle_request');
+        if ($isFranken) {
+            $franken = ($binary !== '' && $base === 'frankenphp') ? $binary : 'frankenphp';
+            $candidates[] = [$franken, 'php-cli'];
+        }
+        if ($binary !== '' && $base !== 'frankenphp') {
+            $candidates[] = [$binary];
+        }
+        $candidates[] = ['php'];
+
+        return $candidates;
+    }
+
+    /**
+     * @param list<string> $prefix
+     */
+    private static function phpCliWorks(array $prefix): bool
+    {
+        $cmd = implode(' ', array_map('escapeshellarg', array_merge($prefix, ['-r', 'echo 1;']))) . ' 2>/dev/null';
+        $output = [];
+        $code = 0;
+        @exec($cmd, $output, $code);
+
+        return $code === 0 && trim(implode('', $output)) === '1';
     }
 
     /**
