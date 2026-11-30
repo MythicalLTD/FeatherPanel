@@ -73,6 +73,9 @@ export interface PluginSidebarItem {
     group?: string;
     priority?: number; // Lower numbers render first within the same sidebar group
     allowedOnlyOnSpells?: number[] | null; // Array of spell IDs if restricted, null if no restrictions
+    render?: 'native' | 'iframe';
+    blocks?: unknown[];
+    routes?: Record<string, { area?: string; method?: string; path?: string; handler?: string }>;
 }
 
 export interface PluginSidebarResponse {

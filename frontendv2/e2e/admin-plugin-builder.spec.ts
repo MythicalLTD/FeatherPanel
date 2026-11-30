@@ -254,7 +254,8 @@ test('developer can build a plugin on the canvas and browse architecture, files 
 
     await page.getByTestId('plugin-builder-tab-preview').click();
     await expect(page.getByTestId('plugin-builder-preview')).toBeVisible();
-    await expect(page.locator('iframe[title="Plugin preview"]')).toBeVisible();
+    await expect(page.getByTestId('plugin-builder-rendered-page')).toBeVisible();
+    await expect(page.getByTestId('plugin-builder-rendered-page')).toContainText('Admin Dashboard');
     await page.screenshot({ path: screenshotPath('04-preview.png'), fullPage: true });
 });
 

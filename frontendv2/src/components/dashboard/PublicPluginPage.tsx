@@ -23,6 +23,10 @@ import { Button } from '@/components/featherui/Button';
 import { getPluginIframeThemeOverrideCss } from '@/lib/pluginIframeThemeCss';
 import { isCloudflareChallengeDocument, withCacheBuster } from '@/lib/cloudflare-challenge';
 import type { PluginPublicPage } from '@/types/plugin-public-pages';
+import { PluginSurfaceRenderer } from '@/components/plugins/PluginSurfaceRenderer';
+import { PluginErrorBoundary } from '@/components/plugins/PluginErrorBoundary';
+import { isNativeSurface, type SurfaceRoute } from '@/lib/plugin-surface';
+import type { BuilderBlock } from '@/lib/plugin-builder';
 
 interface PublicPluginPageProps {
     page: PluginPublicPage;
@@ -160,6 +164,21 @@ export default function PublicPluginPage({ page }: PublicPluginPageProps) {
             }, 100);
         }
     };
+
+    if (isNativeSurface(page)) {
+        return (
+            <div className='mx-auto w-full max-w-5xl p-4' data-testid='plugin-native-page'>
+                <PluginErrorBoundary>
+                    <PluginSurfaceRenderer
+                        plugin={page.plugin}
+                        blocks={page.blocks as BuilderBlock[]}
+                        routes={(page.routes ?? {}) as Record<string, SurfaceRoute>}
+                        mode='live'
+                    />
+                </PluginErrorBoundary>
+            </div>
+        );
+    }
 
     if (iframeError) {
         return (

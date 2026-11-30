@@ -31,6 +31,10 @@ import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { isCloudflareChallengeDocument, withCacheBuster } from '@/lib/cloudflare-challenge';
 import { getPluginIframeThemeOverrideCss } from '@/lib/pluginIframeThemeCss';
 import { safeBack } from '@/lib/safe-back';
+import { PluginSurfaceRenderer } from '@/components/plugins/PluginSurfaceRenderer';
+import { PluginErrorBoundary } from '@/components/plugins/PluginErrorBoundary';
+import { isNativeSurface, type SurfaceRoute } from '@/lib/plugin-surface';
+import type { BuilderBlock } from '@/lib/plugin-builder';
 
 interface PluginPageProps {
     context: 'admin' | 'client' | 'server' | 'vds' | 'webspace';
@@ -134,6 +138,11 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
     const [error, setError] = useState<string | null>(null);
     const [iframeError, setIframeError] = useState<string | null>(null);
     const [iframeSrc, setIframeSrc] = useState<string | null>(null);
+    const [nativeSurface, setNativeSurface] = useState<{
+        plugin: string;
+        blocks: BuilderBlock[];
+        routes: Record<string, SurfaceRoute>;
+    } | null>(null);
 
     const MAX_CHALLENGE_RETRIES = 4;
 
@@ -226,7 +235,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                     }
                 }
 
-                if (matchingItem && matchingItem.component) {
+                if (matchingItem && (matchingItem.component || isNativeSurface(matchingItem))) {
                     if (context === 'server') {
                         const normalizedSpellId =
                             serverSpellId === null || serverSpellId === undefined ? null : Number(serverSpellId);
@@ -243,6 +252,17 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                             }
                         }
                     }
+
+                    if (isNativeSurface(matchingItem)) {
+                        setNativeSurface({
+                            plugin: matchingItem.plugin,
+                            blocks: matchingItem.blocks as BuilderBlock[],
+                            routes: (matchingItem.routes ?? {}) as Record<string, SurfaceRoute>,
+                        });
+                        setIframeSrc(null);
+                        return;
+                    }
+                    setNativeSurface(null);
 
                     let componentUrl = `/components/${matchingItem.plugin}/${matchingItem.component}`;
 
@@ -281,6 +301,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                     const urlWithTheme = `${componentUrl}${themeSeparator}__theme=${theme}`;
                     setIframeSrc(urlWithTheme);
                 } else {
+                    setNativeSurface(null);
                     setError(t('errors.plugin.not_found'));
                 }
             } catch (err) {
@@ -494,6 +515,20 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                     >
                         {t('errors.plugin.retry_loading')}
                     </button>
+                </div>
+            )}
+
+            {nativeSurface && (
+                <div className='h-full w-full overflow-auto p-4' data-testid='plugin-native-page'>
+                    <PluginErrorBoundary>
+                        <PluginSurfaceRenderer
+                            plugin={nativeSurface.plugin}
+                            blocks={nativeSurface.blocks}
+                            routes={nativeSurface.routes}
+                            mode='live'
+                            context={{ serverUuid, vdsId, webspaceUuid }}
+                        />
+                    </PluginErrorBoundary>
                 </div>
             )}
 

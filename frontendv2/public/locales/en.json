@@ -14209,7 +14209,10 @@
             "preview": {
                 "title": "Plugin preview",
                 "desktop": "Desktop",
+                "tablet": "Tablet",
                 "mobile": "Mobile",
+                "native": "Native",
+                "html": "HTML",
                 "light": "Light",
                 "dark": "Dark",
                 "loading": "Rendering preview…",
@@ -14285,7 +14288,26 @@
                 "action_custom": "Run PHP",
                 "action_graph": "Logic graph",
                 "graph": "Logic graph",
-                "choose_graph": "Choose a graph"
+                "choose_graph": "Choose a graph",
+                "columns": "Columns",
+                "direction": "Direction",
+                "vertical": "Vertical",
+                "horizontal": "Horizontal",
+                "gap": "Gap",
+                "tabs": "Tabs",
+                "source": "Data source",
+                "source_static": "Static",
+                "source_route": "Plugin route",
+                "source_graph": "Logic graph",
+                "title_key": "Title key",
+                "subtitle_key": "Subtitle key",
+                "chart": "Chart type",
+                "label_key": "Label key",
+                "value_key": "Value key",
+                "src": "Image URL",
+                "alt": "Alternative text",
+                "fit": "Fit",
+                "accept": "Accepted files"
             },
             "blocks": {
                 "section": "Section",
@@ -14304,7 +14326,14 @@
                 "button": "Button",
                 "form": "Form",
                 "toggle": "Toggle",
-                "select": "Select"
+                "select": "Select",
+                "stack": "Stack",
+                "tabs": "Tabs",
+                "list": "List",
+                "image": "Image",
+                "chart": "Chart",
+                "modal": "Modal",
+                "file": "File picker"
             }
         },
         "developerModeRequired": "Developer Mode Required",
@@ -18440,6 +18469,19 @@
         },
         "iframe": {
             "defaultTitle": "Plugin"
+        },
+        "surface": {
+            "empty": "Nothing to show yet.",
+            "loading": "Loading…",
+            "load_failed": "Could not load this data.",
+            "embed": "Embedded content",
+            "image_empty": "No image selected.",
+            "run": "Run",
+            "open": "Open",
+            "choose_file": "Choose file",
+            "save": "Save",
+            "saved": "Saved.",
+            "done": "Done."
         }
     },
     "public": {

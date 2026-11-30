@@ -106,6 +106,9 @@ export interface PluginWidget {
     /** When true, skip Card wrapper (same visual as useRawRendering; preferred name in widgets.json). */
     borderless?: boolean;
     useRawRendering: boolean;
+    render?: 'native' | 'iframe';
+    blocks?: unknown[];
+    routes?: Record<string, { area?: string; method?: string; path?: string; handler?: string }>;
 }
 
 export interface WidgetsByLocation {
