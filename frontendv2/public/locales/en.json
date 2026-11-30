@@ -14321,6 +14321,7 @@
                 "alt": "Alternative text",
                 "fit": "Fit",
                 "accept": "Accepted files",
+                "kind": "Kind",
                 "subject": "Subject",
                 "body": "Body",
                 "locked": "Locked",
