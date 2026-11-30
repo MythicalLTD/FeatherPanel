@@ -1276,6 +1276,8 @@
             "PLUGIN_DEPENDENCY_RESOLVE_LIMIT": "Unable to resolve plugin dependencies from the install queue",
             "PLUGIN_INSTALL_QUEUE_CYCLE": "Circular dependency when resolving queued plugin installations. Install one of the queued plugins first, or adjust your download list.",
             "PLUGIN_NOT_FOUND": "Plugin not found",
+            "PLUGIN_ROUTE_FAILED": "This plugin route could not be completed",
+            "PLUGIN_UNAVAILABLE": "This plugin is unavailable",
             "PORT_RANGE_TOO_LARGE": "Port range too large. Maximum 1000 ports allowed per request",
             "INVALID_FREE_CLAIM_METHOD": "Choose how you supported FeatherPanel: star or share.",
             "PREMIUM_REQUIRED": "This extra is part of FeatherPanel Premium, an optional donation. You can also get it for free by starring the repo or spreading the word.",
