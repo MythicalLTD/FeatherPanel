@@ -39,6 +39,7 @@ export async function fetchPluginOverrides(force = false): Promise<PluginOverrid
     try {
         const res = await axios.get<{ success: boolean; data: PluginOverridesResponse }>(
             '/api/system/plugin-overrides',
+            { timeout: 8000 },
         );
         globalOverrides = res.data?.data ?? EMPTY;
         return globalOverrides;

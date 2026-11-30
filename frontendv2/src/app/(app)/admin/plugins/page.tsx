@@ -112,6 +112,11 @@ interface Plugin {
     pendingMigrations?: string[];
     pendingMigrationCount?: number;
     cleanupTables?: string[];
+    autoDisabled?: boolean;
+    autoDisabledReason?: string;
+    failureCount?: number;
+    quarantined?: boolean;
+    lastError?: { at?: string; source?: string; message?: string; event?: string } | null;
 }
 
 interface PluginConfig {
@@ -216,7 +221,15 @@ function PluginStatus({ plugin, update }: { plugin: Plugin; update?: PluginStore
     ];
     return (
         <div className='flex flex-wrap items-center gap-1.5'>
-            {plugin.enabled === false ? (
+            {plugin.autoDisabled ? (
+                <StatusDot tone='warning' data-testid={`plugin-auto-disabled-${plugin.identifier}`}>
+                    {t('admin.plugins.grid.auto_disabled')}
+                </StatusDot>
+            ) : plugin.quarantined || plugin.lastError?.message ? (
+                <StatusDot tone='warning' data-testid={`plugin-unavailable-${plugin.identifier}`}>
+                    {t('admin.plugins.grid.unavailable')}
+                </StatusDot>
+            ) : plugin.enabled === false ? (
                 <StatusDot tone='muted'>{t('admin.plugins.grid.disabled')}</StatusDot>
             ) : !plugin.loaded ? (
                 <StatusDot tone='muted'>{t('admin.plugins.grid.not_loaded')}</StatusDot>
@@ -249,6 +262,7 @@ export default function PluginsPage() {
 
     const [loading, setLoading] = useState(true);
     const [plugins, setPlugins] = useState<Plugin[]>([]);
+    const [safeMode, setSafeMode] = useState(false);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState<'all' | 'updates' | 'issues'>('all');
 
@@ -324,9 +338,15 @@ export default function PluginsPage() {
                         pendingMigrations: Array.isArray(plugin.pendingMigrations) ? plugin.pendingMigrations : [],
                         pendingMigrationCount: Number(plugin.pendingMigrationCount || 0),
                         cleanupTables: Array.isArray(plugin.cleanupTables) ? plugin.cleanupTables : [],
+                        autoDisabled: Boolean(plugin.autoDisabled),
+                        autoDisabledReason: plugin.autoDisabledReason || '',
+                        failureCount: Number(plugin.failureCount || 0),
+                        quarantined: Boolean(plugin.quarantined),
+                        lastError: plugin.lastError ?? null,
                     } as Plugin;
                 });
                 setPlugins(pluginsArray);
+                setSafeMode(Boolean(response.data.data.safeMode));
                 return pluginsArray;
             } catch (error) {
                 console.error(error);
@@ -926,6 +946,15 @@ export default function PluginsPage() {
                     </div>
                 }
             />
+
+            {safeMode ? (
+                <div
+                    className='border-border bg-muted/40 rounded-xl border px-4 py-3 text-sm'
+                    data-testid='plugin-safe-mode-banner'
+                >
+                    {t('admin.plugins.banners.safe_mode')}
+                </div>
+            ) : null}
 
             <WidgetRenderer widgets={getWidgets('admin-plugins', 'after-header')} />
 

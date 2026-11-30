@@ -78,7 +78,7 @@ export function usePluginWidgets(initialPage?: string): UsePluginWidgetsResult {
             const response = await axios.get<{
                 success: boolean;
                 data: { widgets: WidgetsByPage };
-            }>('/api/system/plugin-widgets', { params });
+            }>('/api/system/plugin-widgets', { params, timeout: 8000 });
 
             if (response.data.success) {
                 if (forceRefresh && !page) {

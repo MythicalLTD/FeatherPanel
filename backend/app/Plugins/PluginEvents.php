@@ -196,15 +196,9 @@ class PluginEvents
         try {
             return $listener(...$args);
         } catch (\Throwable $e) {
-            $plugin = self::inferPlugin($listener);
+            $plugin = self::inferPlugin($listener) ?? 'unknown';
             try {
-                PluginHealth::record($plugin ?? 'unknown', 'event', $e->getMessage(), $event);
-            } catch (\Throwable $ignored) {
-            }
-            try {
-                \App\App::getInstance(true)->getLogger()->error(
-                    'Plugin event ' . $event . ($plugin ? ' (' . $plugin . ')' : '') . ' listener failed: ' . $e->getMessage()
-                );
+                PluginIsolation::fail($plugin, 'event', $e, $event);
             } catch (\Throwable $ignored) {
             }
 

@@ -14330,6 +14330,8 @@
                 "update_available": "Update Available",
                 "not_loaded": "Not Loaded",
                 "disabled": "Disabled",
+                "auto_disabled": "Stopped automatically",
+                "unavailable": "Unavailable",
                 "pending_migrations": "{count} pending migrations",
                 "current": "Current",
                 "no_match": "No plugins match",
@@ -14349,6 +14351,10 @@
                 "health_unavailable": "Health data is unavailable right now.",
                 "health_retry": "Try again",
                 "last_error": "Last error",
+                "auto_disabled_title": "This plugin was stopped automatically",
+                "auto_disabled_reason": "Reason: {reason}",
+                "retry_plugin": "Retry",
+                "stack_trace": "Details",
                 "copy_diagnostics": "Copy diagnostics",
                 "diagnostics_copied": "Diagnostics copied to the clipboard.",
                 "diagnostics_failed": "Could not copy diagnostics.",
@@ -14465,7 +14471,8 @@
                     "title": "Previously Installed Plugins",
                     "description": "You had {count} plugin(s) installed before. Would you like to reinstall them?",
                     "action": "Select Plugins to Reinstall"
-                }
+                },
+                "safe_mode": "Plugin safe mode is on. Installed plugins are not loaded."
             },
             "help": {
                 "install": {
@@ -14496,6 +14503,8 @@
                 "enabled_success": "Plugin enabled",
                 "disabled_success": "Plugin disabled",
                 "enable_failed": "Could not update the plugin state",
+                "retry_success": "Plugin is ready to load again",
+                "retry_failed": "Could not retry the plugin",
                 "migrations_success": "Plugin migrations finished",
                 "migrations_failed": "Could not run plugin migrations",
                 "save_success": "Settings saved successfully",

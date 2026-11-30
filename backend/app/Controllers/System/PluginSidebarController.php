@@ -21,8 +21,10 @@ use App\App;
 use App\Chat\User;
 use App\Chat\Server;
 use App\Helpers\ApiResponse;
+use App\Plugins\PluginHelper;
 use OpenApi\Attributes as OA;
 use App\Plugins\PluginSettings;
+use App\Plugins\PluginIsolation;
 use App\Plugins\PluginFrontendVisibility;
 use App\Plugins\Events\Events\PluginUiEvent;
 use Symfony\Component\HttpFoundation\Request;
@@ -94,11 +96,17 @@ class PluginSidebarController
         }
 
         // Scan plugins for sidebar configuration
-        $pluginDir = __DIR__ . '/../../../storage/addons';
+        $pluginDir = PluginHelper::getPluginsDir();
+        if ($pluginDir === '') {
+            $pluginDir = __DIR__ . '/../../../storage/addons';
+        }
         if (is_dir($pluginDir)) {
             $plugins = \App\Plugins\PluginFrontendScanner::listPluginIdentifiers();
 
             foreach ($plugins as $plugin) {
+                if (PluginIsolation::shouldSkip($plugin)) {
+                    continue;
+                }
                 // Check if plugin has spell restrictions for server sidebar
                 if ($currentServerSpellId !== null) {
                     $allowedOnlyOnSpells = PluginSettings::getSetting($plugin, 'plugin-sidebar-server-allowedOnlyOnSpells');
@@ -160,9 +168,13 @@ class PluginSidebarController
                                 }
                             }
                         }
-                    } catch (\Exception $e) {
+                    } catch (\Throwable $e) {
                         // Log error but continue processing other plugins
                         App::getInstance(true)->getLogger()->error('Error processing sidebar config for plugin ' . $plugin . ': ' . $e->getMessage());
+                        try {
+                            PluginIsolation::fail($plugin, 'sidebar', $e);
+                        } catch (\Throwable $ignored) {
+                        }
 
                         global $eventManager;
                         if (isset($eventManager) && $eventManager !== null) {
@@ -182,7 +194,7 @@ class PluginSidebarController
                 $legacySidebarPath = $pluginDir . "/$plugin/Frontend/sidebar.php";
                 if (file_exists($legacySidebarPath)) {
                     try {
-                        $legacySidebar = include $legacySidebarPath;
+                        $legacySidebar = PluginIsolation::includeFile($plugin, $legacySidebarPath, 'sidebar');
                         if (is_array($legacySidebar)) {
                             // Process legacy format
                             foreach ($legacySidebar as $section => $items) {
@@ -235,8 +247,12 @@ class PluginSidebarController
                                 }
                             }
                         }
-                    } catch (\Exception $e) {
+                    } catch (\Throwable $e) {
                         App::getInstance(true)->getLogger()->error('Error processing legacy sidebar for plugin ' . $plugin . ': ' . $e->getMessage());
+                        try {
+                            PluginIsolation::fail($plugin, 'sidebar', $e);
+                        } catch (\Throwable $ignored) {
+                        }
 
                         global $eventManager;
                         if (isset($eventManager) && $eventManager !== null) {

@@ -201,12 +201,18 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
     const [togglingEnabled, setTogglingEnabled] = useState(false);
     const [runningMigrations, setRunningMigrations] = useState(false);
     const [diagnostics, setDiagnostics] = useState<{
-        lastError?: { at?: string; source?: string; message?: string; event?: string } | null;
+        lastError?: { at?: string; source?: string; message?: string; event?: string; trace?: string } | null;
         logTail?: string[];
         pendingMigrationCount?: number;
         enabled?: boolean;
+        autoDisabled?: boolean;
+        autoDisabledReason?: string;
+        failureCount?: number;
+        quarantined?: boolean;
+        safeMode?: boolean;
     } | null>(null);
     const [copyingDiagnostics, setCopyingDiagnostics] = useState(false);
+    const [retryingPlugin, setRetryingPlugin] = useState(false);
     const [diagnosticsStatus, setDiagnosticsStatus] = useState<'loading' | 'ok' | 'error'>('loading');
 
     const loadPlugin = useCallback(async () => {
@@ -317,6 +323,20 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
             toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.enable_failed'));
         } finally {
             setTogglingEnabled(false);
+        }
+    };
+
+    const retryPlugin = async () => {
+        setRetryingPlugin(true);
+        try {
+            await axios.post(`/api/admin/plugins/${decodedIdentifier}/retry`);
+            toast.success(t('admin.plugins.messages.retry_success'));
+            await loadPlugin();
+            await loadDiagnostics();
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.retry_failed'));
+        } finally {
+            setRetryingPlugin(false);
         }
     };
 
@@ -562,8 +582,12 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                     <p className='text-muted-foreground text-xs'>{t('admin.plugins.detail.status')}</p>
                     <div className='mt-1 flex items-center justify-between gap-3'>
                         <p className='inline-flex items-center gap-1.5 text-sm font-medium'>
-                            {plugin.enabled === false ? (
-                                t('admin.plugins.grid.disabled')
+                            {diagnostics?.autoDisabled || plugin.enabled === false ? (
+                                diagnostics?.autoDisabled ? (
+                                    t('admin.plugins.grid.auto_disabled')
+                                ) : (
+                                    t('admin.plugins.grid.disabled')
+                                )
                             ) : plugin.loaded ? (
                                 <>
                                     <CheckCircle2 className='h-4 w-4 text-emerald-500' />
@@ -1106,6 +1130,18 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                                         {t('admin.plugins.detail.health_retry')}
                                     </Button>
                                 ) : null}
+                                {diagnostics?.autoDisabled || diagnostics?.quarantined ? (
+                                    <Button
+                                        size='sm'
+                                        variant='outline'
+                                        onClick={() => void retryPlugin()}
+                                        disabled={retryingPlugin}
+                                        data-testid='plugin-retry'
+                                    >
+                                        {retryingPlugin ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : null}
+                                        {t('admin.plugins.detail.retry_plugin')}
+                                    </Button>
+                                ) : null}
                                 <Button
                                     size='sm'
                                     variant='outline'
@@ -1121,6 +1157,23 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                                     {t('admin.plugins.detail.copy_diagnostics')}
                                 </Button>
                             </div>
+                            {diagnostics?.autoDisabled ? (
+                                <div
+                                    className='border-border bg-muted/40 rounded-lg border p-3 text-sm'
+                                    data-testid='plugin-auto-disabled-reason'
+                                >
+                                    <p className='text-foreground font-medium'>
+                                        {t('admin.plugins.detail.auto_disabled_title')}
+                                    </p>
+                                    {diagnostics.autoDisabledReason ? (
+                                        <p className='text-muted-foreground mt-1'>
+                                            {t('admin.plugins.detail.auto_disabled_reason', {
+                                                reason: diagnostics.autoDisabledReason,
+                                            })}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            ) : null}
                             {diagnostics?.lastError?.message ? (
                                 <pre
                                     className='bg-muted/40 overflow-x-auto rounded-lg border p-3 text-xs leading-5'
@@ -1135,6 +1188,14 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                                         .join(' · ')}
                                     {'\n'}
                                     {diagnostics.lastError.message}
+                                    {diagnostics.lastError.trace ? (
+                                        <>
+                                            {'\n\n'}
+                                            {t('admin.plugins.detail.stack_trace')}
+                                            {'\n'}
+                                            {diagnostics.lastError.trace}
+                                        </>
+                                    ) : null}
                                 </pre>
                             ) : null}
                             <div>

@@ -3,6 +3,7 @@
 ## v1.5.6 STABLE
 
 ### Added
+- Broken plugins are skipped automatically so core pages and `/api/system/settings` keep working, with health details and a retry action in Admin → Plugins. by @nayskutzu
 - Visual drag-and-drop Plugin Builder in Admin → Dev → Plugins, with live preview, install, and .fpa export. by @nayskutzu
 - Plugin iframe SDK, enable/disable, pending-migration runner, clean uninstall, and custom plugin permissions. by @nayskutzu
 - Plugin event filters, safer listeners, select and per-server settings, and Admin plugin health diagnostics. by @nayskutzu

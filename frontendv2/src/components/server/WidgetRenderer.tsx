@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { PluginWidget } from '@/types/plugin-widgets';
 import { isCloudflareChallengeDocument, withCacheBuster } from '@/lib/cloudflare-challenge';
 import { getPluginIframeThemeOverrideCss } from '@/lib/pluginIframeThemeCss';
+import { PluginErrorBoundary } from '@/components/plugins/PluginErrorBoundary';
 
 interface WidgetRendererProps {
     widgets: PluginWidget[];
@@ -410,104 +411,143 @@ export function WidgetRenderer({
                 const showHideToggle = Boolean(isCustomizing && onToggleHidden);
 
                 return (
-                    <div key={widget.id} className={cn('relative w-full min-w-0 transition-all', getGridClass(widget))}>
-                        {showHideToggle && (
-                            <button
-                                type='button'
-                                onClick={() => onToggleHidden?.(widget.id)}
-                                title={
-                                    isHidden
-                                        ? t('dashboard.layout.show_plugin_widget')
-                                        : t('dashboard.layout.hide_plugin_widget')
-                                }
-                                aria-label={
-                                    isHidden
-                                        ? t('dashboard.layout.show_plugin_widget')
-                                        : t('dashboard.layout.hide_plugin_widget')
-                                }
-                                className='bg-background border-border text-muted-foreground absolute -top-2 -right-2 z-20 rounded-full border p-2 shadow-sm transition-transform hover:scale-105'
-                            >
-                                {isHidden ? (
-                                    <Eye className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
-                                ) : (
-                                    <EyeOff className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
-                                )}
-                            </button>
-                        )}
-                        <div className={cn(isHidden && isCustomizing && 'rounded-xl opacity-30 grayscale')}>
-                            {shouldRenderAsCard(widget) ? (
-                                <Card
-                                    className={cn(
-                                        'flex h-full flex-col overflow-hidden transition-all duration-300',
-                                        'border-border hover:border-border',
-                                        widget.card?.variant === 'outline' && 'border-primary/40',
-                                        widget.classes?.card,
-                                    )}
+                    <PluginErrorBoundary key={widget.id} plugin={widget.plugin || widget.id}>
+                        <div className={cn('relative w-full min-w-0 transition-all', getGridClass(widget))}>
+                            {showHideToggle && (
+                                <button
+                                    type='button'
+                                    onClick={() => onToggleHidden?.(widget.id)}
+                                    title={
+                                        isHidden
+                                            ? t('dashboard.layout.show_plugin_widget')
+                                            : t('dashboard.layout.hide_plugin_widget')
+                                    }
+                                    aria-label={
+                                        isHidden
+                                            ? t('dashboard.layout.show_plugin_widget')
+                                            : t('dashboard.layout.hide_plugin_widget')
+                                    }
+                                    className='bg-background border-border text-muted-foreground absolute -top-2 -right-2 z-20 rounded-full border p-2 shadow-sm transition-transform hover:scale-105'
                                 >
-                                    {shouldShowHeader(widget) && (
-                                        <CardHeader className={cn('space-y-1 pb-4', widget.classes?.header)}>
-                                            <div className='flex items-center gap-3'>
-                                                {getCardIcon(widget) && (
-                                                    <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                                                        <span className='text-sm font-bold tracking-wider uppercase'>
-                                                            {getCardIcon(widget)}
-                                                        </span>
-                                                    </div>
-                                                )}
-                                                <div className='flex flex-1 flex-col justify-center gap-0.5'>
-                                                    {getHeaderTitle(widget) && (
-                                                        <CardTitle className='text-foreground/90 text-base font-bold tracking-tight'>
-                                                            {getHeaderTitle(widget)}
-                                                        </CardTitle>
-                                                    )}
-                                                    {getHeaderDescription(widget) && (
-                                                        <CardDescription className='text-muted-foreground/70 line-clamp-1 text-xs'>
-                                                            {getHeaderDescription(widget)}
-                                                        </CardDescription>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </CardHeader>
+                                    {isHidden ? (
+                                        <Eye className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
+                                    ) : (
+                                        <EyeOff className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
                                     )}
-                                    <CardContent
+                                </button>
+                            )}
+                            <div className={cn(isHidden && isCustomizing && 'rounded-xl opacity-30 grayscale')}>
+                                {shouldRenderAsCard(widget) ? (
+                                    <Card
                                         className={cn(
-                                            'relative flex-1 p-4',
-                                            widget.card?.padding === 'none' && 'p-0',
-                                            widget.card?.padding === 'sm' && 'p-3',
-                                            widget.card?.padding === 'md' && 'p-5',
-                                            widget.card?.padding === 'lg' && 'p-8',
-                                            widget.classes?.content,
+                                            'flex h-full flex-col overflow-hidden transition-all duration-300',
+                                            'border-border hover:border-border',
+                                            widget.card?.variant === 'outline' && 'border-primary/40',
+                                            widget.classes?.card,
                                         )}
                                     >
-                                        <div className='relative h-full w-full' style={iframeProps.containerStyle}>
-                                            {loadingStates[widget.id] !== false && (
-                                                <div className='bg-muted/20 absolute inset-0 z-20 flex items-center justify-center'>
-                                                    <div className='border-muted-foreground/30 border-t-primary h-7 w-7 animate-spin rounded-full border-2' />
-                                                </div>
-                                            )}
-
-                                            {errorStates[widget.id] && (
-                                                <div className='bg-background/60 animate-fade-in absolute inset-0 z-20 flex items-center justify-center p-6 backdrop-blur-md'>
-                                                    <div className='max-w-[80%] text-center'>
-                                                        <div className='bg-destructive/10 text-destructive mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl'>
-                                                            <AlertTriangle className='h-6 w-6' />
+                                        {shouldShowHeader(widget) && (
+                                            <CardHeader className={cn('space-y-1 pb-4', widget.classes?.header)}>
+                                                <div className='flex items-center gap-3'>
+                                                    {getCardIcon(widget) && (
+                                                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
+                                                            <span className='text-sm font-bold tracking-wider uppercase'>
+                                                                {getCardIcon(widget)}
+                                                            </span>
                                                         </div>
-                                                        <p className='text-foreground/80 mb-6 text-sm font-medium'>
-                                                            {errorStates[widget.id] || widget.behavior?.errorMessage}
-                                                        </p>
-                                                        <Button
-                                                            size='sm'
-                                                            variant='outline'
-                                                            className='border-primary/20 bg-primary/5 hover:bg-primary/10 h-9'
-                                                            onClick={() => retryLoad(widget.id)}
-                                                        >
-                                                            <RotateCcw className='mr-2 h-4 w-4' />
-                                                            {widget.behavior?.retryLabel || t('plugins.retry')}
-                                                        </Button>
+                                                    )}
+                                                    <div className='flex flex-1 flex-col justify-center gap-0.5'>
+                                                        {getHeaderTitle(widget) && (
+                                                            <CardTitle className='text-foreground/90 text-base font-bold tracking-tight'>
+                                                                {getHeaderTitle(widget)}
+                                                            </CardTitle>
+                                                        )}
+                                                        {getHeaderDescription(widget) && (
+                                                            <CardDescription className='text-muted-foreground/70 line-clamp-1 text-xs'>
+                                                                {getHeaderDescription(widget)}
+                                                            </CardDescription>
+                                                        )}
                                                     </div>
                                                 </div>
+                                            </CardHeader>
+                                        )}
+                                        <CardContent
+                                            className={cn(
+                                                'relative flex-1 p-4',
+                                                widget.card?.padding === 'none' && 'p-0',
+                                                widget.card?.padding === 'sm' && 'p-3',
+                                                widget.card?.padding === 'md' && 'p-5',
+                                                widget.card?.padding === 'lg' && 'p-8',
+                                                widget.classes?.content,
                                             )}
+                                        >
+                                            <div className='relative h-full w-full' style={iframeProps.containerStyle}>
+                                                {loadingStates[widget.id] !== false && (
+                                                    <div className='bg-muted/20 absolute inset-0 z-20 flex items-center justify-center'>
+                                                        <div className='border-muted-foreground/30 border-t-primary h-7 w-7 animate-spin rounded-full border-2' />
+                                                    </div>
+                                                )}
 
+                                                {errorStates[widget.id] && (
+                                                    <div className='bg-background/60 animate-fade-in absolute inset-0 z-20 flex items-center justify-center p-6 backdrop-blur-md'>
+                                                        <div className='max-w-[80%] text-center'>
+                                                            <div className='bg-destructive/10 text-destructive mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl'>
+                                                                <AlertTriangle className='h-6 w-6' />
+                                                            </div>
+                                                            <p className='text-foreground/80 mb-6 text-sm font-medium'>
+                                                                {errorStates[widget.id] ||
+                                                                    widget.behavior?.errorMessage}
+                                                            </p>
+                                                            <Button
+                                                                size='sm'
+                                                                variant='outline'
+                                                                className='border-primary/20 bg-primary/5 hover:bg-primary/10 h-9'
+                                                                onClick={() => retryLoad(widget.id)}
+                                                            >
+                                                                <RotateCcw className='mr-2 h-4 w-4' />
+                                                                {widget.behavior?.retryLabel || t('plugins.retry')}
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {!errorStates[widget.id] && widgetSrcs[widget.id] && (
+                                                    <iframe
+                                                        key={`${widget.id}-${theme}`}
+                                                        data-widget-id={widget.id}
+                                                        src={widgetSrcs[widget.id]}
+                                                        className={cn(
+                                                            'h-full w-full border-0 transition-opacity duration-200',
+                                                            loadingStates[widget.id] !== false
+                                                                ? 'opacity-0'
+                                                                : 'opacity-100',
+                                                            widget.classes?.iframe,
+                                                        )}
+                                                        style={iframeProps.iframeStyle}
+                                                        {...iframeProps.domAttrs}
+                                                        aria-label={iframeProps.ariaLabel}
+                                                        referrerPolicy={iframeProps.referrerPolicy}
+                                                        onLoad={(event) =>
+                                                            handleIframeLoad(widget.id, event.currentTarget)
+                                                        }
+                                                        onError={() => handleIframeError(widget.id)}
+                                                        {...{ allowtransparency: 'true' }}
+                                                    />
+                                                )}
+                                            </div>
+                                        </CardContent>
+
+                                        {widget.card?.footer?.show && widget.card.footer.text && (
+                                            <CardFooter
+                                                className={cn('text-muted-foreground text-sm', widget.classes?.footer)}
+                                            >
+                                                {widget.card.footer.text}
+                                            </CardFooter>
+                                        )}
+                                    </Card>
+                                ) : (
+                                    <div className={cn('relative w-full', widget.classes?.card)}>
+                                        <div className='relative h-full w-full' style={iframeProps.containerStyle}>
                                             {!errorStates[widget.id] && widgetSrcs[widget.id] && (
                                                 <iframe
                                                     key={`${widget.id}-${theme}`}
@@ -530,43 +570,11 @@ export function WidgetRenderer({
                                                 />
                                             )}
                                         </div>
-                                    </CardContent>
-
-                                    {widget.card?.footer?.show && widget.card.footer.text && (
-                                        <CardFooter
-                                            className={cn('text-muted-foreground text-sm', widget.classes?.footer)}
-                                        >
-                                            {widget.card.footer.text}
-                                        </CardFooter>
-                                    )}
-                                </Card>
-                            ) : (
-                                <div className={cn('relative w-full', widget.classes?.card)}>
-                                    <div className='relative h-full w-full' style={iframeProps.containerStyle}>
-                                        {!errorStates[widget.id] && widgetSrcs[widget.id] && (
-                                            <iframe
-                                                key={`${widget.id}-${theme}`}
-                                                data-widget-id={widget.id}
-                                                src={widgetSrcs[widget.id]}
-                                                className={cn(
-                                                    'h-full w-full border-0 transition-opacity duration-200',
-                                                    loadingStates[widget.id] !== false ? 'opacity-0' : 'opacity-100',
-                                                    widget.classes?.iframe,
-                                                )}
-                                                style={iframeProps.iframeStyle}
-                                                {...iframeProps.domAttrs}
-                                                aria-label={iframeProps.ariaLabel}
-                                                referrerPolicy={iframeProps.referrerPolicy}
-                                                onLoad={(event) => handleIframeLoad(widget.id, event.currentTarget)}
-                                                onError={() => handleIframeError(widget.id)}
-                                                {...{ allowtransparency: 'true' }}
-                                            />
-                                        )}
                                     </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </div>
-                    </div>
+                    </PluginErrorBoundary>
                 );
             })}
         </div>

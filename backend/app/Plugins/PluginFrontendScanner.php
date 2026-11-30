@@ -46,7 +46,7 @@ class PluginFrontendScanner
             if (ObsoleteAddons::isObsolete($entry)) {
                 continue;
             }
-            if (!$includeDisabled && !PluginState::isEnabled($entry)) {
+            if (!$includeDisabled && PluginIsolation::shouldSkip($entry)) {
                 continue;
             }
             $out[] = $entry;

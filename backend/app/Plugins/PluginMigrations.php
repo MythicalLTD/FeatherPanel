@@ -174,6 +174,10 @@ class PluginMigrations
                 } catch (\Throwable $ex) {
                     $lines[] = 'Failed: ' . $file . ' -> ' . $ex->getMessage();
                     ++$failed;
+                    try {
+                        PluginIsolation::fail($identifier, 'migration', $ex, $file);
+                    } catch (\Throwable $ignored) {
+                    }
                 }
             }
 

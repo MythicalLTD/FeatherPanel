@@ -38,7 +38,10 @@ class PluginHealth
         return dirname(__DIR__, 2) . '/storage/logs/plugins';
     }
 
-    public static function record(string $identifier, string $source, string $message, string $event = ''): void
+    /**
+     * @return array<string, mixed> The updated health state
+     */
+    public static function record(string $identifier, string $source, string $message, string $event = '', string $trace = ''): array
     {
         $identifier = self::safeId($identifier);
         if ($identifier === '') {
@@ -55,6 +58,11 @@ class PluginHealth
             'event' => $event,
             'message' => $message,
         ];
+        if ($trace !== '') {
+            $entry['trace'] = $trace;
+        }
+
+        $state = self::defaultState();
         $stateFile = $dir . '/' . $identifier . '.json';
         $handle = @fopen($stateFile, 'c+');
         if ($handle !== false) {
@@ -63,12 +71,10 @@ class PluginHealth
                 rewind($handle);
                 $raw = stream_get_contents($handle);
                 $decoded = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
-                $state = [
-                    'lastError' => is_array($decoded) && is_array($decoded['lastError'] ?? null) ? $decoded['lastError'] : null,
-                    'errors' => is_array($decoded) && is_array($decoded['errors'] ?? null) ? array_values($decoded['errors']) : [],
-                ];
+                $state = self::normalizeState(is_array($decoded) ? $decoded : []);
                 $state['lastError'] = $entry;
                 $state['errors'] = array_slice(array_merge($state['errors'], [$entry]), -20);
+                $state['failureCount'] = (int) $state['failureCount'] + 1;
                 $encoded = json_encode($state, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                 if (is_string($encoded)) {
                     rewind($handle);
@@ -84,20 +90,65 @@ class PluginHealth
 
         $line = $entry['at'] . ' [' . $source . ($event !== '' ? ':' . $event : '') . '] ' . str_replace(["\r", "\n"], ' ', $message) . "\n";
         @file_put_contents($dir . '/' . $identifier . '.log', $line, FILE_APPEND | LOCK_EX);
+
+        return $state;
     }
 
     /**
-     * @return array{lastError: array<string, mixed>|null, errors: list<array<string, mixed>>}
+     * @param callable(array<string, mixed>): mixed $mutator
+     *
+     * @return array<string, mixed>
+     */
+    public static function patchState(string $identifier, callable $mutator): array
+    {
+        $identifier = self::safeId($identifier);
+        if ($identifier === '') {
+            return self::defaultState();
+        }
+        $dir = self::logDir();
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        $stateFile = $dir . '/' . $identifier . '.json';
+        $handle = @fopen($stateFile, 'c+');
+        if ($handle === false) {
+            return self::defaultState();
+        }
+        try {
+            flock($handle, LOCK_EX);
+            rewind($handle);
+            $raw = stream_get_contents($handle);
+            $decoded = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+            $state = self::normalizeState(is_array($decoded) ? $decoded : []);
+            $updated = $mutator($state);
+            $state = self::normalizeState(is_array($updated) ? $updated : $state);
+            $encoded = json_encode($state, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            if (is_string($encoded)) {
+                rewind($handle);
+                ftruncate($handle, 0);
+                fwrite($handle, $encoded);
+                fflush($handle);
+            }
+
+            return $state;
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
      */
     public static function readState(string $identifier): array
     {
         $file = self::logDir() . '/' . self::safeId($identifier) . '.json';
         if (!is_file($file)) {
-            return ['lastError' => null, 'errors' => []];
+            return self::defaultState();
         }
         $handle = @fopen($file, 'r');
         if ($handle === false) {
-            return ['lastError' => null, 'errors' => []];
+            return self::defaultState();
         }
         try {
             flock($handle, LOCK_SH);
@@ -108,13 +159,10 @@ class PluginHealth
         }
         $decoded = is_string($raw) ? json_decode($raw, true) : null;
         if (!is_array($decoded)) {
-            return ['lastError' => null, 'errors' => []];
+            return self::defaultState();
         }
 
-        return [
-            'lastError' => is_array($decoded['lastError'] ?? null) ? $decoded['lastError'] : null,
-            'errors' => is_array($decoded['errors'] ?? null) ? array_values($decoded['errors']) : [],
-        ];
+        return self::normalizeState($decoded);
     }
 
     /**
@@ -175,6 +223,14 @@ class PluginHealth
         } catch (\Throwable $e) {
         }
 
+        $quarantined = false;
+        $safeMode = false;
+        try {
+            $quarantined = PluginIsolation::isQuarantined($identifier);
+            $safeMode = PluginIsolation::isSafeMode();
+        } catch (\Throwable $e) {
+        }
+
         return [
             'identifier' => $identifier,
             'enabled' => $enabled,
@@ -183,9 +239,50 @@ class PluginHealth
             'lastError' => $state['lastError'],
             'recentErrors' => $state['errors'],
             'logTail' => self::logTail($identifier),
+            'failureCount' => (int) ($state['failureCount'] ?? 0),
+            'autoDisabled' => !empty($state['autoDisabled']),
+            'autoDisabledReason' => (string) ($state['autoDisabledReason'] ?? ''),
+            'autoDisabledAt' => $state['autoDisabledAt'] ?? null,
+            'quarantined' => $quarantined,
+            'safeMode' => $safeMode,
             'phpVersion' => PHP_VERSION,
             'generatedAt' => gmdate('c'),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function defaultState(): array
+    {
+        return [
+            'lastError' => null,
+            'errors' => [],
+            'failureCount' => 0,
+            'autoDisabled' => false,
+            'autoDisabledReason' => '',
+            'autoDisabledAt' => null,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $decoded
+     *
+     * @return array<string, mixed>
+     */
+    public static function normalizeState(array $decoded): array
+    {
+        $state = self::defaultState();
+        $state['lastError'] = is_array($decoded['lastError'] ?? null) ? $decoded['lastError'] : null;
+        $state['errors'] = is_array($decoded['errors'] ?? null) ? array_values($decoded['errors']) : [];
+        $state['failureCount'] = max(0, (int) ($decoded['failureCount'] ?? 0));
+        $state['autoDisabled'] = !empty($decoded['autoDisabled']);
+        $state['autoDisabledReason'] = (string) ($decoded['autoDisabledReason'] ?? '');
+        $state['autoDisabledAt'] = isset($decoded['autoDisabledAt']) && is_string($decoded['autoDisabledAt'])
+            ? $decoded['autoDisabledAt']
+            : null;
+
+        return $state;
     }
 
     public static function safeId(string $identifier): string

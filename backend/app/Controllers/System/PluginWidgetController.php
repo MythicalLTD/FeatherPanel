@@ -20,7 +20,9 @@ namespace App\Controllers\System;
 use App\App;
 use App\Chat\User;
 use App\Helpers\ApiResponse;
+use App\Plugins\PluginHelper;
 use OpenApi\Attributes as OA;
+use App\Plugins\PluginIsolation;
 use App\Plugins\PluginFrontendVisibility;
 use App\Plugins\Events\Events\PluginUiEvent;
 use Symfony\Component\HttpFoundation\Request;
@@ -188,11 +190,17 @@ class PluginWidgetController
         $widgetsByPage = [];
 
         // Scan plugins for widget configuration
-        $pluginDir = __DIR__ . '/../../../storage/addons';
+        $pluginDir = PluginHelper::getPluginsDir();
+        if ($pluginDir === '') {
+            $pluginDir = __DIR__ . '/../../../storage/addons';
+        }
         if (is_dir($pluginDir)) {
             $plugins = \App\Plugins\PluginFrontendScanner::listPluginIdentifiers();
 
             foreach ($plugins as $plugin) {
+                if (PluginIsolation::shouldSkip($plugin)) {
+                    continue;
+                }
                 $widgetConfigPath = $pluginDir . "/$plugin/Frontend/widgets.json";
 
                 // Check if plugin has widget configuration
@@ -265,9 +273,13 @@ class PluginWidgetController
                                 $widgetsByPage[$page][$location][] = $widgetData;
                             }
                         }
-                    } catch (\Exception $e) {
+                    } catch (\Throwable $e) {
                         // Log error but continue processing other plugins
                         App::getInstance(true)->getLogger()->error('Error processing widget config for plugin ' . $plugin . ': ' . $e->getMessage());
+                        try {
+                            PluginIsolation::fail($plugin, 'widgets', $e);
+                        } catch (\Throwable $ignored) {
+                        }
 
                         global $eventManager;
                         if (isset($eventManager) && $eventManager !== null) {
