@@ -57,7 +57,7 @@ class PluginBuilderGenerator
             $files['Migrations/001_schema.sql'] = self::migrationSql($identifier, $spec['tables']);
         }
         foreach ($spec['crons'] as $cron) {
-            $files['Cron/' . self::className($cron['id']) . 'Cron.php'] = self::cronClass($identifier, $className, $cron);
+            $files['Cron/' . self::className($cron['id']) . 'Cron.php'] = self::cronClass($spec, $identifier, $className, $cron);
         }
 
         $sidebar = self::sidebar($spec, $identifier);
@@ -396,7 +396,7 @@ class PluginBuilderGenerator
         $eventClasses = [];
         foreach ($spec['events'] as $event) {
             $resolved = self::resolveEvent($event['event']);
-            $body = self::eventBody($id, $event);
+            $body = self::eventBody($spec, $id, $event);
             if ($resolved['class'] !== '') {
                 $eventClasses[$resolved['class']] = true;
                 $hook = $resolved['short'] . '::' . $resolved['method'] . '()';
@@ -444,10 +444,13 @@ class PluginBuilderGenerator
     /**
      * @param array<string, mixed> $event
      */
-    private static function eventBody(string $identifier, array $event): string
+    private static function eventBody(array $spec, string $identifier, array $event): string
     {
         if ($event['action'] === 'custom') {
             return self::indent($event['code'], 12);
+        }
+        if ($event['action'] === 'graph') {
+            return PluginBuilderGraph::compile($spec, (string) ($event['graph_id'] ?? ''), 'event');
         }
         $message = $event['message'] !== '' ? $event['message'] : 'event ' . $event['event'];
         $log = '            \\App\\App::getInstance(true)->getLogger()->info(' . var_export($identifier . ': ' . $message, true) . ");\n";
@@ -638,6 +641,7 @@ class PluginBuilderGenerator
                 'console' => self::consoleHandler($route),
                 'db_list' => self::dbListHandler($spec['meta']['identifier'], $route),
                 'db_insert' => self::dbInsertHandler($spec, $route),
+                'graph' => PluginBuilderGraph::compile($spec, (string) ($route['config']['graph_id'] ?? ''), 'route'),
                 default => self::customHandler($route),
             };
         }
@@ -886,16 +890,21 @@ PHP;
     }
 
     /**
+     * @param array<string, mixed> $spec
      * @param array<string, mixed> $cron
      */
-    private static function cronClass(string $identifier, string $className, array $cron): string
+    private static function cronClass(array $spec, string $identifier, string $className, array $cron): string
     {
         $class = self::className($cron['id']) . 'Cron';
         $task = $identifier . '-' . $cron['id'];
         $interval = var_export($cron['interval'], true);
-        $work = $cron['action'] === 'custom'
-            ? self::indent($cron['code'], 16)
-            : '                \\App\\App::getInstance(false, true)->getLogger()->info(' . var_export($identifier . ': ' . ($cron['message'] !== '' ? $cron['message'] : $cron['id'] . ' ran'), true) . ');';
+        if ($cron['action'] === 'custom') {
+            $work = self::indent($cron['code'], 16);
+        } elseif ($cron['action'] === 'graph') {
+            $work = self::indent(trim(PluginBuilderGraph::compile($spec, (string) ($cron['graph_id'] ?? ''), 'cron')), 16);
+        } else {
+            $work = '                \App\App::getInstance(false, true)->getLogger()->info(' . var_export($identifier . ': ' . ($cron['message'] !== '' ? $cron['message'] : $cron['id'] . ' ran'), true) . ');';
+        }
 
         return self::phpHeader($identifier)
             . "namespace App\\Addons\\{$identifier}\\Cron;\n\n"

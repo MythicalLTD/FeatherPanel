@@ -14113,6 +14113,7 @@
             "description": "Design a plugin visually, then install it or export a package.",
             "tabs": {
                 "canvas": "Canvas",
+                "logic": "Logic",
                 "architecture": "Architecture",
                 "files": "Files",
                 "preview": "Preview"
@@ -14145,6 +14146,37 @@
             "palette": {
                 "title": "Components",
                 "hint": "Drag a component onto the canvas, or click one to add it."
+            },
+            "logic": {
+                "palette": "Nodes",
+                "add_graph": "Add graph",
+                "empty": "Add a logic graph to start connecting nodes.",
+                "undo": "Undo",
+                "redo": "Redo",
+                "copy": "Copy",
+                "paste": "Paste",
+                "select_node": "Select a node to edit its options.",
+                "run": "Test run",
+                "running": "Running…",
+                "fields": {
+                    "cases": "Cases",
+                    "count": "Count",
+                    "attempts": "Attempts",
+                    "kind": "Kind",
+                    "value": "Value",
+                    "name": "Name",
+                    "op": "Operator",
+                    "message": "Message",
+                    "key": "Key",
+                    "table": "Table",
+                    "limit": "Limit",
+                    "method": "Method",
+                    "url": "URL",
+                    "command": "Command",
+                    "event": "Event",
+                    "text": "Note",
+                    "status": "Status"
+                }
             },
             "canvas": {
                 "empty": "Drag components here, or click one in the palette.",
@@ -14250,7 +14282,10 @@
                 "table": "Table",
                 "limit": "Row limit",
                 "action_log": "Write a log line",
-                "action_custom": "Run PHP"
+                "action_custom": "Run PHP",
+                "action_graph": "Logic graph",
+                "graph": "Logic graph",
+                "choose_graph": "Choose a graph"
             },
             "blocks": {
                 "section": "Section",

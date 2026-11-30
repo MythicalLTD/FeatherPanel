@@ -1246,3 +1246,30 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
         animation: float 5s ease-in-out infinite;
     }
 }
+
+/* Plugin Builder logic graph */
+.fp-logic-flow .fp-exec-handle {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: hsl(var(--foreground) / 0.7);
+    border: 1px solid hsl(var(--border));
+}
+.fp-logic-flow .fp-data-handle {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: hsl(var(--muted-foreground) / 0.8);
+    border: 1px solid hsl(var(--border));
+}
+.fp-logic-flow .fp-exec-edge .react-flow__edge-path {
+    stroke: hsl(var(--foreground) / 0.55);
+    stroke-width: 1.75;
+}
+.fp-logic-flow .fp-data-edge .react-flow__edge-path {
+    stroke: hsl(var(--muted-foreground) / 0.7);
+    stroke-width: 1.25;
+}
+.fp-logic-flow .react-flow__attribution {
+    display: none;
+}
