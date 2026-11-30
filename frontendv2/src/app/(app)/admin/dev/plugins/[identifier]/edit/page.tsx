@@ -32,7 +32,7 @@ import { EmptyState } from '@/components/featherui/EmptyState';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { useDeveloperMode } from '@/hooks/useDeveloperMode';
 import { toast } from 'sonner';
-import { Code, ArrowLeft, Save, Loader2, Lock } from 'lucide-react';
+import { Code, ArrowLeft, Save, Loader2, Lock, LayoutTemplate } from 'lucide-react';
 import { safeBack } from '@/lib/safe-back';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
@@ -78,6 +78,7 @@ export default function EditPluginPage() {
     const { isDeveloperModeEnabled, loading: developerModeLoading } = useDeveloperMode();
     const [loading, setLoading] = useState(false);
     const [loadingPlugin, setLoadingPlugin] = useState(true);
+    const [hasBuilder, setHasBuilder] = useState(false);
 
     const [form, setForm] = useState<EditPluginData>({
         identifier: '',
@@ -151,6 +152,7 @@ export default function EditPluginPage() {
                     return { type: type as 'php' | 'php-ext' | 'plugin', value: value || '' };
                 });
 
+                setHasBuilder(Boolean(plugin.has_builder));
                 setForm({
                     identifier: plugin.identifier || identifier,
                     name: plugin.name || '',
@@ -284,10 +286,21 @@ export default function EditPluginPage() {
                     description={t('admin.dev.plugins.edit.description')}
                     icon={Code}
                     actions={
-                        <Button variant='outline' onClick={() => safeBack(router)}>
-                            <ArrowLeft className='mr-2 h-4 w-4' />
-                            {t('common.back')}
-                        </Button>
+                        <div className='flex gap-2'>
+                            {hasBuilder && (
+                                <Button
+                                    variant='outline'
+                                    onClick={() => router.push(`/admin/dev/plugins/builder?plugin=${identifier}`)}
+                                >
+                                    <LayoutTemplate className='mr-2 h-4 w-4' />
+                                    {t('admin.dev.plugin_builder.actions.open')}
+                                </Button>
+                            )}
+                            <Button variant='outline' onClick={() => safeBack(router)}>
+                                <ArrowLeft className='mr-2 h-4 w-4' />
+                                {t('common.back')}
+                            </Button>
+                        </div>
                     }
                 />
 

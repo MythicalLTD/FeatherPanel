@@ -41,6 +41,7 @@ export const ANALYTICS_ROUTES = [
     '/admin/vm-instances/create',
     '/admin/analytics/activity',
     '/admin/dev/plugins/create',
+    '/admin/dev/plugins/builder',
     '/admin/tickets/categories',
     '/admin/tickets/priorities',
     '/dashboard/tickets/create',
