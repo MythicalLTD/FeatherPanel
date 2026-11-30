@@ -28,6 +28,9 @@ import { PluginWidget } from '@/types/plugin-widgets';
 import { isCloudflareChallengeDocument, withCacheBuster } from '@/lib/cloudflare-challenge';
 import { getPluginIframeThemeOverrideCss } from '@/lib/pluginIframeThemeCss';
 import { PluginErrorBoundary } from '@/components/plugins/PluginErrorBoundary';
+import { PluginSurfaceRenderer } from '@/components/plugins/PluginSurfaceRenderer';
+import { isNativeSurface, type SurfaceRoute } from '@/lib/plugin-surface';
+import type { BuilderBlock } from '@/lib/plugin-builder';
 
 interface WidgetRendererProps {
     widgets: PluginWidget[];
@@ -511,8 +514,23 @@ export function WidgetRenderer({
                                                     </div>
                                                 )}
 
-                                                {!errorStates[widget.id] && widgetSrcs[widget.id] && (
+                                                {isNativeSurface(widget) ? (
+                                                    <div className='h-full w-full overflow-auto' data-testid='plugin-native-widget'>
+                                                        <PluginSurfaceRenderer
+                                                            plugin={widget.plugin}
+                                                            blocks={widget.blocks as BuilderBlock[]}
+                                                            routes={(widget.routes ?? {}) as Record<string, SurfaceRoute>}
+                                                            mode='live'
+                                                            context={{
+                                                                serverUuid: derivedContext.serverUuid,
+                                                                vdsId: derivedContext.vdsId,
+                                                                webspaceUuid: derivedContext.webspaceUuid,
+                                                            }}
+                                                        />
+                                                    </div>
+                                                ) : !errorStates[widget.id] && widgetSrcs[widget.id] && (
                                                     <iframe
+
                                                         key={`${widget.id}-${theme}`}
                                                         data-widget-id={widget.id}
                                                         src={widgetSrcs[widget.id]}
@@ -548,8 +566,23 @@ export function WidgetRenderer({
                                 ) : (
                                     <div className={cn('relative w-full', widget.classes?.card)}>
                                         <div className='relative h-full w-full' style={iframeProps.containerStyle}>
-                                            {!errorStates[widget.id] && widgetSrcs[widget.id] && (
+                                            {isNativeSurface(widget) ? (
+                                                    <div className='h-full w-full overflow-auto' data-testid='plugin-native-widget'>
+                                                        <PluginSurfaceRenderer
+                                                            plugin={widget.plugin}
+                                                            blocks={widget.blocks as BuilderBlock[]}
+                                                            routes={(widget.routes ?? {}) as Record<string, SurfaceRoute>}
+                                                            mode='live'
+                                                            context={{
+                                                                serverUuid: derivedContext.serverUuid,
+                                                                vdsId: derivedContext.vdsId,
+                                                                webspaceUuid: derivedContext.webspaceUuid,
+                                                            }}
+                                                        />
+                                                    </div>
+                                                ) : !errorStates[widget.id] && widgetSrcs[widget.id] && (
                                                 <iframe
+
                                                     key={`${widget.id}-${theme}`}
                                                     data-widget-id={widget.id}
                                                     src={widgetSrcs[widget.id]}

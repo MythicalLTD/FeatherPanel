@@ -16,12 +16,13 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Monitor, Moon, Smartphone, Sun } from 'lucide-react';
+import { Monitor, Moon, Smartphone, Sun, Tablet } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { Select } from '@/components/ui/select-native';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
 import type { PluginSpec, SurfaceRef } from '@/lib/plugin-builder';
+import { PluginSurfaceRenderer } from '@/components/plugins/PluginSurfaceRenderer';
 
 interface LivePreviewProps {
     html: string;
@@ -33,7 +34,8 @@ interface LivePreviewProps {
 
 export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: LivePreviewProps) {
     const { t } = useTranslation();
-    const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
+    const [device, setDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+    const [engine, setEngine] = useState<'native' | 'html'>('native');
     const [theme, setTheme] = useState<'light' | 'dark'>('dark');
     const frameRef = useRef<HTMLIFrameElement>(null);
 
@@ -88,6 +90,16 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: L
                 </Button>
                 <Button
                     type='button'
+                    variant={device === 'tablet' ? 'default' : 'outline'}
+                    size='sm'
+                    onClick={() => setDevice('tablet')}
+                    data-testid='plugin-builder-preview-tablet'
+                >
+                    <Tablet className='mr-2 h-4 w-4' />
+                    {t('admin.dev.plugin_builder.preview.tablet')}
+                </Button>
+                <Button
+                    type='button'
                     variant={device === 'mobile' ? 'default' : 'outline'}
                     size='sm'
                     onClick={() => setDevice('mobile')}
@@ -113,11 +125,56 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: L
                     <Moon className='mr-2 h-4 w-4' />
                     {t('admin.dev.plugin_builder.preview.dark')}
                 </Button>
+                <Button
+                    type='button'
+                    variant={engine === 'native' ? 'default' : 'outline'}
+                    size='sm'
+                    data-testid='plugin-builder-preview-native'
+                    onClick={() => setEngine('native')}
+                >
+                    {t('admin.dev.plugin_builder.preview.native')}
+                </Button>
+                <Button
+                    type='button'
+                    variant={engine === 'html' ? 'default' : 'outline'}
+                    size='sm'
+                    data-testid='plugin-builder-preview-html'
+                    onClick={() => setEngine('html')}
+                >
+                    {t('admin.dev.plugin_builder.preview.html')}
+                </Button>
             </div>
-            <div className='fp-surface flex justify-center rounded-2xl border p-4'>
-                {loading ? (
+            <div className={cn('fp-surface flex justify-center rounded-2xl border p-4', theme === 'dark' ? 'dark' : '')}>
+                {loading && engine === 'html' ? (
                     <div className='text-muted-foreground py-16 text-sm'>
                         {t('admin.dev.plugin_builder.preview.loading')}
+                    </div>
+                ) : engine === 'native' ? (
+                    <div
+                        data-testid='plugin-builder-rendered-page'
+                        className={cn(
+                            'bg-background h-[720px] w-full overflow-auto rounded-xl border p-4',
+                            device === 'tablet' && 'max-w-[768px]',
+                            device === 'mobile' && 'max-w-[390px]',
+                        )}
+                    >
+                        <PluginSurfaceRenderer
+                            plugin={spec.meta.identifier}
+                            blocks={
+                                (surface?.kind === 'page'
+                                    ? spec.pages.find((item) => item.id === surface.id)?.blocks
+                                    : spec.widgets.find((item) => item.id === surface?.id)?.blocks) ?? []
+                            }
+                            routes={Object.fromEntries(
+                                spec.routes.map((route) => [
+                                    route.id,
+                                    { area: route.area, method: route.method, path: route.path, handler: route.handler },
+                                ]),
+                            )}
+                            graphs={spec.graphs ?? []}
+                            spec={spec}
+                            mode='preview'
+                        />
                     </div>
                 ) : (
                     <iframe
@@ -127,6 +184,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: L
                         srcDoc={html || `<p>${t('admin.dev.plugin_builder.preview.empty')}</p>`}
                         className={cn(
                             'bg-background h-[720px] w-full rounded-xl border',
+                            device === 'tablet' && 'max-w-[768px]',
                             device === 'mobile' && 'max-w-[390px]',
                         )}
                     />

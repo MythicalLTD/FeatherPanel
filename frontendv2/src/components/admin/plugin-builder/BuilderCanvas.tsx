@@ -16,7 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Columns2, GripVertical, Heading, Minus, Plus, Square, Trash2, Type } from 'lucide-react';
+import { AlertTriangle, Columns2, GripVertical, Heading, Minus, Monitor, Plus, Smartphone, Square, Tablet, Trash2, Type } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
@@ -34,6 +34,7 @@ import {
     type SurfaceRef,
     type WidgetSurface,
     canDropAt,
+    childSlotCount,
     createBlock,
     findBlock,
     insertBlock,
@@ -44,6 +45,7 @@ import {
     uniqueId,
     updateBlockProps,
 } from '@/lib/plugin-builder';
+import { PluginSurfaceRenderer } from '@/components/plugins/PluginSurfaceRenderer';
 
 const DND_MIME = 'application/x-fp-plugin-builder';
 
@@ -130,6 +132,13 @@ export function BuilderCanvas({
         setBlocks(insertBlock(blocks, createBlock(type), null, 0));
     };
 
+    const [device, setDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+    const frameClass =
+        device === 'mobile' ? 'max-w-[390px]' : device === 'tablet' ? 'max-w-[768px]' : 'max-w-none';
+    const routeMap = Object.fromEntries(
+        spec.routes.map((route) => [route.id, { area: route.area, method: route.method, path: route.path, handler: route.handler }]),
+    );
+
     return (
         <div className='grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_280px]' data-testid='plugin-builder-canvas-layout'>
             <div className='space-y-4'>
@@ -142,32 +151,64 @@ export function BuilderCanvas({
                 />
                 <BlockPalette catalog={catalog} disabled={!surface} onAdd={addFromPalette} />
             </div>
-            <DropZone
-                disabled={!surface}
-                emptyLabel={
-                    surface
-                        ? t('admin.dev.plugin_builder.canvas.empty')
-                        : t('admin.dev.plugin_builder.canvas.no_surface')
-                }
-                onDropPayload={(payload) => applyDrop(payload, null, 0, -1)}
-                className='fp-surface min-h-[480px] rounded-2xl border p-4'
-                testId='plugin-builder-canvas'
-            >
-                {blocks.map((block) => (
-                    <CanvasBlock
-                        key={block.id}
-                        block={block}
-                        depth={0}
-                        selectedId={selectedBlockId}
-                        onSelect={onSelectBlock}
-                        onDropAt={applyDrop}
-                        onRemove={(id) => {
-                            setBlocks(removeBlock(blocks, id));
-                            if (selectedBlockId === id) onSelectBlock(null);
-                        }}
-                    />
-                ))}
-            </DropZone>
+            <div className='space-y-4'>
+                <div className='flex flex-wrap gap-2'>
+                    <Button type='button' size='sm' variant={device === 'desktop' ? 'default' : 'outline'} data-testid='plugin-builder-device-desktop' onClick={() => setDevice('desktop')}>
+                        <Monitor className='mr-2 h-4 w-4' />
+                        {t('admin.dev.plugin_builder.preview.desktop')}
+                    </Button>
+                    <Button type='button' size='sm' variant={device === 'tablet' ? 'default' : 'outline'} data-testid='plugin-builder-device-tablet' onClick={() => setDevice('tablet')}>
+                        <Tablet className='mr-2 h-4 w-4' />
+                        {t('admin.dev.plugin_builder.preview.tablet')}
+                    </Button>
+                    <Button type='button' size='sm' variant={device === 'mobile' ? 'default' : 'outline'} data-testid='plugin-builder-device-mobile' onClick={() => setDevice('mobile')}>
+                        <Smartphone className='mr-2 h-4 w-4' />
+                        {t('admin.dev.plugin_builder.preview.mobile')}
+                    </Button>
+                </div>
+                <div className={cn('mx-auto w-full', frameClass)}>
+                    <DropZone
+                        disabled={!surface}
+                        emptyLabel={
+                            surface
+                                ? t('admin.dev.plugin_builder.canvas.empty')
+                                : t('admin.dev.plugin_builder.canvas.no_surface')
+                        }
+                        onDropPayload={(payload) => applyDrop(payload, null, 0, -1)}
+                        className='fp-surface min-h-[480px] rounded-2xl border p-4'
+                        testId='plugin-builder-canvas'
+                    >
+                        {blocks.map((block) => (
+                            <CanvasBlock
+                                key={block.id}
+                                block={block}
+                                depth={0}
+                                selectedId={selectedBlockId}
+                                onSelect={onSelectBlock}
+                                onDropAt={applyDrop}
+                                onRemove={(id) => {
+                                    setBlocks(removeBlock(blocks, id));
+                                    if (selectedBlockId === id) onSelectBlock(null);
+                                }}
+                            />
+                        ))}
+                    </DropZone>
+                </div>
+                {surface && blocks.length > 0 && (
+                    <div className={cn('fp-surface mx-auto w-full rounded-2xl border p-4', frameClass)} data-testid='plugin-builder-native-preview'>
+                        <PluginSurfaceRenderer
+                            plugin={spec.meta.identifier}
+                            blocks={blocks}
+                            routes={routeMap}
+                            graphs={spec.graphs ?? []}
+                            spec={spec}
+                            mode='preview'
+                            selectedId={selectedBlockId}
+                            onSelect={onSelectBlock}
+                        />
+                    </div>
+                )}
+            </div>
             <Inspector
                 spec={spec}
                 catalog={catalog}
@@ -520,8 +561,22 @@ function CanvasBlock({
                 </Button>
             </div>
             {isContainer(block.type) && (
-                <div className={cn('mt-2 grid gap-2', block.type === 'grid' ? 'grid-cols-2' : 'grid-cols-1')}>
-                    {(block.children.length ? block.children : block.type === 'grid' ? [[], []] : [[]]).map(
+                <div
+                    className={cn(
+                        'mt-2 grid gap-2',
+                        block.type === 'grid' && childSlotCount(block.type, block.props) === 3
+                            ? 'grid-cols-3'
+                            : block.type === 'grid' && childSlotCount(block.type, block.props) >= 4
+                              ? 'grid-cols-4'
+                              : block.type === 'grid'
+                                ? 'grid-cols-2'
+                                : 'grid-cols-1',
+                    )}
+                >
+                    {(block.children.length
+                        ? block.children
+                        : Array.from({ length: childSlotCount(block.type, block.props) || 1 }, () => [])
+                    ).map(
                         (column, columnIndex) => (
                             <DropZone
                                 key={`${block.id}-${columnIndex}`}
@@ -614,6 +669,72 @@ function Inspector({
                 />
             )}
         </div>
+    );
+}
+
+function GraphSelect({
+    spec,
+    value,
+    onChange,
+}: {
+    spec: PluginSpec;
+    value: string;
+    onChange: (value: string) => void;
+}) {
+    const { t } = useTranslation();
+    return (
+        <Select value={value} onChange={(e) => onChange(e.target.value)}>
+            <option value=''>{t('admin.dev.plugin_builder.fields.choose_graph')}</option>
+            {(spec.graphs ?? []).map((graph) => (
+                <option key={graph.id} value={graph.id}>
+                    {graph.name || graph.id}
+                </option>
+            ))}
+        </Select>
+    );
+}
+
+function BindingFields({
+    spec,
+    props,
+    set,
+}: {
+    spec: PluginSpec;
+    props: Record<string, unknown>;
+    set: (key: string, value: unknown) => void;
+}) {
+    const { t } = useTranslation();
+    const source = strProp(props, 'source', strProp(props, 'graph_id') ? 'graph' : strProp(props, 'route') ? 'route' : 'static');
+    return (
+        <>
+            <Field label={t('admin.dev.plugin_builder.fields.source')}>
+                <Select value={source} onChange={(e) => set('source', e.target.value)}>
+                    <option value='static'>{t('admin.dev.plugin_builder.fields.source_static')}</option>
+                    <option value='route'>{t('admin.dev.plugin_builder.fields.source_route')}</option>
+                    <option value='graph'>{t('admin.dev.plugin_builder.fields.source_graph')}</option>
+                </Select>
+            </Field>
+            {source === 'route' && (
+                <Field label={t('admin.dev.plugin_builder.fields.route')}>
+                    <Select value={strProp(props, 'route')} onChange={(e) => set('route', e.target.value)}>
+                        <option value=''>{t('admin.dev.plugin_builder.fields.no_route')}</option>
+                        {spec.routes.map((route) => (
+                            <option key={route.id} value={route.id}>
+                                {route.id}
+                            </option>
+                        ))}
+                    </Select>
+                </Field>
+            )}
+            {source === 'graph' && (
+                <Field label={t('admin.dev.plugin_builder.fields.graph')}>
+                    <GraphSelect spec={spec} value={strProp(props, 'graph_id')} onChange={(v) => set('graph_id', v)} />
+                </Field>
+            )}
+            <Field label={t('admin.dev.plugin_builder.fields.field')}>
+                <Input value={strProp(props, 'field')} onChange={(e) => set('field', e.target.value)} />
+            </Field>
+        </>
     );
 }
 
@@ -801,6 +922,48 @@ function BlockFields({
                     </Select>
                 </Field>
             )}
+            {block.type === 'grid' && (
+                <Field label={t('admin.dev.plugin_builder.fields.columns')}>
+                    <Select value={String(p.columns ?? 2)} onChange={(e) => set('columns', Number(e.target.value))}>
+                        <option value='2'>2</option>
+                        <option value='3'>3</option>
+                        <option value='4'>4</option>
+                    </Select>
+                </Field>
+            )}
+            {block.type === 'stack' && (
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.direction')}>
+                        <Select value={strProp(p, 'direction', 'vertical')} onChange={(e) => set('direction', e.target.value)}>
+                            <option value='vertical'>{t('admin.dev.plugin_builder.fields.vertical')}</option>
+                            <option value='horizontal'>{t('admin.dev.plugin_builder.fields.horizontal')}</option>
+                        </Select>
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.gap')}>
+                        <Select value={strProp(p, 'gap', 'md')} onChange={(e) => set('gap', e.target.value)}>
+                            <option value='sm'>sm</option>
+                            <option value='md'>md</option>
+                            <option value='lg'>lg</option>
+                        </Select>
+                    </Field>
+                </>
+            )}
+            {block.type === 'tabs' && (
+                <Field label={t('admin.dev.plugin_builder.fields.tabs')}>
+                    <Textarea
+                        value={(Array.isArray(p.tabs) ? (p.tabs as { label?: string }[]) : []).map((tab) => tab.label ?? '').join('\n')}
+                        onChange={(e) =>
+                            set(
+                                'tabs',
+                                e.target.value.split('\n').filter(Boolean).map((label, index) => ({
+                                    id: `tab_${index + 1}`,
+                                    label,
+                                })),
+                            )
+                        }
+                    />
+                </Field>
+            )}
             {block.type === 'stat' && (
                 <>
                     <Field label={t('admin.dev.plugin_builder.fields.label')}>
@@ -812,18 +975,74 @@ function BlockFields({
                     <Field label={t('admin.dev.plugin_builder.fields.hint')}>
                         <Input value={strProp(p, 'hint')} onChange={(e) => set('hint', e.target.value)} />
                     </Field>
-                    <Field label={t('admin.dev.plugin_builder.fields.route')}>
-                        {routeSelect(strProp(p, 'route'), (v) => set('route', v))}
+                </>
+            )}
+            {(block.type === 'stat' || block.type === 'table' || block.type === 'code' || block.type === 'list' || block.type === 'chart') && (
+                <BindingFields spec={spec} props={p} set={set} />
+            )}
+            {block.type === 'list' && (
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.title_key')}>
+                        <Input value={strProp(p, 'title_key')} onChange={(e) => set('title_key', e.target.value)} />
                     </Field>
-                    <Field label={t('admin.dev.plugin_builder.fields.field')}>
-                        <Input value={strProp(p, 'field')} onChange={(e) => set('field', e.target.value)} />
+                    <Field label={t('admin.dev.plugin_builder.fields.subtitle_key')}>
+                        <Input value={strProp(p, 'subtitle_key')} onChange={(e) => set('subtitle_key', e.target.value)} />
                     </Field>
                 </>
             )}
-            {(block.type === 'table' || block.type === 'code') && (
-                <Field label={t('admin.dev.plugin_builder.fields.route')}>
-                    {routeSelect(strProp(p, 'route'), (v) => set('route', v))}
-                </Field>
+            {block.type === 'chart' && (
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.chart')}>
+                        <Select value={strProp(p, 'chart', 'bar')} onChange={(e) => set('chart', e.target.value)}>
+                            <option value='bar'>bar</option>
+                            <option value='line'>line</option>
+                            <option value='pie'>pie</option>
+                        </Select>
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.label_key')}>
+                        <Input value={strProp(p, 'label_key')} onChange={(e) => set('label_key', e.target.value)} />
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.value_key')}>
+                        <Input value={strProp(p, 'value_key')} onChange={(e) => set('value_key', e.target.value)} />
+                    </Field>
+                </>
+            )}
+            {block.type === 'image' && (
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.src')}>
+                        <Input value={strProp(p, 'src')} onChange={(e) => set('src', e.target.value)} />
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.alt')}>
+                        <Input value={strProp(p, 'alt')} onChange={(e) => set('alt', e.target.value)} />
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.fit')}>
+                        <Select value={strProp(p, 'fit', 'contain')} onChange={(e) => set('fit', e.target.value)}>
+                            <option value='contain'>contain</option>
+                            <option value='cover'>cover</option>
+                        </Select>
+                    </Field>
+                </>
+            )}
+            {block.type === 'modal' && (
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.label')}>
+                        <Input value={strProp(p, 'label')} onChange={(e) => set('label', e.target.value)} />
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.title')}>
+                        <Input value={strProp(p, 'title')} onChange={(e) => set('title', e.target.value)} />
+                    </Field>
+                </>
+            )}
+            {block.type === 'file' && (
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.label')}>
+                        <Input value={strProp(p, 'label')} onChange={(e) => set('label', e.target.value)} />
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.accept')}>
+                        <Input value={strProp(p, 'accept')} onChange={(e) => set('accept', e.target.value)} />
+                    </Field>
+                    <BindingFields spec={spec} props={p} set={set} />
+                </>
             )}
             {block.type === 'table' && (
                 <Field label={t('admin.dev.plugin_builder.fields.empty')}>
@@ -891,8 +1110,14 @@ function BlockFields({
                             <option value='confirm'>confirm</option>
                             <option value='navigate'>navigate</option>
                             <option value='toast'>toast</option>
+                            <option value='graph'>{t('admin.dev.plugin_builder.fields.action_graph')}</option>
                         </Select>
                     </Field>
+                    {strProp(p, 'action') === 'graph' && (
+                        <Field label={t('admin.dev.plugin_builder.fields.graph')}>
+                            <GraphSelect spec={spec} value={strProp(p, 'graph_id')} onChange={(v) => set('graph_id', v)} />
+                        </Field>
+                    )}
                     <Field label={t('admin.dev.plugin_builder.fields.route')}>
                         {routeSelect(strProp(p, 'route'), (v) => set('route', v))}
                     </Field>

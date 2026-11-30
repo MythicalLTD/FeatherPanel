@@ -267,6 +267,9 @@ class PluginWidgetController
                                     'classes' => $this->normalizeClassOptions($widget['classes'] ?? null),
                                     'borderless' => (bool) ($widget['borderless'] ?? false),
                                     'useRawRendering' => (bool) ($widget['useRawRendering'] ?? false),
+                                    'render' => ($widget['render'] ?? '') === 'native' ? 'native' : 'iframe',
+                                    'blocks' => isset($widget['blocks']) && is_array($widget['blocks']) ? $widget['blocks'] : null,
+                                    'routes' => isset($widget['routes']) && is_array($widget['routes']) ? $widget['routes'] : null,
                                 ];
 
                                 // Add widget to location array

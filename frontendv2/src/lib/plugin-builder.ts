@@ -16,26 +16,33 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 export const BLOCK_TYPES = [
     'section',
     'grid',
+    'stack',
+    'tabs',
     'heading',
     'text',
     'stat',
     'badges',
     'table',
+    'list',
     'keyvalue',
     'alert',
     'divider',
     'spacer',
     'code',
     'embed',
+    'image',
+    'chart',
     'button',
     'form',
     'toggle',
     'select',
+    'modal',
+    'file',
 ] as const;
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
-export const CONTAINER_BLOCKS: BlockType[] = ['section', 'grid'];
+export const CONTAINER_BLOCKS: BlockType[] = ['section', 'grid', 'stack', 'tabs', 'modal'];
 export const MAX_BLOCK_DEPTH = 3;
 export const DEFAULT_PLUGIN_ICON = 'https://github.com/featherpanel-com.png';
 
@@ -267,17 +274,26 @@ export function defaultProps(type: BlockType): Record<string, unknown> {
         case 'section':
             return { title: 'Section', description: '' };
         case 'grid':
-            return {};
+            return { columns: 2 };
+        case 'stack':
+            return { direction: 'vertical', gap: 'md' };
+        case 'tabs':
+            return {
+                tabs: [
+                    { id: 'tab_one', label: 'Tab 1' },
+                    { id: 'tab_two', label: 'Tab 2' },
+                ],
+            };
         case 'heading':
             return { text: 'Heading', level: 2 };
         case 'text':
             return { text: 'Write something here.' };
         case 'stat':
-            return { label: 'Metric', value: '0', hint: '', route: '', field: '' };
+            return { label: 'Metric', value: '0', hint: '', source: 'static', route: '', graph_id: '', field: '' };
         case 'badges':
             return { items: [{ label: 'Ready', tone: 'success' }] };
         case 'table':
-            return { route: '', columns: [{ key: 'name', label: 'Name' }], empty: 'Nothing here yet.' };
+            return { source: 'route', route: '', graph_id: '', field: '', columns: [{ key: 'name', label: 'Name' }], empty: 'Nothing here yet.' };
         case 'keyvalue':
             return { items: [{ key: 'Label', value: 'Value' }] };
         case 'alert':
@@ -287,15 +303,53 @@ export function defaultProps(type: BlockType): Record<string, unknown> {
         case 'spacer':
             return { size: 'md' };
         case 'code':
-            return { text: '', route: '', title: '' };
+            return { text: '', source: 'static', route: '', graph_id: '', field: '', title: '' };
         case 'embed':
             return { url: '', height: 320, title: 'Embedded content' };
+        case 'list':
+            return {
+                source: 'route',
+                route: '',
+                graph_id: '',
+                field: '',
+                title_key: 'name',
+                subtitle_key: '',
+                empty: 'Nothing here yet.',
+            };
+        case 'chart':
+            return {
+                chart: 'bar',
+                source: 'route',
+                route: '',
+                graph_id: '',
+                field: '',
+                label_key: 'label',
+                value_key: 'value',
+                empty: 'No data yet.',
+            };
+        case 'image':
+            return { src: '', alt: '', fit: 'contain', height: 180 };
+        case 'modal':
+            return { label: 'Open', title: '', variant: 'outline' };
+        case 'file':
+            return {
+                label: 'Choose file',
+                accept: '',
+                multiple: false,
+                target: 'route',
+                source: 'route',
+                route: '',
+                graph_id: '',
+                setting: '',
+                field: '',
+            };
         case 'button':
             return {
                 label: 'Run',
                 variant: 'primary',
                 action: 'toast',
                 route: '',
+                graph_id: '',
                 command: '',
                 url: '',
                 message: 'Done.',
@@ -312,9 +366,25 @@ export function defaultProps(type: BlockType): Record<string, unknown> {
     }
 }
 
+export function childSlotCount(type: BlockType, props: Record<string, unknown> = {}): number {
+    if (type === 'grid') return Math.max(2, Math.min(4, Number(props.columns ?? 2) || 2));
+    if (type === 'tabs') {
+        const tabs = Array.isArray(props.tabs) ? props.tabs : [];
+        return Math.max(1, Math.min(8, tabs.length || 2));
+    }
+    if (type === 'section' || type === 'stack' || type === 'modal') return 1;
+    return 0;
+}
+
+export function resizeChildren(block: BuilderBlock, props: Record<string, unknown> = block.props): BuilderBlock[][] {
+    const count = childSlotCount(block.type, props);
+    return Array.from({ length: count }, (_, index) => block.children[index] ?? []);
+}
+
 export function createBlock(type: BlockType): BuilderBlock {
-    const children: BuilderBlock[][] = type === 'grid' ? [[], []] : type === 'section' ? [[]] : [];
-    return { id: newBlockId(), type, props: defaultProps(type), children };
+    const props = defaultProps(type);
+    const children: BuilderBlock[][] = Array.from({ length: childSlotCount(type, props) }, () => []);
+    return { id: newBlockId(), type, props, children };
 }
 
 export function emptySpec(): PluginSpec {
@@ -422,9 +492,11 @@ export function updateBlocks(blocks: BuilderBlock[], fn: (block: BuilderBlock) =
 }
 
 export function updateBlockProps(blocks: BuilderBlock[], id: string, props: Record<string, unknown>): BuilderBlock[] {
-    return updateBlocks(blocks, (block) =>
-        block.id === id ? { ...block, props: { ...block.props, ...props } } : block,
-    );
+    return updateBlocks(blocks, (block) => {
+        if (block.id !== id) return block;
+        const nextProps = { ...block.props, ...props };
+        return { ...block, props: nextProps, children: resizeChildren({ ...block, props: nextProps }, nextProps) };
+    });
 }
 
 export function removeBlock(blocks: BuilderBlock[], id: string): BuilderBlock[] {

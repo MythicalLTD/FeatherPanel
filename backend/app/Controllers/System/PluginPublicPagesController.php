@@ -217,6 +217,9 @@ class PluginPublicPagesController
             'fallbackPath' => $fallbackPath,
             'nav' => $nav,
             'enabled' => true,
+            'render' => ($item['render'] ?? '') === 'native' ? 'native' : 'iframe',
+            'blocks' => isset($item['blocks']) && is_array($item['blocks']) ? $item['blocks'] : null,
+            'routes' => isset($item['routes']) && is_array($item['routes']) ? $item['routes'] : null,
         ];
     }
 
