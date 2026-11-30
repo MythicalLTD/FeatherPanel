@@ -3,6 +3,7 @@
 ## v1.5.6 STABLE
 
 ### Added
+- Plugin Builder logic graphs: a node canvas with if/else, loops, data nodes and actions, plus a test run that shows each step. by @nayskutzu
 - Broken plugins are skipped automatically so core pages and `/api/system/settings` keep working, with health details and a retry action in Admin → Plugins. by @nayskutzu
 - Visual drag-and-drop Plugin Builder in Admin → Dev → Plugins, with live preview, install, and .fpa export. by @nayskutzu
 - Plugin iframe SDK, enable/disable, pending-migration runner, clean uninstall, and custom plugin permissions. by @nayskutzu

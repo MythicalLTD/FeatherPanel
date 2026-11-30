@@ -890,16 +890,21 @@ PHP;
     }
 
     /**
+     * @param array<string, mixed> $spec
      * @param array<string, mixed> $cron
      */
-    private static function cronClass(string $identifier, string $className, array $cron): string
+    private static function cronClass(array $spec, string $identifier, string $className, array $cron): string
     {
         $class = self::className($cron['id']) . 'Cron';
         $task = $identifier . '-' . $cron['id'];
         $interval = var_export($cron['interval'], true);
-        $work = $cron['action'] === 'custom'
-            ? self::indent($cron['code'], 16)
-            : '                \\App\\App::getInstance(false, true)->getLogger()->info(' . var_export($identifier . ': ' . ($cron['message'] !== '' ? $cron['message'] : $cron['id'] . ' ran'), true) . ');';
+        if ($cron['action'] === 'custom') {
+            $work = self::indent($cron['code'], 16);
+        } elseif ($cron['action'] === 'graph') {
+            $work = self::indent(trim(PluginBuilderGraph::compile($spec, (string) ($cron['graph_id'] ?? ''), 'cron')), 16);
+        } else {
+            $work = '                \App\App::getInstance(false, true)->getLogger()->info(' . var_export($identifier . ': ' . ($cron['message'] !== '' ? $cron['message'] : $cron['id'] . ' ran'), true) . ');';
+        }
 
         return self::phpHeader($identifier)
             . "namespace App\\Addons\\{$identifier}\\Cron;\n\n"

@@ -81,8 +81,6 @@ class PluginBuilderGraph
     }
 
     /**
-     * @param list<mixed> $graphs
-     *
      * @return list<array<string, mixed>>
      */
     public static function normalizeList(mixed $graphs): array
@@ -311,7 +309,7 @@ class PluginBuilderGraph
             . "                'args' => \$args ?? [],\n"
             . "                'tables' => {$tablesExport},\n"
             . "                'columns' => {$columnsExport},\n"
-            . "            ]";
+            . '            ]';
 
         $run = "            \$run = \\App\\Plugins\\PluginGraphRuntime::run({$pluginExport}, {$exported}, {$ctx});\n"
             . "            if (\$run['error'] !== null) {\n"
@@ -386,7 +384,7 @@ class PluginBuilderGraph
     {
         $out = [];
         foreach ($data as $key => $value) {
-            if (!is_string($key) || preg_match('/^[A-Za-z][A-Za-z0-9_]{0,47}$/', $key) !== 1) {
+            if (preg_match('/^[A-Za-z][A-Za-z0-9_]{0,47}$/', $key) !== 1) {
                 continue;
             }
             if (is_scalar($value) || $value === null) {

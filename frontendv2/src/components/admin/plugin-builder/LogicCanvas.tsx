@@ -37,7 +37,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { getApiErrorMessage } from '@/lib/apiError';
+import { getApiErrorMessage } from '@/lib/api-errors';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { cn } from '@/lib/utils';
@@ -63,7 +63,7 @@ interface LogicCanvasProps {
 
 export function LogicCanvas({ spec, catalog, onChange }: LogicCanvasProps) {
     const { t } = useTranslation();
-    const graphs = spec.graphs ?? [];
+    const graphs = useMemo(() => spec.graphs ?? [], [spec.graphs]);
     const [activeId, setActiveId] = useState(graphs[0]?.id ?? '');
     const active = graphs.find((graph) => graph.id === activeId) ?? graphs[0] ?? null;
 
@@ -413,6 +413,7 @@ function NodeInspector({
     fields: Record<string, unknown>;
     onChange: (fields: Record<string, unknown>) => void;
 }) {
+    const { t } = useTranslation();
     if (item.fields.length === 0) {
         return <p className='text-muted-foreground text-xs'>{item.description}</p>;
     }
@@ -421,7 +422,9 @@ function NodeInspector({
             <p className='text-sm font-medium'>{item.name}</p>
             {item.fields.map((field) => (
                 <label key={field} className='block space-y-1 text-xs'>
-                    <span className='text-muted-foreground'>{field}</span>
+                    <span className='text-muted-foreground'>
+                        {t(`admin.dev.plugin_builder.logic.fields.${field}`)}
+                    </span>
                     <Input
                         value={Array.isArray(fields[field]) ? (fields[field] as unknown[]).join(', ') : String(fields[field] ?? '')}
                         onChange={(event) => {

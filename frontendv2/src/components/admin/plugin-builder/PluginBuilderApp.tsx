@@ -36,6 +36,7 @@ import {
     type SurfaceRef,
 } from '@/lib/plugin-builder';
 import { BuilderCanvas } from './BuilderCanvas';
+import { LogicCanvas } from './LogicCanvas';
 import { ArchitecturePanel } from './ArchitecturePanel';
 import { FileTreeViewer } from './FileTreeViewer';
 import { LivePreview } from './LivePreview';

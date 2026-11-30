@@ -27,6 +27,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import type {
     BuilderCatalog,
     PermissionField,
+    LogicGraph,
     PluginSpec,
     RouteField,
     SettingField,
@@ -420,6 +421,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                             key={`${route.id}-${index}`}
                             route={route}
                             catalog={catalog}
+                            graphs={spec.graphs ?? []}
                             settings={spec.settings}
                             tables={spec.tables}
                             onChange={(next) => updateList(spec, onChange, 'routes', index, next)}
@@ -507,6 +509,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                 >
                                     <option value='log'>{t('admin.dev.plugin_builder.fields.action_log')}</option>
                                     <option value='custom'>{t('admin.dev.plugin_builder.fields.action_custom')}</option>
+                                    <option value='graph'>{t('admin.dev.plugin_builder.fields.action_graph')}</option>
                                 </Select>
                             </Field>
                             {event.action === 'log' && (
@@ -533,6 +536,17 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                                 ...event,
                                                 code: e.target.value,
                                             })
+                                        }
+                                    />
+                                </Field>
+                            )}
+                            {event.action === 'graph' && (
+                                <Field label={t('admin.dev.plugin_builder.fields.graph')}>
+                                    <GraphPicker
+                                        graphs={spec.graphs ?? []}
+                                        value={event.graph_id ?? ''}
+                                        onChange={(graph_id) =>
+                                            updateList(spec, onChange, 'events', index, { ...event, graph_id })
                                         }
                                     />
                                 </Field>
@@ -632,6 +646,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                 >
                                     <option value='log'>{t('admin.dev.plugin_builder.fields.action_log')}</option>
                                     <option value='custom'>{t('admin.dev.plugin_builder.fields.action_custom')}</option>
+                                    <option value='graph'>{t('admin.dev.plugin_builder.fields.action_graph')}</option>
                                 </Select>
                             </Field>
                             {cron.action === 'log' && (
@@ -658,6 +673,17 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                                 ...cron,
                                                 code: e.target.value,
                                             })
+                                        }
+                                    />
+                                </Field>
+                            )}
+                            {cron.action === 'graph' && (
+                                <Field label={t('admin.dev.plugin_builder.fields.graph')}>
+                                    <GraphPicker
+                                        graphs={spec.graphs ?? []}
+                                        value={cron.graph_id ?? ''}
+                                        onChange={(graph_id) =>
+                                            updateList(spec, onChange, 'crons', index, { ...cron, graph_id })
                                         }
                                     />
                                 </Field>
@@ -821,6 +847,29 @@ function PermissionList({
     );
 }
 
+
+function GraphPicker({
+    graphs,
+    value,
+    onChange,
+}: {
+    graphs: LogicGraph[];
+    value: string;
+    onChange: (id: string) => void;
+}) {
+    const { t } = useTranslation();
+    return (
+        <Select value={value} onChange={(e) => onChange(e.target.value)} data-testid='plugin-builder-graph-picker'>
+            <option value=''>{t('admin.dev.plugin_builder.fields.choose_graph')}</option>
+            {graphs.map((graph) => (
+                <option key={graph.id} value={graph.id}>
+                    {graph.name || graph.id}
+                </option>
+            ))}
+        </Select>
+    );
+}
+
 function applyRouteHandler(
     route: RouteField,
     handler: string,
@@ -859,6 +908,7 @@ const PUBLIC_BLOCKED_HANDLERS = ['settings_read', 'settings_write', 'console', '
 function RouteCard({
     route,
     catalog,
+    graphs,
     settings,
     tables,
     onChange,
@@ -866,6 +916,7 @@ function RouteCard({
 }: {
     route: RouteField;
     catalog: BuilderCatalog | null;
+    graphs: LogicGraph[];
     settings: SettingField[];
     tables: TableField[];
     onChange: (route: RouteField) => void;
@@ -965,6 +1016,15 @@ function RouteCard({
                         rows={8}
                         value={String(route.config.code ?? '')}
                         onChange={(e) => onChange({ ...route, config: { ...route.config, code: e.target.value } })}
+                    />
+                </Field>
+            )}
+            {route.handler === 'graph' && (
+                <Field label={t('admin.dev.plugin_builder.fields.graph')}>
+                    <GraphPicker
+                        graphs={graphs}
+                        value={String(route.config.graph_id ?? '')}
+                        onChange={(graph_id) => onChange({ ...route, config: { ...route.config, graph_id } })}
                     />
                 </Field>
             )}

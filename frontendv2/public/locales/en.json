@@ -14157,7 +14157,26 @@
                 "paste": "Paste",
                 "select_node": "Select a node to edit its options.",
                 "run": "Test run",
-                "running": "Running…"
+                "running": "Running…",
+                "fields": {
+                    "cases": "Cases",
+                    "count": "Count",
+                    "attempts": "Attempts",
+                    "kind": "Kind",
+                    "value": "Value",
+                    "name": "Name",
+                    "op": "Operator",
+                    "message": "Message",
+                    "key": "Key",
+                    "table": "Table",
+                    "limit": "Limit",
+                    "method": "Method",
+                    "url": "URL",
+                    "command": "Command",
+                    "event": "Event",
+                    "text": "Note",
+                    "status": "Status"
+                }
             },
             "canvas": {
                 "empty": "Drag components here, or click one in the palette.",
@@ -14264,7 +14283,9 @@
                 "limit": "Row limit",
                 "action_log": "Write a log line",
                 "action_custom": "Run PHP",
-                    "action_graph": "Logic graph"
+                "action_graph": "Logic graph",
+                "graph": "Logic graph",
+                "choose_graph": "Choose a graph"
             },
             "blocks": {
                 "section": "Section",

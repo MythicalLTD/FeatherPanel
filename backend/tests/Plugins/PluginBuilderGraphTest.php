@@ -15,12 +15,12 @@
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
 
+use PHPUnit\Framework\TestCase;
 use App\Plugins\PluginGraphRuntime;
 use App\Plugins\Builder\PluginBuilderSpec;
-use PHPUnit\Framework\TestCase;
 use App\Plugins\Builder\PluginBuilderGraph;
-use App\Plugins\Builder\PluginBuilderGenerator;
 use Symfony\Component\HttpFoundation\Request;
+use App\Plugins\Builder\PluginBuilderGenerator;
 
 class PluginBuilderGraphTest extends TestCase
 {
@@ -99,6 +99,54 @@ class PluginBuilderGraphTest extends TestCase
         $generated = PluginBuilderGenerator::generate($spec);
         $this->assertArrayHasKey('Controllers/BuilderController.php', $generated['files']);
         $this->assertStringContainsString('PluginGraphRuntime::run', $generated['files']['Controllers/BuilderController.php']);
+    }
+
+    public function testGeneratedCronAndEventFilesContainTheGraph(): void
+    {
+        $graph = [
+            'id' => 'tick',
+            'name' => 'Tick',
+            'nodes' => [
+                ['id' => 'start', 'type' => 'cron_tick', 'position' => ['x' => 0, 'y' => 0], 'data' => []],
+                ['id' => 'log', 'type' => 'log', 'position' => ['x' => 200, 'y' => 0], 'data' => ['message' => 'tick']],
+            ],
+            'edges' => [
+                ['id' => 'e1', 'source' => 'start', 'sourceHandle' => 'exec', 'target' => 'log', 'targetHandle' => 'exec'],
+            ],
+        ];
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => [
+                'identifier' => 'demograph',
+                'name' => 'Demo Graph',
+                'version' => '1.0.0',
+                'flags' => ['hasEvents'],
+                'target' => 'v1.5.6',
+                'icon' => 'https://github.com/featherpanel-com.png',
+                'dependencies' => [],
+                'requiredConfigs' => [],
+            ],
+            'graphs' => [$graph],
+            'events' => [[
+                'id' => 'boot',
+                'event' => 'onRouterReady',
+                'mode' => 'listen',
+                'action' => 'graph',
+                'graph_id' => 'tick',
+            ]],
+            'crons' => [[
+                'id' => 'tick',
+                'interval' => '1H',
+                'action' => 'graph',
+                'graph_id' => 'tick',
+            ]],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+        $generated = PluginBuilderGenerator::generate($spec);
+        $this->assertArrayHasKey('Cron/TickCron.php', $generated['files']);
+        $this->assertStringContainsString('PluginGraphRuntime::run', $generated['files']['Cron/TickCron.php']);
+        $entry = $generated['class_name'] . '.php';
+        $this->assertArrayHasKey($entry, $generated['files']);
+        $this->assertStringContainsString('PluginGraphRuntime::run', $generated['files'][$entry]);
     }
 
     public function testPublicRouteCannotUseAWriteNode(): void

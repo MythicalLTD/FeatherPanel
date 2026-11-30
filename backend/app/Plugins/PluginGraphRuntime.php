@@ -32,19 +32,6 @@ class PluginGraphRuntime
     public const ENTRY_TYPES = ['route_request', 'panel_event', 'cron_tick', 'button_click', 'server_event'];
     public const PUBLIC_BLOCKED_TYPES = ['settings_write', 'db_insert', 'console', 'file_write', 'mail'];
 
-    /**
-     * @param array<string, mixed> $graph
-     * @param array<string, mixed> $ctx
-     *
-     * @return array{result: mixed, trace: list<array<string, mixed>>, error: ?string, response: mixed}
-     */
-    public static function run(string $plugin, array $graph, array $ctx = [], bool $trace = false): array
-    {
-        $engine = new self($plugin, $graph, $ctx, $trace);
-
-        return $engine->execute();
-    }
-
     /** @var array<string, mixed> */
     private array $nodes = [];
 
@@ -107,6 +94,19 @@ class PluginGraphRuntime
             $this->outgoing[$source . "\0" . $sourceHandle][] = $record;
             $this->incoming[$target . "\0" . $targetHandle] = $record;
         }
+    }
+
+    /**
+     * @param array<string, mixed> $graph
+     * @param array<string, mixed> $ctx
+     *
+     * @return array{result: mixed, trace: list<array<string, mixed>>, error: ?string, response: mixed}
+     */
+    public static function run(string $plugin, array $graph, array $ctx = [], bool $trace = false): array
+    {
+        $engine = new self($plugin, $graph, $ctx, $trace);
+
+        return $engine->execute();
     }
 
     /**
@@ -262,7 +262,7 @@ class PluginGraphRuntime
             case 'sequence':
                 $count = max(1, min(8, (int) ($data['count'] ?? 2)));
                 $next = [];
-                for ($i = 1; $i <= $count; $i++) {
+                for ($i = 1; $i <= $count; ++$i) {
                     $next[] = 'then' . $i;
                 }
                 break;
@@ -293,7 +293,7 @@ class PluginGraphRuntime
             case 'retry':
                 $attempts = max(1, min(10, (int) ($data['attempts'] ?? 3)));
                 $last = null;
-                for ($i = 1; $i <= $attempts; $i++) {
+                for ($i = 1; $i <= $attempts; ++$i) {
                     try {
                         $this->follow($id, 'body');
                         $last = null;
@@ -538,6 +538,7 @@ class PluginGraphRuntime
     {
         $kind = (string) ($data['kind'] ?? 'string');
         $raw = $data['value'] ?? '';
+
         return match ($kind) {
             'number' => is_numeric($raw) ? $raw + 0 : 0,
             'boolean' => $this->truthy($raw),
@@ -568,7 +569,7 @@ class PluginGraphRuntime
         };
     }
 
-    private function math(string $op, mixed $a, mixed $b): float|int
+    private function math(string $op, mixed $a, mixed $b): float | int
     {
         $x = is_numeric($a) ? $a + 0 : 0;
         $y = is_numeric($b) ? $b + 0 : 0;
@@ -582,7 +583,7 @@ class PluginGraphRuntime
         };
     }
 
-    private function stringOp(string $op, string $a, string $b): string|int
+    private function stringOp(string $op, string $a, string $b): string | int
     {
         return match ($op) {
             'upper' => strtoupper($a),
@@ -630,9 +631,12 @@ class PluginGraphRuntime
             return [];
         }
         $stmt = Database::getPdoConnection()->query('SELECT * FROM `' . $name . '` ORDER BY `id` DESC LIMIT ' . $limit);
-        $rows = $stmt ? $stmt->fetchAll(\PDO::FETCH_ASSOC) : [];
+        if ($stmt === false) {
+            return [];
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
-        return is_array($rows) ? $rows : [];
+        return $rows;
     }
 
     /**
