@@ -51,7 +51,19 @@ class PluginEvents
             $this->listeners[$event] = [];
         }
 
-        $this->listeners[$event][] = $listener;
+        $plugin = self::inferPlugin($listener);
+        if ($plugin === null) {
+            try {
+                $plugin = PluginIsolation::currentPlugin();
+            } catch (\Throwable $e) {
+                $plugin = null;
+            }
+        }
+
+        $this->listeners[$event][] = [
+            'listener' => $listener,
+            'plugin' => $plugin,
+        ];
 
         return $this;
     }
@@ -64,15 +76,21 @@ class PluginEvents
      */
     public function removeListener(string $event, callable $listener): void
     {
-        if (isset($this->listeners[$event])) {
-            $index = array_search($listener, $this->listeners[$event], true);
+        if (!isset($this->listeners[$event])) {
+            return;
+        }
 
-            if ($index !== false) {
+        foreach ($this->listeners[$event] as $index => $entry) {
+            $candidate = is_array($entry) && isset($entry['listener']) ? $entry['listener'] : $entry;
+            if ($candidate === $listener) {
                 unset($this->listeners[$event][$index]);
-
                 if (count($this->listeners[$event]) === 0) {
                     unset($this->listeners[$event]);
+                } else {
+                    $this->listeners[$event] = array_values($this->listeners[$event]);
                 }
+
+                return;
             }
         }
     }
@@ -100,24 +118,14 @@ class PluginEvents
     {
         if ($event === null) {
             $events = [];
-            $eventNames = array_unique(
-                array_merge(
-                    array_keys($this->listeners),
-                )
-            );
-
-            foreach ($eventNames as $eventName) {
-                $events[$eventName] = array_merge(
-                    $this->listeners[$eventName] ?? [],
-                );
+            foreach (array_keys($this->listeners) as $eventName) {
+                $events[$eventName] = self::unwrapListeners($this->listeners[$eventName] ?? []);
             }
 
             return $events;
         }
 
-        return array_merge(
-            $this->listeners[$event] ?? [],
-        );
+        return self::unwrapListeners($this->listeners[$event] ?? []);
     }
 
     /**
@@ -128,16 +136,9 @@ class PluginEvents
      */
     public function emit(string $event, array $arguments = []): void
     {
-        $listeners = [];
-        if (isset($this->listeners[$event])) {
-            $listeners = array_values($this->listeners[$event]);
-        }
-
-        if ($listeners !== []) {
-            $args = array_values($arguments);
-            foreach ($listeners as $listener) {
-                self::invokeListener($event, $listener, $args);
-            }
+        $args = array_values($arguments);
+        foreach ($this->entries($event) as $entry) {
+            self::invokeEntry($event, $entry, $args);
         }
     }
 
@@ -147,8 +148,8 @@ class PluginEvents
      */
     public function filter(string $event, mixed $value, mixed ...$args): mixed
     {
-        foreach ($this->listeners($event) as $listener) {
-            $result = self::invokeListener($event, $listener, array_merge([$value], $args));
+        foreach ($this->entries($event) as $entry) {
+            $result = self::invokeEntry($event, $entry, array_merge([$value], $args));
             if ($result !== null) {
                 $value = $result;
             }
@@ -162,8 +163,8 @@ class PluginEvents
      */
     public function filterCancellable(string $event, mixed $value, mixed ...$args): mixed
     {
-        foreach ($this->listeners($event) as $listener) {
-            $result = self::invokeListener($event, $listener, array_merge([$value], $args));
+        foreach ($this->entries($event) as $entry) {
+            $result = self::invokeEntry($event, $entry, array_merge([$value], $args));
             if ($result === null) {
                 continue;
             }
@@ -181,8 +182,8 @@ class PluginEvents
      */
     public function until(string $event, mixed ...$args): mixed
     {
-        foreach ($this->listeners($event) as $listener) {
-            $result = self::invokeListener($event, $listener, $args);
+        foreach ($this->entries($event) as $entry) {
+            $result = self::invokeEntry($event, $entry, $args);
             if ($result !== null) {
                 return $result;
             }
@@ -191,14 +192,70 @@ class PluginEvents
         return null;
     }
 
-    private static function invokeListener(string $event, callable $listener, array $args): mixed
+    /**
+     * @param list<mixed> $entries
+     *
+     * @return list<callable>
+     */
+    private static function unwrapListeners(array $entries): array
     {
+        $out = [];
+        foreach ($entries as $entry) {
+            if (is_array($entry) && isset($entry['listener']) && is_callable($entry['listener'])) {
+                $out[] = $entry['listener'];
+            } elseif (is_callable($entry)) {
+                $out[] = $entry;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return list<array{listener: callable, plugin: ?string}>
+     */
+    private function entries(string $event): array
+    {
+        $out = [];
+        foreach (array_values($this->listeners[$event] ?? []) as $entry) {
+            if (is_array($entry) && isset($entry['listener']) && is_callable($entry['listener'])) {
+                $out[] = [
+                    'listener' => $entry['listener'],
+                    'plugin' => isset($entry['plugin']) && is_string($entry['plugin']) ? $entry['plugin'] : null,
+                ];
+            } elseif (is_callable($entry)) {
+                $out[] = [
+                    'listener' => $entry,
+                    'plugin' => self::inferPlugin($entry),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array{listener: callable, plugin: ?string} $entry
+     */
+    private static function invokeEntry(string $event, array $entry, array $args): mixed
+    {
+        $listener = $entry['listener'];
+        $plugin = $entry['plugin'] ?? self::inferPlugin($listener);
+        if (is_string($plugin) && $plugin !== '') {
+            try {
+                if (PluginIsolation::shouldSkip($plugin)) {
+                    return null;
+                }
+            } catch (\Throwable $ignored) {
+            }
+        }
+
         try {
             return $listener(...$args);
         } catch (\Throwable $e) {
-            $plugin = self::inferPlugin($listener) ?? 'unknown';
+            $owner = (is_string($plugin) && $plugin !== '') ? $plugin : 'unknown';
             try {
-                PluginIsolation::fail($plugin, 'event', $e, $event);
+                PluginIsolation::fail($owner, 'event', $e, $event);
             } catch (\Throwable $ignored) {
             }
 

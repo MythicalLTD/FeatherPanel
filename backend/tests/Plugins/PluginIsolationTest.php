@@ -22,8 +22,10 @@ use App\Plugins\PluginHelper;
 use App\Plugins\PluginManager;
 use PHPUnit\Framework\TestCase;
 use App\Plugins\PluginIsolation;
+use App\Runtime\RequestLifecycle;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouteCollection;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use App\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Controllers\System\SettingsController as SystemSettingsController;
 
@@ -318,6 +320,91 @@ PHP);
     {
         $path = $this->addonsDir . '/demoplug/Routes/A.php';
         $this->assertSame('demoplug', PluginIsolation::identifierFromPath($path));
+    }
+
+    public function testRequestResetClearsQuarantineOnly(): void
+    {
+        PluginIsolation::setSafeModeOverride(false);
+        PluginIsolation::fail('tmpplug', 'event', 'boom');
+        $this->assertTrue(PluginIsolation::isQuarantined('tmpplug'));
+        PluginIsolation::clearRequestState();
+        $this->assertFalse(PluginIsolation::isQuarantined('tmpplug'));
+        $this->assertFalse(PluginIsolation::isSafeMode());
+    }
+
+    public function testRequestLifecycleClearsQuarantine(): void
+    {
+        PluginIsolation::register();
+        PluginIsolation::fail('tmpplug', 'event', 'boom');
+        $this->assertTrue(PluginIsolation::isQuarantined('tmpplug'));
+        RequestLifecycle::reset();
+        $this->assertFalse(PluginIsolation::isQuarantined('tmpplug'));
+    }
+
+    public function testRouteHandlerStringResultIsPreserved(): void
+    {
+        $controller = PluginIsolation::wrapRouteController(static function () {
+            return 'OK';
+        }, 'stringroute', 'ok');
+
+        $this->assertSame('OK', $controller());
+        $this->assertFalse(PluginIsolation::isQuarantined('stringroute'));
+    }
+
+    public function testBadRequestFromRouteIsNotAPluginFailure(): void
+    {
+        $controller = PluginIsolation::wrapRouteController(static function () {
+            throw new BadRequestException('bad search');
+        }, 'badreq', 'search');
+
+        $thrown = null;
+        try {
+            $controller();
+        } catch (BadRequestException $e) {
+            $thrown = $e;
+        }
+        $this->assertInstanceOf(BadRequestException::class, $thrown);
+        $this->assertFalse(PluginIsolation::isQuarantined('badreq'));
+    }
+
+    public function testExitInsideFileLevelIfIsRejected(): void
+    {
+        $plugin = 'brokenifexit';
+        $file = $this->writePlugin($plugin, "<?php\nif (true) { exit(1); }\n");
+        $error = PluginIsolation::lintFile($file);
+        $this->assertNotNull($error);
+        $this->assertStringContainsString('process-stop', (string) $error);
+    }
+
+    public function testExitInsideConstructorIsRejected(): void
+    {
+        $plugin = 'brokenconexit';
+        $file = $this->writePlugin($plugin, <<<'PHP'
+<?php
+class Demo
+{
+    public function __construct()
+    {
+        exit(1);
+    }
+}
+PHP);
+        $error = PluginIsolation::lintFile($file);
+        $this->assertNotNull($error);
+        $this->assertStringContainsString('process-stop', (string) $error);
+    }
+
+    public function testExitInsideRegularFunctionIsAllowed(): void
+    {
+        $plugin = 'fnexitok';
+        $file = $this->writePlugin($plugin, <<<'PHP'
+<?php
+function helper()
+{
+    exit(1);
+}
+PHP);
+        $this->assertNull(PluginIsolation::lintFile($file));
     }
 
     private function assertSettingsStayOk(): void

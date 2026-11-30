@@ -22,6 +22,7 @@
 - Mail templates: visual builder, placeholder picker, live preview, and cleaner default layouts. by @nayskutzu
 
 ### Fixed
+- Plugin listener failures are attributed to the plugin that registered them, quarantined listeners are skipped for the rest of the request, plugin routes keep valid results, and syntax checks use a PHP CLI. by @nayskutzu
 - Plugin Builder default drafts and editor controls produce valid plugins, schema changes apply on update, and public routes stay limited to public data. by @nayskutzu
 - Mail component edits keep HTML, keys, and previews consistent. by @nayskutzu
 - Mail template editor keeps previews, copy names, and links consistent after save. by @nayskutzu
