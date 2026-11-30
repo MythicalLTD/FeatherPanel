@@ -14124,6 +14124,8 @@
                 "install_anyway": "Install anyway",
                 "export": "Export .fpa",
                 "load_preset": "Start from a preset",
+                "templates": "Templates",
+                "use_template": "Use template",
                 "add": "Add",
                 "add_column": "Add column",
                 "remove": "Remove",
@@ -14141,7 +14143,8 @@
                 "export_failed": "Could not export the plugin",
                 "preview_failed": "Could not render the preview",
                 "preset_loaded": "Preset loaded",
-                "exists": "A plugin with this identifier already exists and was not created by the builder"
+                "exists": "A plugin with this identifier already exists and was not created by the builder",
+                "template_loaded": "Template loaded"
             },
             "palette": {
                 "title": "Components",
@@ -14200,7 +14203,17 @@
                 "routes": "Routes",
                 "events": "Events",
                 "cron": "Cron",
-                "tables": "Database"
+                "tables": "Database",
+                "hooks": "UI hooks",
+                "mail": "Mail templates",
+                "assets": "Assets"
+            },
+            "templates": {
+                "title": "Template gallery",
+                "description": "Start from a ready-made plugin. Each template installs with pages, logic and settings already wired.",
+                "featured": "Featured",
+                "starters": "Starters",
+                "empty": "No templates in the catalog yet."
             },
             "files": {
                 "empty": "Generate the plugin to browse its files.",
@@ -14307,7 +14320,15 @@
                 "src": "Image URL",
                 "alt": "Alternative text",
                 "fit": "Fit",
-                "accept": "Accepted files"
+                "accept": "Accepted files",
+                "subject": "Subject",
+                "body": "Body",
+                "locked": "Locked",
+                "css": "CSS",
+                "js": "JavaScript",
+                "widget": "Widget",
+                "slot": "Slot",
+                "action_hook": "Action hook"
             },
             "blocks": {
                 "section": "Section",

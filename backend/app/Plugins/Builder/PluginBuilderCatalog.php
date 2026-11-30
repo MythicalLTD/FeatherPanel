@@ -48,11 +48,16 @@ class PluginBuilderCatalog
             'events' => self::events(),
             'cron_intervals' => self::cronIntervals(),
             'icons' => self::icons(),
+            'hook_kinds' => PluginBuilderSpec::HOOK_KINDS,
+            'hook_targets' => self::hookTargets(),
             'presets' => array_values(array_map(static function (array $preset): array {
                 return [
                     'id' => $preset['id'],
                     'name' => $preset['name'],
                     'description' => $preset['description'],
+                    'group' => $preset['group'] ?? 'Starter',
+                    'featured' => (bool) ($preset['featured'] ?? false),
+                    'icon' => $preset['icon'] ?? 'puzzle',
                 ];
             }, self::presets())),
         ];
@@ -71,32 +76,46 @@ class PluginBuilderCatalog
      */
     public static function presets(): array
     {
-        return [
+        $starters = [
             'blank' => [
                 'id' => 'blank',
                 'name' => 'Blank plugin',
                 'description' => 'Metadata only. Start from an empty canvas.',
+                'group' => 'Starter',
+                'featured' => false,
+                'icon' => 'puzzle',
                 'spec' => self::baseSpec('blankplugin', 'Blank Plugin', 'A blank starter plugin.'),
             ],
             'server_utility' => [
                 'id' => 'server_utility',
                 'name' => 'Server utility widget',
                 'description' => 'A console widget with live stats and a command button.',
+                'group' => 'Starter',
+                'featured' => false,
+                'icon' => 'terminal',
                 'spec' => self::serverUtilitySpec(),
             ],
             'admin_dashboard' => [
                 'id' => 'admin_dashboard',
                 'name' => 'Admin dashboard + settings',
                 'description' => 'An admin page, plugin settings and a simple API.',
+                'group' => 'Starter',
+                'featured' => false,
+                'icon' => 'layout-dashboard',
                 'spec' => self::adminDashboardSpec(),
             ],
             'command_runner' => [
                 'id' => 'command_runner',
                 'name' => 'Server console command runner',
                 'description' => 'A server page with a form that sends commands to the console.',
+                'group' => 'Starter',
+                'featured' => false,
+                'icon' => 'play',
                 'spec' => self::commandRunnerSpec(),
             ],
         ];
+
+        return $starters + PluginBuilderTemplates::presets();
     }
 
     /**
@@ -459,6 +478,32 @@ class PluginBuilderCatalog
         ]];
 
         return $spec;
+    }
+
+    /**
+     * @return list<array{id: string, name: string, group: string, kind: string}>
+     */
+    private static function hookTargets(): array
+    {
+        $out = [];
+        foreach (self::widgetLocations() as $item) {
+            $out[] = [
+                'id' => $item['id'],
+                'name' => $item['name'] ?? self::labelize($item['id']),
+                'group' => 'Slots',
+                'kind' => 'slot',
+            ];
+        }
+        foreach (PluginBuilderSpec::ACTION_HOOKS as $id) {
+            $out[] = [
+                'id' => $id,
+                'name' => $id,
+                'group' => 'Actions',
+                'kind' => 'action',
+            ];
+        }
+
+        return $out;
     }
 
     private static function labelize(string $id): string

@@ -82,6 +82,30 @@ class PluginBuilderGenerator
             $files['Frontend/Components/' . $rel] = self::compileSurface($spec, $page['blocks'], $page['title'] !== '' ? $page['title'] : $page['id'], $page['area'], false);
         }
 
+        if ($spec['hooks'] !== []) {
+            $files['Frontend/hooks.json'] = self::encodeJson($spec['hooks']);
+        }
+        if ($spec['mail_templates'] !== []) {
+            $files['Mail/templates.json'] = self::encodeJson(array_map(static function (array $mail): array {
+                return [
+                    'name' => $mail['name'],
+                    'subject' => $mail['subject'],
+                    'locked' => $mail['locked'],
+                ];
+            }, $spec['mail_templates']));
+            foreach ($spec['mail_templates'] as $mail) {
+                $files['Mail/' . $mail['name'] . '.html'] = $mail['body'];
+            }
+        }
+        $css = self::frontendCss($spec);
+        $js = self::frontendJs($spec, $identifier);
+        if ($css !== '') {
+            $files['Frontend/index.css'] = $css;
+        }
+        if ($js !== '') {
+            $files['Frontend/index.js'] = $js;
+        }
+
         $files['README.md'] = self::readme($spec, $className);
 
         ksort($files);
@@ -475,9 +499,7 @@ class PluginBuilderGenerator
             . "    public static function processEvents(PluginEvents \$event): void\n    {\n"
             . ($listeners !== '' ? $listeners : "        // No event hooks configured.\n")
             . "    }\n\n"
-            . "    public static function pluginInstall(): void\n    {\n    }\n\n"
-            . "    public static function pluginUninstall(): void\n    {\n    }\n\n"
-            . "    public static function pluginUpdate(?string \$oldVersion, ?string \$newVersion): void\n    {\n    }\n"
+            . self::mailLifecycleMethods($spec)
             . "}\n";
     }
 
@@ -1183,6 +1205,178 @@ PHP;
     /**
      * @param array<string, mixed> $spec
      */
+    /**
+     * @param array<string, mixed> $spec
+     */
+    private static function mailLifecycleMethods(array $spec): string
+    {
+        if ($spec['mail_templates'] === []) {
+            return "    public static function pluginInstall(): void\n    {\n    }\n\n"
+                . "    public static function pluginUninstall(): void\n    {\n    }\n\n"
+                . "    public static function pluginUpdate(?string \$oldVersion, ?string \$newVersion): void\n    {\n    }\n";
+        }
+
+        $templates = var_export(array_map(static function (array $mail): array {
+            return [
+                'name' => $mail['name'],
+                'subject' => $mail['subject'],
+                'body' => $mail['body'],
+                'locked' => $mail['locked'] ? 'true' : 'false',
+            ];
+        }, $spec['mail_templates']), true);
+
+        return "    public static function pluginInstall(): void\n    {\n        self::syncMailTemplates();\n    }\n\n"
+            . "    public static function pluginUninstall(): void\n    {\n        self::removeMailTemplates();\n    }\n\n"
+            . "    public static function pluginUpdate(?string \$oldVersion, ?string \$newVersion): void\n    {\n        self::syncMailTemplates();\n    }\n\n"
+            . "    private static function mailTemplates(): array\n    {\n        return {$templates};\n    }\n\n"
+            . "    private static function syncMailTemplates(): void\n    {\n"
+            . "        foreach (self::mailTemplates() as \$template) {\n"
+            . "            \$existing = \\App\\Chat\\MailTemplate::getByName(\$template['name']);\n"
+            . "            if (\$existing === null) {\n"
+            . "                \\App\\Chat\\MailTemplate::create([\n"
+            . "                    'name' => \$template['name'],\n"
+            . "                    'subject' => \$template['subject'],\n"
+            . "                    'body' => \$template['body'],\n"
+            . "                    'deleted' => 'false',\n"
+            . "                    'locked' => \$template['locked'],\n"
+            . "                ]);\n"
+            . "                continue;\n"
+            . "            }\n"
+            . "            if ((\$existing['locked'] ?? 'false') === 'true') {\n"
+            . "                continue;\n"
+            . "            }\n"
+            . "            \\App\\Chat\\MailTemplate::update((int) \$existing['id'], [\n"
+            . "                'subject' => \$template['subject'],\n"
+            . "                'body' => \$template['body'],\n"
+            . "            ]);\n"
+            . "        }\n"
+            . "    }\n\n"
+            . "    private static function removeMailTemplates(): void\n    {\n"
+            . "        foreach (self::mailTemplates() as \$template) {\n"
+            . "            \$existing = \\App\\Chat\\MailTemplate::getByName(\$template['name']);\n"
+            . "            if (\$existing === null || (\$existing['locked'] ?? 'false') === 'true') {\n"
+            . "                continue;\n"
+            . "            }\n"
+            . "            \\App\\Chat\\MailTemplate::softDelete((int) \$existing['id']);\n"
+            . "        }\n"
+            . "    }\n";
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     */
+    private static function frontendCss(array $spec): string
+    {
+        $css = trim((string) ($spec['assets']['css'] ?? ''));
+
+        return $css === '' ? '' : $css . (str_ends_with($css, "\n") ? '' : "\n");
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     */
+    private static function frontendJs(array $spec, string $identifier): string
+    {
+        $hooks = array_values(array_filter(
+            $spec['hooks'],
+            static fn (array $hook): bool => $hook['kind'] === 'action' && $hook['target'] !== ''
+        ));
+        $userJs = trim((string) ($spec['assets']['js'] ?? ''));
+        if ($hooks === [] && $userJs === '') {
+            return '';
+        }
+
+        $parts = [];
+        if ($hooks !== []) {
+            $actions = [];
+            foreach ($hooks as $hook) {
+                $route = null;
+                if ($hook['route_id'] !== '') {
+                    foreach ($spec['routes'] as $item) {
+                        if ($item['id'] === $hook['route_id']) {
+                            $route = [
+                                'method' => $item['method'],
+                                'path' => self::clientRoutePath($identifier, $item),
+                            ];
+                            break;
+                        }
+                    }
+                } elseif ($hook['graph_id'] !== '') {
+                    $route = [
+                        'method' => 'POST',
+                        'path' => '/api/admin/' . $identifier . '/_graph/' . $hook['graph_id'],
+                    ];
+                }
+                $actions[] = [
+                    'id' => $identifier . '.' . $hook['id'],
+                    'target' => $hook['target'],
+                    'label' => $hook['label'] !== '' ? $hook['label'] : $hook['id'],
+                    'route' => $route,
+                ];
+            }
+            $encoded = json_encode($actions, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $parts[] = "(function () {\n"
+                . "  var hooks = {$encoded};\n"
+                . "  function boot() {\n"
+                . "    var FP = window.FeatherPanel;\n"
+                . "    if (!FP || !FP.actions || !FP.actions.register) {\n"
+                . "      setTimeout(boot, 50);\n"
+                . "      return;\n"
+                . "    }\n"
+                . "    hooks.forEach(function (hook) {\n"
+                . "      FP.actions.register(hook.target, {\n"
+                . "        id: hook.id,\n"
+                . "        handler: async function (ctx, next) {\n"
+                . "          if (hook.target === 'fp:files:contextmenu') {\n"
+                . "            ctx.items = Array.isArray(ctx.items) ? ctx.items : [];\n"
+                . "            ctx.items.push({\n"
+                . "              key: hook.id,\n"
+                . "              label: hook.label,\n"
+                . "              onSelect: function () { callHook(hook, ctx); }\n"
+                . "            });\n"
+                . "          } else {\n"
+                . "            callHook(hook, ctx);\n"
+                . "          }\n"
+                . "          if (typeof next === 'function') await next();\n"
+                . "        }\n"
+                . "      });\n"
+                . "    });\n"
+                . "  }\n"
+                . "  function callHook(hook, ctx) {\n"
+                . "    if (!hook.route || !hook.route.path) return;\n"
+                . "    var url = String(hook.route.path);\n"
+                . "    var uuid = (ctx && (ctx.serverUuid || ctx.uuidShort || ctx.uuid)) || '';\n"
+                . "    if (uuid) url = url.split('{uuidShort}').join(uuid);\n"
+                . "    if (url.indexOf('{uuidShort}') !== -1) return;\n"
+                . "    var method = hook.route.method || 'POST';\n"
+                . "    var options = { method: method, credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json' } };\n"
+                . "    if (method !== 'GET' && method !== 'HEAD') options.body = JSON.stringify(ctx || {});\n"
+                . "    fetch(url, options);\n"
+                . "  }\n"
+                . "  boot();\n"
+                . "})();\n";
+        }
+        if ($userJs !== '') {
+            $parts[] = $userJs;
+        }
+
+        return implode("\n", $parts) . "\n";
+    }
+
+    /**
+     * @param array<string, mixed> $route
+     */
+    private static function clientRoutePath(string $identifier, array $route): string
+    {
+        $suffix = ltrim((string) $route['path'], '/');
+        return match ($route['area']) {
+            'admin' => '/api/admin/' . $identifier . '/' . $suffix,
+            'user' => '/api/user/' . $identifier . '/' . $suffix,
+            'server' => '/api/user/servers/{uuidShort}/addons/' . $identifier . '/' . $suffix,
+            default => '/api/addons/' . $identifier . '/' . $suffix,
+        };
+    }
+
     private static function readme(array $spec, string $className): string
     {
         $meta = $spec['meta'];
@@ -1198,6 +1392,30 @@ PHP;
             'This addon includes a `builder.json` file. Open it in **Admin → Dev Plugins → Plugin Builder** to edit pages, widgets, settings, routes and more visually.',
             '',
         ];
+        if ($spec['hooks'] !== []) {
+            $lines[] = '## UI hooks';
+            $lines[] = '';
+            foreach ($spec['hooks'] as $hook) {
+                $lines[] = '- `' . $hook['target'] . '` (' . $hook['kind'] . ')' . ($hook['label'] !== '' ? ' — ' . $hook['label'] : '');
+            }
+            $lines[] = '';
+        }
+        if ($spec['mail_templates'] !== []) {
+            $lines[] = '## Mail templates';
+            $lines[] = '';
+            $lines[] = 'These templates are created when the plugin is installed, and removed when it is uninstalled (unless they were locked).';
+            $lines[] = '';
+            foreach ($spec['mail_templates'] as $mail) {
+                $lines[] = '- `' . $mail['name'] . '` — ' . $mail['subject'];
+            }
+            $lines[] = '';
+        }
+        if (trim((string) ($spec['assets']['css'] ?? '')) !== '' || trim((string) ($spec['assets']['js'] ?? '')) !== '') {
+            $lines[] = '## Frontend assets';
+            $lines[] = '';
+            $lines[] = 'Custom CSS is written to `Frontend/index.css` and JavaScript to `Frontend/index.js`.';
+            $lines[] = '';
+        }
 
         return implode("\n", $lines);
     }
