@@ -137,5 +137,6 @@ test('the page designer builds a native shadcn page and a logic graph can be tes
     await page.getByTestId('plugin-builder-node-branch').click();
     await page.getByTestId('plugin-builder-logic-run').click();
     await expect(page.getByTestId('plugin-builder-logic-trace')).toContainText('branch');
+    await expect(page.getByText('The requested resource was not found.')).toHaveCount(0);
     await page.screenshot({ path: screenshotPath('logic-flow-if-else-test-run.png'), fullPage: true });
 });

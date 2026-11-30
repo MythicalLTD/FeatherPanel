@@ -19,10 +19,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Monitor, Moon, Smartphone, Sun, Tablet } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { Select } from '@/components/ui/select-native';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
 import type { PluginSpec, SurfaceRef } from '@/lib/plugin-builder';
 import { PluginSurfaceRenderer } from '@/components/plugins/PluginSurfaceRenderer';
+import { builderThemeProps, type BuilderTheme } from '@/components/admin/plugin-builder/builder-theme';
 
 interface LivePreviewProps {
     html: string;
@@ -30,14 +32,21 @@ interface LivePreviewProps {
     spec: PluginSpec;
     surface: SurfaceRef | null;
     onSurfaceChange: (surface: SurfaceRef) => void;
+    onNeedHtml: () => void;
 }
 
-export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: LivePreviewProps) {
+export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onNeedHtml }: LivePreviewProps) {
     const { t } = useTranslation();
+    const { theme: panelTheme } = useTheme();
     const [device, setDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
     const [engine, setEngine] = useState<'native' | 'html'>('native');
-    const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+    const [themeOverride, setThemeOverride] = useState<BuilderTheme | null>(null);
+    const theme: BuilderTheme = themeOverride ?? (panelTheme === 'light' ? 'light' : 'dark');
     const frameRef = useRef<HTMLIFrameElement>(null);
+
+    useEffect(() => {
+        if (engine === 'html') onNeedHtml();
+    }, [engine, onNeedHtml]);
 
     useEffect(() => {
         const frame = frameRef.current;
@@ -47,6 +56,9 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: L
             const win = frame.contentWindow as (Window & { __FPB_THEME__?: string }) | null;
             if (!doc) return;
             doc.documentElement.classList.toggle('dark', theme === 'dark');
+            doc.documentElement.classList.toggle('light', theme === 'light');
+            doc.documentElement.setAttribute('data-fp-theme', theme);
+            doc.documentElement.setAttribute('data-fos-theme', theme);
             if (win) win.__FPB_THEME__ = theme;
         };
         frame.addEventListener('load', apply);
@@ -58,6 +70,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: L
         ...spec.pages.map((page) => ({ kind: 'page' as const, id: page.id, label: page.title || page.id })),
         ...spec.widgets.map((widget) => ({ kind: 'widget' as const, id: widget.id, label: widget.title || widget.id })),
     ];
+    const themeProps = builderThemeProps(theme);
 
     return (
         <div className='space-y-4' data-testid='plugin-builder-preview'>
@@ -111,7 +124,8 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: L
                     type='button'
                     variant={theme === 'light' ? 'default' : 'outline'}
                     size='sm'
-                    onClick={() => setTheme('light')}
+                    data-testid='plugin-builder-preview-light'
+                    onClick={() => setThemeOverride('light')}
                 >
                     <Sun className='mr-2 h-4 w-4' />
                     {t('admin.dev.plugin_builder.preview.light')}
@@ -120,7 +134,8 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: L
                     type='button'
                     variant={theme === 'dark' ? 'default' : 'outline'}
                     size='sm'
-                    onClick={() => setTheme('dark')}
+                    data-testid='plugin-builder-preview-dark'
+                    onClick={() => setThemeOverride('dark')}
                 >
                     <Moon className='mr-2 h-4 w-4' />
                     {t('admin.dev.plugin_builder.preview.dark')}
@@ -144,7 +159,11 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: L
                     {t('admin.dev.plugin_builder.preview.html')}
                 </Button>
             </div>
-            <div className={cn('fp-surface flex justify-center rounded-2xl border p-4', theme === 'dark' ? 'dark' : '')}>
+            <div
+                {...themeProps}
+                className={cn('fp-surface flex justify-center rounded-2xl border p-4', themeProps.className)}
+                data-testid='plugin-builder-preview-theme'
+            >
                 {loading && engine === 'html' ? (
                     <div className='text-muted-foreground py-16 text-sm'>
                         {t('admin.dev.plugin_builder.preview.loading')}
@@ -153,7 +172,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange }: L
                     <div
                         data-testid='plugin-builder-rendered-page'
                         className={cn(
-                            'bg-background h-[720px] w-full overflow-auto rounded-xl border p-4',
+                            'bg-background text-foreground h-[720px] w-full overflow-auto rounded-xl border p-4',
                             device === 'tablet' && 'max-w-[768px]',
                             device === 'mobile' && 'max-w-[390px]',
                         )}

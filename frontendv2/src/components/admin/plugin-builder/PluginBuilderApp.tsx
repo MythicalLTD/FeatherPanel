@@ -67,8 +67,10 @@ export function PluginBuilderApp() {
     const [busy, setBusy] = useState(false);
     const [confirmOverwrite, setConfirmOverwrite] = useState(false);
     const [galleryOpen, setGalleryOpen] = useState(false);
-    const pluginParam = searchParams.get('plugin');
-    const presetParam = searchParams.get('preset');
+    const pluginParam = (searchParams.get('plugin') ?? '').trim();
+    const presetParam = (searchParams.get('preset') ?? '').trim();
+    const hasPluginParam = Boolean(pluginParam) && pluginParam !== 'undefined' && pluginParam !== 'null';
+    const hasPresetParam = Boolean(presetParam) && presetParam !== 'undefined' && presetParam !== 'null';
 
     const applySpec = useCallback((next: PluginSpec) => {
         setSpec(hydrateSpec(next));
@@ -93,8 +95,8 @@ export function PluginBuilderApp() {
                 const catalogRes = await axios.get('/api/admin/plugin-builder/catalog');
                 if (cancelled) return;
                 if (catalogRes.data?.success) setCatalog(catalogRes.data.data as BuilderCatalog);
-                if (pluginParam) {
-                    const loaded = await axios.get(`/api/admin/plugin-builder/plugins/${pluginParam}`);
+                if (hasPluginParam) {
+                    const loaded = await axios.get(`/api/admin/plugin-builder/plugins/${encodeURIComponent(pluginParam)}`);
                     if (cancelled) return;
                     if (loaded.data?.success && loaded.data.data?.spec) {
                         applySpec(loaded.data.data.spec as PluginSpec);
@@ -102,8 +104,8 @@ export function PluginBuilderApp() {
                     }
                     return;
                 }
-                if (presetParam) {
-                    const preset = await axios.get(`/api/admin/plugin-builder/presets/${presetParam}`);
+                if (hasPresetParam) {
+                    const preset = await axios.get(`/api/admin/plugin-builder/presets/${encodeURIComponent(presetParam)}`);
                     if (cancelled) return;
                     if (preset.data?.success && preset.data.data?.spec) {
                         applySpec(preset.data.data.spec as PluginSpec);
@@ -118,7 +120,7 @@ export function PluginBuilderApp() {
         return () => {
             cancelled = true;
         };
-    }, [isDeveloperModeEnabled, pluginParam, presetParam, applySpec, t]);
+    }, [isDeveloperModeEnabled, pluginParam, presetParam, hasPluginParam, hasPresetParam, applySpec, t]);
 
     const generate = async (showToast = true): Promise<GenerateResponse | null> => {
         setBusy(true);
@@ -144,9 +146,10 @@ export function PluginBuilderApp() {
     };
 
     const loadPreset = async (id: string) => {
-        if (!id) return;
+        const presetId = id.trim();
+        if (!presetId || presetId === 'undefined' || presetId === 'null') return;
         try {
-            const response = await axios.get(`/api/admin/plugin-builder/presets/${id}`);
+            const response = await axios.get(`/api/admin/plugin-builder/presets/${encodeURIComponent(presetId)}`);
             if (response.data?.success && response.data.data?.spec) {
                 applySpec(response.data.data.spec as PluginSpec);
                 setFiles([]);
@@ -239,7 +242,6 @@ export function PluginBuilderApp() {
     }, [spec, surface, t]);
 
     useEffect(() => {
-        if (tab === 'preview') void loadPreview();
         if (tab === 'files' && files.length === 0) void generate(false);
     }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps -- refresh when the tab is opened
 
@@ -371,6 +373,7 @@ export function PluginBuilderApp() {
                         loading={previewLoading}
                         spec={spec}
                         surface={surface}
+                        onNeedHtml={loadPreview}
                         onSurfaceChange={(next) => {
                             setSurface(next);
                             setTab('preview');
