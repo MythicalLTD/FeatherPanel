@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useRouter } from 'next/navigation';
-import type { ReactNode, ComponentType, MouseEvent, KeyboardEvent } from 'react';
+import type { ReactNode, ComponentType, MouseEvent, KeyboardEvent, HTMLAttributes } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -280,11 +280,12 @@ export function StatusDot({
     tone,
     children,
     className,
+    ...rest
 }: {
     tone: 'success' | 'warning' | 'danger' | 'muted';
     children: ReactNode;
     className?: string;
-}) {
+} & HTMLAttributes<HTMLSpanElement>) {
     const dot = {
         success: 'bg-emerald-500',
         warning: 'bg-amber-500',
@@ -292,7 +293,10 @@ export function StatusDot({
         muted: 'bg-muted-foreground/50',
     }[tone];
     return (
-        <span className={cn('inline-flex items-center gap-2 text-xs font-medium whitespace-nowrap', className)}>
+        <span
+            className={cn('inline-flex items-center gap-2 text-xs font-medium whitespace-nowrap', className)}
+            {...rest}
+        >
             <span className={cn('h-2 w-2 rounded-full', dot)} aria-hidden />
             {children}
         </span>
