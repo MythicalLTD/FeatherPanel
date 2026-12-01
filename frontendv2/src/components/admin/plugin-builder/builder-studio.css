@@ -450,6 +450,38 @@
     background-color: var(--fpb-panel-3) !important;
 }
 
+/*
+ * Live preview is a theme island: it must follow data-fp-theme / CSS variables,
+ * not the dark studio chrome remaps above.
+ */
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'],
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .fp-surface,
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] [class*='fp-surface'] {
+    background: hsl(var(--background)) !important;
+    border-color: hsl(var(--border)) !important;
+    color: hsl(var(--foreground));
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .bg-background,
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .bg-background\/80,
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .bg-card,
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .bg-card\/40 {
+    background-color: hsl(var(--background)) !important;
+}
+
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .bg-muted,
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .bg-muted\/40,
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .bg-muted\/60,
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .bg-muted\/70 {
+    background-color: hsl(var(--muted)) !important;
+}
+
+.fp-builder-shell [data-testid='plugin-builder-preview-theme'] .text-muted-foreground {
+    color: hsl(var(--muted-foreground)) !important;
+}
+
 .fp-builder-shell .border-primary\/40,
 .fp-builder-shell .border-primary\/50,
 .fp-builder-shell .bg-primary\/5,

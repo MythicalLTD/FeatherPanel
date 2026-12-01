@@ -213,7 +213,7 @@ test('the template gallery loads a plugin that runs in the preview', async ({ pa
     await expect(page.getByTestId('plugin-builder-native-preview')).toContainText('Server stats');
     await page.getByTestId('builder-studio-preview-toggle').click({ noWaitAfter: true });
     await expect(page.getByTestId('plugin-builder-rendered-page')).toBeVisible();
-    await expect(page.getByTestId('plugin-builder-surface')).toBeVisible();
+    await expect(page.getByTestId('plugin-builder-rendered-page').getByTestId('plugin-builder-surface')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-rendered-page')).toContainText('Server stats');
     await expect(page.getByTestId('plugin-builder-preview-theme')).toHaveAttribute('data-fp-theme', 'light');
     await expect(page.getByText('The requested resource was not found.')).toHaveCount(0);

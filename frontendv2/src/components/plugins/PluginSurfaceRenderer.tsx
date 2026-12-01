@@ -69,6 +69,8 @@ interface PluginSurfaceRendererProps {
     onSelect?: (id: string) => void;
     context?: SurfaceContext;
     className?: string;
+    /** Defaults to plugin-builder-surface. Pass false to omit (e.g. canvas vs live preview). */
+    testId?: string | false;
 }
 
 interface BoundState {
@@ -88,6 +90,7 @@ export function PluginSurfaceRenderer({
     onSelect,
     context = {},
     className,
+    testId = 'plugin-builder-surface',
 }: PluginSurfaceRendererProps) {
     const { t } = useTranslation();
     const [bound, setBound] = useState<Record<string, BoundState>>({});
@@ -155,7 +158,7 @@ export function PluginSurfaceRenderer({
     }, [bindingKey, boundBlocks, loadBinding, mode, plugin]);
 
     return (
-        <div className={cn('space-y-4', className)} data-testid='plugin-builder-surface'>
+        <div className={cn('space-y-4', className)} {...(testId ? { 'data-testid': testId } : {})}>
             {blocks.length === 0 ? (
                 <p className='text-muted-foreground py-10 text-center text-sm'>{t('plugins.surface.empty')}</p>
             ) : (

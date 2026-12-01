@@ -537,7 +537,6 @@ export function BuilderWorkspace({
                                 className={cn('fp-builder-mode', previewOpen && 'is-active')}
                                 onClick={() => {
                                     setPreviewOpen((v) => !v);
-                                    if (!previewOpen) void loadPreview();
                                 }}
                                 data-testid='builder-studio-preview-toggle'
                                 title={t('admin.builder.preview')}

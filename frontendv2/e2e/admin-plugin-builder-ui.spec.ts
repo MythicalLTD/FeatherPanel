@@ -127,7 +127,7 @@ test('the page designer builds a native shadcn page and a logic graph can be tes
 
     await page.getByTestId('builder-studio-preview-toggle').click();
     await expect(page.getByTestId('plugin-builder-rendered-page')).toBeVisible();
-    await expect(page.getByTestId('plugin-builder-surface')).toBeVisible();
+    await expect(page.getByTestId('plugin-builder-rendered-page').getByTestId('plugin-builder-surface')).toBeVisible();
     await page.screenshot({ path: screenshotPath('rendered-plugin-page.png'), fullPage: true });
 
     await page.getByTestId('builder-studio-stage-logic').click();

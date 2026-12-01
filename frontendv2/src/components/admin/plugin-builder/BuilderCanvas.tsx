@@ -245,6 +245,7 @@ export function BuilderCanvas({
                             mode='preview'
                             selectedId={selectedBlockId}
                             onSelect={onSelectBlock}
+                            testId={false}
                         />
                     </div>
                 )}
