@@ -40,7 +40,7 @@ interface EventsBoardProps {
 
 export function EventsBoard({ spec, catalog, onChange }: EventsBoardProps) {
     const { t } = useTranslation();
-    const listeners = spec.events ?? [];
+    const listeners = useMemo(() => spec.events ?? [], [spec.events]);
     const [selectedId, setSelectedId] = useState(listeners[0]?.id ?? '');
 
     useEffect(() => {

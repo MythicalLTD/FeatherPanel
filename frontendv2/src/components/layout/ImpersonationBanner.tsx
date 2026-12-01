@@ -38,7 +38,7 @@ export function ImpersonationBanner() {
         try {
             await axios.delete('/api/user/impersonation');
             // Full reload so every cached view goes back to the staff account.
-            window.location.href = `/admin/users/${user.uuid}/edit`;
+            window.location.href = window.location.origin + `/admin/users/${user.uuid}/edit`;
         } catch (e) {
             toast.error(getApiErrorMessage(e, t, 'impersonation.stopFailed'));
             setStopping(false);

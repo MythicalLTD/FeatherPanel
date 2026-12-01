@@ -295,7 +295,10 @@ export default function EditVdsNodePage() {
                 }
             }
 
-            const { vnc_upstream_host: _vh, vnc_upstream_port: _vp, vnc_upstream_scheme: _vs, ...formRest } = form;
+            const formRest: Record<string, unknown> = { ...form };
+            delete formRest.vnc_upstream_host;
+            delete formRest.vnc_upstream_port;
+            delete formRest.vnc_upstream_scheme;
             const payload: Record<string, unknown> = {
                 ...formRest,
                 feathertail_enabled: form.feathertail_enabled ? 1 : 0,

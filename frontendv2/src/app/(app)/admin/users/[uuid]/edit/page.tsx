@@ -705,7 +705,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
         try {
             await axios.post(`/api/admin/users/${user.uuid}/impersonate`);
             // Full reload so the session, navigation and permissions switch to the user.
-            window.location.href = '/dashboard';
+            window.location.href = window.location.origin + '/dashboard';
         } catch (e) {
             toast.error(getApiErrorMessage(e, t, 'impersonation.startFailed'));
             setImpersonating(false);
