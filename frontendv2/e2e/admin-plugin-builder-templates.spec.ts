@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, ok } from './support/fixtures';
+import { mockBuilderStudioProjects, openBuilderEditorFromPreset } from './support/builder-studio';
 
 function screenshotPath(name: string): string {
     const preferred = '/workspace/fp-plugin-isolation-shots';
@@ -197,22 +198,20 @@ test('the template gallery loads a plugin that runs in the preview', async ({ pa
         }
         return ok({ id: preset, name: preset, description: '', spec: serverStatsSpec });
     });
+    mockBuilderStudioProjects(api, {
+        resolveSpec: (body) => (body.spec ?? serverStatsSpec) as typeof serverStatsSpec,
+    });
     await page.addInitScript(() => localStorage.setItem('theme', 'light'));
-    await page.goto('/admin/dev/plugins/builder');
-    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
-    await page.getByTestId('plugin-builder-preset').click();
-    await expect(page.getByTestId('plugin-builder-template-gallery')).toBeVisible();
-    await expect(page.getByTestId('plugin-builder-template-server_stats')).toBeVisible();
-    await expect(page.getByTestId('plugin-builder-template-ticket_form')).toBeVisible();
-    await expect(page.getByTestId('plugin-builder-template-webhook_notifier')).toBeVisible();
-    await expect(page.getByTestId('plugin-builder-template-player_list')).toBeVisible();
+    await page.goto('/admin/builder');
+    await expect(page.getByTestId('builder-studio-hub')).toBeVisible();
+    await expect(page.getByTestId('builder-studio-new')).toBeVisible();
+    await expect(page.getByTestId('builder-studio-demo')).toBeVisible();
+    await expect(page.getByTestId('builder-studio-import')).toBeVisible();
     await page.screenshot({ path: screenshotPath('template-gallery.png'), fullPage: true });
 
-    await page.getByTestId('plugin-builder-template-server_stats').click();
-    await expect(page.getByTestId('plugin-builder-template-gallery')).toBeHidden();
-    await expect(page.getByText('Template loaded')).toBeVisible();
+    await openBuilderEditorFromPreset(page, 'server_stats');
     await expect(page.getByTestId('plugin-builder-native-preview')).toContainText('Server stats');
-    await page.getByTestId('plugin-builder-tab-preview').click({ noWaitAfter: true });
+    await page.getByTestId('builder-studio-preview-toggle').click({ noWaitAfter: true });
     await expect(page.getByTestId('plugin-builder-rendered-page')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-surface')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-rendered-page')).toContainText('Server stats');
@@ -222,14 +221,10 @@ test('the template gallery loads a plugin that runs in the preview', async ({ pa
 
     await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
     await page.reload();
-    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
-    await page.getByTestId('plugin-builder-preset').click();
-    await expect(page.getByTestId('plugin-builder-template-gallery')).toBeVisible();
+    await expect(page.getByTestId('builder-studio-workspace')).toBeVisible();
     await page.screenshot({ path: screenshotPath('template-gallery-dark.png'), fullPage: true });
-    await page.getByTestId('plugin-builder-template-server_stats').click();
-    await expect(page.getByText('Template loaded')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-native-preview')).toContainText('Server stats');
-    await page.getByTestId('plugin-builder-tab-preview').click({ noWaitAfter: true });
+    await page.getByTestId('builder-studio-preview-toggle').click({ noWaitAfter: true });
     await expect(page.getByTestId('plugin-builder-rendered-page')).toContainText('Server stats');
     await expect(page.getByTestId('plugin-builder-preview-theme')).toHaveAttribute('data-fp-theme', 'dark');
     await expect(page.getByText('The requested resource was not found.')).toHaveCount(0);

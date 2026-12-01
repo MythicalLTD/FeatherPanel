@@ -290,7 +290,9 @@ export default function EditPluginPage() {
                             {hasBuilder && (
                                 <Button
                                     variant='outline'
-                                    onClick={() => router.push(`/admin/dev/plugins/builder?plugin=${identifier}`)}
+                                    onClick={() =>
+                                        router.push(`/admin/builder?plugin=${encodeURIComponent(identifier)}`)
+                                    }
                                 >
                                     <LayoutTemplate className='mr-2 h-4 w-4' />
                                     {t('admin.dev.plugin_builder.actions.open')}

@@ -314,11 +314,20 @@ export function ResourceCard({
         );
     }
 
+    // Use a div (not <button>) so action buttons inside the card stay valid HTML.
     if (onClick) {
         return (
-            <button type='button' onClick={onClick} style={style} className={cn(cardClassName, 'w-full text-left')}>
+            <div
+                style={style}
+                className={cn(cardClassName, 'w-full text-left')}
+                onClick={onClick}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') onClick();
+                }}
+                tabIndex={0}
+            >
                 {cardBody}
-            </button>
+            </div>
         );
     }
 

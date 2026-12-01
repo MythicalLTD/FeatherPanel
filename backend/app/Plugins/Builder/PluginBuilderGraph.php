@@ -34,8 +34,9 @@ class PluginBuilderGraph
     {
         return [
             ['id' => 'route_request', 'name' => 'Route request', 'group' => 'events', 'description' => 'Starts when this route is called.', 'exec_in' => false, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['request', 'method', 'path', 'query', 'body', 'user', 'server'], 'fields' => []],
-            ['id' => 'panel_event', 'name' => 'Panel event', 'group' => 'events', 'description' => 'Starts when a panel event fires.', 'exec_in' => false, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['event', 'payload'], 'fields' => []],
+            ['id' => 'panel_event', 'name' => 'Listen to panel event', 'group' => 'events', 'description' => 'Starts when a FeatherPanel event fires. Pick which event on the node.', 'exec_in' => false, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['event', 'payload'], 'fields' => ['event']],
             ['id' => 'cron_tick', 'name' => 'Cron tick', 'group' => 'events', 'description' => 'Starts when the cron job runs.', 'exec_in' => false, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['now'], 'fields' => []],
+            ['id' => 'cli_start', 'name' => 'CLI command start', 'group' => 'events', 'description' => 'Starts when php fuse runs this plugin command. Args come from the terminal.', 'exec_in' => false, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['args'], 'fields' => []],
             ['id' => 'button_click', 'name' => 'Button click', 'group' => 'events', 'description' => 'Starts when a plugin button runs this graph.', 'exec_in' => false, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['payload'], 'fields' => []],
             ['id' => 'server_event', 'name' => 'Server event', 'group' => 'events', 'description' => 'Starts on a server event.', 'exec_in' => false, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['event', 'payload', 'server'], 'fields' => []],
             ['id' => 'branch', 'name' => 'Branch', 'group' => 'flow', 'description' => 'If / else based on a condition.', 'exec_in' => true, 'exec_out' => ['true', 'false'], 'data_in' => ['condition'], 'data_out' => ['value'], 'fields' => []],
@@ -53,14 +54,51 @@ class PluginBuilderGraph
             ['id' => 'array_op', 'name' => 'Array', 'group' => 'data', 'description' => 'List helpers.', 'exec_in' => false, 'exec_out' => [], 'data_in' => ['items', 'value'], 'data_out' => ['value'], 'fields' => ['op']],
             ['id' => 'object_op', 'name' => 'Object', 'group' => 'data', 'description' => 'Read or write an object field.', 'exec_in' => false, 'exec_out' => [], 'data_in' => ['object', 'key', 'value'], 'data_out' => ['value'], 'fields' => ['op']],
             ['id' => 'log', 'name' => 'Log', 'group' => 'actions', 'description' => 'Write a panel log line.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['message'], 'data_out' => ['value'], 'fields' => ['message']],
+            ['id' => 'cli_message', 'name' => 'CLI message', 'group' => 'actions', 'description' => 'Print a colored line to the fuse terminal (not the game server console).', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['text'], 'data_out' => ['value'], 'fields' => ['text', 'color']],
+            ['id' => 'cli_table', 'name' => 'CLI table', 'group' => 'actions', 'description' => 'Print rows as an aligned fuse terminal table. Columns is a comma-separated list of keys.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['rows'], 'data_out' => ['value'], 'fields' => ['title', 'columns']],
             ['id' => 'settings_read', 'name' => 'Read setting', 'group' => 'actions', 'description' => 'Read a plugin setting.', 'exec_in' => false, 'exec_out' => [], 'data_in' => ['key'], 'data_out' => ['value'], 'fields' => ['key']],
             ['id' => 'settings_write', 'name' => 'Write setting', 'group' => 'actions', 'description' => 'Update a plugin setting.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['key', 'value'], 'data_out' => ['value'], 'fields' => ['key']],
             ['id' => 'db_list', 'name' => 'List rows', 'group' => 'actions', 'description' => 'Read rows from a plugin table.', 'exec_in' => false, 'exec_out' => [], 'data_in' => ['limit'], 'data_out' => ['value'], 'fields' => ['table', 'limit']],
             ['id' => 'db_insert', 'name' => 'Insert row', 'group' => 'actions', 'description' => 'Insert a row into a plugin table.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['row'], 'data_out' => ['value'], 'fields' => ['table']],
-            ['id' => 'http_request', 'name' => 'HTTP request', 'group' => 'actions', 'description' => 'Call an http or https URL.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['url', 'body'], 'data_out' => ['value'], 'fields' => ['method', 'url']],
-            ['id' => 'console', 'name' => 'Console command', 'group' => 'actions', 'description' => 'Send a command to the server console.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['command'], 'data_out' => ['value'], 'fields' => ['command']],
+            ['id' => 'http_request', 'name' => 'HTTP request', 'group' => 'actions', 'description' => 'Call an http or https URL. Optional auth_setting reads a plugin secret for Authorization.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['url', 'body', 'headers'], 'data_out' => ['value'], 'fields' => ['method', 'url', 'auth_setting']],
+            ['id' => 'console', 'name' => 'Server console (Wings)', 'group' => 'actions', 'description' => 'Send a command to the game server console via Wings — not the php fuse terminal.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['command'], 'data_out' => ['value'], 'fields' => ['command']],
+            ['id' => 'file_list', 'name' => 'List server files', 'group' => 'actions', 'description' => 'List files in a server directory via Wings.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['path'], 'data_out' => ['value'], 'fields' => ['path']],
+            ['id' => 'file_pull', 'name' => 'Pull file to server', 'group' => 'actions', 'description' => 'Download a remote URL into a server folder (great for .jar installs).', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['url', 'root', 'file_name'], 'data_out' => ['value'], 'fields' => ['root', 'file_name']],
+            ['id' => 'file_write', 'name' => 'Write server file', 'group' => 'actions', 'description' => 'Write text content to a file on the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['path', 'content'], 'data_out' => ['value'], 'fields' => ['path']],
+            ['id' => 'file_delete', 'name' => 'Delete server files', 'group' => 'actions', 'description' => 'Delete one or more files under a server directory.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['root', 'files'], 'data_out' => ['value'], 'fields' => ['root']],
+            ['id' => 'file_read', 'name' => 'Read server file', 'group' => 'actions', 'description' => 'Read a text file from the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['path'], 'data_out' => ['value'], 'fields' => ['path']],
+            ['id' => 'file_mkdir', 'name' => 'Create directory', 'group' => 'actions', 'description' => 'Create a directory on the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['path', 'name'], 'data_out' => ['value'], 'fields' => ['path', 'name']],
+            ['id' => 'file_rename', 'name' => 'Rename server file', 'group' => 'actions', 'description' => 'Rename a file or folder under a root path.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['root', 'from', 'to'], 'data_out' => ['value'], 'fields' => ['root']],
+            ['id' => 'file_copy', 'name' => 'Copy server file', 'group' => 'actions', 'description' => 'Copy a file into a destination directory.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['source', 'destination', 'name'], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'file_compress', 'name' => 'Compress files', 'group' => 'actions', 'description' => 'Compress files under a root into an archive.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['root', 'files', 'name'], 'data_out' => ['value'], 'fields' => ['root', 'extension']],
+            ['id' => 'file_decompress', 'name' => 'Decompress archive', 'group' => 'actions', 'description' => 'Extract an archive on the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['root', 'file'], 'data_out' => ['value'], 'fields' => ['root']],
+            ['id' => 'file_search', 'name' => 'Search server files', 'group' => 'actions', 'description' => 'Search files on the server by name.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['query', 'directory'], 'data_out' => ['value'], 'fields' => ['directory']],
+            ['id' => 'server_power', 'name' => 'Server power', 'group' => 'actions', 'description' => 'Start, stop, restart or kill the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['action'], 'data_out' => ['value'], 'fields' => ['action']],
+            ['id' => 'backup_create', 'name' => 'Create backup', 'group' => 'actions', 'description' => 'Create a Wings backup for the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['name'], 'data_out' => ['value'], 'fields' => ['name']],
+            ['id' => 'backup_restore', 'name' => 'Restore backup', 'group' => 'actions', 'description' => 'Restore a backup by UUID.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['backup_uuid'], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'backup_delete', 'name' => 'Delete backup', 'group' => 'actions', 'description' => 'Delete a backup by UUID.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['backup_uuid'], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'schedule_list', 'name' => 'List schedules', 'group' => 'actions', 'description' => 'List panel schedules for the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'schedule_create', 'name' => 'Create schedule', 'group' => 'actions', 'description' => 'Create a simple cron schedule on the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['name', 'cron'], 'data_out' => ['value'], 'fields' => ['name', 'cron']],
+            ['id' => 'schedule_delete', 'name' => 'Delete schedule', 'group' => 'actions', 'description' => 'Delete a schedule by id.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['schedule_id'], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'server_db_list', 'name' => 'List server databases', 'group' => 'actions', 'description' => 'List databases attached to the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'server_db_create', 'name' => 'Create server database', 'group' => 'actions', 'description' => 'Create a database on the server (name required).', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['name'], 'data_out' => ['value'], 'fields' => ['name']],
+            ['id' => 'server_db_delete', 'name' => 'Delete server database', 'group' => 'actions', 'description' => 'Delete a server database by id.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['database_id'], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'firewall_list', 'name' => 'List firewall rules', 'group' => 'actions', 'description' => 'List Wings firewall rules for the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => [], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'firewall_create', 'name' => 'Create firewall rule', 'group' => 'actions', 'description' => 'Create a Wings firewall rule from a rule object.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['rule'], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'firewall_delete', 'name' => 'Delete firewall rule', 'group' => 'actions', 'description' => 'Delete a Wings firewall rule by id.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['rule_id'], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'proxy_create', 'name' => 'Create proxy', 'group' => 'actions', 'description' => 'Create a reverse proxy entry on the server.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['config'], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'proxy_delete', 'name' => 'Delete proxy', 'group' => 'actions', 'description' => 'Delete a proxy by domain and port.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['domain', 'port'], 'data_out' => ['value'], 'fields' => []],
+            ['id' => 'db_get', 'name' => 'Get row', 'group' => 'actions', 'description' => 'Read one plugin table row by id.', 'exec_in' => false, 'exec_out' => [], 'data_in' => ['id'], 'data_out' => ['value'], 'fields' => ['table']],
+            ['id' => 'db_update', 'name' => 'Update row', 'group' => 'actions', 'description' => 'Update a plugin table row by id.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['id', 'row'], 'data_out' => ['value'], 'fields' => ['table']],
+            ['id' => 'db_delete', 'name' => 'Delete row', 'group' => 'actions', 'description' => 'Delete a plugin table row by id.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['id'], 'data_out' => ['value'], 'fields' => ['table']],
+            ['id' => 'db_query', 'name' => 'Query rows', 'group' => 'actions', 'description' => 'List plugin table rows with an optional column equals filter.', 'exec_in' => false, 'exec_out' => [], 'data_in' => ['column', 'equals', 'limit'], 'data_out' => ['value'], 'fields' => ['table', 'column', 'limit']],
+            ['id' => 'modrinth_search', 'name' => 'Modrinth search', 'group' => 'actions', 'description' => 'Search Modrinth with optional loader, game version and pagination.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['query', 'page', 'page_size', 'loader', 'game_version'], 'data_out' => ['value'], 'fields' => ['query', 'page_size']],
+            ['id' => 'modrinth_versions', 'name' => 'Modrinth versions', 'group' => 'actions', 'description' => 'List Modrinth versions for a project id.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['project_id', 'loader', 'game_version'], 'data_out' => ['value'], 'fields' => ['project_id', 'loader', 'game_version']],
+            ['id' => 'modrinth_install', 'name' => 'Modrinth install', 'group' => 'actions', 'description' => 'Install the primary jar from a Modrinth version into a server folder.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['version_id', 'root'], 'data_out' => ['value'], 'fields' => ['root']],
+            ['id' => 'custom_php', 'name' => 'Custom PHP', 'group' => 'actions', 'description' => 'Run a linted PHP snippet. Return a value. Receives $input, $server, $plugin, $ctx.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['input'], 'data_out' => ['value'], 'fields' => ['code']],
             ['id' => 'mail', 'name' => 'Send mail', 'group' => 'actions', 'description' => 'Queue a mail message.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['to', 'subject', 'body'], 'data_out' => ['value'], 'fields' => []],
             ['id' => 'emit_event', 'name' => 'Emit event', 'group' => 'actions', 'description' => 'Emit a panel event.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['event', 'payload'], 'data_out' => ['value'], 'fields' => ['event']],
+            ['id' => 'call_graph', 'name' => 'Call graph', 'group' => 'actions', 'description' => 'Run another logic graph and use its result.', 'exec_in' => true, 'exec_out' => ['exec'], 'data_in' => ['input'], 'data_out' => ['value'], 'fields' => ['graph_id']],
             ['id' => 'json_response', 'name' => 'JSON response', 'group' => 'actions', 'description' => 'Finish a route with a JSON body.', 'exec_in' => true, 'exec_out' => [], 'data_in' => ['data', 'message'], 'data_out' => ['value'], 'fields' => ['message', 'status']],
             ['id' => 'return_value', 'name' => 'Return', 'group' => 'actions', 'description' => 'Finish and return a value.', 'exec_in' => true, 'exec_out' => [], 'data_in' => ['value'], 'data_out' => ['value'], 'fields' => []],
             ['id' => 'comment', 'name' => 'Comment', 'group' => 'flow', 'description' => 'A note on the canvas.', 'exec_in' => false, 'exec_out' => [], 'data_in' => [], 'data_out' => [], 'fields' => ['text']],
@@ -188,16 +226,42 @@ class PluginBuilderGraph
                 }
             }
             if (!$hasEntry && ($graph['nodes'] ?? []) !== []) {
-                $errors[] = "{$label}: add a start node (route, event, cron or button).";
+                $errors[] = "{$label}: add a start node (route, event, cron, CLI or button).";
             }
             foreach ($graph['edges'] ?? [] as $edge) {
                 if (!isset($nodeIds[$edge['source'] ?? '']) || !isset($nodeIds[$edge['target'] ?? ''])) {
                     $errors[] = "{$label}: an edge points at a missing node.";
                 }
             }
+            foreach ($graph['nodes'] ?? [] as $node) {
+                if (($node['type'] ?? '') !== 'call_graph') {
+                    continue;
+                }
+                $target = (string) (($node['data']['graph_id'] ?? '') ?: '');
+                if ($target === '') {
+                    $errors[] = "{$label}: call_graph nodes need a graph_id.";
+                } elseif ($target === ($graph['id'] ?? '')) {
+                    $errors[] = "{$label}: call_graph cannot target its own graph.";
+                }
+            }
         }
 
         $graphIds = $ids;
+        foreach ($spec['graphs'] ?? [] as $graph) {
+            if (!is_array($graph)) {
+                continue;
+            }
+            $label = 'Graph "' . ($graph['id'] ?? '') . '"';
+            foreach ($graph['nodes'] ?? [] as $node) {
+                if (($node['type'] ?? '') !== 'call_graph') {
+                    continue;
+                }
+                $target = (string) (($node['data']['graph_id'] ?? '') ?: '');
+                if ($target !== '' && !isset($graphIds[$target])) {
+                    $errors[] = "{$label}: call_graph targets missing graph \"{$target}\".";
+                }
+            }
+        }
         foreach ($spec['routes'] ?? [] as $i => $route) {
             if (($route['handler'] ?? '') !== 'graph') {
                 continue;
@@ -212,7 +276,7 @@ class PluginBuilderGraph
                 $errors = array_merge($errors, self::publicGraphErrors($spec, $gid, $label));
             }
         }
-        foreach (['events' => 'Event hook', 'crons' => 'Cron job'] as $key => $title) {
+        foreach (['events' => 'Event hook', 'crons' => 'Cron job', 'commands' => 'CLI command'] as $key => $title) {
             foreach ($spec[$key] ?? [] as $i => $item) {
                 if (($item['action'] ?? '') !== 'graph') {
                     continue;
@@ -293,6 +357,7 @@ class PluginBuilderGraph
         $entry = match ($mode) {
             'event' => 'panel_event',
             'cron' => 'cron_tick',
+            'cli' => 'cli_start',
             'button' => 'button_click',
             default => 'route_request',
         };
@@ -301,14 +366,28 @@ class PluginBuilderGraph
         $columnsExport = var_export($columns, true);
         $pluginExport = var_export($plugin, true);
         $entryExport = var_export($entry, true);
+        $graphsById = [];
+        foreach ($spec['graphs'] ?? [] as $item) {
+            if (is_array($item) && is_string($item['id'] ?? null) && $item['id'] !== '') {
+                $graphsById[$item['id']] = $item;
+            }
+        }
+        $graphsExport = var_export($graphsById, true);
+        $payloadExpr = $mode === 'event'
+            ? '\\App\\Plugins\\PluginGraphRuntime::eventPayload($args ?? null)'
+            : '$args ?? ($value ?? null)';
+        $serverExpr = $mode === 'event'
+            ? '$uuidShort ?? \\App\\Plugins\\PluginGraphRuntime::eventServer($args ?? null)'
+            : '$uuidShort ?? null';
         $ctx = "[\n"
             . "                'entry' => {$entryExport},\n"
             . "                'request' => \$request ?? null,\n"
-            . "                'server' => \$uuidShort ?? null,\n"
-            . "                'payload' => \$args ?? (\$value ?? null),\n"
+            . "                'server' => {$serverExpr},\n"
+            . "                'payload' => {$payloadExpr},\n"
             . "                'args' => \$args ?? [],\n"
             . "                'tables' => {$tablesExport},\n"
             . "                'columns' => {$columnsExport},\n"
+            . "                'graphs' => {$graphsExport},\n"
             . '            ]';
 
         $run = "            \$run = \\App\\Plugins\\PluginGraphRuntime::run({$pluginExport}, {$exported}, {$ctx});\n"
@@ -360,6 +439,12 @@ class PluginBuilderGraph
             static fn (mixed $t): string => is_array($t) ? (string) ($t['name'] ?? '') : '',
             $spec['tables'] ?? []
         )));
+        $graphsById = [];
+        foreach ($spec['graphs'] ?? [] as $item) {
+            if (is_array($item) && is_string($item['id'] ?? null) && $item['id'] !== '') {
+                $graphsById[$item['id']] = $item;
+            }
+        }
         $ctx = [
             'entry' => $input['entry'] ?? null,
             'request' => $request,
@@ -370,6 +455,7 @@ class PluginBuilderGraph
             'now' => $input['now'] ?? gmdate('c'),
             'tables' => $tables,
             'vars' => is_array($input['vars'] ?? null) ? $input['vars'] : [],
+            'graphs' => $graphsById,
         ];
 
         return PluginGraphRuntime::run($plugin, $graph, $ctx, true);

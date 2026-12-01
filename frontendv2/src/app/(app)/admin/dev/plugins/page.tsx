@@ -456,9 +456,9 @@ export default function PluginManagerPage() {
                             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                             {t('admin.dev.plugins.actions.refresh')}
                         </Button>
-                        <Button variant='outline' onClick={() => router.push('/admin/dev/plugins/builder')}>
+                        <Button variant='outline' onClick={() => router.push('/admin/builder')}>
                             <LayoutTemplate className='mr-2 h-4 w-4' />
-                            {t('admin.dev.plugin_builder.title')}
+                            {t('admin.builder.title')}
                         </Button>
                         <Button onClick={() => router.push('/admin/dev/plugins/create')}>
                             <Plus className='mr-2 h-4 w-4' />
@@ -619,7 +619,7 @@ export default function PluginManagerPage() {
                                                     e.stopPropagation();
                                                     e.preventDefault();
                                                     router.push(
-                                                        `/admin/dev/plugins/builder?plugin=${plugin.identifier}`,
+                                                        `/admin/builder?plugin=${encodeURIComponent(plugin.identifier)}`,
                                                     );
                                                 }}
                                             >

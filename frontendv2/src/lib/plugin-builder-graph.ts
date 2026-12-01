@@ -65,6 +65,99 @@ export function emptyLogicGraph(id: string, name = 'Logic'): LogicGraph {
     };
 }
 
+export function emptyEventLogicGraph(id: string, eventId: string, name = 'Event listener'): LogicGraph {
+    return {
+        id,
+        name,
+        nodes: [
+            {
+                id: 'start',
+                type: 'panel_event',
+                position: { x: 80, y: 120 },
+                data: { event: eventId },
+            },
+            {
+                id: 'log',
+                type: 'log',
+                position: { x: 340, y: 120 },
+                data: { message: 'Event received' },
+            },
+        ],
+        edges: [
+            {
+                id: 'e1',
+                source: 'start',
+                sourceHandle: 'exec',
+                target: 'log',
+                targetHandle: 'exec',
+            },
+        ],
+        viewport: { x: 0, y: 0, zoom: 1 },
+    };
+}
+
+export function emptyCronLogicGraph(id: string, name = 'Cron job'): LogicGraph {
+    return {
+        id,
+        name,
+        nodes: [
+            {
+                id: 'start',
+                type: 'cron_tick',
+                position: { x: 80, y: 120 },
+                data: {},
+            },
+            {
+                id: 'log',
+                type: 'log',
+                position: { x: 340, y: 120 },
+                data: { message: 'Cron tick' },
+            },
+        ],
+        edges: [
+            {
+                id: 'e1',
+                source: 'start',
+                sourceHandle: 'exec',
+                target: 'log',
+                targetHandle: 'exec',
+            },
+        ],
+        viewport: { x: 0, y: 0, zoom: 1 },
+    };
+}
+
+export function emptyCliLogicGraph(id: string, name = 'CLI command'): LogicGraph {
+    return {
+        id,
+        name,
+        nodes: [
+            {
+                id: 'start',
+                type: 'cli_start',
+                position: { x: 80, y: 120 },
+                data: {},
+            },
+            {
+                id: 'msg',
+                type: 'cli_message',
+                position: { x: 340, y: 120 },
+                data: { text: 'Command ran', color: 'a' },
+            },
+        ],
+        edges: [
+            {
+                id: 'e1',
+                source: 'start',
+                sourceHandle: 'exec',
+                target: 'msg',
+                targetHandle: 'exec',
+            },
+        ],
+        viewport: { x: 0, y: 0, zoom: 1 },
+    };
+}
+
 export function newNodeId(nodes: LogicGraphNode[]): string {
     const used = new Set(nodes.map((node) => node.id));
     for (let i = 1; i < 1000; i++) {
@@ -93,7 +186,11 @@ export function execOutHandles(item: GraphNodeCatalogItem | undefined, data: Rec
     return item.exec_out;
 }
 
-export function serializeGraph(nodes: LogicGraphNode[], edges: LogicGraphEdge[], viewport?: LogicGraph['viewport']): Pick<LogicGraph, 'nodes' | 'edges' | 'viewport'> {
+export function serializeGraph(
+    nodes: LogicGraphNode[],
+    edges: LogicGraphEdge[],
+    viewport?: LogicGraph['viewport'],
+): Pick<LogicGraph, 'nodes' | 'edges' | 'viewport'> {
     return { nodes, edges, viewport };
 }
 

@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, ok } from './support/fixtures';
+import { mockBuilderStudioProjects, openBlankBuilderEditor } from './support/builder-studio';
 
 function screenshotPath(name: string): string {
     const preferred = '/workspace/fp-plugin-isolation-shots';
@@ -117,6 +118,7 @@ async function mockBuilder(api: {
     api.post('/api/admin/plugin-builder/dry-run', ok(dryRun));
     api.post('/api/admin/plugin-builder/preview', ok({ html: '<p>preview</p>' }));
     api.post('/api/admin/plugin-builder/generate', ok({ files: [], errors: [], valid: true }));
+    mockBuilderStudioProjects(api);
 }
 
 async function addDemoPage(page: import('@playwright/test').Page) {
@@ -134,10 +136,9 @@ test('the Logic tab does not toast a missing resource and uses the real builder 
     await signIn();
     await mockBuilder(api);
     await page.addInitScript(() => localStorage.setItem('theme', 'light'));
-    await page.goto('/admin/dev/plugins/builder');
-    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
+    await openBlankBuilderEditor(page);
 
-    await page.getByTestId('plugin-builder-tab-logic').click();
+    await page.getByTestId('builder-studio-stage-logic').click();
     await expect(page.getByTestId('plugin-builder-logic')).toBeVisible();
     await page.getByTestId('plugin-builder-graph-add').click();
     await expect(page.getByTestId('plugin-builder-logic-canvas')).toBeVisible();
@@ -158,15 +159,14 @@ test('the native preview follows the panel theme and the light/dark toggle actua
     await mockBuilder(api);
 
     await page.addInitScript(() => localStorage.setItem('theme', 'light'));
-    await page.goto('/admin/dev/plugins/builder');
-    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
+    await openBlankBuilderEditor(page);
     await addDemoPage(page);
 
     const canvasPreview = page.getByTestId('plugin-builder-native-preview');
     await expect(canvasPreview).toBeVisible();
     await page.screenshot({ path: screenshotPath('after-canvas-preview-light.png'), fullPage: true });
 
-    await page.getByTestId('plugin-builder-tab-preview').click();
+    await page.getByTestId('builder-studio-preview-toggle').click();
     const themeFrame = page.getByTestId('plugin-builder-preview-theme');
     const rendered = page.getByTestId('plugin-builder-rendered-page');
     await expect(themeFrame).toHaveAttribute('data-fp-theme', 'light');
@@ -185,9 +185,9 @@ test('the native preview follows the panel theme and the light/dark toggle actua
 
     await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
     await page.reload();
-    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
+    await expect(page.getByTestId('builder-studio-workspace')).toBeVisible();
     await addDemoPage(page);
-    await page.getByTestId('plugin-builder-tab-preview').click();
+    await page.getByTestId('builder-studio-preview-toggle').click();
     const darkPanelFrame = page.getByTestId('plugin-builder-preview-theme');
     await expect(darkPanelFrame).toHaveAttribute('data-fp-theme', 'dark');
     await page.getByTestId('plugin-builder-preview-light').click();
@@ -198,7 +198,7 @@ test('the native preview follows the panel theme and the light/dark toggle actua
     expect(lightOnDark).toBeGreaterThan(200);
     await page.screenshot({ path: screenshotPath('after-preview-light-on-dark-panel.png'), fullPage: true });
 
-    await page.getByTestId('plugin-builder-tab-logic').click();
+    await page.getByTestId('builder-studio-stage-logic').click();
     await page.getByTestId('plugin-builder-graph-add').click();
     await expect(page.getByTestId('plugin-builder-logic-canvas')).toBeVisible();
     await expect(page.getByText('The requested resource was not found.')).toHaveCount(0);

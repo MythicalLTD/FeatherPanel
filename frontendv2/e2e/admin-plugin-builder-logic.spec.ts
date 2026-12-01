@@ -16,6 +16,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, ok } from './support/fixtures';
+import { mockBuilderStudioProjects, openBlankBuilderEditor } from './support/builder-studio';
 
 function screenshotPath(name: string): string {
     const preferred = '/workspace/fp-plugin-isolation-shots';
@@ -115,6 +116,7 @@ function mockBuilderApis(api: {
         }),
     );
     api.post('/api/admin/plugin-builder/generate', ok({ files: [], errors: [] }));
+    mockBuilderStudioProjects(api);
 }
 
 test('the logic tab can add a graph, place an if/else node, and show a test-run trace', async ({
@@ -125,9 +127,8 @@ test('the logic tab can add a graph, place an if/else node, and show a test-run 
     await signIn();
     mockBuilderApis(api);
 
-    await page.goto('/admin/dev/plugins/builder');
-    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
-    await page.getByTestId('plugin-builder-tab-logic').click();
+    await openBlankBuilderEditor(page);
+    await page.getByTestId('builder-studio-stage-logic').click();
     await expect(page.getByTestId('plugin-builder-logic')).toBeVisible();
     await page.getByTestId('plugin-builder-graph-add').click();
     await expect(page.getByTestId('plugin-builder-logic-canvas')).toBeVisible();

@@ -2413,6 +2413,78 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "log-viewer.php"
   },
   {
+    "name": "admin-mail-components",
+    "path": "/api/admin/mail-components",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-components.php"
+  },
+  {
+    "name": "admin-mail-components-create",
+    "path": "/api/admin/mail-components",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-components.php"
+  },
+  {
+    "name": "admin-mail-components-preview",
+    "path": "/api/admin/mail-components/preview",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-components.php"
+  },
+  {
+    "name": "admin-mail-components-delete",
+    "path": "/api/admin/mail-components/{id}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-components.php"
+  },
+  {
+    "name": "admin-mail-components-show",
+    "path": "/api/admin/mail-components/{id}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-components.php"
+  },
+  {
+    "name": "admin-mail-components-update",
+    "path": "/api/admin/mail-components/{id}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-components.php"
+  },
+  {
+    "name": "admin-mail-components-duplicate",
+    "path": "/api/admin/mail-components/{id}/duplicate",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-components.php"
+  },
+  {
+    "name": "admin-mail-components-reset",
+    "path": "/api/admin/mail-components/{id}/reset",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-components.php"
+  },
+  {
     "name": "admin-mail-hosts",
     "path": "/api/admin/mail-hosts",
     "methods": [
@@ -2494,6 +2566,24 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "mail-templates.php"
   },
   {
+    "name": "admin-mail-templates-meta",
+    "path": "/api/admin/mail-templates/meta",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-templates.php"
+  },
+  {
+    "name": "admin-mail-templates-preview",
+    "path": "/api/admin/mail-templates/preview",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-templates.php"
+  },
+  {
     "name": "admin-mail-templates-test-email",
     "path": "/api/admin/mail-templates/test-email",
     "methods": [
@@ -2530,8 +2620,26 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "mail-templates.php"
   },
   {
+    "name": "admin-mail-templates-duplicate",
+    "path": "/api/admin/mail-templates/{id}/duplicate",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-templates.php"
+  },
+  {
     "name": "admin-mail-templates-hard-delete",
     "path": "/api/admin/mail-templates/{id}/hard-delete",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "mail-templates.php"
+  },
+  {
+    "name": "admin-mail-templates-reset",
+    "path": "/api/admin/mail-templates/{id}/reset",
     "methods": [
       "GET"
     ],
@@ -2710,6 +2818,15 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "nodes.php"
   },
   {
+    "name": "admin-nodes-daemon-health",
+    "path": "/api/admin/nodes/daemon-health",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "nodes.php"
+  },
+  {
     "name": "admin-nodes-status-global",
     "path": "/api/admin/nodes/status/global",
     "methods": [
@@ -2775,6 +2892,33 @@ export const ADMIN_ROUTES: AdminRoute[] = [
   {
     "name": "admin-nodes-config-schema",
     "path": "/api/admin/nodes/{id}/config/schema",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "nodes.php"
+  },
+  {
+    "name": "admin-nodes-daemon-health-show",
+    "path": "/api/admin/nodes/{id}/daemon-health",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "nodes.php"
+  },
+  {
+    "name": "admin-nodes-daemon-metrics-settings",
+    "path": "/api/admin/nodes/{id}/daemon-metrics-settings",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "nodes.php"
+  },
+  {
+    "name": "admin-nodes-daemon-metrics-settings-update",
+    "path": "/api/admin/nodes/{id}/daemon-metrics-settings",
     "methods": [
       "GET"
     ],
@@ -2935,6 +3079,51 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "notifications.php"
   },
   {
+    "name": "admin-observability-show",
+    "path": "/api/admin/observability",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "observability.php"
+  },
+  {
+    "name": "admin-observability-update",
+    "path": "/api/admin/observability",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "observability.php"
+  },
+  {
+    "name": "admin-observability-loki-test",
+    "path": "/api/admin/observability/loki-test",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "observability.php"
+  },
+  {
+    "name": "admin-observability-token-revoke",
+    "path": "/api/admin/observability/metrics-token",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "observability.php"
+  },
+  {
+    "name": "admin-observability-token-rotate",
+    "path": "/api/admin/observability/metrics-token",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "observability.php"
+  },
+  {
     "name": "admin-oidc-providers",
     "path": "/api/admin/oidc/providers",
     "methods": [
@@ -3014,6 +3203,132 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     ],
     "permission": null,
     "file": "permissions.php"
+  },
+  {
+    "name": "admin-plugin-builder-catalog",
+    "path": "/api/admin/plugin-builder/catalog",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-dry-run",
+    "path": "/api/admin/plugin-builder/dry-run",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-export",
+    "path": "/api/admin/plugin-builder/export",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-generate",
+    "path": "/api/admin/plugin-builder/generate",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-install",
+    "path": "/api/admin/plugin-builder/install",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-load",
+    "path": "/api/admin/plugin-builder/plugins/{identifier}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-preset",
+    "path": "/api/admin/plugin-builder/presets/{preset}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-preview",
+    "path": "/api/admin/plugin-builder/preview",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-projects-create",
+    "path": "/api/admin/plugin-builder/projects",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-projects-list",
+    "path": "/api/admin/plugin-builder/projects",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-projects-import",
+    "path": "/api/admin/plugin-builder/projects/import",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-projects-delete",
+    "path": "/api/admin/plugin-builder/projects/{id}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-projects-get",
+    "path": "/api/admin/plugin-builder/projects/{id}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
+  },
+  {
+    "name": "admin-plugin-builder-projects-update",
+    "path": "/api/admin/plugin-builder/projects/{id}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugin-builder.php"
   },
   {
     "name": "admin-plugin-manager-create",
@@ -3106,6 +3421,15 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "plugins.php"
   },
   {
+    "name": "admin-plugins-migrations-run-all",
+    "path": "/api/admin/plugins/migrations/run",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugins.php"
+  },
+  {
     "name": "admin-cloud-plugins-install",
     "path": "/api/admin/plugins/online/install",
     "methods": [
@@ -3160,6 +3484,15 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "cloud-plugins.php"
   },
   {
+    "name": "admin-plugins-permission-catalog",
+    "path": "/api/admin/plugins/permission-catalog",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugins.php"
+  },
+  {
     "name": "admin-plugins-previously-installed",
     "path": "/api/admin/plugins/previously-installed",
     "methods": [
@@ -3196,6 +3529,24 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "plugins.php"
   },
   {
+    "name": "admin-plugins-diagnostics",
+    "path": "/api/admin/plugins/{identifier}/diagnostics",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugins.php"
+  },
+  {
+    "name": "admin-plugins-enabled",
+    "path": "/api/admin/plugins/{identifier}/enabled",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugins.php"
+  },
+  {
     "name": "admin-plugins-export",
     "path": "/api/admin/plugins/{identifier}/export",
     "methods": [
@@ -3205,8 +3556,35 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "plugins.php"
   },
   {
+    "name": "admin-plugins-logs",
+    "path": "/api/admin/plugins/{identifier}/logs",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugins.php"
+  },
+  {
+    "name": "admin-plugins-migrations-run",
+    "path": "/api/admin/plugins/{identifier}/migrations/run",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugins.php"
+  },
+  {
     "name": "admin-plugins-resync-symlinks",
     "path": "/api/admin/plugins/{identifier}/resync-symlinks",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "plugins.php"
+  },
+  {
+    "name": "admin-plugins-retry",
+    "path": "/api/admin/plugins/{identifier}/retry",
     "methods": [
       "GET"
     ],
@@ -3610,6 +3988,15 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "servers.php"
   },
   {
+    "name": "admin-servers-resources",
+    "path": "/api/admin/servers/resources",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "servers.php"
+  },
+  {
     "name": "admin-servers-by-spell",
     "path": "/api/admin/servers/spell/{spellId}",
     "methods": [
@@ -3990,6 +4377,15 @@ export const ADMIN_ROUTES: AdminRoute[] = [
   {
     "name": "admin-spells-import",
     "path": "/api/admin/spells/import",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "spells.php"
+  },
+  {
+    "name": "admin-spells-import-url",
+    "path": "/api/admin/spells/import/url",
     "methods": [
       "GET"
     ],
@@ -4672,6 +5068,15 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "impersonation.php"
   },
   {
+    "name": "admin-users-show-mail",
+    "path": "/api/admin/users/{uuid}/mails/{id}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "users.php"
+  },
+  {
     "name": "admin-users-resend-mail",
     "path": "/api/admin/users/{uuid}/mails/{id}/resend",
     "methods": [
@@ -4809,6 +5214,15 @@ export const ADMIN_ROUTES: AdminRoute[] = [
   {
     "name": "admin-vm-instances-creation-status",
     "path": "/api/admin/vm-instances/creation-status/{creationId}",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "vm-instances.php"
+  },
+  {
+    "name": "admin-vm-instances-show-by-external-id",
+    "path": "/api/admin/vm-instances/external/{externalId}",
     "methods": [
       "GET"
     ],
@@ -5419,6 +5833,15 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "web-nodes.php"
   },
   {
+    "name": "admin-web-nodes-daemon-health",
+    "path": "/api/admin/web-nodes/daemon-health",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "web-nodes.php"
+  },
+  {
     "name": "admin-web-nodes-delete",
     "path": "/api/admin/web-nodes/{id}",
     "methods": [
@@ -5448,6 +5871,33 @@ export const ADMIN_ROUTES: AdminRoute[] = [
   {
     "name": "admin-web-nodes-config",
     "path": "/api/admin/web-nodes/{id}/config",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "web-nodes.php"
+  },
+  {
+    "name": "admin-web-nodes-daemon-health-show",
+    "path": "/api/admin/web-nodes/{id}/daemon-health",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "web-nodes.php"
+  },
+  {
+    "name": "admin-web-nodes-daemon-metrics-settings",
+    "path": "/api/admin/web-nodes/{id}/daemon-metrics-settings",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "web-nodes.php"
+  },
+  {
+    "name": "admin-web-nodes-daemon-metrics-settings-update",
+    "path": "/api/admin/web-nodes/{id}/daemon-metrics-settings",
     "methods": [
       "GET"
     ],
@@ -5581,6 +6031,123 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "web-nodes.php"
   },
   {
+    "name": "admin-webhooks",
+    "path": "/api/admin/webhooks",
+    "methods": [
+      "GET"
+    ],
+    "permission": "ADMIN_WEBHOOKS_VIEW",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-create",
+    "path": "/api/admin/webhooks",
+    "methods": [
+      "POST"
+    ],
+    "permission": "ADMIN_WEBHOOKS_MANAGE",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-delivery",
+    "path": "/api/admin/webhooks/deliveries/{id}",
+    "methods": [
+      "GET"
+    ],
+    "permission": "ADMIN_WEBHOOKS_VIEW",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-delivery-redeliver",
+    "path": "/api/admin/webhooks/deliveries/{id}/redeliver",
+    "methods": [
+      "POST"
+    ],
+    "permission": "ADMIN_WEBHOOKS_MANAGE",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-settings",
+    "path": "/api/admin/webhooks/settings",
+    "methods": [
+      "GET"
+    ],
+    "permission": "ADMIN_WEBHOOKS_VIEW",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-settings-update",
+    "path": "/api/admin/webhooks/settings",
+    "methods": [
+      "PUT"
+    ],
+    "permission": "ADMIN_WEBHOOKS_MANAGE",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-delete",
+    "path": "/api/admin/webhooks/{id}",
+    "methods": [
+      "DELETE"
+    ],
+    "permission": "ADMIN_WEBHOOKS_MANAGE",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-show",
+    "path": "/api/admin/webhooks/{id}",
+    "methods": [
+      "GET"
+    ],
+    "permission": "ADMIN_WEBHOOKS_VIEW",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-update",
+    "path": "/api/admin/webhooks/{id}",
+    "methods": [
+      "PATCH"
+    ],
+    "permission": "ADMIN_WEBHOOKS_MANAGE",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-deliveries",
+    "path": "/api/admin/webhooks/{id}/deliveries",
+    "methods": [
+      "GET"
+    ],
+    "permission": "ADMIN_WEBHOOKS_VIEW",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-rotate-secret",
+    "path": "/api/admin/webhooks/{id}/rotate-secret",
+    "methods": [
+      "POST"
+    ],
+    "permission": "ADMIN_WEBHOOKS_MANAGE",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-secret",
+    "path": "/api/admin/webhooks/{id}/secret",
+    "methods": [
+      "GET"
+    ],
+    "permission": "ADMIN_WEBHOOKS_MANAGE",
+    "file": "webhooks.php"
+  },
+  {
+    "name": "admin-webhooks-test",
+    "path": "/api/admin/webhooks/{id}/test",
+    "methods": [
+      "POST"
+    ],
+    "permission": "ADMIN_WEBHOOKS_MANAGE",
+    "file": "webhooks.php"
+  },
+  {
     "name": "admin-webplates",
     "path": "/api/admin/webplates",
     "methods": [
@@ -5637,6 +6204,15 @@ export const ADMIN_ROUTES: AdminRoute[] = [
   {
     "name": "admin-webspaces-create",
     "path": "/api/admin/webspaces",
+    "methods": [
+      "GET"
+    ],
+    "permission": null,
+    "file": "webspaces.php"
+  },
+  {
+    "name": "admin-webspaces-show-by-external-id",
+    "path": "/api/admin/webspaces/external/{externalId}",
     "methods": [
       "GET"
     ],

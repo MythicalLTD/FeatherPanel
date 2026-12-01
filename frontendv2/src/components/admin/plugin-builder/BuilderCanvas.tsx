@@ -16,7 +16,20 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Columns2, GripVertical, Heading, Minus, Monitor, Plus, Smartphone, Square, Tablet, Trash2, Type } from 'lucide-react';
+import {
+    AlertTriangle,
+    Columns2,
+    GripVertical,
+    Heading,
+    Minus,
+    Monitor,
+    Plus,
+    Smartphone,
+    Square,
+    Tablet,
+    Trash2,
+    Type,
+} from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
@@ -133,8 +146,7 @@ export function BuilderCanvas({
     };
 
     const [device, setDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
-    const frameClass =
-        device === 'mobile' ? 'max-w-[390px]' : device === 'tablet' ? 'max-w-[768px]' : 'max-w-none';
+    const frameClass = device === 'mobile' ? 'max-w-[390px]' : device === 'tablet' ? 'max-w-[768px]' : 'max-w-none';
     const routeMap = useMemo(
         () =>
             Object.fromEntries(
@@ -160,15 +172,33 @@ export function BuilderCanvas({
             </div>
             <div className='space-y-4'>
                 <div className='flex flex-wrap gap-2'>
-                    <Button type='button' size='sm' variant={device === 'desktop' ? 'default' : 'outline'} data-testid='plugin-builder-device-desktop' onClick={() => setDevice('desktop')}>
+                    <Button
+                        type='button'
+                        size='sm'
+                        variant={device === 'desktop' ? 'default' : 'outline'}
+                        data-testid='plugin-builder-device-desktop'
+                        onClick={() => setDevice('desktop')}
+                    >
                         <Monitor className='mr-2 h-4 w-4' />
                         {t('admin.dev.plugin_builder.preview.desktop')}
                     </Button>
-                    <Button type='button' size='sm' variant={device === 'tablet' ? 'default' : 'outline'} data-testid='plugin-builder-device-tablet' onClick={() => setDevice('tablet')}>
+                    <Button
+                        type='button'
+                        size='sm'
+                        variant={device === 'tablet' ? 'default' : 'outline'}
+                        data-testid='plugin-builder-device-tablet'
+                        onClick={() => setDevice('tablet')}
+                    >
                         <Tablet className='mr-2 h-4 w-4' />
                         {t('admin.dev.plugin_builder.preview.tablet')}
                     </Button>
-                    <Button type='button' size='sm' variant={device === 'mobile' ? 'default' : 'outline'} data-testid='plugin-builder-device-mobile' onClick={() => setDevice('mobile')}>
+                    <Button
+                        type='button'
+                        size='sm'
+                        variant={device === 'mobile' ? 'default' : 'outline'}
+                        data-testid='plugin-builder-device-mobile'
+                        onClick={() => setDevice('mobile')}
+                    >
                         <Smartphone className='mr-2 h-4 w-4' />
                         {t('admin.dev.plugin_builder.preview.mobile')}
                     </Button>
@@ -202,7 +232,10 @@ export function BuilderCanvas({
                     </DropZone>
                 </div>
                 {surface && blocks.length > 0 && (
-                    <div className={cn('fp-surface mx-auto w-full rounded-2xl border p-4', frameClass)} data-testid='plugin-builder-native-preview'>
+                    <div
+                        className={cn('fp-surface mx-auto w-full rounded-2xl border p-4', frameClass)}
+                        data-testid='plugin-builder-native-preview'
+                    >
                         <PluginSurfaceRenderer
                             plugin={spec.meta.identifier}
                             blocks={blocks}
@@ -583,28 +616,26 @@ function CanvasBlock({
                     {(block.children.length
                         ? block.children
                         : Array.from({ length: childSlotCount(block.type, block.props) || 1 }, () => [])
-                    ).map(
-                        (column, columnIndex) => (
-                            <DropZone
-                                key={`${block.id}-${columnIndex}`}
-                                className='min-h-[72px] rounded-lg border border-dashed p-2'
-                                emptyLabel={t('admin.dev.plugin_builder.canvas.drop_here')}
-                                onDropPayload={(payload) => onDropAt(payload, block.id, columnIndex, depth)}
-                            >
-                                {column.map((child) => (
-                                    <CanvasBlock
-                                        key={child.id}
-                                        block={child}
-                                        depth={depth + 1}
-                                        selectedId={selectedId}
-                                        onSelect={onSelect}
-                                        onDropAt={onDropAt}
-                                        onRemove={onRemove}
-                                    />
-                                ))}
-                            </DropZone>
-                        ),
-                    )}
+                    ).map((column, columnIndex) => (
+                        <DropZone
+                            key={`${block.id}-${columnIndex}`}
+                            className='min-h-[72px] rounded-lg border border-dashed p-2'
+                            emptyLabel={t('admin.dev.plugin_builder.canvas.drop_here')}
+                            onDropPayload={(payload) => onDropAt(payload, block.id, columnIndex, depth)}
+                        >
+                            {column.map((child) => (
+                                <CanvasBlock
+                                    key={child.id}
+                                    block={child}
+                                    depth={depth + 1}
+                                    selectedId={selectedId}
+                                    onSelect={onSelect}
+                                    onDropAt={onDropAt}
+                                    onRemove={onRemove}
+                                />
+                            ))}
+                        </DropZone>
+                    ))}
                 </div>
             )}
         </div>
@@ -711,7 +742,11 @@ function BindingFields({
     set: (key: string, value: unknown) => void;
 }) {
     const { t } = useTranslation();
-    const source = strProp(props, 'source', strProp(props, 'graph_id') ? 'graph' : strProp(props, 'route') ? 'route' : 'static');
+    const source = strProp(
+        props,
+        'source',
+        strProp(props, 'graph_id') ? 'graph' : strProp(props, 'route') ? 'route' : 'static',
+    );
     return (
         <>
             <Field label={t('admin.dev.plugin_builder.fields.source')}>
@@ -745,10 +780,32 @@ function BindingFields({
     );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function collectBlocksByType(spec: PluginSpec, types: string[]): string[] {
+    const ids: string[] = [];
+    const walk = (blocks: BuilderBlock[]) => {
+        for (const block of blocks) {
+            if (types.includes(block.type)) ids.push(block.id);
+            for (const slot of block.children ?? []) walk(slot);
+        }
+    };
+    for (const page of spec.pages ?? []) walk(page.blocks ?? []);
+    for (const widget of spec.widgets ?? []) walk(widget.blocks ?? []);
+    return ids;
+}
+
+function collectTableBlockIds(spec: PluginSpec): string[] {
+    return collectBlocksByType(spec, ['table', 'data_table']);
+}
+
+function collectDetailPanelIds(spec: PluginSpec): string[] {
+    return collectBlocksByType(spec, ['detail_panel']);
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
     return (
         <div className='space-y-1.5'>
             <Label className='text-xs font-semibold'>{label}</Label>
+            {hint ? <p className='text-muted-foreground text-[11px] leading-snug'>{hint}</p> : null}
             {children}
         </div>
     );
@@ -941,7 +998,10 @@ function BlockFields({
             {block.type === 'stack' && (
                 <>
                     <Field label={t('admin.dev.plugin_builder.fields.direction')}>
-                        <Select value={strProp(p, 'direction', 'vertical')} onChange={(e) => set('direction', e.target.value)}>
+                        <Select
+                            value={strProp(p, 'direction', 'vertical')}
+                            onChange={(e) => set('direction', e.target.value)}
+                        >
                             <option value='vertical'>{t('admin.dev.plugin_builder.fields.vertical')}</option>
                             <option value='horizontal'>{t('admin.dev.plugin_builder.fields.horizontal')}</option>
                         </Select>
@@ -958,14 +1018,19 @@ function BlockFields({
             {block.type === 'tabs' && (
                 <Field label={t('admin.dev.plugin_builder.fields.tabs')}>
                     <Textarea
-                        value={(Array.isArray(p.tabs) ? (p.tabs as { label?: string }[]) : []).map((tab) => tab.label ?? '').join('\n')}
+                        value={(Array.isArray(p.tabs) ? (p.tabs as { label?: string }[]) : [])
+                            .map((tab) => tab.label ?? '')
+                            .join('\n')}
                         onChange={(e) =>
                             set(
                                 'tabs',
-                                e.target.value.split('\n').filter(Boolean).map((label, index) => ({
-                                    id: `tab_${index + 1}`,
-                                    label,
-                                })),
+                                e.target.value
+                                    .split('\n')
+                                    .filter(Boolean)
+                                    .map((label, index) => ({
+                                        id: `tab_${index + 1}`,
+                                        label,
+                                    })),
                             )
                         }
                     />
@@ -984,16 +1049,22 @@ function BlockFields({
                     </Field>
                 </>
             )}
-            {(block.type === 'stat' || block.type === 'table' || block.type === 'code' || block.type === 'list' || block.type === 'chart') && (
-                <BindingFields spec={spec} props={p} set={set} />
-            )}
+            {(block.type === 'stat' ||
+                block.type === 'table' ||
+                block.type === 'data_table' ||
+                block.type === 'code' ||
+                block.type === 'list' ||
+                block.type === 'chart') && <BindingFields spec={spec} props={p} set={set} />}
             {block.type === 'list' && (
                 <>
                     <Field label={t('admin.dev.plugin_builder.fields.title_key')}>
                         <Input value={strProp(p, 'title_key')} onChange={(e) => set('title_key', e.target.value)} />
                     </Field>
                     <Field label={t('admin.dev.plugin_builder.fields.subtitle_key')}>
-                        <Input value={strProp(p, 'subtitle_key')} onChange={(e) => set('subtitle_key', e.target.value)} />
+                        <Input
+                            value={strProp(p, 'subtitle_key')}
+                            onChange={(e) => set('subtitle_key', e.target.value)}
+                        />
                     </Field>
                 </>
             )}
@@ -1052,9 +1123,245 @@ function BlockFields({
                 </>
             )}
             {block.type === 'table' && (
-                <Field label={t('admin.dev.plugin_builder.fields.empty')}>
-                    <Input value={strProp(p, 'empty')} onChange={(e) => set('empty', e.target.value)} />
-                </Field>
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.empty')}>
+                        <Input value={strProp(p, 'empty')} onChange={(e) => set('empty', e.target.value)} />
+                    </Field>
+                    <div className='flex items-center justify-between gap-2'>
+                        <Label className='text-xs font-semibold'>
+                            {t('admin.dev.plugin_builder.fields.table_search')}
+                        </Label>
+                        <Switch
+                            checked={Boolean((p.search as { enabled?: boolean } | undefined)?.enabled)}
+                            onCheckedChange={(checked) =>
+                                set('search', {
+                                    enabled: checked,
+                                    param: (p.search as { param?: string } | undefined)?.param || 'query',
+                                    placeholder:
+                                        (p.search as { placeholder?: string } | undefined)?.placeholder || 'Search…',
+                                })
+                            }
+                        />
+                    </div>
+                    {Boolean((p.search as { enabled?: boolean } | undefined)?.enabled) && (
+                        <>
+                            <Field label={t('admin.dev.plugin_builder.fields.search_param')}>
+                                <Input
+                                    value={String((p.search as { param?: string } | undefined)?.param || 'query')}
+                                    onChange={(e) =>
+                                        set('search', {
+                                            ...(typeof p.search === 'object' && p.search ? p.search : {}),
+                                            enabled: true,
+                                            param: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Field>
+                            <Field label={t('admin.dev.plugin_builder.fields.search_placeholder')}>
+                                <Input
+                                    value={String(
+                                        (p.search as { placeholder?: string } | undefined)?.placeholder || 'Search…',
+                                    )}
+                                    onChange={(e) =>
+                                        set('search', {
+                                            ...(typeof p.search === 'object' && p.search ? p.search : {}),
+                                            enabled: true,
+                                            placeholder: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Field>
+                        </>
+                    )}
+                    <Field label={t('admin.dev.plugin_builder.fields.columns')}>
+                        <div className='space-y-2'>
+                            {(Array.isArray(p.columns) ? (p.columns as { key?: string; label?: string }[]) : []).map(
+                                (column, index) => (
+                                    <div key={`col-${index}`} className='grid grid-cols-[1fr_1fr_auto] gap-2'>
+                                        <Input
+                                            placeholder='key'
+                                            value={column.key ?? ''}
+                                            onChange={(e) => {
+                                                const next = [
+                                                    ...(Array.isArray(p.columns)
+                                                        ? (p.columns as { key?: string; label?: string }[])
+                                                        : []),
+                                                ];
+                                                next[index] = { ...next[index], key: e.target.value };
+                                                set('columns', next);
+                                            }}
+                                        />
+                                        <Input
+                                            placeholder='label'
+                                            value={column.label ?? ''}
+                                            onChange={(e) => {
+                                                const next = [
+                                                    ...(Array.isArray(p.columns)
+                                                        ? (p.columns as { key?: string; label?: string }[])
+                                                        : []),
+                                                ];
+                                                next[index] = { ...next[index], label: e.target.value };
+                                                set('columns', next);
+                                            }}
+                                        />
+                                        <Button
+                                            type='button'
+                                            size='sm'
+                                            variant='ghost'
+                                            onClick={() =>
+                                                set(
+                                                    'columns',
+                                                    (Array.isArray(p.columns)
+                                                        ? (p.columns as { key?: string; label?: string }[])
+                                                        : []
+                                                    ).filter((_, i) => i !== index),
+                                                )
+                                            }
+                                        >
+                                            <Trash2 className='h-3.5 w-3.5' />
+                                        </Button>
+                                    </div>
+                                ),
+                            )}
+                            <Button
+                                type='button'
+                                size='sm'
+                                variant='outline'
+                                onClick={() =>
+                                    set('columns', [
+                                        ...(Array.isArray(p.columns)
+                                            ? (p.columns as { key?: string; label?: string }[])
+                                            : []),
+                                        { key: 'field', label: 'Field' },
+                                    ])
+                                }
+                            >
+                                <Plus className='mr-1 h-3.5 w-3.5' />
+                                {t('admin.dev.plugin_builder.actions.add')}
+                            </Button>
+                        </div>
+                    </Field>
+                    <Field
+                        label={t('admin.dev.plugin_builder.fields.row_actions')}
+                        hint={t('admin.dev.plugin_builder.fields.row_actions_hint')}
+                    >
+                        <div className='space-y-3'>
+                            {(Array.isArray(p.row_actions)
+                                ? (p.row_actions as {
+                                      id?: string;
+                                      label?: string;
+                                      route?: string;
+                                      confirm?: string;
+                                      map?: Record<string, string>;
+                                  }[])
+                                : []
+                            ).map((action, index) => {
+                                const mapEntries = Object.entries(action.map ?? {});
+                                const mapText = mapEntries.map(([k, v]) => `${k}=${v}`).join(', ');
+                                return (
+                                    <div key={`ra-${index}`} className='space-y-2 rounded border p-2'>
+                                        <div className='grid grid-cols-2 gap-2'>
+                                            <Input
+                                                placeholder='label'
+                                                value={action.label ?? ''}
+                                                onChange={(e) => {
+                                                    const next = [
+                                                        ...(Array.isArray(p.row_actions)
+                                                            ? (p.row_actions as Record<string, unknown>[])
+                                                            : []),
+                                                    ];
+                                                    next[index] = { ...next[index], label: e.target.value };
+                                                    set('row_actions', next);
+                                                }}
+                                            />
+                                            {routeSelect(action.route ?? '', (v) => {
+                                                const next = [
+                                                    ...(Array.isArray(p.row_actions)
+                                                        ? (p.row_actions as Record<string, unknown>[])
+                                                        : []),
+                                                ];
+                                                next[index] = { ...next[index], route: v };
+                                                set('row_actions', next);
+                                            })}
+                                        </div>
+                                        <Input
+                                            placeholder='version_id=id, root=path'
+                                            value={mapText}
+                                            onChange={(e) => {
+                                                const map: Record<string, string> = {};
+                                                e.target.value.split(',').forEach((part) => {
+                                                    const [k, ...rest] = part.split('=');
+                                                    const key = k?.trim();
+                                                    const val = rest.join('=').trim();
+                                                    if (key && val) map[key] = val;
+                                                });
+                                                const next = [
+                                                    ...(Array.isArray(p.row_actions)
+                                                        ? (p.row_actions as Record<string, unknown>[])
+                                                        : []),
+                                                ];
+                                                next[index] = { ...next[index], map };
+                                                set('row_actions', next);
+                                            }}
+                                        />
+                                        <Input
+                                            placeholder={t('admin.dev.plugin_builder.fields.confirm')}
+                                            value={action.confirm ?? ''}
+                                            onChange={(e) => {
+                                                const next = [
+                                                    ...(Array.isArray(p.row_actions)
+                                                        ? (p.row_actions as Record<string, unknown>[])
+                                                        : []),
+                                                ];
+                                                next[index] = { ...next[index], confirm: e.target.value };
+                                                set('row_actions', next);
+                                            }}
+                                        />
+                                        <Button
+                                            type='button'
+                                            size='sm'
+                                            variant='ghost'
+                                            onClick={() =>
+                                                set(
+                                                    'row_actions',
+                                                    (Array.isArray(p.row_actions)
+                                                        ? (p.row_actions as unknown[])
+                                                        : []
+                                                    ).filter((_, i) => i !== index),
+                                                )
+                                            }
+                                        >
+                                            <Trash2 className='mr-1 h-3.5 w-3.5' />
+                                            {t('admin.dev.plugin_builder.actions.remove')}
+                                        </Button>
+                                    </div>
+                                );
+                            })}
+                            <Button
+                                type='button'
+                                size='sm'
+                                variant='outline'
+                                onClick={() =>
+                                    set('row_actions', [
+                                        ...(Array.isArray(p.row_actions)
+                                            ? (p.row_actions as Record<string, unknown>[])
+                                            : []),
+                                        {
+                                            id: `act_${Date.now().toString(36)}`,
+                                            label: 'Run',
+                                            route: '',
+                                            confirm: '',
+                                            map: { id: 'id' },
+                                        },
+                                    ])
+                                }
+                            >
+                                <Plus className='mr-1 h-3.5 w-3.5' />
+                                {t('admin.dev.plugin_builder.actions.add')}
+                            </Button>
+                        </div>
+                    </Field>
+                </>
             )}
             {block.type === 'alert' && (
                 <>
@@ -1122,7 +1429,11 @@ function BlockFields({
                     </Field>
                     {strProp(p, 'action') === 'graph' && (
                         <Field label={t('admin.dev.plugin_builder.fields.graph')}>
-                            <GraphSelect spec={spec} value={strProp(p, 'graph_id')} onChange={(v) => set('graph_id', v)} />
+                            <GraphSelect
+                                spec={spec}
+                                value={strProp(p, 'graph_id')}
+                                onChange={(v) => set('graph_id', v)}
+                            />
                         </Field>
                     )}
                     <Field label={t('admin.dev.plugin_builder.fields.route')}>
@@ -1139,6 +1450,80 @@ function BlockFields({
                     </Field>
                     <Field label={t('admin.dev.plugin_builder.fields.confirm')}>
                         <Input value={strProp(p, 'confirm')} onChange={(e) => set('confirm', e.target.value)} />
+                    </Field>
+                </>
+            )}
+            {block.type === 'data_table' && (
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.empty')}>
+                        <Input value={strProp(p, 'empty')} onChange={(e) => set('empty', e.target.value)} />
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.icon_key')}>
+                        <Input value={strProp(p, 'icon_key')} onChange={(e) => set('icon_key', e.target.value)} />
+                    </Field>
+                    <div className='flex items-center justify-between gap-2'>
+                        <Label className='text-xs font-semibold'>
+                            {t('admin.dev.plugin_builder.fields.pagination')}
+                        </Label>
+                        <Switch
+                            checked={Boolean(p.pagination ?? true)}
+                            onCheckedChange={(checked) => set('pagination', checked)}
+                        />
+                    </div>
+                    <Field label={t('admin.dev.plugin_builder.fields.detail_panel')}>
+                        <Select
+                            value={strProp(p, 'detail_panel')}
+                            onChange={(e) => set('detail_panel', e.target.value)}
+                        >
+                            <option value=''>{t('admin.dev.plugin_builder.fields.no_detail_panel')}</option>
+                            {collectDetailPanelIds(spec).map((id) => (
+                                <option key={id} value={id}>
+                                    {id}
+                                </option>
+                            ))}
+                        </Select>
+                    </Field>
+                </>
+            )}
+            {block.type === 'filter_bar' && (
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.target_table')}>
+                        <Select
+                            value={strProp(p, 'target_table')}
+                            onChange={(e) => set('target_table', e.target.value)}
+                        >
+                            <option value=''>{t('admin.dev.plugin_builder.fields.no_table')}</option>
+                            {collectTableBlockIds(spec).map((id) => (
+                                <option key={id} value={id}>
+                                    {id}
+                                </option>
+                            ))}
+                        </Select>
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.submit')}>
+                        <Input value={strProp(p, 'submit', 'Search')} onChange={(e) => set('submit', e.target.value)} />
+                    </Field>
+                </>
+            )}
+            {block.type === 'detail_panel' && (
+                <>
+                    <Field label={t('admin.dev.plugin_builder.fields.title')}>
+                        <Input value={strProp(p, 'title')} onChange={(e) => set('title', e.target.value)} />
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.versions_route')}>
+                        {routeSelect(strProp(p, 'versions_route'), (v) => set('versions_route', v))}
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.install_route')}>
+                        {routeSelect(strProp(p, 'install_route'), (v) => set('install_route', v))}
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.install_label')}>
+                        <Input
+                            value={strProp(p, 'install_label', 'Install')}
+                            onChange={(e) => set('install_label', e.target.value)}
+                        />
+                    </Field>
+                    <Field label={t('admin.dev.plugin_builder.fields.empty')}>
+                        <Input value={strProp(p, 'empty')} onChange={(e) => set('empty', e.target.value)} />
                     </Field>
                 </>
             )}
@@ -1169,6 +1554,22 @@ function BlockFields({
                     </Field>
                     <Field label={t('admin.dev.plugin_builder.fields.route')}>
                         {routeSelect(strProp(p, 'route'), (v) => set('route', v))}
+                    </Field>
+                    <Field
+                        label={t('admin.dev.plugin_builder.fields.refresh_table')}
+                        hint={t('admin.dev.plugin_builder.fields.refresh_table_hint')}
+                    >
+                        <Select
+                            value={strProp(p, 'refresh_table')}
+                            onChange={(e) => set('refresh_table', e.target.value)}
+                        >
+                            <option value=''>{t('admin.dev.plugin_builder.fields.no_table')}</option>
+                            {collectTableBlockIds(spec).map((id) => (
+                                <option key={id} value={id}>
+                                    {id}
+                                </option>
+                            ))}
+                        </Select>
                     </Field>
                 </>
             )}

@@ -17,7 +17,19 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import axios from 'axios';
-import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    Line,
+    LineChart,
+    Pie,
+    PieChart,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -94,7 +106,10 @@ export function PluginSurfaceRenderer({
         const props = block.props;
         const source = String(props.source ?? (props.graph_id ? 'graph' : props.route ? 'route' : 'static'));
         if (source === 'static') return;
-        setBound((current) => ({ ...current, [block.id]: { loading: true, error: null, data: current[block.id]?.data ?? null } }));
+        setBound((current) => ({
+            ...current,
+            [block.id]: { loading: true, error: null, data: current[block.id]?.data ?? null },
+        }));
         try {
             const data = await fetchBoundData({
                 plugin: pluginRef.current,
@@ -121,7 +136,14 @@ export function PluginSurfaceRenderer({
     const boundBlocks = useMemo(() => flattenBlocks(blocks).filter((block) => hasBinding(block)), [blocks]);
     const bindingKey = boundBlocks
         .map((block) =>
-            [block.id, block.props.source, block.props.route, block.props.graph_id, block.props.field, block.props.path].join(':'),
+            [
+                block.id,
+                block.props.source,
+                block.props.route,
+                block.props.graph_id,
+                block.props.field,
+                block.props.path,
+            ].join(':'),
         )
         .join('|');
 
@@ -208,7 +230,10 @@ function BlockView({
     const wrap = (node: React.ReactNode) => (
         <div
             data-testid={`plugin-builder-surface-block-${block.type}`}
-            className={cn(onSelect && 'cursor-pointer rounded-xl', selected && onSelect && 'ring-primary/40 ring-2 ring-offset-2 ring-offset-background')}
+            className={cn(
+                onSelect && 'cursor-pointer rounded-xl',
+                selected && onSelect && 'ring-primary/40 ring-offset-background ring-2 ring-offset-2',
+            )}
             onClick={(event) => {
                 if (!onSelect) return;
                 event.stopPropagation();
@@ -234,7 +259,8 @@ function BlockView({
             );
         case 'grid': {
             const columns = Math.max(2, Math.min(4, Number(p.columns ?? 2) || 2));
-            const colClass = { 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' }[columns] ?? 'md:grid-cols-2';
+            const colClass =
+                { 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' }[columns] ?? 'md:grid-cols-2';
             return wrap(
                 <div className={cn('grid grid-cols-1 gap-4', colClass)}>
                     {Array.from({ length: columns }, (_, index) => (
@@ -290,7 +316,10 @@ function BlockView({
                 <div
                     className='text-muted-foreground space-y-2 text-sm leading-relaxed'
                     dangerouslySetInnerHTML={{
-                        __html: renderInlineMarkdown(str(p.text)).replace(/\n{2,}/g, '</p><p>').replace(/^/, '<p>').replace(/$/, '</p>'),
+                        __html: renderInlineMarkdown(str(p.text))
+                            .replace(/\n{2,}/g, '</p><p>')
+                            .replace(/^/, '<p>')
+                            .replace(/$/, '</p>'),
                     }}
                 />,
             );
@@ -298,9 +327,13 @@ function BlockView({
             return wrap(
                 <Card>
                     <CardContent className='pt-6'>
-                        <div className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>{str(p.label)}</div>
+                        <div className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
+                            {str(p.label)}
+                        </div>
                         <div className='mt-1 text-3xl font-semibold'>
-                            {state?.loading ? t('plugins.surface.loading') : asText(readPath(state?.data, str(p.field)) ?? p.value)}
+                            {state?.loading
+                                ? t('plugins.surface.loading')
+                                : asText(readPath(state?.data, str(p.field)) ?? p.value)}
                         </div>
                         {str(p.hint) && <p className='text-muted-foreground mt-1 text-xs'>{str(p.hint)}</p>}
                         {state?.error && <p className='text-destructive mt-2 text-xs'>{state.error}</p>}
@@ -365,18 +398,24 @@ function BlockView({
             const rows = asRecords(state?.data, str(p.field));
             return wrap(
                 <ul className='space-y-2'>
-                    {state?.loading && <li className='text-muted-foreground text-sm'>{t('plugins.surface.loading')}</li>}
+                    {state?.loading && (
+                        <li className='text-muted-foreground text-sm'>{t('plugins.surface.loading')}</li>
+                    )}
                     {!state?.loading &&
                         rows.map((row, index) => (
                             <li key={index} className='fp-surface rounded-xl border p-3'>
                                 <div className='text-sm font-medium'>{asText(row[str(p.title_key) || 'name'])}</div>
                                 {str(p.subtitle_key) && (
-                                    <div className='text-muted-foreground text-xs'>{asText(row[str(p.subtitle_key)])}</div>
+                                    <div className='text-muted-foreground text-xs'>
+                                        {asText(row[str(p.subtitle_key)])}
+                                    </div>
                                 )}
                             </li>
                         ))}
                     {!state?.loading && rows.length === 0 && (
-                        <li className='text-muted-foreground text-sm'>{state?.error || str(p.empty) || t('plugins.surface.empty')}</li>
+                        <li className='text-muted-foreground text-sm'>
+                            {state?.error || str(p.empty) || t('plugins.surface.empty')}
+                        </li>
                     )}
                 </ul>,
             );
@@ -397,7 +436,11 @@ function BlockView({
             );
         case 'alert':
             return wrap(
-                <Alert variant={str(p.tone) === 'danger' ? 'destructive' : str(p.tone) === 'warning' ? 'warning' : 'default'}>
+                <Alert
+                    variant={
+                        str(p.tone) === 'danger' ? 'destructive' : str(p.tone) === 'warning' ? 'warning' : 'default'
+                    }
+                >
                     {str(p.title) && <AlertTitle>{str(p.title)}</AlertTitle>}
                     {str(p.text) && <AlertDescription>{str(p.text)}</AlertDescription>}
                 </Alert>,
@@ -408,13 +451,21 @@ function BlockView({
             return wrap(
                 <div
                     aria-hidden
-                    className={cn(str(p.size) === 'sm' && 'h-4', str(p.size) === 'lg' && 'h-16', (!p.size || p.size === 'md') && 'h-8')}
+                    className={cn(
+                        str(p.size) === 'sm' && 'h-4',
+                        str(p.size) === 'lg' && 'h-16',
+                        (!p.size || p.size === 'md') && 'h-8',
+                    )}
                 />,
             );
         case 'code':
             return wrap(
                 <figure className='fp-surface overflow-hidden rounded-xl border'>
-                    {str(p.title) && <figcaption className='text-muted-foreground border-b px-3 py-2 text-xs'>{str(p.title)}</figcaption>}
+                    {str(p.title) && (
+                        <figcaption className='text-muted-foreground border-b px-3 py-2 text-xs'>
+                            {str(p.title)}
+                        </figcaption>
+                    )}
                     <pre className='bg-background max-h-80 overflow-auto p-3 font-mono text-xs whitespace-pre-wrap'>
                         {state?.loading ? t('plugins.surface.loading') : asText(state?.data) || str(p.text)}
                     </pre>
@@ -449,14 +500,24 @@ function BlockView({
                           )}
                       />,
                   )
-                : wrap(<div className='text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm'>{str(p.alt) || t('plugins.surface.image_empty')}</div>);
+                : wrap(
+                      <div className='text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm'>
+                          {str(p.alt) || t('plugins.surface.image_empty')}
+                      </div>,
+                  );
         case 'chart':
             return wrap(<ChartBlock props={p} state={state} emptyLabel={str(p.empty) || t('plugins.surface.empty')} />);
         case 'button':
             return wrap(
                 <Button
                     type='button'
-                    variant={str(p.variant) === 'danger' ? 'destructive' : str(p.variant) === 'outline' ? 'outline' : 'default'}
+                    variant={
+                        str(p.variant) === 'danger'
+                            ? 'destructive'
+                            : str(p.variant) === 'outline'
+                              ? 'outline'
+                              : 'default'
+                    }
                     disabled={mode === 'edit'}
                     onClick={() => void runButton({ block, plugin, routes, spec, context, t, loadBinding })}
                 >
@@ -510,7 +571,12 @@ function BlockView({
             return wrap(
                 <label className='grid gap-2 text-sm'>
                     <span>{str(p.label) || t('plugins.surface.choose_file')}</span>
-                    <Input type='file' disabled={mode === 'edit'} accept={str(p.accept) || undefined} multiple={Boolean(p.multiple)} />
+                    <Input
+                        type='file'
+                        disabled={mode === 'edit'}
+                        accept={str(p.accept) || undefined}
+                        multiple={Boolean(p.multiple)}
+                    />
                 </label>,
             );
         default:
@@ -640,7 +706,12 @@ function FormBlock({
                 <label key={field.name} className='grid gap-2 text-sm'>
                     <span>{field.label || field.name}</span>
                     {field.type === 'textarea' ? (
-                        <Textarea name={field.name} placeholder={field.placeholder} required={field.required} disabled={disabled} />
+                        <Textarea
+                            name={field.name}
+                            placeholder={field.placeholder}
+                            required={field.required}
+                            disabled={disabled}
+                        />
                     ) : field.type === 'select' ? (
                         <Select name={field.name} required={field.required} disabled={disabled} defaultValue=''>
                             {(field.options ?? []).map((option) => (
@@ -681,7 +752,12 @@ function flattenBlocks(blocks: BuilderBlock[]): BuilderBlock[] {
 
 function hasBinding(block: BuilderBlock): boolean {
     const source = String(block.props.source ?? '');
-    return source === 'route' || source === 'graph' || (Boolean(block.props.route) && source !== 'static') || Boolean(block.props.graph_id && source === 'graph');
+    return (
+        source === 'route' ||
+        source === 'graph' ||
+        (Boolean(block.props.route) && source !== 'static') ||
+        Boolean(block.props.graph_id && source === 'graph')
+    );
 }
 
 function str(value: unknown): string {
@@ -712,7 +788,12 @@ async function fetchBoundData({
     if (!route) return null;
     const url = resolvePluginRouteUrl(plugin, route, context);
     if (!url || url.includes('{uuidShort}')) return null;
-    const response = await axios({ method: (route.method || 'GET').toLowerCase(), url, data: extra, withCredentials: true });
+    const response = await axios({
+        method: (route.method || 'GET').toLowerCase(),
+        url,
+        data: extra,
+        withCredentials: true,
+    });
     return unwrapData(response.data);
 }
 
@@ -733,12 +814,18 @@ async function runGraph({
 }): Promise<unknown> {
     if (!graphId) return null;
     if (spec) {
-        const response = await axios.post('/api/admin/plugin-builder/dry-run', { spec, graph_id: graphId, input: extra ?? {} }, { withCredentials: true });
+        const response = await axios.post(
+            '/api/admin/plugin-builder/dry-run',
+            { spec, graph_id: graphId, input: extra ?? {} },
+            { withCredentials: true },
+        );
         const payload = response.data?.data ?? response.data;
         if (payload?.error) throw new Error(String(payload.error));
         return payload?.result ?? payload;
     }
-    const match = Object.entries(routes).find(([, route]) => route.path === `_graph/${graphId}` || route.handler === 'graph');
+    const match = Object.entries(routes).find(
+        ([, route]) => route.path === `_graph/${graphId}` || route.handler === 'graph',
+    );
     const route = match?.[1] ?? { area: 'admin', method: 'POST', path: `_graph/${graphId}` };
     const url = resolvePluginRouteUrl(plugin, route, context);
     if (!url || url.includes('{uuidShort}')) return null;
@@ -786,7 +873,14 @@ async function runButton({
         if (action === 'graph') {
             await runGraph({ plugin, graphId: str(block.props.graph_id), routes, spec, context });
         } else if (action === 'route') {
-            await fetchBoundData({ plugin, block: { ...block, props: { ...block.props, source: 'route' } }, source: 'route', routes, spec, context });
+            await fetchBoundData({
+                plugin,
+                block: { ...block, props: { ...block.props, source: 'route' } },
+                source: 'route',
+                routes,
+                spec,
+                context,
+            });
         }
         toast.success(str(block.props.message) || t('plugins.surface.done'));
         await loadBinding(block);
@@ -815,7 +909,12 @@ async function submitForm({
         if (route) {
             const url = resolvePluginRouteUrl(plugin, route, context);
             if (url && !url.includes('{uuidShort}')) {
-                await axios({ method: (route.method || 'POST').toLowerCase(), url, data: payload, withCredentials: true });
+                await axios({
+                    method: (route.method || 'POST').toLowerCase(),
+                    url,
+                    data: payload,
+                    withCredentials: true,
+                });
             }
         }
         toast.success(t('plugins.surface.saved'));

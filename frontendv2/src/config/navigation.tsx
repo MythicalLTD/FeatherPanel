@@ -749,6 +749,17 @@ const buildAdminNavigationItems = (
         ...(isDeveloperModeEnabled === true
             ? [
                   {
+                      id: 'admin-builder-studio',
+                      name: t('navigation.items.builderStudio'),
+                      title: t('navigation.items.builderStudio'),
+                      url: '/admin/builder',
+                      icon: LayoutTemplate,
+                      isActive: false,
+                      category: 'admin' as const,
+                      permission: Permissions.ADMIN_ROOT,
+                      group: 'developer',
+                  },
+                  {
                       id: 'admin-dev-plugins',
                       name: t('navigation.items.devPlugins'),
                       title: t('navigation.items.devPlugins'),

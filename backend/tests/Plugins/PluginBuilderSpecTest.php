@@ -275,6 +275,90 @@ class PluginBuilderSpecTest extends TestCase
         $this->assertSame([], PluginBuilderSpec::validate($spec));
     }
 
+    public function testRichBlocksNormalizeAndValidateRoutes(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'richui', 'name' => 'Rich UI', 'version' => '1.0.0'],
+            'frontend' => ['mode' => 'react'],
+            'routes' => [
+                [
+                    'id' => 'search',
+                    'area' => 'server',
+                    'method' => 'GET',
+                    'path' => 'search',
+                    'handler' => 'json',
+                    'config' => ['json' => []],
+                ],
+                [
+                    'id' => 'versions',
+                    'area' => 'server',
+                    'method' => 'GET',
+                    'path' => 'versions',
+                    'handler' => 'json',
+                    'config' => ['json' => []],
+                ],
+                [
+                    'id' => 'install',
+                    'area' => 'server',
+                    'method' => 'POST',
+                    'path' => 'install',
+                    'handler' => 'json',
+                    'config' => ['json' => []],
+                ],
+            ],
+            'pages' => [[
+                'id' => 'home',
+                'title' => 'Home',
+                'area' => 'server',
+                'path' => '/home',
+                'blocks' => [
+                    [
+                        'id' => 'filters',
+                        'type' => 'filter_bar',
+                        'props' => [
+                            'target_table' => 'results',
+                            'fields' => [
+                                ['name' => 'query', 'label' => 'Search', 'type' => 'text'],
+                                ['name' => 'loader', 'label' => 'Loader', 'type' => 'select', 'options' => ['paper']],
+                            ],
+                        ],
+                    ],
+                    [
+                        'id' => 'results',
+                        'type' => 'data_table',
+                        'props' => [
+                            'route' => 'search',
+                            'icon_key' => 'icon_url',
+                            'pagination' => true,
+                            'detail_panel' => 'picker',
+                            'columns' => [['key' => 'name', 'label' => 'Name']],
+                        ],
+                    ],
+                    [
+                        'id' => 'picker',
+                        'type' => 'detail_panel',
+                        'props' => [
+                            'versions_route' => 'versions',
+                            'install_route' => 'install',
+                            'map' => ['project_id' => 'id'],
+                        ],
+                    ],
+                ],
+            ]],
+        ]);
+        $this->assertSame('filter_bar', $spec['pages'][0]['blocks'][0]['type']);
+        $this->assertSame('results', $spec['pages'][0]['blocks'][0]['props']['target_table']);
+        $this->assertTrue($spec['pages'][0]['blocks'][1]['props']['pagination']);
+        $this->assertSame('picker', $spec['pages'][0]['blocks'][1]['props']['detail_panel']);
+        $this->assertSame('versions', $spec['pages'][0]['blocks'][2]['props']['versions_route']);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+
+        $broken = $spec;
+        $broken['pages'][0]['blocks'][2]['props']['versions_route'] = 'missing';
+        $errors = PluginBuilderSpec::validate($broken);
+        $this->assertTrue($this->containsAny($errors, 'versions_route', 'does not exist'));
+    }
+
     public function testGraphBoundBlocksValidateAndCompileToNativeManifest(): void
     {
         $graph = [

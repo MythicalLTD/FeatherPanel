@@ -76,9 +76,9 @@ class PluginBuilderSpec
 
     public const CONTAINER_BLOCKS = ['section', 'grid', 'stack', 'tabs', 'modal'];
     public const BLOCK_TYPES = [
-        'section', 'grid', 'stack', 'tabs', 'heading', 'text', 'stat', 'badges', 'table', 'list',
-        'keyvalue', 'alert', 'divider', 'spacer', 'code', 'embed', 'image', 'chart', 'button',
-        'form', 'toggle', 'select', 'modal', 'file',
+        'section', 'grid', 'stack', 'tabs', 'heading', 'text', 'stat', 'badges', 'table', 'data_table',
+        'filter_bar', 'detail_panel', 'list', 'keyvalue', 'alert', 'divider', 'spacer', 'code', 'embed',
+        'image', 'chart', 'button', 'form', 'toggle', 'select', 'modal', 'file',
     ];
     public const BUTTON_ACTIONS = ['route', 'console', 'confirm', 'navigate', 'toast', 'graph'];
     public const TONES = ['neutral', 'info', 'success', 'warning', 'danger'];
@@ -197,6 +197,11 @@ class PluginBuilderSpec
                 'code' => self::str($e['code'] ?? '', 20000),
                 'graph_id' => self::str($e['graph_id'] ?? ''),
             ]),
+            'custom_events' => self::mapList($raw['custom_events'] ?? [], static fn (array $e): array => [
+                'id' => self::str($e['id'] ?? '', 128),
+                'label' => self::str($e['label'] ?? '', 120),
+                'description' => self::str($e['description'] ?? '', 300),
+            ]),
             'crons' => self::mapList($raw['crons'] ?? [], static fn (array $c): array => [
                 'id' => self::str($c['id'] ?? ''),
                 'interval' => strtoupper(self::str($c['interval'] ?? '1H', 8)),
@@ -239,6 +244,30 @@ class PluginBuilderSpec
                 'css' => self::str(is_array($raw['assets'] ?? null) ? ($raw['assets']['css'] ?? '') : '', 80000),
                 'js' => self::str(is_array($raw['assets'] ?? null) ? ($raw['assets']['js'] ?? '') : '', 80000),
             ],
+            'frontend' => [
+                'mode' => ((is_array($raw['frontend'] ?? null) ? ($raw['frontend']['mode'] ?? 'html') : ($raw['frontend_mode'] ?? 'html')) === 'react') ? 'react' : 'html',
+            ],
+            'theme' => self::normalizeTheme($raw['theme'] ?? null),
+            'ui_pack' => self::normalizeUiPack($raw['ui_pack'] ?? null),
+            'middleware' => self::mapList($raw['middleware'] ?? [], static fn (array $m): array => [
+                'id' => self::str($m['id'] ?? ''),
+                'class_name' => self::str($m['class_name'] ?? '', 80),
+                'code' => self::str($m['code'] ?? '', 20000),
+            ]),
+            'commands' => self::mapList($raw['commands'] ?? [], static fn (array $c): array => [
+                'id' => self::str($c['id'] ?? ''),
+                'name' => self::str($c['name'] ?? '', 80),
+                'description' => self::str($c['description'] ?? '', 300),
+                'action' => in_array($c['action'] ?? '', ['custom', 'graph'], true) ? (string) $c['action'] : 'custom',
+                'code' => self::str($c['code'] ?? '', 20000),
+                'graph_id' => self::str($c['graph_id'] ?? ''),
+            ]),
+            'power_actions' => self::mapList($raw['power_actions'] ?? [], static fn (array $p): array => [
+                'id' => self::str($p['id'] ?? ''),
+                'target' => self::str($p['target'] ?? '', 120),
+                'cancel_message' => self::str($p['cancel_message'] ?? '', 200),
+                'when' => self::str($p['when'] ?? '', 120),
+            ]),
         ];
     }
 
@@ -435,6 +464,15 @@ class PluginBuilderSpec
             $errors = array_merge($errors, self::validateBlocks($label, $widget['blocks'], $routeIds, $settingNames, $graphIds, PluginBuilderGenerator::widgetArea($widget['page'])));
         }
 
+        $customEventIds = [];
+        foreach ($spec['custom_events'] ?? [] as $i => $custom) {
+            $label = 'Custom event #' . ($i + 1);
+            if (preg_match(self::EVENT_REGEX, $custom['id'] ?? '') !== 1 || isset($customEventIds[$custom['id']])) {
+                $errors[] = "{$label}: id must be a unique event name (letters, digits, :, ., -).";
+            }
+            $customEventIds[$custom['id']] = true;
+        }
+
         $eventIds = [];
         foreach ($spec['events'] as $i => $event) {
             $label = 'Event hook #' . ($i + 1);
@@ -447,6 +485,12 @@ class PluginBuilderSpec
             }
             if ($event['action'] === 'custom') {
                 $errors = array_merge($errors, PluginBuilderGenerator::snippetErrors($event['code'], $label));
+            }
+            if ($event['action'] === 'graph') {
+                $graphId = (string) ($event['graph_id'] ?? '');
+                if ($graphId !== '' && !in_array($graphId, array_column($spec['graphs'] ?? [], 'id'), true)) {
+                    $errors[] = "{$label}: pick a logic graph that exists.";
+                }
             }
         }
 
@@ -507,6 +551,49 @@ class PluginBuilderSpec
             }
             if ($mail['body'] === '') {
                 $errors[] = "{$label}: body is required.";
+            }
+        }
+
+        foreach ($spec['middleware'] ?? [] as $i => $mw) {
+            $label = 'Middleware #' . ($i + 1);
+            if (preg_match(self::SLUG_REGEX, (string) ($mw['id'] ?? '')) !== 1) {
+                $errors[] = "{$label}: id must be lowercase letters, digits and \"_\".";
+            }
+            if (trim((string) ($mw['code'] ?? '')) !== '') {
+                $errors = array_merge($errors, PluginBuilderGenerator::snippetErrors((string) $mw['code'], $label));
+            }
+        }
+        foreach ($spec['commands'] ?? [] as $i => $cmd) {
+            $label = 'CLI command #' . ($i + 1);
+            if (preg_match(self::SLUG_REGEX, (string) ($cmd['id'] ?? '')) !== 1) {
+                $errors[] = "{$label}: id must be lowercase letters, digits and \"_\".";
+            }
+            if (trim((string) ($cmd['name'] ?? '')) === '') {
+                $errors[] = "{$label}: name is required.";
+            }
+            if (($cmd['action'] ?? 'custom') === 'custom' && trim((string) ($cmd['code'] ?? '')) !== '') {
+                $errors = array_merge($errors, PluginBuilderGenerator::snippetErrors((string) $cmd['code'], $label));
+            }
+        }
+        foreach ($spec['power_actions'] ?? [] as $i => $action) {
+            $label = 'Power action #' . ($i + 1);
+            if (preg_match(self::SLUG_REGEX, (string) ($action['id'] ?? '')) !== 1) {
+                $errors[] = "{$label}: id must be lowercase letters, digits and \"_\".";
+            }
+            if (!in_array((string) ($action['target'] ?? ''), self::ACTION_HOOKS, true)) {
+                $errors[] = "{$label}: pick a Power SDK action target.";
+            }
+        }
+        if (($spec['theme']['enabled'] ?? false) && trim((string) ($spec['theme']['tokens_json'] ?? '')) !== '') {
+            json_decode((string) $spec['theme']['tokens_json'], true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                $errors[] = 'Theme tokens must be valid JSON.';
+            }
+        }
+        if (($spec['ui_pack']['enabled'] ?? false) && trim((string) ($spec['ui_pack']['overrides_json'] ?? '')) !== '') {
+            json_decode((string) $spec['ui_pack']['overrides_json'], true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                $errors[] = 'UI pack overrides must be valid JSON.';
             }
         }
 
@@ -623,6 +710,37 @@ class PluginBuilderSpec
     }
 
     /**
+     * @return array{enabled: bool, id: string, name: string, css: string, tokens_json: string}
+     */
+    private static function normalizeTheme(mixed $raw): array
+    {
+        $theme = is_array($raw) ? $raw : [];
+
+        return [
+            'enabled' => (bool) ($theme['enabled'] ?? false),
+            'id' => self::str($theme['id'] ?? 'default', 40) ?: 'default',
+            'name' => self::str($theme['name'] ?? 'Studio Theme', 120) ?: 'Studio Theme',
+            'css' => self::str($theme['css'] ?? '', 80000),
+            'tokens_json' => self::str($theme['tokens_json'] ?? '', 80000),
+        ];
+    }
+
+    /**
+     * @return array{enabled: bool, id: string, name: string, overrides_json: string}
+     */
+    private static function normalizeUiPack(mixed $raw): array
+    {
+        $pack = is_array($raw) ? $raw : [];
+
+        return [
+            'enabled' => (bool) ($pack['enabled'] ?? false),
+            'id' => self::str($pack['id'] ?? 'default', 40) ?: 'default',
+            'name' => self::str($pack['name'] ?? 'Studio UI Pack', 120) ?: 'Studio UI Pack',
+            'overrides_json' => self::str($pack['overrides_json'] ?? '', 80000),
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $route
      * @param array<string, array<string, mixed>> $settings
      * @param array<string, array<string, mixed>> $tables
@@ -729,8 +847,9 @@ class PluginBuilderSpec
             $props = $block['props'];
             $type = $block['type'];
             $source = (string) ($props['source'] ?? '');
-            $needsRoute = ($source === 'route' && in_array($type, ['table', 'list', 'stat', 'code', 'chart', 'file'], true))
+            $needsRoute = ($source === 'route' && in_array($type, ['table', 'data_table', 'list', 'stat', 'code', 'chart', 'file'], true))
                 || ($type === 'table' && $source !== 'graph' && $source !== 'static' && ($props['route'] ?? '') !== '')
+                || ($type === 'data_table' && $source !== 'graph' && $source !== 'static' && ($props['route'] ?? '') !== '')
                 || ($type === 'stat' && ($props['route'] ?? '') !== '' && $source !== 'graph')
                 || ($type === 'code' && ($props['route'] ?? '') !== '' && $source !== 'graph')
                 || ($type === 'chart' && $source === 'route')
@@ -766,6 +885,47 @@ class PluginBuilderSpec
                         $errors[] = "{$label}: form field \"{$field['name']}\" is not a plugin setting.";
                     } else {
                         $checkScope($field['name']);
+                    }
+                }
+            }
+            if (in_array($type, ['table', 'data_table'], true)) {
+                foreach ($props['row_actions'] ?? [] as $action) {
+                    if (!is_array($action)) {
+                        continue;
+                    }
+                    $actionRoute = (string) ($action['route'] ?? '');
+                    if ($actionRoute === '') {
+                        continue;
+                    }
+                    if (!isset($routes[$actionRoute])) {
+                        $errors[] = "{$label}: a table row action is linked to a route that does not exist.";
+                        continue;
+                    }
+                    $bound = $routes[$actionRoute];
+                    if ($surface === 'public' && ($bound['area'] ?? '') !== 'public') {
+                        $errors[] = "{$label}: public pages and widgets can only use public routes.";
+                    }
+                    if ($surface === 'public' && in_array($bound['handler'] ?? '', self::PUBLIC_BLOCKED_HANDLERS, true)) {
+                        $errors[] = "{$label}: public pages cannot use the {$bound['handler']} handler.";
+                    }
+                }
+            }
+            if ($type === 'detail_panel') {
+                foreach (['versions_route', 'install_route'] as $routeKey) {
+                    $actionRoute = (string) ($props[$routeKey] ?? '');
+                    if ($actionRoute === '') {
+                        continue;
+                    }
+                    if (!isset($routes[$actionRoute])) {
+                        $errors[] = "{$label}: detail panel {$routeKey} is linked to a route that does not exist.";
+                        continue;
+                    }
+                    $bound = $routes[$actionRoute];
+                    if ($surface === 'public' && ($bound['area'] ?? '') !== 'public') {
+                        $errors[] = "{$label}: public pages and widgets can only use public routes.";
+                    }
+                    if ($surface === 'public' && in_array($bound['handler'] ?? '', self::PUBLIC_BLOCKED_HANDLERS, true)) {
+                        $errors[] = "{$label}: public pages cannot use the {$bound['handler']} handler.";
                     }
                 }
             }
@@ -875,7 +1035,43 @@ class PluginBuilderSpec
                     'label' => self::str($c['label'] ?? ($c['key'] ?? ''), 80),
                 ]),
                 'empty' => self::str($p['empty'] ?? 'Nothing here yet.', 200),
+                'search' => self::normalizeTableSearch($p['search'] ?? null),
+                'row_actions' => self::normalizeTableRowActions($p['row_actions'] ?? []),
             ], self::bindProps($p)),
+            'data_table' => array_merge([
+                'columns' => self::mapList($p['columns'] ?? [], static fn (array $c): array => [
+                    'key' => self::str($c['key'] ?? '', 80),
+                    'label' => self::str($c['label'] ?? ($c['key'] ?? ''), 80),
+                ]),
+                'empty' => self::str($p['empty'] ?? 'Nothing here yet.', 200),
+                'icon_key' => self::str($p['icon_key'] ?? '', 80),
+                'pagination' => (bool) ($p['pagination'] ?? true),
+                'detail_panel' => self::str($p['detail_panel'] ?? '', 40),
+                'row_actions' => self::normalizeTableRowActions($p['row_actions'] ?? []),
+            ], self::bindProps($p)),
+            'filter_bar' => [
+                'target_table' => self::str($p['target_table'] ?? '', 40),
+                'submit' => self::str($p['submit'] ?? 'Search', 60) ?: 'Search',
+                'fields' => self::mapList($p['fields'] ?? [], static fn (array $f): array => [
+                    'name' => self::str($f['name'] ?? '', 48),
+                    'label' => self::str($f['label'] ?? ($f['name'] ?? ''), 120),
+                    'type' => self::oneOf($f['type'] ?? 'text', ['text', 'number', 'select'], 'text'),
+                    'placeholder' => self::str($f['placeholder'] ?? '', 120),
+                    'required' => (bool) ($f['required'] ?? false),
+                    'options' => self::strList($f['options'] ?? [], 50, 120),
+                ]),
+            ],
+            'detail_panel' => [
+                'title' => self::str($p['title'] ?? 'Details', 120) ?: 'Details',
+                'versions_route' => self::str($p['versions_route'] ?? '', 64),
+                'install_route' => self::str($p['install_route'] ?? '', 64),
+                'map' => self::normalizeStringMap($p['map'] ?? ['project_id' => 'id']),
+                'version_id_key' => self::str($p['version_id_key'] ?? 'id', 80) ?: 'id',
+                'version_label_key' => self::str($p['version_label_key'] ?? 'name', 80) ?: 'name',
+                'install_map' => self::normalizeStringMap($p['install_map'] ?? ['version_id' => 'id']),
+                'install_label' => self::str($p['install_label'] ?? 'Install', 80) ?: 'Install',
+                'empty' => self::str($p['empty'] ?? 'Select a row to see versions.', 200),
+            ],
             'list' => array_merge([
                 'title_key' => self::str($p['title_key'] ?? 'name', 80),
                 'subtitle_key' => self::str($p['subtitle_key'] ?? '', 80),
@@ -925,12 +1121,14 @@ class PluginBuilderSpec
                 'message' => self::str($p['message'] ?? '', 300),
                 'confirm' => self::str($p['confirm'] ?? '', 300),
                 'output' => self::str($p['output'] ?? '', 40),
+                'refresh_table' => self::str($p['refresh_table'] ?? '', 40),
             ],
             'form' => [
                 'title' => self::str($p['title'] ?? '', 120),
                 'submit' => self::str($p['submit'] ?? 'Save', 60),
                 'target' => self::oneOf($p['target'] ?? 'route', ['route', 'settings'], 'route'),
                 'route' => self::str($p['route'] ?? ''),
+                'refresh_table' => self::str($p['refresh_table'] ?? '', 40),
                 'fields' => self::mapList($p['fields'] ?? [], static fn (array $f): array => [
                     'name' => self::str($f['name'] ?? '', 48),
                     'label' => self::str($f['label'] ?? ($f['name'] ?? ''), 120),
@@ -974,6 +1172,72 @@ class PluginBuilderSpec
         }
 
         return array_slice($items, 0, 8);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function normalizeStringMap(mixed $raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+        $map = [];
+        foreach ($raw as $bodyKey => $rowKey) {
+            $body = self::str(is_string($bodyKey) ? $bodyKey : (string) $bodyKey, 40);
+            $row = self::str($rowKey, 80);
+            if ($body === '' || $row === '' || preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $body) !== 1) {
+                continue;
+            }
+            $map[$body] = $row;
+        }
+
+        return $map;
+    }
+
+    /**
+     * @return array{enabled: bool, param: string, placeholder: string}
+     */
+    private static function normalizeTableSearch(mixed $raw): array
+    {
+        $search = is_array($raw) ? $raw : [];
+
+        return [
+            'enabled' => (bool) ($search['enabled'] ?? false),
+            'param' => self::str($search['param'] ?? 'query', 40) ?: 'query',
+            'placeholder' => self::str($search['placeholder'] ?? 'Search…', 120) ?: 'Search…',
+        ];
+    }
+
+    /**
+     * @return list<array{id: string, label: string, route: string, confirm: string, map: array<string, string>}>
+     */
+    private static function normalizeTableRowActions(mixed $raw): array
+    {
+        return self::mapList(is_array($raw) ? $raw : [], static function (array $action): array {
+            $mapRaw = is_array($action['map'] ?? null) ? $action['map'] : [];
+            $map = [];
+            foreach ($mapRaw as $bodyKey => $rowKey) {
+                $body = self::str(is_string($bodyKey) ? $bodyKey : (string) $bodyKey, 40);
+                $row = self::str($rowKey, 80);
+                if ($body === '' || $row === '' || preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $body) !== 1) {
+                    continue;
+                }
+                $map[$body] = $row;
+            }
+            $id = self::str($action['id'] ?? '', 40);
+            if ($id === '') {
+                $id = 'action_' . substr(hash('sha256', (string) ($action['label'] ?? 'row')), 0, 8);
+            }
+
+            return [
+                'id' => $id,
+                'label' => self::str($action['label'] ?? 'Run', 80) ?: 'Run',
+                'route' => self::str($action['route'] ?? '', 64),
+                'confirm' => self::str($action['confirm'] ?? '', 300),
+                'map' => $map,
+            ];
+        });
     }
 
     private static function slugIdentifier(mixed $value): string

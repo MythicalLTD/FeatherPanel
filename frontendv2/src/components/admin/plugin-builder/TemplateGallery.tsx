@@ -18,12 +18,14 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import {
     Activity,
     Bell,
+    Code2,
     LayoutDashboard,
     Mail,
     Play,
     Puzzle,
     Terminal,
     Users,
+    Zap,
     type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
@@ -40,6 +42,8 @@ const ICONS: Record<string, LucideIcon> = {
     terminal: Terminal,
     'layout-dashboard': LayoutDashboard,
     play: Play,
+    code: Code2,
+    zap: Zap,
 };
 
 interface TemplateGalleryProps {
@@ -51,8 +55,9 @@ interface TemplateGalleryProps {
 
 export function TemplateGallery({ open, presets, onClose, onSelect }: TemplateGalleryProps) {
     const { t } = useTranslation();
-    const featured = presets.filter((item) => item.featured);
-    const starters = presets.filter((item) => !item.featured);
+    const examples = presets.filter((item) => (item.group ?? '').toLowerCase() === 'examples');
+    const featured = presets.filter((item) => item.featured && (item.group ?? '').toLowerCase() !== 'examples');
+    const starters = presets.filter((item) => !item.featured && (item.group ?? '').toLowerCase() !== 'examples');
 
     return (
         <Dialog open={open} onClose={onClose} className='max-w-4xl'>
@@ -67,11 +72,26 @@ export function TemplateGallery({ open, presets, onClose, onSelect }: TemplateGa
                     </p>
                 ) : (
                     <>
+                        {examples.length > 0 && (
+                            <GallerySection
+                                title={t('admin.dev.plugin_builder.templates.examples')}
+                                presets={examples}
+                                onSelect={onSelect}
+                            />
+                        )}
                         {featured.length > 0 && (
-                            <GallerySection title={t('admin.dev.plugin_builder.templates.featured')} presets={featured} onSelect={onSelect} />
+                            <GallerySection
+                                title={t('admin.dev.plugin_builder.templates.featured')}
+                                presets={featured}
+                                onSelect={onSelect}
+                            />
                         )}
                         {starters.length > 0 && (
-                            <GallerySection title={t('admin.dev.plugin_builder.templates.starters')} presets={starters} onSelect={onSelect} />
+                            <GallerySection
+                                title={t('admin.dev.plugin_builder.templates.starters')}
+                                presets={starters}
+                                onSelect={onSelect}
+                            />
                         )}
                     </>
                 )}

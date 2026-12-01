@@ -77,7 +77,6 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
         [spec.routes],
     );
     const surfaces = [
-
         ...spec.pages.map((page) => ({ kind: 'page' as const, id: page.id, label: page.title || page.id })),
         ...spec.widgets.map((widget) => ({ kind: 'widget' as const, id: widget.id, label: widget.title || widget.id })),
     ];

@@ -4,3 +4,4 @@ telemetry/
 licenses/
 runtime/
 routes/
+plugin-lint/

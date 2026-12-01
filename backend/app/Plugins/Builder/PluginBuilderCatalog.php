@@ -127,6 +127,10 @@ class PluginBuilderCatalog
             ['id' => 'onMailSending', 'label' => 'onMailSending', 'group' => 'Mail', 'mode' => 'filter', 'class' => '', 'method' => ''],
             ['id' => 'onMailSent', 'label' => 'onMailSent', 'group' => 'Mail', 'mode' => 'listen', 'class' => '', 'method' => ''],
         ];
+        $seen = [
+            'onMailSending' => true,
+            'onMailSent' => true,
+        ];
         $dir = dirname(__DIR__) . '/Events/Events';
         foreach (glob($dir . '/*Event.php') ?: [] as $file) {
             $class = 'App\\Plugins\\Events\\Events\\' . basename($file, '.php');
@@ -142,9 +146,10 @@ class PluginBuilderCatalog
                     continue;
                 }
                 $id = $method->invoke(null);
-                if (!is_string($id) || $id === '') {
+                if (!is_string($id) || $id === '' || isset($seen[$id])) {
                     continue;
                 }
+                $seen[$id] = true;
                 $out[] = [
                     'id' => $id,
                     'label' => $reflection->getShortName() . '::' . $method->getName() . '()',
@@ -175,6 +180,9 @@ class PluginBuilderCatalog
             ['id' => 'stat', 'name' => 'Stat / KPI card', 'group' => 'Display', 'description' => 'A large number, from a route or a logic graph.', 'has_children' => false],
             ['id' => 'badges', 'name' => 'Badge row', 'group' => 'Display', 'description' => 'Status chips in a row.', 'has_children' => false],
             ['id' => 'table', 'name' => 'Table', 'group' => 'Display', 'description' => 'Rows loaded from a plugin route or a logic graph.', 'has_children' => false],
+            ['id' => 'data_table', 'name' => 'Data table (rich)', 'group' => 'Rich UI', 'description' => 'Paginated table with icons, row click → detail panel, and row actions. Best with React mode.', 'has_children' => false],
+            ['id' => 'filter_bar', 'name' => 'Filter bar', 'group' => 'Rich UI', 'description' => 'Search and filter controls that refresh a data table.', 'has_children' => false],
+            ['id' => 'detail_panel', 'name' => 'Detail / version picker', 'group' => 'Rich UI', 'description' => 'After a row click, load versions and install by id.', 'has_children' => false],
             ['id' => 'list', 'name' => 'List', 'group' => 'Display', 'description' => 'A compact list bound to a route or a logic graph.', 'has_children' => false],
             ['id' => 'keyvalue', 'name' => 'Key-value info', 'group' => 'Display', 'description' => 'A compact list of labels and values.', 'has_children' => false],
             ['id' => 'alert', 'name' => 'Alert / notice', 'group' => 'Display', 'description' => 'A short notice with a tone.', 'has_children' => false],

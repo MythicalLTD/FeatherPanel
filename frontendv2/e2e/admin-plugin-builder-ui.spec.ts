@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, ok } from './support/fixtures';
+import { mockBuilderStudioProjects, openBlankBuilderEditor } from './support/builder-studio';
 
 function screenshotPath(name: string): string {
     const preferred = '/workspace/fp-plugin-isolation-shots';
@@ -111,9 +112,9 @@ test('the page designer builds a native shadcn page and a logic graph can be tes
         ],
         response: null,
     }));
+    mockBuilderStudioProjects(api);
 
-    await page.goto('/admin/dev/plugins/builder');
-    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
+    await openBlankBuilderEditor(page);
     await page.getByTestId('plugin-builder-add-page').click();
     await page.getByTestId('plugin-builder-palette-heading').click();
     await page.getByTestId('plugin-builder-palette-stat').click();
@@ -124,12 +125,12 @@ test('the page designer builds a native shadcn page and a logic graph can be tes
     await page.getByTestId('plugin-builder-device-tablet').click();
     await page.screenshot({ path: screenshotPath('page-designer.png'), fullPage: true });
 
-    await page.getByTestId('plugin-builder-tab-preview').click();
+    await page.getByTestId('builder-studio-preview-toggle').click();
     await expect(page.getByTestId('plugin-builder-rendered-page')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-surface')).toBeVisible();
     await page.screenshot({ path: screenshotPath('rendered-plugin-page.png'), fullPage: true });
 
-    await page.getByTestId('plugin-builder-tab-logic').click();
+    await page.getByTestId('builder-studio-stage-logic').click();
     await expect(page.getByTestId('plugin-builder-logic')).toBeVisible();
     await page.getByTestId('plugin-builder-graph-add').click();
     await expect(page.getByTestId('plugin-builder-logic-canvas')).toBeVisible();

@@ -154,6 +154,10 @@ class PluginBuilderInstaller
             throw new \RuntimeException('Failed to create a staging directory.');
         }
         $this->writeFiles($dir, $files);
+        $buildWarning = $this->maybeBuildReactApp($dir, $spec);
+        if ($buildWarning !== null) {
+            $warnings[] = $buildWarning;
+        }
 
         return [
             'identifier' => $identifier,
@@ -358,6 +362,42 @@ class PluginBuilderInstaller
             $item->isDir() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
         }
         @rmdir($dir);
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     */
+    private function maybeBuildReactApp(string $dir, array $spec): ?string
+    {
+        if (($spec['frontend']['mode'] ?? 'html') !== 'react') {
+            return null;
+        }
+        $appDir = $dir . '/Frontend/App';
+        if (!is_dir($appDir) || !is_file($appDir . '/package.json')) {
+            return 'React frontend sources were written; run npm ci && npm run build in Frontend/App.';
+        }
+        $npm = trim((string) shell_exec('command -v npm 2>/dev/null'));
+        if ($npm === '') {
+            return 'npm was not found; React sources were installed but not built (build_required).';
+        }
+        $commands = [
+            'cd ' . escapeshellarg($appDir) . ' && npm ci --omit=dev 2>&1',
+            'cd ' . escapeshellarg($appDir) . ' && npm run build 2>&1',
+        ];
+        // Prefer npm install when lockfile is absent.
+        if (!is_file($appDir . '/package-lock.json')) {
+            $commands[0] = 'cd ' . escapeshellarg($appDir) . ' && npm install 2>&1';
+        }
+        foreach ($commands as $command) {
+            $output = [];
+            $code = 0;
+            exec($command, $output, $code);
+            if ($code !== 0) {
+                return 'React build failed (build_required): ' . implode(' ', array_slice($output, -8));
+            }
+        }
+
+        return null;
     }
 
     private function pluginDir(string $identifier, bool $mustExist): string

@@ -107,6 +107,12 @@ class PluginBuilderRoutesTest extends TestCase
             'admin-plugin-builder-install' => ['path' => '/api/admin/plugin-builder/install', 'methods' => ['POST']],
             'admin-plugin-builder-export' => ['path' => '/api/admin/plugin-builder/export', 'methods' => ['POST']],
             'admin-plugin-builder-load' => ['path' => '/api/admin/plugin-builder/plugins/{identifier}', 'methods' => ['GET']],
+            'admin-plugin-builder-projects-list' => ['path' => '/api/admin/plugin-builder/projects', 'methods' => ['GET']],
+            'admin-plugin-builder-projects-create' => ['path' => '/api/admin/plugin-builder/projects', 'methods' => ['POST']],
+            'admin-plugin-builder-projects-import' => ['path' => '/api/admin/plugin-builder/projects/import', 'methods' => ['POST']],
+            'admin-plugin-builder-projects-get' => ['path' => '/api/admin/plugin-builder/projects/{id}', 'methods' => ['GET']],
+            'admin-plugin-builder-projects-update' => ['path' => '/api/admin/plugin-builder/projects/{id}', 'methods' => ['PUT']],
+            'admin-plugin-builder-projects-delete' => ['path' => '/api/admin/plugin-builder/projects/{id}', 'methods' => ['DELETE']],
         ];
     }
 

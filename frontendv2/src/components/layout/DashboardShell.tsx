@@ -94,7 +94,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     });
 
     const isFullWidthMode = isActualPluginPage;
-    const isImmersiveRoute = pathname.includes('/files/ide');
+    const isImmersiveRoute =
+        pathname.includes('/files/ide') || pathname === '/admin/builder' || pathname.startsWith('/admin/builder/');
     const hideAppChrome = isImmersiveRoute;
     const useFullBleedLayout = isFullWidthMode || isImmersiveRoute;
 

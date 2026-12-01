@@ -15,13 +15,27 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { PluginBuilderApp } from '@/components/admin/plugin-builder/PluginBuilderApp';
 
-export default function PluginBuilderPage() {
+function LegacyBuilderRedirectInner() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+
+    useEffect(() => {
+        const query = searchParams.toString();
+        // Preserve plugin/preset query while moving into Studio hub; editor opens via new project flow.
+        router.replace(query ? `/admin/builder?${query}` : '/admin/builder');
+    }, [router, searchParams]);
+
+    return <div className='text-muted-foreground p-8 text-sm'>Redirecting…</div>;
+}
+
+export default function LegacyPluginBuilderPage() {
     return (
-        <Suspense>
-            <PluginBuilderApp />
+        <Suspense fallback={<div className='text-muted-foreground p-8 text-sm'>Redirecting…</div>}>
+            <LegacyBuilderRedirectInner />
         </Suspense>
     );
 }

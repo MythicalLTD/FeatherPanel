@@ -78,36 +78,7 @@ jobs:
 
       - name: Count MCP surface
         working-directory: mcp
-        run: |
-          set -euo pipefail
-          python3 <<'PY'
-          import pathlib
-          import re
-          import os
-
-          root = pathlib.Path("src")
-          text = "\n".join(p.read_text(encoding="utf-8") for p in root.rglob("*.ts"))
-          tools = sorted(set(re.findall(r'registerTool\(\s*["\']([^"\']+)["\']', text)))
-          files = list(root.rglob("*.ts"))
-          lines = sum(len(p.read_text(encoding="utf-8").splitlines()) for p in files)
-
-          summary = os.environ["GITHUB_STEP_SUMMARY"]
-          with open(summary, "a", encoding="utf-8") as out:
-              out.write("## MCP inventory\n\n")
-              out.write("| Metric | Count |\n|--------|------:|\n")
-              out.write(f"| Tools | {len(tools)} |\n")
-              out.write(f"| TypeScript files | {len(files)} |\n")
-              out.write(f"| Lines (src/**/*.ts) | {lines} |\n\n")
-              out.write("### Registered tools\n\n")
-              for name in tools:
-                  out.write(f"- `{name}`\n")
-
-          print(f"MCP tools ({len(tools)}):")
-          print("\n".join(tools))
-          print(f"files={len(files)} lines={lines}")
-          if len(tools) < 1:
-              raise SystemExit("Expected at least one registered MCP tool")
-          PY
+        run: python3 ../.github/scripts/mcp-inventory.py
 
   docker:
     name: MCP Docker build (smoke)

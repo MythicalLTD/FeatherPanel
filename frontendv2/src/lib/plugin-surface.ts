@@ -65,8 +65,14 @@ export function readPath(data: unknown, path: string): unknown {
 
 export function asRecords(data: unknown, field = ''): Record<string, unknown>[] {
     const value = field ? readPath(data, field) : data;
-    const rows = Array.isArray(value) ? value : value && typeof value === 'object' ? [value as Record<string, unknown>] : [];
-    return rows.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object' && !Array.isArray(row));
+    const rows = Array.isArray(value)
+        ? value
+        : value && typeof value === 'object'
+          ? [value as Record<string, unknown>]
+          : [];
+    return rows.filter(
+        (row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object' && !Array.isArray(row),
+    );
 }
 
 export function asText(value: unknown): string {
@@ -80,10 +86,7 @@ export function asText(value: unknown): string {
 }
 
 export function renderInlineMarkdown(text: string): string {
-    const escaped = text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+    const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     return escaped
         .replace(/`([^`\n]+)`/g, '<code>$1</code>')
         .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')

@@ -74,6 +74,10 @@ See [recipes.md](./recipes.md) Recipe 1 for full file contents.
 
 Details: [examples.md](./examples.md).
 
+## Visual Plugin Builder (Studio)
+
+When developer mode is on, **Admin → Dev → Plugins → Plugin Builder** can author full-power addons (Wings file/power nodes, Modrinth helpers, themes, UI packs, middleware, CLI, Power SDK guards, optional React/Vite frontends) and install/export `.fpa` packages. See [builder.md](./builder.md).
+
 ## Scaffold templates (developer mode)
 
 `APP_DEVELOPER_MODE=true` → Admin → Dev → Plugins → Create:

@@ -515,11 +515,16 @@ export function WidgetRenderer({
                                                 )}
 
                                                 {isNativeSurface(widget) ? (
-                                                    <div className='h-full w-full overflow-auto' data-testid='plugin-native-widget'>
+                                                    <div
+                                                        className='h-full w-full overflow-auto'
+                                                        data-testid='plugin-native-widget'
+                                                    >
                                                         <PluginSurfaceRenderer
                                                             plugin={widget.plugin}
                                                             blocks={widget.blocks as BuilderBlock[]}
-                                                            routes={(widget.routes ?? {}) as Record<string, SurfaceRoute>}
+                                                            routes={
+                                                                (widget.routes ?? {}) as Record<string, SurfaceRoute>
+                                                            }
                                                             mode='live'
                                                             context={{
                                                                 serverUuid: derivedContext.serverUuid,
@@ -528,9 +533,67 @@ export function WidgetRenderer({
                                                             }}
                                                         />
                                                     </div>
-                                                ) : !errorStates[widget.id] && widgetSrcs[widget.id] && (
-                                                    <iframe
+                                                ) : (
+                                                    !errorStates[widget.id] &&
+                                                    widgetSrcs[widget.id] && (
+                                                        <iframe
+                                                            key={`${widget.id}-${theme}`}
+                                                            data-widget-id={widget.id}
+                                                            src={widgetSrcs[widget.id]}
+                                                            className={cn(
+                                                                'h-full w-full border-0 transition-opacity duration-200',
+                                                                loadingStates[widget.id] !== false
+                                                                    ? 'opacity-0'
+                                                                    : 'opacity-100',
+                                                                widget.classes?.iframe,
+                                                            )}
+                                                            style={iframeProps.iframeStyle}
+                                                            {...iframeProps.domAttrs}
+                                                            aria-label={iframeProps.ariaLabel}
+                                                            referrerPolicy={iframeProps.referrerPolicy}
+                                                            onLoad={(event) =>
+                                                                handleIframeLoad(widget.id, event.currentTarget)
+                                                            }
+                                                            onError={() => handleIframeError(widget.id)}
+                                                            {...{ allowtransparency: 'true' }}
+                                                        />
+                                                    )
+                                                )}
+                                            </div>
+                                        </CardContent>
 
+                                        {widget.card?.footer?.show && widget.card.footer.text && (
+                                            <CardFooter
+                                                className={cn('text-muted-foreground text-sm', widget.classes?.footer)}
+                                            >
+                                                {widget.card.footer.text}
+                                            </CardFooter>
+                                        )}
+                                    </Card>
+                                ) : (
+                                    <div className={cn('relative w-full', widget.classes?.card)}>
+                                        <div className='relative h-full w-full' style={iframeProps.containerStyle}>
+                                            {isNativeSurface(widget) ? (
+                                                <div
+                                                    className='h-full w-full overflow-auto'
+                                                    data-testid='plugin-native-widget'
+                                                >
+                                                    <PluginSurfaceRenderer
+                                                        plugin={widget.plugin}
+                                                        blocks={widget.blocks as BuilderBlock[]}
+                                                        routes={(widget.routes ?? {}) as Record<string, SurfaceRoute>}
+                                                        mode='live'
+                                                        context={{
+                                                            serverUuid: derivedContext.serverUuid,
+                                                            vdsId: derivedContext.vdsId,
+                                                            webspaceUuid: derivedContext.webspaceUuid,
+                                                        }}
+                                                    />
+                                                </div>
+                                            ) : (
+                                                !errorStates[widget.id] &&
+                                                widgetSrcs[widget.id] && (
+                                                    <iframe
                                                         key={`${widget.id}-${theme}`}
                                                         data-widget-id={widget.id}
                                                         src={widgetSrcs[widget.id]}
@@ -551,56 +614,7 @@ export function WidgetRenderer({
                                                         onError={() => handleIframeError(widget.id)}
                                                         {...{ allowtransparency: 'true' }}
                                                     />
-                                                )}
-                                            </div>
-                                        </CardContent>
-
-                                        {widget.card?.footer?.show && widget.card.footer.text && (
-                                            <CardFooter
-                                                className={cn('text-muted-foreground text-sm', widget.classes?.footer)}
-                                            >
-                                                {widget.card.footer.text}
-                                            </CardFooter>
-                                        )}
-                                    </Card>
-                                ) : (
-                                    <div className={cn('relative w-full', widget.classes?.card)}>
-                                        <div className='relative h-full w-full' style={iframeProps.containerStyle}>
-                                            {isNativeSurface(widget) ? (
-                                                    <div className='h-full w-full overflow-auto' data-testid='plugin-native-widget'>
-                                                        <PluginSurfaceRenderer
-                                                            plugin={widget.plugin}
-                                                            blocks={widget.blocks as BuilderBlock[]}
-                                                            routes={(widget.routes ?? {}) as Record<string, SurfaceRoute>}
-                                                            mode='live'
-                                                            context={{
-                                                                serverUuid: derivedContext.serverUuid,
-                                                                vdsId: derivedContext.vdsId,
-                                                                webspaceUuid: derivedContext.webspaceUuid,
-                                                            }}
-                                                        />
-                                                    </div>
-                                                ) : !errorStates[widget.id] && widgetSrcs[widget.id] && (
-                                                <iframe
-
-                                                    key={`${widget.id}-${theme}`}
-                                                    data-widget-id={widget.id}
-                                                    src={widgetSrcs[widget.id]}
-                                                    className={cn(
-                                                        'h-full w-full border-0 transition-opacity duration-200',
-                                                        loadingStates[widget.id] !== false
-                                                            ? 'opacity-0'
-                                                            : 'opacity-100',
-                                                        widget.classes?.iframe,
-                                                    )}
-                                                    style={iframeProps.iframeStyle}
-                                                    {...iframeProps.domAttrs}
-                                                    aria-label={iframeProps.ariaLabel}
-                                                    referrerPolicy={iframeProps.referrerPolicy}
-                                                    onLoad={(event) => handleIframeLoad(widget.id, event.currentTarget)}
-                                                    onError={() => handleIframeError(widget.id)}
-                                                    {...{ allowtransparency: 'true' }}
-                                                />
+                                                )
                                             )}
                                         </div>
                                     </div>

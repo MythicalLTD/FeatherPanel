@@ -27,6 +27,7 @@ use App\Plugins\Builder\PluginBuilderSpec;
 use App\Plugins\Builder\PluginBuilderGraph;
 use App\Plugins\Builder\PluginBuilderCatalog;
 use Symfony\Component\HttpFoundation\Request;
+use App\Plugins\Builder\PluginBuilderProjects;
 use Symfony\Component\HttpFoundation\Response;
 use App\Plugins\Builder\PluginBuilderGenerator;
 use App\Plugins\Builder\PluginBuilderInstaller;
@@ -39,10 +40,12 @@ use App\Plugins\Builder\PluginBuilderNotFoundException;
 class PluginBuilderController
 {
     private ?PluginBuilderInstaller $installer;
+    private ?PluginBuilderProjects $projects;
 
-    public function __construct(?PluginBuilderInstaller $installer = null)
+    public function __construct(?PluginBuilderInstaller $installer = null, ?PluginBuilderProjects $projects = null)
     {
         $this->installer = $installer;
+        $this->projects = $projects;
     }
 
     public function catalog(Request $request): Response
@@ -303,6 +306,172 @@ class PluginBuilderController
         ], $result['error'] === null ? 'Graph ran' : 'Graph finished with an error', 200);
     }
 
+    public function listProjects(Request $request): Response
+    {
+        if (($deny = $this->denyUnlessDeveloper()) !== null) {
+            return $deny;
+        }
+
+        try {
+            return ApiResponse::success(['projects' => $this->projects()->list()], 'Projects listed', 200);
+        } catch (\Throwable $e) {
+            return ApiResponse::error('Could not list projects: ' . $e->getMessage(), 'BUILDER_PROJECTS_FAILED', 500);
+        }
+    }
+
+    public function createProject(Request $request): Response
+    {
+        if (($deny = $this->denyUnlessDeveloper(true)) !== null) {
+            return $deny;
+        }
+        $body = json_decode($request->getContent(), true);
+        if (!is_array($body)) {
+            return ApiResponse::error('Invalid request body', 'INVALID_BODY', 400);
+        }
+
+        $presetId = is_string($body['preset'] ?? null) ? trim((string) $body['preset']) : '';
+        $spec = is_array($body['spec'] ?? null) ? $body['spec'] : null;
+        if ($spec === null && $presetId !== '') {
+            $preset = PluginBuilderCatalog::preset($presetId);
+            if ($preset === null || !is_array($preset['spec'] ?? null)) {
+                return ApiResponse::error('Preset not found', 'PRESET_NOT_FOUND', 404);
+            }
+            $spec = $preset['spec'];
+        }
+        if ($spec === null) {
+            $blank = PluginBuilderCatalog::preset('blank');
+            $spec = is_array($blank) && is_array($blank['spec'] ?? null)
+                ? $blank['spec']
+                : PluginBuilderSpec::normalize([]);
+        }
+
+        try {
+            $project = $this->projects()->create($spec, [
+                'name' => $body['name'] ?? null,
+                'description' => $body['description'] ?? null,
+                'demo' => !empty($body['demo']),
+                'tip_step' => (int) ($body['tip_step'] ?? ($body['demo'] ? 1 : 0)),
+            ]);
+        } catch (\Throwable $e) {
+            return ApiResponse::error('Could not create the project: ' . $e->getMessage(), 'BUILDER_PROJECT_CREATE_FAILED', 500);
+        }
+
+        return ApiResponse::success(['project' => $project], 'Project created', 201);
+    }
+
+    public function getProject(Request $request, string $id): Response
+    {
+        if (($deny = $this->denyUnlessDeveloper()) !== null) {
+            return $deny;
+        }
+        $project = $this->projects()->get($id);
+        if ($project === null) {
+            return ApiResponse::error('Project not found', 'BUILDER_PROJECT_NOT_FOUND', 404);
+        }
+
+        return ApiResponse::success(['project' => $project], 'Project loaded', 200);
+    }
+
+    public function updateProject(Request $request, string $id): Response
+    {
+        if (($deny = $this->denyUnlessDeveloper(true)) !== null) {
+            return $deny;
+        }
+        $body = json_decode($request->getContent(), true);
+        if (!is_array($body)) {
+            return ApiResponse::error('Invalid request body', 'INVALID_BODY', 400);
+        }
+
+        try {
+            $project = $this->projects()->update($id, $body);
+        } catch (\Throwable $e) {
+            return ApiResponse::error('Could not save the project: ' . $e->getMessage(), 'BUILDER_PROJECT_SAVE_FAILED', 500);
+        }
+        if ($project === null) {
+            return ApiResponse::error('Project not found', 'BUILDER_PROJECT_NOT_FOUND', 404);
+        }
+
+        return ApiResponse::success(['project' => $project], 'Project saved', 200);
+    }
+
+    public function deleteProject(Request $request, string $id): Response
+    {
+        if (($deny = $this->denyUnlessDeveloper(true)) !== null) {
+            return $deny;
+        }
+        if (!$this->projects()->delete($id)) {
+            return ApiResponse::error('Project not found', 'BUILDER_PROJECT_NOT_FOUND', 404);
+        }
+
+        return ApiResponse::success(['id' => $id], 'Project deleted', 200);
+    }
+
+    public function importProject(Request $request): Response
+    {
+        if (($deny = $this->denyUnlessDeveloper(true)) !== null) {
+            return $deny;
+        }
+
+        $filename = '';
+        $raw = '';
+        $uploaded = $request->files->get('file');
+        if ($uploaded) {
+            if (!$uploaded->isValid()) {
+                return ApiResponse::error('Invalid file upload', 'INVALID_UPLOAD', 400);
+            }
+            if ($uploaded->getSize() > 20 * 1024 * 1024) {
+                return ApiResponse::error('File is too large (max 20MB)', 'UPLOAD_TOO_LARGE', 413);
+            }
+            $filename = (string) $uploaded->getClientOriginalName();
+            $raw = (string) file_get_contents($uploaded->getPathname());
+        } else {
+            $body = json_decode($request->getContent(), true);
+            if (is_array($body)) {
+                if (is_array($body['spec'] ?? null) || is_array($body['project'] ?? null)) {
+                    $payload = is_array($body['project'] ?? null) ? $body['project'] : $body;
+                    try {
+                        $project = $this->projects()->create(
+                            is_array($payload['spec'] ?? null) ? $payload['spec'] : $payload,
+                            [
+                                'name' => $payload['name'] ?? $body['name'] ?? null,
+                                'description' => $payload['description'] ?? $body['description'] ?? null,
+                            ]
+                        );
+                    } catch (\Throwable $e) {
+                        return ApiResponse::error('Could not import the project: ' . $e->getMessage(), 'BUILDER_PROJECT_IMPORT_FAILED', 500);
+                    }
+
+                    return ApiResponse::success(['project' => $project], 'Project imported', 201);
+                }
+                if (is_string($body['content'] ?? null)) {
+                    $raw = (string) $body['content'];
+                    $filename = (string) ($body['filename'] ?? 'import.json');
+                } elseif (is_string($body['json'] ?? null)) {
+                    $raw = (string) $body['json'];
+                    $filename = 'import.json';
+                }
+            }
+            if ($raw === '') {
+                $raw = $request->getContent();
+                $filename = 'import.bin';
+            }
+        }
+
+        if ($raw === '') {
+            return ApiResponse::error('Upload a .fpa or builder.json file', 'INVALID_BODY', 400);
+        }
+
+        try {
+            $project = $this->projects()->import($raw, $filename);
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'BUILDER_PROJECT_IMPORT_INVALID', 422);
+        } catch (\Throwable $e) {
+            return ApiResponse::error('Could not import the project: ' . $e->getMessage(), 'BUILDER_PROJECT_IMPORT_FAILED', 500);
+        }
+
+        return ApiResponse::success(['project' => $project], 'Project imported', 201);
+    }
+
     /**
      * @return array{0: array<string, mixed>|null, 1: list<string>}
      */
@@ -320,6 +489,11 @@ class PluginBuilderController
     private function installer(): PluginBuilderInstaller
     {
         return $this->installer ??= new PluginBuilderInstaller();
+    }
+
+    private function projects(): PluginBuilderProjects
+    {
+        return $this->projects ??= new PluginBuilderProjects();
     }
 
     private function denyUnlessDeveloper(bool $writes = false): ?Response

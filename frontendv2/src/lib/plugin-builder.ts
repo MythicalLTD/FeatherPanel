@@ -23,6 +23,9 @@ export const BLOCK_TYPES = [
     'stat',
     'badges',
     'table',
+    'data_table',
+    'filter_bar',
+    'detail_panel',
     'list',
     'keyvalue',
     'alert',
@@ -120,6 +123,12 @@ export interface EventField {
     message: string;
     code: string;
     graph_id?: string;
+}
+
+export interface CustomEventField {
+    id: string;
+    label: string;
+    description: string;
 }
 
 export interface CronField {
@@ -220,6 +229,43 @@ export interface AssetField {
     js: string;
 }
 
+export interface ThemeField {
+    enabled: boolean;
+    id: string;
+    name: string;
+    css: string;
+    tokens_json: string;
+}
+
+export interface UiPackField {
+    enabled: boolean;
+    id: string;
+    name: string;
+    overrides_json: string;
+}
+
+export interface MiddlewareField {
+    id: string;
+    class_name: string;
+    code: string;
+}
+
+export interface CommandField {
+    id: string;
+    name: string;
+    description: string;
+    action: string;
+    code: string;
+    graph_id?: string;
+}
+
+export interface PowerActionField {
+    id: string;
+    target: string;
+    cancel_message: string;
+    when: string;
+}
+
 export interface PluginSpec {
     builder_version?: number;
     meta: PluginMeta;
@@ -230,12 +276,19 @@ export interface PluginSpec {
     widgets: WidgetSurface[];
     routes: RouteField[];
     events: EventField[];
+    custom_events: CustomEventField[];
     crons: CronField[];
     graphs: LogicGraph[];
     tables: TableField[];
     hooks: HookField[];
     mail_templates: MailTemplateField[];
     assets: AssetField;
+    frontend: { mode: 'html' | 'react' };
+    theme: ThemeField;
+    ui_pack: UiPackField;
+    middleware: MiddlewareField[];
+    commands: CommandField[];
+    power_actions: PowerActionField[];
 }
 
 export interface CatalogComponent {
@@ -323,7 +376,59 @@ export function defaultProps(type: BlockType): Record<string, unknown> {
         case 'badges':
             return { items: [{ label: 'Ready', tone: 'success' }] };
         case 'table':
-            return { source: 'route', route: '', graph_id: '', field: '', columns: [{ key: 'name', label: 'Name' }], empty: 'Nothing here yet.' };
+            return {
+                source: 'route',
+                route: '',
+                graph_id: '',
+                field: '',
+                columns: [{ key: 'name', label: 'Name' }],
+                empty: 'Nothing here yet.',
+                search: { enabled: false, param: 'query', placeholder: 'Search…' },
+                row_actions: [],
+            };
+        case 'data_table':
+            return {
+                source: 'route',
+                route: '',
+                graph_id: '',
+                field: '',
+                columns: [
+                    { key: 'name', label: 'Name' },
+                    { key: 'description', label: 'Description' },
+                ],
+                empty: 'Nothing here yet.',
+                icon_key: 'icon_url',
+                pagination: true,
+                detail_panel: '',
+                row_actions: [],
+            };
+        case 'filter_bar':
+            return {
+                target_table: '',
+                submit: 'Search',
+                fields: [
+                    {
+                        name: 'query',
+                        label: 'Search',
+                        type: 'text',
+                        placeholder: 'Search…',
+                        required: false,
+                        options: [],
+                    },
+                ],
+            };
+        case 'detail_panel':
+            return {
+                title: 'Details',
+                versions_route: '',
+                install_route: '',
+                map: { project_id: 'id' },
+                version_id_key: 'id',
+                version_label_key: 'name',
+                install_map: { version_id: 'id' },
+                install_label: 'Install',
+                empty: 'Select a row to see versions.',
+            };
         case 'keyvalue':
             return { items: [{ key: 'Label', value: 'Value' }] };
         case 'alert':
@@ -385,9 +490,10 @@ export function defaultProps(type: BlockType): Record<string, unknown> {
                 message: 'Done.',
                 confirm: '',
                 output: '',
+                refresh_table: '',
             };
         case 'form':
-            return { title: '', submit: 'Save', target: 'route', route: '', fields: [] };
+            return { title: '', submit: 'Save', target: 'route', route: '', refresh_table: '', fields: [] };
         case 'toggle':
         case 'select':
             return { label: 'Option', description: '', target: 'setting', setting: '', route: '', options: [] };
@@ -439,15 +545,21 @@ export function emptySpec(): PluginSpec {
         widgets: [],
         routes: [],
         events: [],
+        custom_events: [],
         crons: [],
         graphs: [],
         tables: [],
         hooks: [],
         mail_templates: [],
         assets: { css: '', js: '' },
+        frontend: { mode: 'html' },
+        theme: { enabled: false, id: 'default', name: 'Studio Theme', css: '', tokens_json: '' },
+        ui_pack: { enabled: false, id: 'default', name: 'Studio UI Pack', overrides_json: '' },
+        middleware: [],
+        commands: [],
+        power_actions: [],
     };
 }
-
 
 export function hydrateSpec(spec: PluginSpec): PluginSpec {
     const fallback = emptySpec();
@@ -462,6 +574,7 @@ export function hydrateSpec(spec: PluginSpec): PluginSpec {
         widgets: spec.widgets ?? [],
         routes: spec.routes ?? [],
         events: spec.events ?? [],
+        custom_events: spec.custom_events ?? [],
         crons: spec.crons ?? [],
         graphs: spec.graphs ?? [],
         tables: spec.tables ?? [],
@@ -471,6 +584,12 @@ export function hydrateSpec(spec: PluginSpec): PluginSpec {
             css: spec.assets?.css ?? '',
             js: spec.assets?.js ?? '',
         },
+        frontend: { mode: spec.frontend?.mode === 'react' ? 'react' : 'html' },
+        theme: { ...fallback.theme, ...(spec.theme ?? {}) },
+        ui_pack: { ...fallback.ui_pack, ...(spec.ui_pack ?? {}) },
+        middleware: spec.middleware ?? [],
+        commands: spec.commands ?? [],
+        power_actions: spec.power_actions ?? [],
     };
 }
 

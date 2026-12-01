@@ -55,4 +55,28 @@ return function (RouteCollection $routes): void {
     $app->registerAdminRoute($routes, 'admin-plugin-builder-load', '/api/admin/plugin-builder/plugins/{identifier}', function (Request $request, array $args) {
         return (new PluginBuilderController())->load($request, (string) ($args['identifier'] ?? ''));
     }, Permissions::ADMIN_ROOT);
+
+    $app->registerAdminRoute($routes, 'admin-plugin-builder-projects-list', '/api/admin/plugin-builder/projects', function (Request $request) {
+        return (new PluginBuilderController())->listProjects($request);
+    }, Permissions::ADMIN_ROOT);
+
+    $app->registerAdminRoute($routes, 'admin-plugin-builder-projects-create', '/api/admin/plugin-builder/projects', function (Request $request) {
+        return (new PluginBuilderController())->createProject($request);
+    }, Permissions::ADMIN_ROOT, ['POST']);
+
+    $app->registerAdminRoute($routes, 'admin-plugin-builder-projects-import', '/api/admin/plugin-builder/projects/import', function (Request $request) {
+        return (new PluginBuilderController())->importProject($request);
+    }, Permissions::ADMIN_ROOT, ['POST']);
+
+    $app->registerAdminRoute($routes, 'admin-plugin-builder-projects-get', '/api/admin/plugin-builder/projects/{id}', function (Request $request, array $args) {
+        return (new PluginBuilderController())->getProject($request, (string) ($args['id'] ?? ''));
+    }, Permissions::ADMIN_ROOT);
+
+    $app->registerAdminRoute($routes, 'admin-plugin-builder-projects-update', '/api/admin/plugin-builder/projects/{id}', function (Request $request, array $args) {
+        return (new PluginBuilderController())->updateProject($request, (string) ($args['id'] ?? ''));
+    }, Permissions::ADMIN_ROOT, ['PUT']);
+
+    $app->registerAdminRoute($routes, 'admin-plugin-builder-projects-delete', '/api/admin/plugin-builder/projects/{id}', function (Request $request, array $args) {
+        return (new PluginBuilderController())->deleteProject($request, (string) ($args['id'] ?? ''));
+    }, Permissions::ADMIN_ROOT, ['DELETE']);
 };

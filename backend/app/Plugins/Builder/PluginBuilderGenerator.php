@@ -111,6 +111,29 @@ class PluginBuilderGenerator
             $files['Frontend/index.js'] = $js;
         }
 
+        foreach (self::themeFiles($spec) as $path => $content) {
+            $files[$path] = $content;
+        }
+        foreach (self::uiPackFiles($spec) as $path => $content) {
+            $files[$path] = $content;
+        }
+        foreach (self::middlewareFiles($spec, $identifier) as $path => $content) {
+            $files[$path] = $content;
+        }
+        foreach (self::commandFiles($spec, $identifier) as $path => $content) {
+            $files[$path] = $content;
+        }
+        if (($spec['frontend']['mode'] ?? 'html') === 'react') {
+            foreach (self::reactAppFiles($spec, $identifier) as $path => $content) {
+                $files[$path] = $content;
+            }
+        }
+        if ($identifier === 'mcpluginmgr') {
+            foreach (self::mcPluginManagerHelperFiles($identifier) as $path => $content) {
+                $files[$path] = $content;
+            }
+        }
+
         $files['README.md'] = self::readme($spec, $className);
 
         ksort($files);
@@ -498,6 +521,26 @@ class PluginBuilderGenerator
                 $hook = var_export($event['event'], true);
             }
             $listeners .= "        \$event->on({$hook}, static function (...\$args) {\n{$body}\n        });\n\n";
+        }
+        $middleware = is_array($spec['middleware'] ?? null) ? $spec['middleware'] : [];
+        if ($middleware !== []) {
+            $eventClasses['App\\Plugins\\Events\\Events\\AppEvent'] = true;
+            $mwLines = '';
+            foreach ($middleware as $mw) {
+                $mwId = (string) ($mw['id'] ?? '');
+                if ($mwId === '') {
+                    continue;
+                }
+                $mwClass = self::className((string) ($mw['class_name'] ?? $mwId)) ?: self::className($mwId);
+                $fqcn = 'App\\Addons\\' . $id . '\\middleware\\' . $mwClass;
+                $mwLines .= '            if ($router !== null && class_exists(' . var_export($fqcn, true) . ")) {\n"
+                    . "                // Attach by mutating route defaults in your middleware class as needed.\n"
+                    . "            }\n";
+            }
+            $listeners .= "        \$event->on(AppEvent::onRouterReady(), static function (\$payload) {\n"
+                . "            \$router = is_array(\$payload) ? (\$payload['router'] ?? null) : \$payload;\n"
+                . $mwLines
+                . "        });\n\n";
         }
         foreach (array_keys($eventClasses) as $class) {
             $uses[] = $class;
@@ -944,7 +987,7 @@ PHP;
             . "        \$stmt = Database::getPdoConnection()->query('SELECT * FROM `' . self::TABLE . '` ORDER BY `id` DESC LIMIT ' . \$limit);\n"
             . "        \$rows = \$stmt ? \$stmt->fetchAll(\\PDO::FETCH_ASSOC) : [];\n"
             . "        return is_array(\$rows) ? \$rows : [];\n    }\n\n"
-            . "    /**\n     * @param array<string, string> \$data\n     */\n"
+            . "    /**\n     * @param array<string, mixed> \$data\n     */\n"
             . "    public static function insert(array \$data): int\n    {\n"
             . '        $allowed = ' . self::export($columns) . ";\n"
             . "        \$fields = [];\n        \$params = [];\n"
@@ -952,7 +995,27 @@ PHP;
             . "        if (\$fields === []) {\n            throw new \\InvalidArgumentException('No columns to insert');\n        }\n"
             . "        \$sql = 'INSERT INTO `' . self::TABLE . '` (' . implode(', ', \$fields) . ') VALUES (' . implode(', ', array_keys(\$params)) . ')';\n"
             . "        \$pdo = Database::getPdoConnection();\n        \$stmt = \$pdo->prepare(\$sql);\n        \$stmt->execute(\$params);\n"
-            . "        return (int) \$pdo->lastInsertId();\n    }\n}\n";
+            . "        return (int) \$pdo->lastInsertId();\n    }\n\n"
+            . "    public static function create(array \$data): int\n    {\n        return self::insert(\$data);\n    }\n\n"
+            . "    public static function getAll(int \$limit = 200): array\n    {\n        return self::list(\$limit);\n    }\n\n"
+            . "    /**\n     * @return array<string, mixed>|null\n     */\n"
+            . "    public static function getById(int \$id): ?array\n    {\n"
+            . "        \$stmt = Database::getPdoConnection()->prepare('SELECT * FROM `' . self::TABLE . '` WHERE `id` = :id LIMIT 1');\n"
+            . "        \$stmt->execute([':id' => \$id]);\n"
+            . "        \$row = \$stmt->fetch(\\PDO::FETCH_ASSOC);\n"
+            . "        return is_array(\$row) ? \$row : null;\n    }\n\n"
+            . "    /**\n     * @param array<string, mixed> \$data\n     */\n"
+            . "    public static function update(int \$id, array \$data): bool\n    {\n"
+            . '        $allowed = ' . self::export($columns) . ";\n"
+            . "        \$sets = [];\n        \$params = [':id' => \$id];\n"
+            . "        foreach (\$allowed as \$column) {\n            if (array_key_exists(\$column, \$data)) {\n                \$sets[] = '`' . \$column . '` = :' . \$column;\n                \$params[':' . \$column] = \$data[\$column];\n            }\n        }\n"
+            . "        if (\$sets === []) {\n            return false;\n        }\n"
+            . "        \$sql = 'UPDATE `' . self::TABLE . '` SET ' . implode(', ', \$sets) . ' WHERE `id` = :id';\n"
+            . "        \$stmt = Database::getPdoConnection()->prepare(\$sql);\n"
+            . "        return \$stmt->execute(\$params);\n    }\n\n"
+            . "    public static function delete(int \$id): bool\n    {\n"
+            . "        \$stmt = Database::getPdoConnection()->prepare('DELETE FROM `' . self::TABLE . '` WHERE `id` = :id');\n"
+            . "        return \$stmt->execute([':id' => \$id]);\n    }\n}\n";
     }
 
     /**
@@ -1055,7 +1118,10 @@ PHP;
             if ($page['area'] === 'public') {
                 continue;
             }
-            $component = '/' . $identifier . '/' . $page['id'] . '.html';
+            $react = (($spec['frontend']['mode'] ?? 'html') === 'react');
+            $component = $react
+                ? '/' . $identifier . '/dist/index.html'
+                : '/' . $identifier . '/' . $page['id'] . '.html';
             $item = [
                 'name' => $page['title'] !== '' ? $page['title'] : $page['id'],
                 'lucideIcon' => $page['icon'] !== '' ? $page['icon'] : 'puzzle',
@@ -1295,8 +1361,9 @@ PHP;
             $spec['hooks'],
             static fn (array $hook): bool => $hook['kind'] === 'action' && $hook['target'] !== ''
         ));
+        $powerActions = is_array($spec['power_actions'] ?? null) ? $spec['power_actions'] : [];
         $userJs = trim((string) ($spec['assets']['js'] ?? ''));
-        if ($hooks === [] && $userJs === '') {
+        if ($hooks === [] && $powerActions === [] && $userJs === '') {
             return '';
         }
 
@@ -1393,11 +1460,920 @@ PHP;
                 . "  boot();\n"
                 . "})();\n";
         }
+        if ($powerActions !== []) {
+            $encoded = json_encode(array_map(static function (array $action) use ($identifier): array {
+                return [
+                    'id' => $identifier . '.' . $action['id'],
+                    'target' => $action['target'],
+                    'cancel_message' => $action['cancel_message'],
+                    'when' => $action['when'],
+                ];
+            }, $powerActions), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $parts[] = "(function () {\n"
+                . "  var guards = {$encoded};\n"
+                . "  function boot() {\n"
+                . "    var FP = window.FeatherPanel;\n"
+                . "    if (!FP || !FP.actions || !FP.actions.register) return setTimeout(boot, 50);\n"
+                . "    guards.forEach(function (guard) {\n"
+                . "      FP.actions.register(guard.target, {\n"
+                . "        id: guard.id,\n"
+                . "        priority: 100,\n"
+                . "        handler: async function (ctx, next) {\n"
+                . "          var match = !guard.when || String((ctx && ctx.action) || '') === String(guard.when);\n"
+                . "          if (match && guard.cancel_message && !window.confirm(guard.cancel_message)) {\n"
+                . "            if (ctx && typeof ctx.cancel === 'function') ctx.cancel('aborted');\n"
+                . "            return;\n"
+                . "          }\n"
+                . "          if (typeof next === 'function') await next();\n"
+                . "        }\n"
+                . "      });\n"
+                . "    });\n"
+                . "  }\n"
+                . "  boot();\n"
+                . "})();\n";
+        }
         if ($userJs !== '') {
             $parts[] = $userJs;
         }
 
         return implode("\n", $parts) . "\n";
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, string>
+     */
+    private static function themeFiles(array $spec): array
+    {
+        $theme = is_array($spec['theme'] ?? null) ? $spec['theme'] : [];
+        if (empty($theme['enabled'])) {
+            return [];
+        }
+        $tokens = [];
+        $raw = trim((string) ($theme['tokens_json'] ?? ''));
+        if ($raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                $tokens = $decoded;
+            }
+        }
+        if ($tokens === []) {
+            $tokens = [
+                'light' => [
+                    'background' => '210 40% 98%',
+                    'foreground' => '222 47% 11%',
+                    'primary' => '199 89% 48%',
+                    'primary-foreground' => '0 0% 100%',
+                    'muted' => '210 40% 96%',
+                    'muted-foreground' => '215 16% 47%',
+                    'border' => '214 32% 91%',
+                    'ring' => '199 89% 48%',
+                    'radius' => '0.5rem',
+                ],
+                'dark' => [
+                    'background' => '222 47% 7%',
+                    'foreground' => '210 40% 98%',
+                    'primary' => '199 89% 48%',
+                    'primary-foreground' => '0 0% 100%',
+                    'muted' => '217 33% 17%',
+                    'muted-foreground' => '215 20% 65%',
+                    'border' => '217 33% 17%',
+                    'ring' => '199 89% 48%',
+                    'radius' => '0.5rem',
+                ],
+            ];
+        }
+        $pack = [
+            'id' => (string) ($theme['id'] ?? 'default'),
+            'name' => (string) ($theme['name'] ?? 'Studio Theme'),
+            'tokens' => $tokens,
+        ];
+        $css = trim((string) ($theme['css'] ?? ''));
+        if ($css !== '') {
+            $pack['css'] = 'theme.css';
+        }
+        $files = ['Frontend/theme.json' => self::encodeJson($pack)];
+        if ($css !== '') {
+            $files['Frontend/theme.css'] = $css . (str_ends_with($css, "\n") ? '' : "\n");
+        }
+
+        return $files;
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, string>
+     */
+    private static function uiPackFiles(array $spec): array
+    {
+        $pack = is_array($spec['ui_pack'] ?? null) ? $spec['ui_pack'] : [];
+        if (empty($pack['enabled'])) {
+            return [];
+        }
+        $overrides = [];
+        $raw = trim((string) ($pack['overrides_json'] ?? ''));
+        if ($raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                $overrides = $decoded;
+            }
+        }
+        $files = [
+            'Frontend/ui.json' => self::encodeJson([
+                'id' => (string) ($pack['id'] ?? 'default'),
+                'name' => (string) ($pack['name'] ?? 'Studio UI Pack'),
+            ]),
+        ];
+        if ($overrides !== []) {
+            $files['Frontend/overrides.json'] = self::encodeJson($overrides);
+        }
+
+        return $files;
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, string>
+     */
+    private static function middlewareFiles(array $spec, string $identifier): array
+    {
+        $files = [];
+        foreach ($spec['middleware'] ?? [] as $mw) {
+            $id = (string) ($mw['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $className = self::className((string) ($mw['class_name'] ?? $id)) ?: self::className($id);
+            $body = trim((string) ($mw['code'] ?? ''));
+            if ($body === '') {
+                $body = 'return $next($request);';
+            }
+            $files['middleware/' . $className . '.php'] = "<?php\n\nnamespace App\\Addons\\{$identifier}\\middleware;\n\n"
+                . "use App\\Middleware\\MiddlewareInterface;\n"
+                . "use Symfony\\Component\\HttpFoundation\\Request;\n"
+                . "use Symfony\\Component\\HttpFoundation\\Response;\n\n"
+                . "class {$className} implements MiddlewareInterface\n{\n"
+                . "    public function handle(Request \$request, callable \$next): Response\n    {\n"
+                . self::indent($body, 8) . "\n"
+                . "    }\n}\n";
+        }
+
+        return $files;
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, string>
+     */
+    private static function commandFiles(array $spec, string $identifier): array
+    {
+        $files = [];
+        foreach ($spec['commands'] ?? [] as $cmd) {
+            $id = (string) ($cmd['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $className = self::className($id);
+            $name = (string) ($cmd['name'] ?? $id);
+            $description = (string) ($cmd['description'] ?? '');
+            if (($cmd['action'] ?? 'custom') === 'graph') {
+                $body = trim(PluginBuilderGraph::compile($spec, (string) ($cmd['graph_id'] ?? ''), 'cli'));
+            } else {
+                $body = trim((string) ($cmd['code'] ?? ''));
+                if ($body === '') {
+                    $body = "\$app = \\App\\Cli\\App::getInstance();\n\$app->send('&a" . addslashes($name) . " ran.');";
+                }
+            }
+            $files['Commands/' . $className . '.php'] = "<?php\n\nnamespace App\\Addons\\{$identifier}\\Commands;\n\n"
+                . "use App\\Cli\\CommandBuilder;\n\n"
+                . "class {$className} implements CommandBuilder\n{\n"
+                . "    public static function getDescription(): string\n    {\n        return " . var_export($description !== '' ? $description : $name, true) . ";\n    }\n\n"
+                . "    public static function getSubCommands(): array\n    {\n        return [];\n    }\n\n"
+                . "    public static function execute(array \$args): void\n    {\n"
+                . self::indent($body, 8) . "\n"
+                . "    }\n}\n";
+        }
+
+        return $files;
+    }
+
+    /**
+     * Provider adapter stubs for the Minecraft Plugin Manager gallery preset.
+     *
+     * @return array<string, string>
+     */
+    private static function mcPluginManagerHelperFiles(string $identifier): array
+    {
+        $header = self::phpHeader($identifier);
+
+        return [
+            'Helpers/PluginProvider.php' => $header
+                . "namespace App\\Addons\\{$identifier}\\Helpers;\n\n"
+                . "enum PluginProvider: string\n{\n"
+                . "    case Modrinth = 'modrinth';\n"
+                . "    case CurseForge = 'curseforge';\n"
+                . "    case Hangar = 'hangar';\n"
+                . "    case Polymart = 'polymart';\n"
+                . "    case SpigotMC = 'spigotmc';\n"
+                . "}\n",
+            'Helpers/ProviderAdapters.php' => $header
+                . "namespace App\\Addons\\{$identifier}\\Helpers;\n\n"
+                . "/**\n"
+                . " * Marketplace adapters. Studio ships Modrinth fully wired via logic graphs.\n"
+                . " * Fill in the remaining providers without redesigning the React UI.\n"
+                . " */\n"
+                . "final class ProviderAdapters\n{\n"
+                . "    /**\n     * @return array{data: list<array<string, mixed>>, meta: array{pagination: array<string, int>}}\n     */\n"
+                . "    public static function search(PluginProvider \$provider, string \$query, int \$page, int \$pageSize, string \$loader, string \$gameVersion, string \$curseforgeApiKey = ''): array\n    {\n"
+                . "        return match (\$provider) {\n"
+                . "            PluginProvider::Modrinth => ['data' => [], 'meta' => ['pagination' => ['total' => 0, 'count' => 0, 'per_page' => \$pageSize, 'current_page' => \$page, 'total_pages' => 1]]],\n"
+                . "            PluginProvider::CurseForge => self::notImplemented('curseforge', \$curseforgeApiKey === '' ? 'Set curseforge_api_key in settings.' : 'Wire CurseForge search here.'),\n"
+                . "            PluginProvider::Hangar => self::notImplemented('hangar', 'Wire Hangar search here.'),\n"
+                . "            PluginProvider::Polymart => self::notImplemented('polymart', 'Wire Polymart search here.'),\n"
+                . "            PluginProvider::SpigotMC => self::notImplemented('spigotmc', 'Wire SpigotMC search here.'),\n"
+                . "        };\n"
+                . "    }\n\n"
+                . "    /**\n     * @return list<array<string, mixed>>\n     */\n"
+                . "    public static function versions(PluginProvider \$provider, string \$projectId, string \$loader = '', string \$gameVersion = '', string \$curseforgeApiKey = ''): array\n    {\n"
+                . "        return match (\$provider) {\n"
+                . "            PluginProvider::Modrinth => [],\n"
+                . "            default => self::notImplemented(\$provider->value, 'Wire version listing for ' . \$provider->value . '.'),\n"
+                . "        };\n"
+                . "    }\n\n"
+                . "    /**\n     * @return never\n     */\n"
+                . "    private static function notImplemented(string \$provider, string \$hint): array\n    {\n"
+                . "        throw new \\RuntimeException('Provider ' . \$provider . ' is stubbed: ' . \$hint);\n"
+                . "    }\n"
+                . "}\n",
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, string>
+     */
+    private static function reactAppFiles(array $spec, string $identifier): array
+    {
+        $pages = [];
+        $routes = [];
+        foreach ($spec['routes'] as $route) {
+            $routes[$route['id']] = [
+                'id' => $route['id'],
+                'area' => $route['area'],
+                'method' => $route['method'],
+                'path' => $route['path'],
+            ];
+        }
+        foreach ($spec['pages'] as $page) {
+            $pages[] = [
+                'id' => $page['id'],
+                'title' => $page['title'] !== '' ? $page['title'] : $page['id'],
+                'path' => $page['path'],
+                'area' => $page['area'],
+                'blocks' => $page['blocks'],
+            ];
+        }
+        $pagesJson = self::encodeJson($pages);
+        $routesJson = self::encodeJson($routes);
+        $package = [
+            'name' => $identifier . '-frontend',
+            'private' => true,
+            'version' => '1.0.0',
+            'type' => 'module',
+            'scripts' => ['dev' => 'vite', 'build' => 'vite build'],
+            'dependencies' => ['react' => '^18.3.1', 'react-dom' => '^18.3.1'],
+            'devDependencies' => ['@vitejs/plugin-react' => '^4.3.4', 'vite' => '^5.4.11', '@types/react' => '^18.3.12', '@types/react-dom' => '^18.3.1', 'typescript' => '^5.6.3'],
+        ];
+
+        return [
+            'Frontend/App/package.json' => self::encodeJson($package),
+            'Frontend/App/tsconfig.json' => self::encodeJson([
+                'compilerOptions' => [
+                    'target' => 'ES2020',
+                    'lib' => ['ES2020', 'DOM', 'DOM.Iterable'],
+                    'module' => 'ESNext',
+                    'skipLibCheck' => true,
+                    'moduleResolution' => 'bundler',
+                    'jsx' => 'react-jsx',
+                    'strict' => true,
+                    'resolveJsonModule' => true,
+                    'isolatedModules' => true,
+                    'noEmit' => true,
+                ],
+                'include' => ['src'],
+            ]),
+            'Frontend/App/vite.config.ts' => "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({\n  plugins: [react()],\n  base: './',\n  build: {\n    outDir: '../Components/dist',\n    emptyOutDir: true,\n  },\n});\n",
+            'Frontend/App/index.html' => "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>{$identifier}</title>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  </body>\n</html>\n",
+            'Frontend/App/src/main.tsx' => "import React from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App } from './App';\nimport './styles.css';\n\ncreateRoot(document.getElementById('root')!).render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>,\n);\n",
+            'Frontend/App/src/pages.json' => $pagesJson . "\n",
+            'Frontend/App/src/routes.json' => $routesJson . "\n",
+            'Frontend/App/src/plugin.json' => self::encodeJson(['identifier' => $identifier]) . "\n",
+            'Frontend/App/src/styles.css' => self::reactStylesCss(),
+            'Frontend/App/src/lib/api.ts' => self::reactApiTs($identifier),
+            'Frontend/App/src/components/FilterBar.tsx' => self::reactFilterBarTsx(),
+            'Frontend/App/src/components/DataTable.tsx' => self::reactDataTableTsx(),
+            'Frontend/App/src/components/DetailPanel.tsx' => self::reactDetailPanelTsx(),
+            'Frontend/App/src/components/BlockTree.tsx' => self::reactBlockTreeTsx(),
+            'Frontend/App/src/App.tsx' => self::reactAppTsx(),
+        ];
+    }
+
+    private static function reactStylesCss(): string
+    {
+        return <<<'CSS'
+:root { color-scheme: dark; --bg:#0c0c0e; --panel:#16161c; --border:#2c2c36; --text:#ececef; --muted:#8a8a96; --accent:#f0a020; --danger:#e05048; --radius:8px; }
+* { box-sizing: border-box; }
+body { margin:0; font:14px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--text); }
+.fp-app { max-width:1100px; margin:0 auto; padding:20px; }
+.fp-tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
+.fp-tab, .fp-btn { appearance:none; border:1px solid var(--border); background:var(--panel); color:var(--text); border-radius:var(--radius); padding:8px 12px; cursor:pointer; }
+.fp-tab.is-active, .fp-btn-primary { background:var(--accent); color:#111; border-color:var(--accent); }
+.fp-btn-danger { background:var(--danger); border-color:var(--danger); color:#fff; }
+.fp-btn:disabled { opacity:.55; cursor:progress; }
+.fp-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:14px; padding:12px; border:1px solid var(--border); border-radius:var(--radius); background:var(--panel); }
+.fp-filters label { display:grid; gap:4px; font-size:12px; color:var(--muted); }
+.fp-input, .fp-select { width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:#0f0f13; color:var(--text); }
+.fp-table-wrap { border:1px solid var(--border); border-radius:var(--radius); overflow:auto; background:var(--panel); }
+.fp-table { width:100%; border-collapse:collapse; }
+.fp-table th, .fp-table td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:middle; }
+.fp-table th { font-size:12px; color:var(--muted); }
+.fp-row { cursor:pointer; }
+.fp-row:hover { background:#1e1e26; }
+.fp-row.is-selected { background:#252530; box-shadow:inset 3px 0 0 var(--accent); }
+.fp-icon { width:36px; height:36px; border-radius:8px; object-fit:cover; background:#222; }
+.fp-muted { color:var(--muted); }
+.fp-pager { display:flex; gap:8px; align-items:center; justify-content:flex-end; padding:10px 0; }
+.fp-detail { margin-top:16px; padding:14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--panel); display:grid; gap:10px; }
+.fp-badge { display:inline-flex; padding:2px 8px; border-radius:999px; background:#2a2a34; color:var(--accent); font-size:11px; font-weight:600; }
+.fp-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.fp-stack { display:grid; gap:12px; }
+.fp-alert { padding:10px 12px; border-radius:var(--radius); border:1px solid var(--border); background:#1a1a22; }
+CSS;
+    }
+
+    private static function reactApiTs(string $identifier): string
+    {
+        $id = json_encode($identifier);
+
+        return <<<TS
+export type PluginRoute = { id: string; area: string; method: string; path: string };
+export type Pagination = { total: number; count: number; per_page: number; current_page: number; total_pages: number };
+
+function serverUuid(): string {
+  const fromPath = window.location.pathname.match(/\\/server\\/([^/]+)/);
+  if (fromPath?.[1]) return fromPath[1];
+  return new URLSearchParams(window.location.search).get('serverUuid') || '';
+}
+
+export function routeUrl(route: PluginRoute, pluginId = {$id}): string {
+  const path = String(route.path || '').replace(/^\\/+/, '');
+  if (route.area === 'admin') return `/api/admin/\${pluginId}/\${path}`;
+  if (route.area === 'user') return `/api/user/\${pluginId}/\${path}`;
+  if (route.area === 'server') {
+    const uuid = serverUuid();
+    return `/api/user/servers/\${encodeURIComponent(uuid)}/addons/\${pluginId}/\${path}`;
+  }
+  return `/api/addons/\${pluginId}/\${path}`;
+}
+
+export async function callRoute(route: PluginRoute, opts?: { query?: Record<string, unknown>; body?: unknown }) {
+  const method = String(route.method || 'GET').toUpperCase();
+  let url = routeUrl(route);
+  if (opts?.query) {
+    const qs = new URLSearchParams();
+    Object.entries(opts.query).forEach(([k, v]) => {
+      if (v === undefined || v === null || v === '') return;
+      qs.set(k, String(v));
+    });
+    const s = qs.toString();
+    if (s) url += (url.includes('?') ? '&' : '?') + s;
+  }
+  const init: RequestInit = { method, credentials: 'include', headers: { Accept: 'application/json' } };
+  if (opts?.body !== undefined && method !== 'GET' && method !== 'HEAD') {
+    (init.headers as Record<string, string>)['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(opts.body);
+  }
+  const res = await fetch(url, init);
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.success === false) {
+    throw new Error(json.error_message || json.message || `Request failed (\${res.status})`);
+  }
+  return json;
+}
+
+export function rowsOf(payload: any): any[] {
+  const data = payload?.data !== undefined ? payload.data : payload;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.rows)) return data.rows;
+  if (Array.isArray(data?.items)) return data.items;
+  return [];
+}
+
+export function paginationOf(payload: any): Pagination | null {
+  const data = payload?.data !== undefined ? payload.data : payload;
+  const p = data?.meta?.pagination || payload?.meta?.pagination;
+  return p && typeof p === 'object' ? p as Pagination : null;
+}
+
+export function pick(obj: any, path: string) {
+  if (!path) return obj;
+  return path.split('.').reduce((acc: any, key) => (acc == null ? undefined : acc[key]), obj);
+}
+TS;
+    }
+
+    private static function reactFilterBarTsx(): string
+    {
+        return <<<'TSX'
+import { useState } from 'react';
+
+type Field = { name: string; label?: string; type?: string; placeholder?: string; required?: boolean; options?: string[] };
+
+export function FilterBar({
+  fields,
+  submitLabel,
+  onSubmit,
+}: {
+  fields: Field[];
+  submitLabel: string;
+  onSubmit: (values: Record<string, string>) => void;
+}) {
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    fields.forEach((f) => { init[f.name] = ''; });
+    return init;
+  });
+
+  return (
+    <form
+      className="fp-filters"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(values);
+      }}
+    >
+      {fields.map((field) => (
+        <label key={field.name}>
+          {field.label || field.name}
+          {field.type === 'select' ? (
+            <select
+              className="fp-select"
+              value={values[field.name] ?? ''}
+              onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.value }))}
+            >
+              <option value="">Any</option>
+              {(field.options || []).map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          ) : (
+            <input
+              className="fp-input"
+              type={field.type === 'number' ? 'number' : 'text'}
+              placeholder={field.placeholder || ''}
+              required={Boolean(field.required)}
+              value={values[field.name] ?? ''}
+              onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.value }))}
+            />
+          )}
+        </label>
+      ))}
+      <div style={{ alignSelf: 'end' }}>
+        <button className="fp-btn fp-btn-primary" type="submit">{submitLabel}</button>
+      </div>
+    </form>
+  );
+}
+TSX;
+    }
+
+    private static function reactDataTableTsx(): string
+    {
+        return <<<'TSX'
+import { callRoute, paginationOf, pick, rowsOf, type PluginRoute, type Pagination } from '../lib/api';
+import { useEffect, useState } from 'react';
+
+type Col = { key: string; label?: string };
+type RowAction = { id?: string; label?: string; route?: string; confirm?: string; map?: Record<string, string> };
+
+export function DataTable({
+  route,
+  routes,
+  columns,
+  empty,
+  iconKey,
+  pagination,
+  query,
+  rowActions,
+  selectedId,
+  onSelect,
+}: {
+  route?: PluginRoute;
+  routes: Record<string, PluginRoute>;
+  columns: Col[];
+  empty: string;
+  iconKey?: string;
+  pagination?: boolean;
+  query: Record<string, string>;
+  rowActions?: RowAction[];
+  selectedId?: string;
+  onSelect?: (row: any) => void;
+}) {
+  const [rows, setRows] = useState<any[]>([]);
+  const [pageMeta, setPageMeta] = useState<Pagination | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+
+  const load = async (nextPage = page) => {
+    if (!route) { setRows([]); return; }
+    setLoading(true);
+    setError('');
+    try {
+      const json = await callRoute(route, { query: { ...query, page: String(nextPage) } });
+      setRows(rowsOf(json));
+      setPageMeta(paginationOf(json));
+      setPage(nextPage);
+    } catch (e: any) {
+      setRows([]);
+      setPageMeta(null);
+      setError(e?.message || 'Failed to load');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void load(1); }, [route?.id, JSON.stringify(query)]);
+
+  const runAction = async (action: RowAction, row: any) => {
+    if (!action.route || !routes[action.route]) return;
+    if (action.confirm && !window.confirm(action.confirm)) return;
+    const body: Record<string, unknown> = {};
+    Object.entries(action.map || {}).forEach(([k, path]) => { body[k] = pick(row, path); });
+    await callRoute(routes[action.route], { body });
+    await load(page);
+  };
+
+  return (
+    <div>
+      {error ? <div className="fp-alert">{error}</div> : null}
+      <div className="fp-table-wrap">
+        <table className="fp-table">
+          <thead>
+            <tr>
+              {iconKey ? <th></th> : null}
+              {columns.map((c) => <th key={c.key}>{c.label || c.key}</th>)}
+              {rowActions && rowActions.length ? <th>Actions</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {!rows.length ? (
+              <tr><td colSpan={columns.length + (iconKey ? 1 : 0) + (rowActions?.length ? 1 : 0)} className="fp-muted">{loading ? 'Loading…' : empty}</td></tr>
+            ) : rows.map((row, i) => {
+              const id = String(row.id ?? i);
+              return (
+                <tr key={id} className={`fp-row${selectedId === id ? ' is-selected' : ''}`} onClick={() => onSelect?.(row)}>
+                  {iconKey ? <td>{row[iconKey] ? <img className="fp-icon" src={String(row[iconKey])} alt="" /> : <div className="fp-icon" />}</td> : null}
+                  {columns.map((c) => <td key={c.key}>{String(pick(row, c.key) ?? '')}</td>)}
+                  {rowActions && rowActions.length ? (
+                    <td>
+                      <div className="fp-actions" onClick={(e) => e.stopPropagation()}>
+                        {rowActions.map((action) => (
+                          <button key={action.id || action.label} type="button" className="fp-btn" onClick={() => void runAction(action, row)}>
+                            {action.label || 'Run'}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  ) : null}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {pagination && pageMeta ? (
+        <div className="fp-pager">
+          <span className="fp-muted">Page {pageMeta.current_page} / {pageMeta.total_pages}</span>
+          <button type="button" className="fp-btn" disabled={page <= 1 || loading} onClick={() => void load(page - 1)}>Prev</button>
+          <button type="button" className="fp-btn" disabled={page >= pageMeta.total_pages || loading} onClick={() => void load(page + 1)}>Next</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+TSX;
+    }
+
+    private static function reactDetailPanelTsx(): string
+    {
+        return <<<'TSX'
+import { callRoute, pick, rowsOf, type PluginRoute } from '../lib/api';
+import { useEffect, useState } from 'react';
+
+export function DetailPanel({
+  title,
+  empty,
+  row,
+  versionsRoute,
+  installRoute,
+  map,
+  versionIdKey,
+  versionLabelKey,
+  installMap,
+  installLabel,
+}: {
+  title: string;
+  empty: string;
+  row: any | null;
+  versionsRoute?: PluginRoute;
+  installRoute?: PluginRoute;
+  map: Record<string, string>;
+  versionIdKey: string;
+  versionLabelKey: string;
+  installMap: Record<string, string>;
+  installLabel: string;
+}) {
+  const [versions, setVersions] = useState<any[]>([]);
+  const [versionId, setVersionId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    if (!row || !versionsRoute) { setVersions([]); setVersionId(''); return; }
+    const query: Record<string, unknown> = {};
+    Object.entries(map || {}).forEach(([k, path]) => { query[k] = pick(row, path); });
+    void callRoute(versionsRoute, { query })
+      .then((json) => {
+        const list = rowsOf(json);
+        setVersions(list);
+        setVersionId(list[0] ? String(pick(list[0], versionIdKey) ?? '') : '');
+      })
+      .catch((e) => { setVersions([]); setMessage(e.message); });
+  }, [row, versionsRoute?.id]);
+
+  if (!row) return <div className="fp-detail fp-muted">{empty}</div>;
+
+  const install = async () => {
+    if (!installRoute || !versionId) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const selected = versions.find((v) => String(pick(v, versionIdKey)) === versionId) || { id: versionId };
+      const body: Record<string, unknown> = {
+        plugin_id: row.id,
+        plugin_name: row.name || row.title || row.id,
+        provider: row.provider || 'modrinth',
+        version_name: pick(selected, versionLabelKey) || versionId,
+      };
+      Object.entries(installMap || {}).forEach(([k, path]) => {
+        body[k] = path === 'id' || path === versionIdKey ? versionId : pick(selected, path);
+      });
+      if (!body.version_id) body.version_id = versionId;
+      const json = await callRoute(installRoute, { body });
+      setMessage(json.message || 'Installed');
+    } catch (e: any) {
+      setMessage(e?.message || 'Install failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fp-detail">
+      <strong>{title}: {String(row.name || row.title || row.id || '')}</strong>
+      <label className="fp-muted">
+        Version
+        <select className="fp-select" value={versionId} onChange={(e) => setVersionId(e.target.value)}>
+          {!versions.length ? <option value="">No versions</option> : null}
+          {versions.map((v) => {
+            const id = String(pick(v, versionIdKey) ?? '');
+            return <option key={id} value={id}>{String(pick(v, versionLabelKey) ?? id)}</option>;
+          })}
+        </select>
+      </label>
+      <div className="fp-actions">
+        <button type="button" className="fp-btn fp-btn-primary" disabled={!versionId || busy} onClick={() => void install()}>
+          {busy ? 'Installing…' : installLabel}
+        </button>
+      </div>
+      {message ? <div className="fp-muted">{message}</div> : null}
+    </div>
+  );
+}
+TSX;
+    }
+
+    private static function reactBlockTreeTsx(): string
+    {
+        return <<<'TSX'
+import { useMemo, useState } from 'react';
+import { callRoute, type PluginRoute } from '../lib/api';
+import { DataTable } from './DataTable';
+import { DetailPanel } from './DetailPanel';
+import { FilterBar } from './FilterBar';
+
+type Block = { id: string; type: string; props?: Record<string, any>; children?: Block[][] };
+
+export function BlockTree({
+  blocks,
+  routes,
+}: {
+  blocks: Block[];
+  routes: Record<string, PluginRoute>;
+}) {
+  const [queries, setQueries] = useState<Record<string, Record<string, string>>>({});
+  const [selected, setSelected] = useState<Record<string, any>>({});
+  const [busy, setBusy] = useState('');
+  const [flash, setFlash] = useState('');
+
+  const detailBlocks = useMemo(() => {
+    const map: Record<string, Block> = {};
+    const walk = (list: Block[]) => {
+      list.forEach((b) => {
+        if (b.type === 'detail_panel') map[b.id] = b;
+        (b.children || []).forEach(walk);
+      });
+    };
+    walk(blocks);
+    return map;
+  }, [blocks]);
+
+  const refreshTable = (tableId: string) => {
+    if (!tableId) return;
+    setQueries((q) => ({ ...q, [tableId]: { ...(q[tableId] || {}), _r: String(Date.now()) } }));
+  };
+
+  const renderBlocks = (list: Block[]): any =>
+    list.map((block) => {
+      const p = block.props || {};
+      if (block.type === 'tabs') {
+        const tabs = Array.isArray(p.tabs) ? p.tabs : [];
+        return <TabsBlock key={block.id} tabs={tabs} childrenSlots={block.children || []} renderBlocks={renderBlocks} />;
+      }
+      if (block.type === 'section' || block.type === 'stack') {
+        return <div key={block.id} className="fp-stack">{renderBlocks((block.children || [])[0] || [])}</div>;
+      }
+      if (block.type === 'heading') return <h2 key={block.id}>{String(p.text || '')}</h2>;
+      if (block.type === 'text') return <p key={block.id} className="fp-muted">{String(p.text || '')}</p>;
+      if (block.type === 'alert') return <div key={block.id} className="fp-alert"><strong>{String(p.title || '')}</strong> {String(p.text || '')}</div>;
+      if (block.type === 'stat') {
+        return (
+          <div key={block.id} className="fp-alert">
+            <strong>{String(p.label || p.title || '')}</strong> {String(p.value || p.text || '')}
+          </div>
+        );
+      }
+      if (block.type === 'filter_bar') {
+        const target = String(p.target_table || '');
+        return (
+          <FilterBar
+            key={block.id}
+            fields={Array.isArray(p.fields) ? p.fields : []}
+            submitLabel={String(p.submit || 'Search')}
+            onSubmit={(values) => setQueries((q) => ({ ...q, [target]: values }))}
+          />
+        );
+      }
+      if (block.type === 'button') {
+        const routeId = String(p.route || '');
+        const refresh = String(p.refresh_table || 'installed_table');
+        return (
+          <div key={block.id} className="fp-actions">
+            <button
+              type="button"
+              className={`fp-btn${p.variant === 'outline' ? '' : ' fp-btn-primary'}`}
+              disabled={busy === block.id}
+              onClick={() => {
+                if (!routes[routeId]) return;
+                if (p.confirm && !window.confirm(String(p.confirm))) return;
+                setBusy(block.id);
+                setFlash('');
+                void callRoute(routes[routeId], { body: {} })
+                  .then((json) => {
+                    setFlash(String(p.message || json.message || 'Done'));
+                    refreshTable(refresh);
+                  })
+                  .catch((e) => setFlash(e?.message || 'Action failed'))
+                  .finally(() => setBusy(''));
+              }}
+            >
+              {busy === block.id ? 'Working…' : String(p.label || 'Run')}
+            </button>
+            {flash ? <span className="fp-muted">{flash}</span> : null}
+          </div>
+        );
+      }
+      if (block.type === 'data_table' || block.type === 'table') {
+        const routeId = String(p.route || '');
+        const detailId = String(p.detail_panel || '');
+        return (
+          <div key={block.id} className="fp-stack">
+            <DataTable
+              route={routes[routeId]}
+              routes={routes}
+              columns={Array.isArray(p.columns) ? p.columns : []}
+              empty={String(p.empty || 'Nothing here yet.')}
+              iconKey={String(p.icon_key || '') || undefined}
+              pagination={Boolean(p.pagination ?? block.type === 'data_table')}
+              query={queries[block.id] || {}}
+              rowActions={Array.isArray(p.row_actions) ? p.row_actions : []}
+              selectedId={selected[detailId]?.id ? String(selected[detailId].id) : undefined}
+              onSelect={detailId ? (row) => setSelected((s) => ({ ...s, [detailId]: row })) : undefined}
+            />
+            {detailId && detailBlocks[detailId] ? (
+              <DetailPanel
+                title={String(detailBlocks[detailId].props?.title || 'Details')}
+                empty={String(detailBlocks[detailId].props?.empty || 'Select a row')}
+                row={selected[detailId] || null}
+                versionsRoute={routes[String(detailBlocks[detailId].props?.versions_route || '')]}
+                installRoute={routes[String(detailBlocks[detailId].props?.install_route || '')]}
+                map={(detailBlocks[detailId].props?.map as Record<string, string>) || { project_id: 'id' }}
+                versionIdKey={String(detailBlocks[detailId].props?.version_id_key || 'id')}
+                versionLabelKey={String(detailBlocks[detailId].props?.version_label_key || 'name')}
+                installMap={(detailBlocks[detailId].props?.install_map as Record<string, string>) || { version_id: 'id' }}
+                installLabel={String(detailBlocks[detailId].props?.install_label || 'Install')}
+              />
+            ) : null}
+          </div>
+        );
+      }
+      if (block.type === 'detail_panel') return null;
+      return <div key={block.id} className="fp-muted">{block.type}</div>;
+    });
+
+  return <div className="fp-stack">{renderBlocks(blocks)}</div>;
+}
+
+function TabsBlock({
+  tabs,
+  childrenSlots,
+  renderBlocks,
+}: {
+  tabs: { id?: string; label?: string }[];
+  childrenSlots: Block[][];
+  renderBlocks: (blocks: Block[]) => any;
+}) {
+  const [active, setActive] = useState(0);
+  return (
+    <div>
+      <div className="fp-tabs">
+        {tabs.map((tab, i) => (
+          <button key={tab.id || i} type="button" className={`fp-tab${active === i ? ' is-active' : ''}`} onClick={() => setActive(i)}>
+            {tab.label || tab.id || `Tab ${i + 1}`}
+          </button>
+        ))}
+      </div>
+      {renderBlocks(childrenSlots[active] || [])}
+    </div>
+  );
+}
+TSX;
+    }
+
+    private static function reactAppTsx(): string
+    {
+        return <<<'TSX'
+import { useMemo, useState } from 'react';
+import pages from './pages.json';
+import routes from './routes.json';
+import { BlockTree } from './components/BlockTree';
+import type { PluginRoute } from './lib/api';
+
+type Block = { id: string; type: string; props?: Record<string, unknown>; children?: Block[][] };
+type Page = { id: string; title: string; path: string; area: string; blocks: Block[] };
+
+export function App() {
+  const list = pages as Page[];
+  const routeMap = routes as Record<string, PluginRoute>;
+  const [active, setActive] = useState(list[0]?.id ?? '');
+  const page = useMemo(() => list.find((item) => item.id === active) ?? list[0], [active, list]);
+
+  if (!page) return <div className="fp-app">No pages defined.</div>;
+
+  return (
+    <div className="fp-app">
+      {list.length > 1 ? (
+        <div className="fp-tabs">
+          {list.map((item) => (
+            <button key={item.id} type="button" className={`fp-tab${active === item.id ? ' is-active' : ''}`} onClick={() => setActive(item.id)}>
+              {item.title}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <h1>{page.title}</h1>
+      <BlockTree blocks={page.blocks || []} routes={routeMap} />
+    </div>
+  );
+}
+TSX;
     }
 
     /**

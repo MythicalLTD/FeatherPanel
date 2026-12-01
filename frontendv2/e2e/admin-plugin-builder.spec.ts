@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, ok, fail } from './support/fixtures';
+import { mockBuilderStudioProjects, openBlankBuilderEditor, openBuilderEditorFromPreset } from './support/builder-studio';
 
 function screenshotPath(name: string): string {
     const preferred = '/workspace/fp-plugin-builder-shots';
@@ -220,6 +221,9 @@ function mockBuilderApis(api: {
         }),
     );
     api.post('/api/admin/plugin-builder/install', ok({ identifier: 'admindash', files: ['conf.yml'] }));
+    mockBuilderStudioProjects(api, {
+        resolveSpec: (body) => (body.preset === 'admin_dashboard' ? dashboardSpec : blankSpec),
+    });
 }
 
 test('developer can build a plugin on the canvas and browse architecture, files and preview', async ({
@@ -230,8 +234,7 @@ test('developer can build a plugin on the canvas and browse architecture, files 
     await signIn();
     mockBuilderApis(api);
 
-    await page.goto('/admin/dev/plugins/builder');
-    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
+    await openBlankBuilderEditor(page);
     await expect(page.getByTestId('plugin-builder-palette')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-canvas')).toBeVisible();
 
@@ -241,19 +244,18 @@ test('developer can build a plugin on the canvas and browse architecture, files 
 
     await page.screenshot({ path: screenshotPath('01-canvas.png'), fullPage: true });
 
-    await page.getByTestId('plugin-builder-tab-architecture').click();
+    await page.getByTestId('builder-studio-stage-settings').click();
     await expect(page.getByTestId('plugin-builder-architecture')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-identifier')).toBeVisible();
     await page.screenshot({ path: screenshotPath('02-architecture.png'), fullPage: true });
 
-    await page.getByTestId('plugin-builder-preset').click();
-    await page.getByTestId('plugin-builder-template-admin_dashboard').click();
-    await page.getByTestId('plugin-builder-tab-files').click();
+    await openBuilderEditorFromPreset(page, 'admin_dashboard');
+    await page.getByTestId('builder-studio-stage-ship').click();
     await expect(page.getByTestId('plugin-builder-files')).toBeVisible();
     await expect(page.getByRole('button', { name: 'conf.yml' })).toBeVisible();
     await page.screenshot({ path: screenshotPath('03-files.png'), fullPage: true });
 
-    await page.getByTestId('plugin-builder-tab-preview').click();
+    await page.getByTestId('builder-studio-preview-toggle').click();
     await expect(page.getByTestId('plugin-builder-preview')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-rendered-page')).toBeVisible();
     await expect(page.getByTestId('plugin-builder-rendered-page')).toContainText('Admin Dashboard');
@@ -264,11 +266,11 @@ test('the default Plugin Builder draft generates without validation errors', asy
     await signIn();
     mockBuilderApis(api);
 
-    await page.goto('/admin/dev/plugins/builder');
-    await expect(page.getByTestId('plugin-builder-page')).toBeVisible();
-    await page.getByTestId('plugin-builder-tab-architecture').click();
+    await openBlankBuilderEditor(page);
+    await page.getByTestId('builder-studio-stage-settings').click();
     await expect(page.getByTestId('plugin-builder-icon')).toHaveValue(/https?:\/\//);
 
+    await page.getByTestId('builder-studio-stage-ship').click();
     const generate = page.waitForRequest((request) => request.url().includes('/api/admin/plugin-builder/generate'));
     await page.getByTestId('plugin-builder-generate').click();
     const request = await generate;

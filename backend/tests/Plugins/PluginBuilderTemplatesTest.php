@@ -56,7 +56,24 @@ class PluginBuilderTemplatesTest extends TestCase
     public function testGalleryTemplatesValidateGenerateAndLint(): void
     {
         $ids = array_keys(PluginBuilderTemplates::presets());
-        $this->assertSame(['server_stats', 'ticket_form', 'webhook_notifier', 'player_list'], $ids);
+        $this->assertSame(
+            [
+                'server_stats',
+                'ticket_form',
+                'webhook_notifier',
+                'player_list',
+                'json_api_hello',
+                'power_on_command',
+                'mc_plugin_installer',
+                'restart_after_pull',
+                'modrinth_browser',
+                'backup_on_schedule',
+                'power_guard',
+                'mc_plugin_manager',
+                'cli_cron_toolkit',
+            ],
+            $ids,
+        );
 
         foreach (PluginBuilderTemplates::presets() as $id => $preset) {
             $spec = PluginBuilderSpec::normalize($preset['spec']);
@@ -128,13 +145,55 @@ class PluginBuilderTemplatesTest extends TestCase
         $this->assertStringContainsString('getServerByUuidShort', $generated['files']['Controllers/BuilderController.php']);
     }
 
+    public function testCliCronToolkitEmitsGraphBackedCommandAndCron(): void
+    {
+        $generated = $this->generate('cli_cron_toolkit');
+        $this->assertArrayHasKey('Commands/Items.php', $generated['files']);
+        $this->assertArrayHasKey('Cron/HeartbeatCron.php', $generated['files']);
+        $this->assertStringContainsString('PluginGraphRuntime::run', $generated['files']['Commands/Items.php']);
+        $this->assertStringContainsString("'entry' => 'cli_start'", $generated['files']['Commands/Items.php']);
+        $this->assertStringContainsString('PluginGraphRuntime::run', $generated['files']['Cron/HeartbeatCron.php']);
+        $this->assertStringContainsString("'entry' => 'cron_tick'", $generated['files']['Cron/HeartbeatCron.php']);
+        $this->assertArrayHasKey('Chat/Items.php', $generated['files']);
+    }
+
+    public function testMcPluginManagerEmitsReactKitAndProviderStubs(): void
+    {
+        $generated = $this->generate('mc_plugin_manager');
+        $this->assertSame('react', PluginBuilderSpec::normalize(PluginBuilderTemplates::presets()['mc_plugin_manager']['spec'])['frontend']['mode']);
+        $this->assertArrayHasKey('Frontend/App/src/components/DataTable.tsx', $generated['files']);
+        $this->assertArrayHasKey('Frontend/App/src/components/FilterBar.tsx', $generated['files']);
+        $this->assertArrayHasKey('Frontend/App/src/components/DetailPanel.tsx', $generated['files']);
+        $this->assertArrayHasKey('Frontend/App/src/lib/api.ts', $generated['files']);
+        $this->assertArrayHasKey('Helpers/PluginProvider.php', $generated['files']);
+        $this->assertArrayHasKey('Helpers/ProviderAdapters.php', $generated['files']);
+        $this->assertArrayHasKey('Chat/InstalledPlugins.php', $generated['files']);
+        $this->assertStringContainsString('function getById', $generated['files']['Chat/InstalledPlugins.php']);
+        $this->assertStringContainsString('function update', $generated['files']['Chat/InstalledPlugins.php']);
+        $this->assertStringContainsString('function delete', $generated['files']['Chat/InstalledPlugins.php']);
+        $this->assertStringContainsString('filter_bar', $generated['files']['Frontend/App/src/pages.json']);
+        $this->assertStringContainsString('data_table', $generated['files']['Frontend/App/src/pages.json']);
+        $this->assertStringContainsString('detail_panel', $generated['files']['Frontend/App/src/pages.json']);
+        $sidebar = json_decode($generated['files']['Frontend/sidebar.json'], true);
+        $this->assertStringContainsString('/dist/index.html', (string) ($sidebar['server']['/plugin-manager']['component'] ?? ''));
+    }
+
     public function testGalleryTemplatesExportAsFpa(): void
     {
         $addons = sys_get_temp_dir() . '/fpb-gallery-' . bin2hex(random_bytes(4));
         mkdir($addons, 0755, true);
         $installer = new PluginBuilderInstaller($addons);
         try {
-            foreach (['server_stats', 'ticket_form', 'webhook_notifier', 'player_list'] as $id) {
+            foreach (
+                [
+                    'server_stats',
+                    'ticket_form',
+                    'webhook_notifier',
+                    'player_list',
+                    'json_api_hello',
+                    'power_on_command',
+                ] as $id
+            ) {
                 $spec = PluginBuilderSpec::normalize(PluginBuilderCatalog::preset($id)['spec']);
                 $staged = $installer->stage($spec, false);
                 $this->assertDirectoryExists($staged['dir']);

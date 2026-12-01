@@ -65,6 +65,82 @@ class PluginBuilderGeneratorTest extends TestCase
         $this->assertStringContainsString('id="fpb-config"', $html);
     }
 
+    public function testInteractiveTableEmitsSearchAndRowActions(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'tableplug', 'name' => 'Table Plug', 'version' => '1.0.0'],
+            'routes' => [
+                [
+                    'id' => 'search',
+                    'area' => 'admin',
+                    'method' => 'GET',
+                    'path' => 'search',
+                    'handler' => 'json',
+                    'config' => ['json' => []],
+                ],
+                [
+                    'id' => 'install',
+                    'area' => 'admin',
+                    'method' => 'POST',
+                    'path' => 'install',
+                    'handler' => 'json',
+                    'config' => ['json' => ['ok' => true]],
+                ],
+            ],
+            'pages' => [[
+                'id' => 'home',
+                'title' => 'Home',
+                'area' => 'admin',
+                'path' => '/home',
+                'blocks' => [
+                    [
+                        'id' => 'results',
+                        'type' => 'table',
+                        'props' => [
+                            'route' => 'search',
+                            'columns' => [
+                                ['key' => 'title', 'label' => 'Title'],
+                                ['key' => 'id', 'label' => 'Id'],
+                            ],
+                            'search' => ['enabled' => true, 'param' => 'query', 'placeholder' => 'Find…'],
+                            'row_actions' => [[
+                                'id' => 'install',
+                                'label' => 'Install',
+                                'route' => 'install',
+                                'confirm' => 'Install?',
+                                'map' => ['version_id' => 'id'],
+                            ]],
+                        ],
+                    ],
+                    [
+                        'id' => 'filter',
+                        'type' => 'form',
+                        'props' => [
+                            'title' => 'Filter',
+                            'submit' => 'Go',
+                            'target' => 'route',
+                            'route' => '',
+                            'refresh_table' => 'results',
+                            'fields' => [
+                                ['name' => 'query', 'label' => 'Query', 'type' => 'text', 'required' => true],
+                            ],
+                        ],
+                    ],
+                ],
+            ]],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec), implode('; ', PluginBuilderSpec::validate($spec)));
+        $generated = PluginBuilderGenerator::generate($spec);
+        $this->assertSame([], PluginBuilderGenerator::lintFiles($generated['files']));
+        $html = $generated['files']['Frontend/Components/tableplug/home.html'];
+        $this->assertStringContainsString('data-fpb-search', $html);
+        $this->assertStringContainsString('data-fpb-search-param="query"', $html);
+        $this->assertStringContainsString('row_actions', $html);
+        $this->assertStringContainsString('version_id', $html);
+        $this->assertStringContainsString('refresh_table', $html);
+        $this->assertStringContainsString('__fpbRefreshTable', $html);
+    }
+
     public function testClassNameAndTableNameHelpers(): void
     {
         $this->assertSame('HelloWorld', PluginBuilderGenerator::className('hello world'));
@@ -190,6 +266,141 @@ class PluginBuilderGeneratorTest extends TestCase
         $this->assertStringContainsString('registerServerRoute', $routes);
         $this->assertStringContainsString('PluginPermissions::node', $routes);
         $this->assertStringContainsString('console', $routes);
+    }
+
+    public function testCliCommandGraphActionCompilesRuntime(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'clideemo', 'name' => 'CLI Demo', 'version' => '1.0.0'],
+            'commands' => [[
+                'id' => 'hello',
+                'name' => 'hello',
+                'description' => 'Say hello via graph',
+                'action' => 'graph',
+                'graph_id' => 'cli_hello',
+                'code' => '',
+            ]],
+            'graphs' => [[
+                'id' => 'cli_hello',
+                'name' => 'Hello',
+                'nodes' => [
+                    ['id' => 'start', 'type' => 'cli_start', 'position' => ['x' => 0, 'y' => 0], 'data' => []],
+                    ['id' => 'msg', 'type' => 'cli_message', 'position' => ['x' => 200, 'y' => 0], 'data' => [
+                        'text' => 'Hello from graph',
+                        'color' => 'a',
+                    ]],
+                ],
+                'edges' => [
+                    ['id' => 'e1', 'source' => 'start', 'sourceHandle' => 'exec', 'target' => 'msg', 'targetHandle' => 'exec'],
+                ],
+            ]],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec), implode('; ', PluginBuilderSpec::validate($spec)));
+        $generated = PluginBuilderGenerator::generate($spec);
+        $this->assertSame([], PluginBuilderGenerator::lintFiles($generated['files']));
+        $this->assertArrayHasKey('Commands/Hello.php', $generated['files']);
+        $this->assertStringContainsString('PluginGraphRuntime::run', $generated['files']['Commands/Hello.php']);
+        $this->assertStringContainsString("'entry' => 'cli_start'", $generated['files']['Commands/Hello.php']);
+        $this->assertStringNotContainsString('Hello from graph ran', $generated['files']['Commands/Hello.php']);
+    }
+
+    public function testReactRichBlocksCompileToKitComponents(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'richkit', 'name' => 'Rich Kit', 'version' => '1.0.0'],
+            'frontend' => ['mode' => 'react'],
+            'routes' => [
+                [
+                    'id' => 'search',
+                    'area' => 'admin',
+                    'method' => 'GET',
+                    'path' => 'search',
+                    'handler' => 'json',
+                    'config' => ['json' => ['data' => []]],
+                ],
+            ],
+            'pages' => [[
+                'id' => 'home',
+                'title' => 'Home',
+                'area' => 'admin',
+                'path' => '/home',
+                'blocks' => [
+                    ['id' => 'filters', 'type' => 'filter_bar', 'props' => ['target_table' => 'results', 'fields' => [['name' => 'query', 'type' => 'text']]]],
+                    ['id' => 'results', 'type' => 'data_table', 'props' => ['route' => 'search', 'columns' => [['key' => 'name', 'label' => 'Name']], 'pagination' => true]],
+                ],
+            ]],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec));
+        $generated = PluginBuilderGenerator::generate($spec);
+        $this->assertArrayHasKey('Frontend/App/src/components/BlockTree.tsx', $generated['files']);
+        $this->assertArrayHasKey('Frontend/App/src/components/DataTable.tsx', $generated['files']);
+        $this->assertArrayHasKey('Frontend/App/src/components/FilterBar.tsx', $generated['files']);
+        $this->assertArrayHasKey('Frontend/App/src/lib/api.ts', $generated['files']);
+        $this->assertStringContainsString('paginationOf', $generated['files']['Frontend/App/src/lib/api.ts']);
+        $this->assertStringContainsString('filter_bar', $generated['files']['Frontend/App/src/components/BlockTree.tsx']);
+        $this->assertStringContainsString('data_table', $generated['files']['Frontend/App/src/components/BlockTree.tsx']);
+        $this->assertStringContainsString('"type": "filter_bar"', $generated['files']['Frontend/App/src/pages.json']);
+        $sidebar = json_decode($generated['files']['Frontend/sidebar.json'], true);
+        $this->assertStringContainsString('/dist/index.html', (string) ($sidebar['admin']['/home']['component'] ?? ''));
+    }
+
+    public function testThemeMiddlewareCommandsAndReactFilesAreEmitted(): void
+    {
+        $spec = PluginBuilderSpec::normalize([
+            'meta' => ['identifier' => 'surfplug', 'name' => 'Surf Plug', 'version' => '1.0.0'],
+            'frontend' => ['mode' => 'react'],
+            'theme' => [
+                'enabled' => true,
+                'id' => 'studio',
+                'name' => 'Studio',
+                'css' => '.x{color:red}',
+                'tokens_json' => '{"primary":"#111"}',
+            ],
+            'ui_pack' => [
+                'enabled' => true,
+                'id' => 'pack',
+                'name' => 'Pack',
+                'overrides_json' => '{"slots":{}}',
+            ],
+            'middleware' => [[
+                'id' => 'gate',
+                'class_name' => 'gate_middleware',
+                'code' => 'return $next($request);',
+            ]],
+            'commands' => [[
+                'id' => 'hello',
+                'name' => 'hello',
+                'description' => 'Say hello',
+                'code' => "\$app = \\App\\Cli\\App::getInstance();\n\$app->send('&aHi');",
+            ]],
+            'power_actions' => [[
+                'id' => 'guard',
+                'target' => 'fp:server:power',
+                'when' => 'kill',
+                'cancel_message' => 'Sure?',
+            ]],
+            'pages' => [[
+                'id' => 'home',
+                'title' => 'Home',
+                'area' => 'admin',
+                'path' => '/home',
+                'blocks' => [
+                    ['id' => 'h', 'type' => 'heading', 'props' => ['text' => 'Hello', 'level' => 1]],
+                ],
+            ]],
+        ]);
+        $this->assertSame([], PluginBuilderSpec::validate($spec), implode('; ', PluginBuilderSpec::validate($spec)));
+        $generated = PluginBuilderGenerator::generate($spec);
+        $this->assertSame([], PluginBuilderGenerator::lintFiles($generated['files']));
+        $this->assertArrayHasKey('Frontend/theme.json', $generated['files']);
+        $this->assertArrayHasKey('Frontend/theme.css', $generated['files']);
+        $this->assertArrayHasKey('Frontend/ui.json', $generated['files']);
+        $this->assertArrayHasKey('middleware/GateMiddleware.php', $generated['files']);
+        $this->assertArrayHasKey('Commands/Hello.php', $generated['files']);
+        $this->assertArrayHasKey('Frontend/App/package.json', $generated['files']);
+        $this->assertArrayHasKey('Frontend/App/src/App.tsx', $generated['files']);
+        $this->assertStringContainsString('FP.actions.register', $generated['files']['Frontend/index.js']);
+        $this->assertStringContainsString('cancel_message', $generated['files']['Frontend/index.js']);
     }
 
     public function testSchemaUpgradeAddsANewNumberedMigration(): void

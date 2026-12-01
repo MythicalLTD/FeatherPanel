@@ -211,14 +211,34 @@ class PluginBuilderHtml
 
                 return '<div class="fpb-badges"' . $attr . '>' . $items . '</div>';
             case 'table':
-                $actions[(string) $block['id']] = self::bindAction('table', $p, ['columns' => $p['columns'], 'empty' => $p['empty']]);
+                $search = is_array($p['search'] ?? null) ? $p['search'] : ['enabled' => false, 'param' => 'query', 'placeholder' => 'Search…'];
+                $rowActions = is_array($p['row_actions'] ?? null) ? $p['row_actions'] : [];
+                $actions[(string) $block['id']] = self::bindAction('table', $p, [
+                    'columns' => $p['columns'],
+                    'empty' => $p['empty'],
+                    'search' => $search,
+                    'row_actions' => $rowActions,
+                ]);
                 $head = '';
                 foreach ($p['columns'] as $column) {
                     $head .= '<th scope="col">' . self::e($column['label'] !== '' ? $column['label'] : $column['key']) . '</th>';
                 }
-                $span = max(1, count($p['columns']));
+                if ($rowActions !== []) {
+                    $head .= '<th scope="col">Actions</th>';
+                }
+                $span = max(1, count($p['columns']) + ($rowActions !== [] ? 1 : 0));
+                $searchHtml = '';
+                if (!empty($search['enabled'])) {
+                    $param = self::e((string) ($search['param'] ?? 'query'));
+                    $placeholder = self::e((string) ($search['placeholder'] ?? 'Search…'));
+                    $searchHtml = '<div class="fpb-table-search">'
+                        . '<input type="search" class="fpb-input" data-fpb-search data-fpb-search-param="' . $param . '" placeholder="' . $placeholder . '" />'
+                        . '<button type="button" class="fpb-btn fpb-btn-outline" data-fpb-search-go>Search</button>'
+                        . '</div>';
+                }
 
-                return '<div class="fpb-table-wrap"' . $attr . '><table class="fpb-table"><thead><tr>' . $head . '</tr></thead>'
+                return '<div class="fpb-table-wrap"' . $attr . '>' . $searchHtml
+                    . '<table class="fpb-table"><thead><tr>' . $head . '</tr></thead>'
                     . '<tbody data-fpb-rows><tr><td colspan="' . $span . '" class="fpb-muted">Loading…</td></tr></tbody></table></div>';
             case 'keyvalue':
                 $rows = '';
@@ -263,7 +283,13 @@ class PluginBuilderHtml
 
                 return '<div class="fpb-actions"><button type="button" class="fpb-btn fpb-btn-' . self::e($p['variant']) . '"' . $attr . '>' . self::e($p['label']) . '</button></div>';
             case 'form':
-                $actions[(string) $block['id']] = ['type' => 'form', 'target' => $p['target'], 'route' => $p['route'], 'fields' => array_column($p['fields'], 'name')];
+                $actions[(string) $block['id']] = [
+                    'type' => 'form',
+                    'target' => $p['target'],
+                    'route' => $p['route'],
+                    'refresh_table' => (string) ($p['refresh_table'] ?? ''),
+                    'fields' => array_column($p['fields'], 'name'),
+                ];
                 $fields = '';
                 foreach ($p['fields'] as $i => $field) {
                     $fields .= self::formField((string) $block['id'], $i, $field);
@@ -425,10 +451,14 @@ html,body{margin:0;background:var(--fpb-bg);color:var(--fpb-fg);font:14px/1.55 u
 .fpb-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--fpb-muted)}
 .fpb-tone-info.fpb-badge::before{background:var(--fpb-info)}.fpb-tone-success.fpb-badge::before{background:var(--fpb-success)}.fpb-tone-warning.fpb-badge::before{background:var(--fpb-warning)}.fpb-tone-danger.fpb-badge::before{background:var(--fpb-danger)}
 .fpb-table-wrap{overflow-x:auto;border:1px solid var(--fpb-border);border-radius:var(--fpb-radius);background:var(--fpb-card)}
+.fpb-table-search{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--fpb-border)}
+.fpb-table-search .fpb-input{flex:1;min-width:0}
 .fpb-table{width:100%;border-collapse:collapse}
 .fpb-table th,.fpb-table td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--fpb-border);white-space:nowrap}
 .fpb-table th{font-size:12px;font-weight:600;color:var(--fpb-muted);background:var(--fpb-subtle)}
 .fpb-table tr:last-child td{border-bottom:0}
+.fpb-row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.fpb-btn-sm{padding:4px 10px;font-size:12px}
 .fpb-kv{margin:0;border:1px solid var(--fpb-border);border-radius:var(--fpb-radius);background:var(--fpb-card)}
 .fpb-kv-row{display:flex;justify-content:space-between;gap:16px;padding:9px 14px;border-bottom:1px solid var(--fpb-border)}
 .fpb-kv-row:last-child{border-bottom:0}.fpb-kv dt{color:var(--fpb-muted)}.fpb-kv dd{margin:0;font-weight:500;text-align:right;word-break:break-word}
@@ -564,11 +594,37 @@ CSS;
       });
     });
   }
-  function callRoute(routeId, body, cols) {
+  function withQuery(url, query) {
+    if (!query || typeof query !== 'object') return url;
+    var qs = new URLSearchParams();
+    Object.keys(query).forEach(function (key) {
+      var value = query[key];
+      if (value === undefined || value === null || value === '') return;
+      qs.set(key, String(value));
+    });
+    var s = qs.toString();
+    if (!s) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + s;
+  }
+  function callRoute(routeId, body, cols, query) {
     var route = (cfg.routes || {})[routeId];
     if (!route) return Promise.reject(new Error('Unknown route: ' + routeId));
-    return request(route.method, routeUrl(route), body, cols);
+    var method = String(route.method || 'GET').toUpperCase();
+    var url = routeUrl(route);
+    if (method === 'GET' || method === 'HEAD') {
+      var q = query;
+      if (!q && body && typeof body === 'object' && !Array.isArray(body)) q = body;
+      return request(method, withQuery(url, q), undefined, cols);
+    }
+    return request(method, withQuery(url, query), body, cols);
   }
+  var tableControllers = {};
+  function refreshTable(tableId, query) {
+    var ctrl = tableControllers[tableId];
+    if (!ctrl || typeof ctrl.reload !== 'function') return Promise.resolve();
+    return ctrl.reload(query || {});
+  }
+  window.__fpbRefreshTable = refreshTable;
   function rowsOf(payload) {
     var data = payload && payload.data !== undefined ? payload.data : payload;
     if (Array.isArray(data)) return data;
@@ -612,20 +668,96 @@ CSS;
     if (b.type === 'table') {
       var tbody = el.querySelector('[data-fpb-rows]');
       var cols = b.columns || [];
+      var rowActions = Array.isArray(b.row_actions) ? b.row_actions : [];
+      var searchCfg = b.search || {};
+      var searchInput = el.querySelector('[data-fpb-search]');
+      var lastQuery = {};
+      var colSpan = Math.max(1, cols.length + (rowActions.length ? 1 : 0));
+      var mapBody = function (action, row) {
+        var body = {};
+        var map = action.map || {};
+        Object.keys(map).forEach(function (bodyKey) {
+          body[bodyKey] = pick(row, map[bodyKey]);
+        });
+        return body;
+      };
       var render = function (rows) {
         tbody.textContent = '';
         if (!rows.length) {
           var tr = document.createElement('tr'); var td = document.createElement('td');
-          td.colSpan = Math.max(1, cols.length); td.className = 'fpb-muted'; td.textContent = b.empty || 'Nothing here yet.';
+          td.colSpan = colSpan; td.className = 'fpb-muted'; td.textContent = b.empty || 'Nothing here yet.';
           tr.appendChild(td); tbody.appendChild(tr); return;
         }
         rows.forEach(function (row) {
           var tr = document.createElement('tr');
           cols.forEach(function (col) { var td = document.createElement('td'); td.textContent = fmt(pick(row, col.key)); tr.appendChild(td); });
+          if (rowActions.length) {
+            var actionsTd = document.createElement('td');
+            actionsTd.className = 'fpb-row-actions';
+            rowActions.forEach(function (action) {
+              if (!action || !action.route) return;
+              var btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'fpb-btn fpb-btn-outline fpb-btn-sm';
+              btn.textContent = action.label || 'Run';
+              btn.addEventListener('click', function () {
+                var run = function () {
+                  btn.disabled = true;
+                  return callRoute(action.route, mapBody(action, row), cols)
+                    .then(function (json) {
+                      toast('success', (json && json.message) || 'Done');
+                      return reload(lastQuery);
+                    })
+                    .catch(function (e) { toast('error', e.message); })
+                    .then(function () { btn.disabled = false; });
+                };
+                if (action.confirm) {
+                  confirmAsk(action.confirm).then(function (ok) { if (ok) run(); });
+                } else {
+                  run();
+                }
+              });
+              actionsTd.appendChild(btn);
+            });
+            tr.appendChild(actionsTd);
+          }
           tbody.appendChild(tr);
         });
       };
-      callRoute(b.route, undefined, cols.length ? cols : [{ key: 'name' }]).then(function (json) { render(rowsOf(json)); }).catch(function (e) { render([]); toast('error', e.message); });
+      var reload = function (query) {
+        lastQuery = query && typeof query === 'object' ? query : {};
+        if (!b.route) { render([]); return Promise.resolve(); }
+        if (searchCfg.enabled) {
+          var param = searchCfg.param || 'query';
+          if (searchInput && lastQuery[param] === undefined && searchInput.value) {
+            lastQuery[param] = searchInput.value;
+          }
+          if (!lastQuery[param]) {
+            render([]);
+            return Promise.resolve();
+          }
+        }
+        return callRoute(b.route, undefined, cols.length ? cols : [{ key: 'name' }], lastQuery)
+          .then(function (json) { render(rowsOf(json)); })
+          .catch(function (e) { render([]); toast('error', e.message); });
+      };
+      tableControllers[id] = { reload: reload };
+      var runSearch = function () {
+        if (!searchInput) return;
+        var q = {};
+        q[searchInput.getAttribute('data-fpb-search-param') || searchCfg.param || 'query'] = searchInput.value;
+        reload(q);
+      };
+      if (searchInput) {
+        var go = el.querySelector('[data-fpb-search-go]');
+        if (go) go.addEventListener('click', runSearch);
+        searchInput.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') { ev.preventDefault(); runSearch(); }
+        });
+        render([]);
+      } else {
+        reload({});
+      }
     }
 
     if (b.type === 'stat' || b.type === 'code') {
@@ -692,8 +824,20 @@ CSS;
         });
         var submit = el.querySelector('button[type="submit"]');
         if (submit) submit.disabled = true;
-        var p = b.target === 'settings' ? saveSettings(values) : callRoute(b.route, values);
-        p.then(function (json) { toast('success', (json && json.message) || 'Saved'); })
+        var p;
+        if (b.target === 'settings') {
+          p = saveSettings(values);
+        } else if (b.route) {
+          p = callRoute(b.route, values);
+        } else if (b.refresh_table) {
+          p = Promise.resolve({ message: 'Updated' });
+        } else {
+          p = Promise.reject(new Error('No route configured'));
+        }
+        p.then(function (json) {
+          toast('success', (json && json.message) || 'Saved');
+          if (b.refresh_table) return refreshTable(b.refresh_table, values);
+        })
           .catch(function (e) { toast('error', e.message); })
           .then(function () { if (submit) submit.disabled = false; });
       });
