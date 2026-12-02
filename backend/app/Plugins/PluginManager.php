@@ -269,6 +269,10 @@ class PluginManager
         $ok = PluginProcessor::process($config['plugin']['identifier'], $eventManager);
         if ($ok && !PluginIsolation::isQuarantined($plugin)) {
             $this->plugins[] = $plugin;
+            try {
+                PluginHealth::clearCurrentError($plugin);
+            } catch (\Throwable $e) {
+            }
         }
     }
 

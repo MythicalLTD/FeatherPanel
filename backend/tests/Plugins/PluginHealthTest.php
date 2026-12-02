@@ -61,4 +61,18 @@ class PluginHealthTest extends TestCase
         $this->assertArrayHasKey('pendingMigrations', $diag);
         $this->assertArrayHasKey('phpVersion', $diag);
     }
+
+    public function testClearCurrentErrorDropsLastErrorButKeepsTheLog(): void
+    {
+        PluginHealth::record('demo', 'lint', 'PHP syntax check failed');
+        PluginHealth::clearCurrentError('demo');
+        $state = PluginHealth::readState('demo');
+        $this->assertNull($state['lastError']);
+        $this->assertSame(0, (int) $state['failureCount']);
+        $this->assertCount(1, $state['errors']);
+        $this->assertSame('PHP syntax check failed', $state['errors'][0]['message']);
+        $diag = PluginHealth::diagnostics('demo');
+        $this->assertNull($diag['lastError']);
+        $this->assertNotEmpty($diag['logTail']);
+    }
 }

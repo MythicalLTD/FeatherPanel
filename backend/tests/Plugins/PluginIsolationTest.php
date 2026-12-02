@@ -273,6 +273,8 @@ PHP);
         $state = PluginHealth::readState($plugin);
         $this->assertFalse(!empty($state['autoDisabled']));
         $this->assertSame(0, (int) $state['failureCount']);
+        $this->assertNull($state['lastError']);
+        $this->assertNotEmpty($state['errors']);
     }
 
     public function testRepeatedFailuresSetAutoDisabled(): void

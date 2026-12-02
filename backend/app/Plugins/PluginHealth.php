@@ -208,6 +208,22 @@ class PluginHealth
         return array_values(array_slice(explode("\n", $buffer), -$wanted));
     }
 
+    /**
+     * Drop the current error used by the admin list, keeping the log history.
+     */
+    public static function clearCurrentError(string $identifier): void
+    {
+        try {
+            self::patchState($identifier, static function (array $state): array {
+                $state['lastError'] = null;
+                $state['failureCount'] = 0;
+
+                return $state;
+            });
+        } catch (\Throwable $e) {
+        }
+    }
+
     public static function diagnostics(string $identifier): array
     {
         $state = self::readState($identifier);
