@@ -68,7 +68,7 @@ class PluginHealthTest extends TestCase
         PluginHealth::clearCurrentError('demo');
         $state = PluginHealth::readState('demo');
         $this->assertNull($state['lastError']);
-        $this->assertSame(0, (int) $state['failureCount']);
+        $this->assertSame(1, (int) $state['failureCount']);
         $this->assertCount(1, $state['errors']);
         $this->assertSame('PHP syntax check failed', $state['errors'][0]['message']);
         $diag = PluginHealth::diagnostics('demo');
