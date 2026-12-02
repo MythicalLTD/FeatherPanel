@@ -209,14 +209,13 @@ class PluginHealth
     }
 
     /**
-     * Drop the current error used by the admin list, keeping the log history.
+     * Drop the current error used by the admin list, keeping the log history and the failure count.
      */
     public static function clearCurrentError(string $identifier): void
     {
         try {
             self::patchState($identifier, static function (array $state): array {
                 $state['lastError'] = null;
-                $state['failureCount'] = 0;
 
                 return $state;
             });
