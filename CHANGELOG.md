@@ -1,15 +1,11 @@
 # Changelog
 
-## v1.5.8 STABLE
+## v1.5.7 STABLE
 
 ### Fixed
 - Admin → Plugins shows a working addon as Active even if an earlier error is still in its health log. by @nayskutzu
 - A successful plugin load no longer resets the failure count used to stop a repeatedly failing addon. by @nayskutzu
 - Only failures close together count toward automatically stopping an addon. by @nayskutzu
-
-## v1.5.7 STABLE
-
-### Fixed
 - Addons that were stopped after a "PHP syntax check failed" message are checked again and switched back on automatically. Syntax checks now run inside PHP instead of starting a separate process, so installed addons load reliably on busy panels and in Docker. by @nayskutzu
 - Restoring addons stopped by that check ignores helper scripts that call `exit`. by @nayskutzu
 
