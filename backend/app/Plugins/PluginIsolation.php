@@ -644,7 +644,11 @@ class PluginIsolation
                 if (!$file instanceof \SplFileInfo || !$file->isFile() || strtolower($file->getExtension()) !== 'php') {
                     continue;
                 }
-                if (self::lintFile($file->getPathname()) !== null) {
+                if (str_contains(str_replace('\\', '/', $file->getPathname()), '/vendor/')) {
+                    continue;
+                }
+                // Parse errors only: helper scripts may legitimately call exit.
+                if (self::runPhpLint($file->getPathname()) !== null) {
                     return false;
                 }
             }

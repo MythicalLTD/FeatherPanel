@@ -477,6 +477,20 @@ PHP);
         $this->assertTrue(PluginState::isEnabled($plugin));
     }
 
+    public function testRecoveryIgnoresHelperScriptsThatCallExit(): void
+    {
+        $plugin = 'brokenhelper';
+        $this->writeValidPlugin($plugin);
+        mkdir($this->addonsDir . '/' . $plugin . '/tests', 0777, true);
+        file_put_contents($this->addonsDir . '/' . $plugin . '/tests/run.php', "<?php\nexit(0);\n");
+        PluginIsolation::fail($plugin, 'autoload', 'PHP syntax check failed');
+
+        $restored = PluginIsolation::recoverFalseLintFailures();
+
+        $this->assertContains($plugin, $restored);
+        $this->assertTrue(PluginState::isEnabled($plugin));
+    }
+
     public function testGenuinelyBrokenPluginStaysStoppedAfterRecovery(): void
     {
         $plugin = 'brokenreal';
