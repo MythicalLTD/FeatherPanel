@@ -29,6 +29,7 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { DataTable, RowActionsMenu, StatusDot, TableIdentity } from '@/components/featherui/DataTable';
+import { pluginListStatus } from '@/lib/plugin-list-status';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import {
     Dialog,
@@ -219,27 +220,28 @@ function PluginStatus({ plugin, update }: { plugin: Plugin; update?: PluginStore
             </Badge>
         )),
     ];
+    const status = pluginListStatus(plugin, Boolean(update?.update_available));
+    const statusDot = {
+        auto_disabled: (
+            <StatusDot tone='warning' data-testid={`plugin-auto-disabled-${plugin.identifier}`}>
+                {t('admin.plugins.grid.auto_disabled')}
+            </StatusDot>
+        ),
+        unavailable: (
+            <StatusDot tone='warning' data-testid={`plugin-unavailable-${plugin.identifier}`}>
+                {t('admin.plugins.grid.unavailable')}
+            </StatusDot>
+        ),
+        disabled: <StatusDot tone='muted'>{t('admin.plugins.grid.disabled')}</StatusDot>,
+        not_loaded: <StatusDot tone='muted'>{t('admin.plugins.grid.not_loaded')}</StatusDot>,
+        not_configured: <StatusDot tone='warning'>{t('admin.plugins.grid.not_configured')}</StatusDot>,
+        update: <StatusDot tone='warning'>{t('admin.plugins.actions.update')}</StatusDot>,
+        active: <StatusDot tone='success'>{t('admin.plugins.table.active')}</StatusDot>,
+    }[status];
+
     return (
         <div className='flex flex-wrap items-center gap-1.5'>
-            {plugin.autoDisabled ? (
-                <StatusDot tone='warning' data-testid={`plugin-auto-disabled-${plugin.identifier}`}>
-                    {t('admin.plugins.grid.auto_disabled')}
-                </StatusDot>
-            ) : plugin.quarantined || plugin.lastError?.message ? (
-                <StatusDot tone='warning' data-testid={`plugin-unavailable-${plugin.identifier}`}>
-                    {t('admin.plugins.grid.unavailable')}
-                </StatusDot>
-            ) : plugin.enabled === false ? (
-                <StatusDot tone='muted'>{t('admin.plugins.grid.disabled')}</StatusDot>
-            ) : !plugin.loaded ? (
-                <StatusDot tone='muted'>{t('admin.plugins.grid.not_loaded')}</StatusDot>
-            ) : (plugin.missingConfigs?.length ?? 0) > 0 ? (
-                <StatusDot tone='warning'>{t('admin.plugins.grid.not_configured')}</StatusDot>
-            ) : update?.update_available ? (
-                <StatusDot tone='warning'>{t('admin.plugins.actions.update')}</StatusDot>
-            ) : (
-                <StatusDot tone='success'>{t('admin.plugins.table.active')}</StatusDot>
-            )}
+            {statusDot}
             {issues}
             {(plugin.pendingMigrationCount ?? plugin.pendingMigrations?.length ?? 0) > 0 ? (
                 <Badge

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.8 STABLE
+
+### Fixed
+- Admin → Plugins shows a working addon as Active even if an earlier error is still in its health log. by @nayskutzu
+
 ## v1.5.7 STABLE
 
 ### Fixed

@@ -277,6 +277,7 @@ class PluginIsolation
                 $state['autoDisabled'] = false;
                 $state['autoDisabledReason'] = '';
                 $state['autoDisabledAt'] = null;
+                $state['lastError'] = null;
 
                 return $state;
             });
