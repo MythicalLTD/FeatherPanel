@@ -37,6 +37,9 @@ class PluginIsolation
     public const FAILURE_THRESHOLD = 3;
     public const SAFE_MODE_ENV = 'FEATHERPANEL_PLUGINS_SAFE_MODE';
 
+    /** Bump to discard cached lint results written by an earlier checker. */
+    private const LINT_CACHE_VERSION = 'v2';
+
     /** @var array<string, true> */
     private static array $quarantined = [];
 
@@ -56,11 +59,6 @@ class PluginIsolation
 
     /** @var array<string, array{mtime: int, size: int, ok: bool, error: string}> */
     private static array $lintMemory = [];
-
-    /** @var list<string>|null */
-    private static ?array $phpLintPrefix = null;
-
-    private static bool $phpLintResolved = false;
 
     public static function reset(): void
     {
@@ -284,6 +282,54 @@ class PluginIsolation
             });
         } catch (\Throwable $e) {
         }
+    }
+
+    /**
+     * Earlier builds checked syntax by spawning a PHP child process, which could
+     * fail without any message under load and stop healthy plugins. Those plugins
+     * carry a stop reason with no parser message. When the in-process check now
+     * passes every PHP file of such a plugin, bring it back.
+     *
+     * @return list<string> Identifiers that were restored
+     */
+    public static function recoverFalseLintFailures(): array
+    {
+        $dir = PluginHelper::getPluginsDir();
+        if ($dir === '' || !is_dir($dir)) {
+            return [];
+        }
+        $restored = [];
+        foreach ((array) @scandir($dir) as $entry) {
+            if (!is_string($entry) || $entry === '' || $entry[0] === '.' || !is_dir($dir . '/' . $entry)) {
+                continue;
+            }
+            try {
+                $state = PluginHealth::readState($entry);
+            } catch (\Throwable $e) {
+                continue;
+            }
+            if (empty($state['autoDisabled'])) {
+                continue;
+            }
+            $reason = trim((string) ($state['autoDisabledReason'] ?? ''));
+            if (preg_match('/^Stopped automatically after an? (?:lint|autoload) failure: PHP syntax check failed$/', $reason) !== 1) {
+                continue;
+            }
+            if (!self::pluginFilesParse($dir . '/' . $entry)) {
+                continue;
+            }
+            try {
+                self::clearFailures($entry);
+                $result = PluginState::setEnabled($entry, true, false);
+                if (!empty($result['ok'])) {
+                    $restored[] = $entry;
+                    App::getInstance(true)->getLogger()->info('Plugin "' . $entry . '" was restored after a false syntax-check failure');
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return $restored;
     }
 
     public static function fail(string $plugin, string $stage, \Throwable | string $error, string $event = ''): void
@@ -588,6 +634,27 @@ class PluginIsolation
         return false;
     }
 
+    private static function pluginFilesParse(string $dir): bool
+    {
+        try {
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($iterator as $file) {
+                if (!$file instanceof \SplFileInfo || !$file->isFile() || strtolower($file->getExtension()) !== 'php') {
+                    continue;
+                }
+                if (self::lintFile($file->getPathname()) !== null) {
+                    return false;
+                }
+            }
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        return true;
+    }
+
     private static function isExpectedRequestException(\Throwable $e): bool
     {
         return $e instanceof BadRequestException
@@ -617,83 +684,51 @@ class PluginIsolation
         }
     }
 
+    /**
+     * Syntax check done in-process with the tokenizer, so it never depends on
+     * spawning a PHP binary. Spawning a child from a threaded web runtime
+     * (FrankenPHP workers) can fail spuriously under load, and that must never
+     * mark a valid plugin as broken.
+     *
+     * @return string|null Parse error text, or null when the file parses (or the check cannot run)
+     */
     private static function runPhpLint(string $path): ?string
     {
-        $prefix = self::phpLintPrefix();
-        if ($prefix === null) {
-            // No usable PHP CLI in this runtime (for example a FrankenPHP
-            // server binary). Skip the syntax check rather than treating
-            // every plugin as a failure.
+        if (!function_exists('token_get_all') || !defined('TOKEN_PARSE')) {
+            self::warnLintUnavailable('the tokenizer extension is not available');
+
             return null;
         }
-        $cmd = implode(' ', array_map('escapeshellarg', array_merge($prefix, ['-l', '-n', $path]))) . ' 2>&1';
-        $output = [];
-        $code = 0;
-        @exec($cmd, $output, $code);
-        if ($code === 0) {
+        $code = @file_get_contents($path);
+        if (!is_string($code)) {
+            return 'File not found or not readable: ' . $path;
+        }
+        if ($code === '') {
             return null;
         }
-        $text = trim(implode("\n", $output));
-        if ($text === '') {
-            $text = 'PHP syntax check failed';
-        }
 
-        return $text;
-    }
+        try {
+            // TOKEN_PARSE makes the tokenizer run the real parser, which throws ParseError.
+            $tokens = token_get_all($code, TOKEN_PARSE);
+            unset($tokens);
+        } catch (\ParseError $e) {
+            return 'Parse error: ' . $e->getMessage() . ' in ' . $path . ' on line ' . $e->getLine();
+        } catch (\Throwable $e) {
+            // The check itself could not finish. That says nothing about the plugin, so load it.
+            self::warnLintUnavailable($e->getMessage());
 
-    /**
-     * @return list<string>|null
-     */
-    private static function phpLintPrefix(): ?array
-    {
-        if (self::$phpLintResolved) {
-            return self::$phpLintPrefix;
+            return null;
         }
-        self::$phpLintResolved = true;
-        foreach (self::phpLintCandidates() as $prefix) {
-            if (self::phpCliWorks($prefix)) {
-                self::$phpLintPrefix = $prefix;
-
-                return $prefix;
-            }
-        }
-        self::$phpLintPrefix = null;
 
         return null;
     }
 
-    /**
-     * @return list<list<string>>
-     */
-    private static function phpLintCandidates(): array
+    private static function warnLintUnavailable(string $reason): void
     {
-        $candidates = [];
-        $binary = defined('PHP_BINARY') ? PHP_BINARY : '';
-        $base = $binary !== '' ? basename($binary) : '';
-        $isFranken = $base === 'frankenphp' || function_exists('frankenphp_handle_request');
-        if ($isFranken) {
-            $franken = ($binary !== '' && $base === 'frankenphp') ? $binary : 'frankenphp';
-            $candidates[] = [$franken, 'php-cli'];
+        try {
+            App::getInstance(true)->getLogger()->warning('Plugin syntax check skipped: ' . $reason);
+        } catch (\Throwable $e) {
         }
-        if ($binary !== '' && $base !== 'frankenphp') {
-            $candidates[] = [$binary];
-        }
-        $candidates[] = ['php'];
-
-        return $candidates;
-    }
-
-    /**
-     * @param list<string> $prefix
-     */
-    private static function phpCliWorks(array $prefix): bool
-    {
-        $cmd = implode(' ', array_map('escapeshellarg', array_merge($prefix, ['-r', 'echo 1;']))) . ' 2>/dev/null';
-        $output = [];
-        $code = 0;
-        @exec($cmd, $output, $code);
-
-        return $code === 0 && trim(implode('', $output)) === '1';
     }
 
     /**
@@ -764,6 +799,6 @@ class PluginIsolation
             $dir = rtrim((string) APP_CACHE_DIR, '/') . '/plugin-lint';
         }
 
-        return $dir . '/' . hash('sha256', $path) . '.json';
+        return $dir . '/' . hash('sha256', self::LINT_CACHE_VERSION . ':' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . ':' . $path) . '.json';
     }
 }

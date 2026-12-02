@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.7 STABLE
+
+### Fixed
+- Addons that were stopped after a "PHP syntax check failed" message are checked again and switched back on automatically. Syntax checks now run inside PHP instead of starting a separate process, so installed addons load reliably on busy panels and in Docker. by @nayskutzu
+
 ## v1.5.6 STABLE
 
 ### Added

@@ -51,6 +51,12 @@ class PluginManager
         }
 
         try {
+            PluginIsolation::recoverFalseLintFailures();
+        } catch (\Throwable $e) {
+            $this->logger->warning('Plugin recovery check failed: ' . $e->getMessage());
+        }
+
+        try {
             $pluginFiles = $this->getPluginFiles();
             foreach ($pluginFiles as $plugin) {
                 if (PluginIsolation::shouldSkip($plugin)) {

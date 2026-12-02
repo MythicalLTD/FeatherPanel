@@ -407,6 +407,102 @@ PHP);
         $this->assertNull(PluginIsolation::lintFile($file));
     }
 
+    public function testLintDoesNotSpawnAProcessAndReportsParserMessage(): void
+    {
+        $file = $this->writePlugin('brokenmsg', "<?php\nclass Demo {\n    public function f( { }\n}\n");
+        $error = PluginIsolation::lintFile($file);
+        $this->assertNotNull($error);
+        $this->assertStringContainsString('Parse error', $error);
+        $this->assertStringContainsString($file, $error);
+        $this->assertStringContainsString('line 3', $error);
+        $this->assertNotSame('PHP syntax check failed', $error);
+    }
+
+    public function testValidPluginPassesLintWithoutAnyPhpBinary(): void
+    {
+        $file = $this->writeValidPlugin('brokenvalid');
+        $previousPath = getenv('PATH');
+        putenv('PATH=/nonexistent');
+        try {
+            $this->assertNull(PluginIsolation::lintFile($file));
+        } finally {
+            putenv('PATH=' . $previousPath);
+        }
+    }
+
+    public function testLintResultIsCachedAndInvalidatedWhenTheFileChanges(): void
+    {
+        $file = $this->writeValidPlugin('brokencache');
+        $this->assertNull(PluginIsolation::lintFile($file));
+        $cached = glob($this->lintDir . '/*.json') ?: [];
+        $this->assertCount(1, $cached);
+
+        // A fresh process reads the disk entry.
+        PluginIsolation::reset();
+        PluginIsolation::setLintCacheDir($this->lintDir);
+        $this->assertNull(PluginIsolation::lintFile($file));
+        $this->assertCount(1, glob($this->lintDir . '/*.json') ?: []);
+
+        // A changed file is checked again.
+        file_put_contents($file, "<?php\nthis is not php {{{\n");
+        touch($file, time() + 5);
+        clearstatcache();
+        $this->assertNotNull(PluginIsolation::lintFile($file));
+    }
+
+    public function testStaleFailureFromTheOldCheckerIsIgnored(): void
+    {
+        $file = $this->writeValidPlugin('brokenstale');
+        $mtime = (int) filemtime($file);
+        $size = (int) filesize($file);
+        // The key an earlier build used for a failed child-process check.
+        $oldKey = $this->lintDir . '/' . hash('sha256', $file) . '.json';
+        file_put_contents($oldKey, json_encode(['mtime' => $mtime, 'size' => $size, 'ok' => false, 'error' => 'PHP syntax check failed']));
+
+        $this->assertNull(PluginIsolation::lintFile($file));
+    }
+
+    public function testPluginStoppedByAFalseSyntaxFailureIsRestored(): void
+    {
+        $plugin = 'brokenfalse';
+        $this->writeValidPlugin($plugin);
+        PluginIsolation::fail($plugin, 'lint', 'PHP syntax check failed');
+        $this->assertTrue(PluginIsolation::isAutoDisabled($plugin));
+        $this->assertFalse(PluginState::isEnabled($plugin));
+
+        $restored = PluginIsolation::recoverFalseLintFailures();
+
+        $this->assertContains($plugin, $restored);
+        $this->assertFalse(PluginIsolation::isAutoDisabled($plugin));
+        $this->assertTrue(PluginState::isEnabled($plugin));
+    }
+
+    public function testGenuinelyBrokenPluginStaysStoppedAfterRecovery(): void
+    {
+        $plugin = 'brokenreal';
+        $this->writePlugin($plugin, "<?php\nclass Brokenreal { function f( { }\n");
+        $this->writeConf($plugin, 'Brokenreal');
+        // Same stop reason as the false failure, but the file really is broken.
+        PluginIsolation::fail($plugin, 'lint', 'PHP syntax check failed');
+
+        $restored = PluginIsolation::recoverFalseLintFailures();
+
+        $this->assertNotContains($plugin, $restored);
+        $this->assertTrue(PluginIsolation::isAutoDisabled($plugin));
+    }
+
+    public function testPluginStoppedForAnotherReasonIsNotRestored(): void
+    {
+        $plugin = 'brokenother';
+        $this->writeValidPlugin($plugin);
+        PluginIsolation::fail($plugin, 'lint', 'Parse error: syntax error, unexpected end of file in x.php on line 3');
+
+        $restored = PluginIsolation::recoverFalseLintFailures();
+
+        $this->assertNotContains($plugin, $restored);
+        $this->assertTrue(PluginIsolation::isAutoDisabled($plugin));
+    }
+
     private function assertSettingsStayOk(): void
     {
         $system = new SystemSettingsController();
