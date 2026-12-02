@@ -22,6 +22,11 @@ namespace App\Plugins;
  */
 class PluginHealth
 {
+    /**
+     * Failures older than this do not count toward automatically stopping an addon.
+     */
+    public const FAILURE_COUNT_WINDOW_SECONDS = 3600;
+
     private static ?string $logDir = null;
 
     public static function setLogDir(?string $dir): void
@@ -74,7 +79,8 @@ class PluginHealth
                 $state = self::normalizeState(is_array($decoded) ? $decoded : []);
                 $state['lastError'] = $entry;
                 $state['errors'] = array_slice(array_merge($state['errors'], [$entry]), -20);
-                $state['failureCount'] = (int) $state['failureCount'] + 1;
+                $state['failureCount'] = self::nextFailureCount($state);
+                $state['lastFailureAt'] = $entry['at'];
                 $encoded = json_encode($state, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                 if (is_string($encoded)) {
                     rewind($handle);
@@ -274,6 +280,7 @@ class PluginHealth
             'lastError' => null,
             'errors' => [],
             'failureCount' => 0,
+            'lastFailureAt' => null,
             'autoDisabled' => false,
             'autoDisabledReason' => '',
             'autoDisabledAt' => null,
@@ -291,6 +298,9 @@ class PluginHealth
         $state['lastError'] = is_array($decoded['lastError'] ?? null) ? $decoded['lastError'] : null;
         $state['errors'] = is_array($decoded['errors'] ?? null) ? array_values($decoded['errors']) : [];
         $state['failureCount'] = max(0, (int) ($decoded['failureCount'] ?? 0));
+        $state['lastFailureAt'] = isset($decoded['lastFailureAt']) && is_string($decoded['lastFailureAt'])
+            ? $decoded['lastFailureAt']
+            : null;
         $state['autoDisabled'] = !empty($decoded['autoDisabled']);
         $state['autoDisabledReason'] = (string) ($decoded['autoDisabledReason'] ?? '');
         $state['autoDisabledAt'] = isset($decoded['autoDisabledAt']) && is_string($decoded['autoDisabledAt'])
@@ -300,8 +310,35 @@ class PluginHealth
         return $state;
     }
 
+    /**
+     * Count this failure toward automatically stopping the addon, or start a new
+     * streak when the previous failure is outside the window.
+     *
+     * @param array<string, mixed> $state
+     */
+    public static function nextFailureCount(array $state, ?int $now = null): int
+    {
+        $now = $now ?? time();
+        $lastFailureAt = self::parseTime($state['lastFailureAt'] ?? null);
+        if ($lastFailureAt !== null && ($now - $lastFailureAt) >= self::FAILURE_COUNT_WINDOW_SECONDS) {
+            return 1;
+        }
+
+        return max(0, (int) ($state['failureCount'] ?? 0)) + 1;
+    }
+
     public static function safeId(string $identifier): string
     {
         return preg_replace('/[^A-Za-z0-9._-]/', '', $identifier) ?? '';
+    }
+
+    private static function parseTime(mixed $value): ?int
+    {
+        if (!is_string($value) || $value === '') {
+            return null;
+        }
+        $timestamp = strtotime($value);
+
+        return $timestamp === false ? null : $timestamp;
     }
 }

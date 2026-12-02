@@ -274,6 +274,7 @@ class PluginIsolation
         try {
             PluginHealth::patchState($plugin, static function (array $state): array {
                 $state['failureCount'] = 0;
+                $state['lastFailureAt'] = null;
                 $state['autoDisabled'] = false;
                 $state['autoDisabledReason'] = '';
                 $state['autoDisabledAt'] = null;

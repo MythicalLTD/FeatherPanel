@@ -75,4 +75,44 @@ class PluginHealthTest extends TestCase
         $this->assertNull($diag['lastError']);
         $this->assertNotEmpty($diag['logTail']);
     }
+
+    public function testFailuresOutsideTheWindowStartANewCount(): void
+    {
+        PluginHealth::record('demo', 'event', 'old failure');
+        PluginHealth::patchState('demo', static function (array $state): array {
+            $old = gmdate('c', time() - PluginHealth::FAILURE_COUNT_WINDOW_SECONDS - 60);
+            $state['lastFailureAt'] = $old;
+            if (isset($state['errors'][0]) && is_array($state['errors'][0])) {
+                $state['errors'][0]['at'] = $old;
+            }
+
+            return $state;
+        });
+        $state = PluginHealth::record('demo', 'event', 'new failure');
+        $this->assertSame(1, (int) $state['failureCount']);
+        $this->assertSame('new failure', $state['lastError']['message']);
+        $this->assertCount(2, $state['errors']);
+    }
+
+    public function testFailuresInsideTheWindowKeepCounting(): void
+    {
+        PluginHealth::record('demo', 'event', 'one');
+        PluginHealth::record('demo', 'event', 'two');
+        $state = PluginHealth::readState('demo');
+        $this->assertSame(2, (int) $state['failureCount']);
+        $this->assertNotNull($state['lastFailureAt']);
+    }
+
+    public function testNextFailureCountResetsAfterTheWindow(): void
+    {
+        $now = 1_700_000_000;
+        $this->assertSame(1, PluginHealth::nextFailureCount([
+            'failureCount' => 2,
+            'lastFailureAt' => gmdate('c', $now - PluginHealth::FAILURE_COUNT_WINDOW_SECONDS),
+        ], $now));
+        $this->assertSame(3, PluginHealth::nextFailureCount([
+            'failureCount' => 2,
+            'lastFailureAt' => gmdate('c', $now - PluginHealth::FAILURE_COUNT_WINDOW_SECONDS + 1),
+        ], $now));
+    }
 }
