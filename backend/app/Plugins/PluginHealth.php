@@ -327,6 +327,11 @@ class PluginHealth
         return max(0, (int) ($state['failureCount'] ?? 0)) + 1;
     }
 
+    public static function safeId(string $identifier): string
+    {
+        return preg_replace('/[^A-Za-z0-9._-]/', '', $identifier) ?? '';
+    }
+
     private static function parseTime(mixed $value): ?int
     {
         if (!is_string($value) || $value === '') {
@@ -335,10 +340,5 @@ class PluginHealth
         $timestamp = strtotime($value);
 
         return $timestamp === false ? null : $timestamp;
-    }
-
-    public static function safeId(string $identifier): string
-    {
-        return preg_replace('/[^A-Za-z0-9._-]/', '', $identifier) ?? '';
     }
 }
