@@ -18,7 +18,7 @@ declare(strict_types=1);
  */
 
 if (!defined('APP_VERSION')) {
-    define('APP_VERSION', 'v1.5.5');
+    define('APP_VERSION', 'v1.5.6');
 }
 
 require __DIR__ . '/../storage/packages/autoload.php';
