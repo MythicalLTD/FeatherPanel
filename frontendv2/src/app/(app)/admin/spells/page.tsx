@@ -56,6 +56,7 @@ import {
     Download,
     Upload,
     CloudDownload,
+    RefreshCw,
     BookOpen,
     Box,
     Wrench,
@@ -66,6 +67,7 @@ import {
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
+import type { SpellVersionStatus } from '@/components/admin/spell-versions/types';
 import { ListPagination } from '@/components/featherui/ListPagination';
 
 interface Spell {
@@ -128,6 +130,40 @@ export default function SpellsPage() {
 
     const [loading, setLoading] = useState(true);
     const [spells, setSpells] = useState<Spell[]>([]);
+    const [versionStatuses, setVersionStatuses] = useState<Record<string, SpellVersionStatus>>({});
+    const [checkingUpdates, setCheckingUpdates] = useState(false);
+
+    const loadVersionStatuses = useCallback(async () => {
+        try {
+            const { data } = await axios.get('/api/admin/spell-versions/status');
+            setVersionStatuses(data.data.statuses || {});
+        } catch {
+            // Badges are optional: the list works without them.
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadVersionStatuses();
+    }, [loadVersionStatuses]);
+
+    const checkAllSpellUpdates = async () => {
+        setCheckingUpdates(true);
+        try {
+            const { data } = await axios.post('/api/admin/spell-versions/check');
+            setVersionStatuses((prev) => ({ ...prev, ...(data.data.statuses || {}) }));
+            const statuses = Object.values((data.data.statuses || {}) as Record<string, SpellVersionStatus>);
+            const updates = statuses.filter((status) => status.update_available).length;
+            toast.success(
+                updates > 0
+                    ? t('admin.spells.versions.check_all_updates', { count: String(updates) })
+                    : t('admin.spells.versions.check_all_none'),
+            );
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin.spells.versions.check_failed'));
+        } finally {
+            setCheckingUpdates(false);
+        }
+    };
     const [realms, setRealms] = useState<Realm[]>([]);
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
     const [currentRealm, setCurrentRealm] = useState<Realm | null>(null);
@@ -483,6 +519,12 @@ export default function SpellsPage() {
                             </>
                         )}
                         {!isReorderMode && (
+                            <Button variant='outline' onClick={checkAllSpellUpdates} loading={checkingUpdates}>
+                                <RefreshCw className='mr-2 h-4 w-4' />
+                                {t('admin.spells.versions.check_all')}
+                            </Button>
+                        )}
+                        {!isReorderMode && (
                             <Button variant='outline' onClick={() => router.push('/admin/feathercloud/spells')}>
                                 <CloudDownload className='mr-2 h-4 w-4' />
                                 {t('admin.spells.browse_marketplace')}
@@ -604,16 +646,32 @@ export default function SpellsPage() {
                             title={spell.name}
                             subtitle={spell.realm_name || t('ui.admin.spells.noRealm')}
                             icon={Sparkles}
-                            badges={
-                                spell.author
+                            badges={[
+                                ...(spell.author
                                     ? [
                                           {
                                               label: spell.author,
                                               className: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
                                           },
                                       ]
-                                    : []
-                            }
+                                    : []),
+                                ...(versionStatuses[String(spell.id)]?.pinned
+                                    ? [
+                                          {
+                                              label: t('admin.spells.versions.pinned'),
+                                              className: 'bg-muted text-muted-foreground border-border',
+                                          },
+                                      ]
+                                    : versionStatuses[String(spell.id)]?.update_available
+                                      ? [
+                                            {
+                                                label: t('admin.spells.versions.update_available'),
+                                                className:
+                                                    'bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-300',
+                                            },
+                                        ]
+                                      : []),
+                            ]}
                             description={
                                 <div className='text-muted-foreground mt-1 line-clamp-2 text-sm'>
                                     {spell.description || t('ui.admin.spells.noDescription')}

@@ -42,6 +42,7 @@ use App\CloudFlare\CloudFlareRealIP;
 use App\Plugins\Events\Events\UserEvent;
 use App\Plugins\Events\Events\NodesEvent;
 use App\Plugins\Events\Events\ServerEvent;
+use App\Services\Spells\SpellVersionService;
 use Symfony\Component\HttpFoundation\Request;
 use App\Plugins\Events\Events\UserSshKeyEvent;
 use Symfony\Component\HttpFoundation\Response;
@@ -358,6 +359,8 @@ class PterodactylImporterController
                 $logger = App::getInstance(true)->getLogger();
                 $logger->warning('Some variables failed to import for spell ' . $spell['name'] . ': ' . implode(', ', $variableErrors));
             }
+
+            SpellVersionService::record((int) $spellId, 'import', 'Imported from Pterodactyl', null, $request->attributes->get('user')['uuid'] ?? null);
 
             return ApiResponse::success(
                 [
