@@ -276,6 +276,9 @@ export default function CreateServerPage() {
                     setAutoNodeEnabled(autoEnabled);
                     if (autoEnabled && autoDefault) {
                         setFormData((prev) => (prev.nodeId ? prev : { ...prev, autoNode: true }));
+                    } else if (!autoEnabled) {
+                        // Turned off in settings: drop an automatic choice made before the settings arrived.
+                        setFormData((prev) => (prev.autoNode ? { ...prev, autoNode: false } : prev));
                     }
                 }
             } catch {

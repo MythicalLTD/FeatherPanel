@@ -100,7 +100,8 @@ final class NodePlacement
             return true;
         }
 
-        return ($allocated + $requested) <= (int) floor($total * (1 + $overallocate / 100));
+        // Integer maths: 10000 * 1.13 is 11299.999... as a float, which would refuse an exact fill.
+        return ($allocated + $requested) * 100 <= $total * (100 + $overallocate);
     }
 
     /**
@@ -132,7 +133,7 @@ final class NodePlacement
         }
         $metrics = $node['metrics'] ?? null;
         // Only a recent "offline" counts; an old one says nothing about the node today and gets a live look.
-        if (is_array($metrics) && ($metrics['online'] ?? true) === false && is_numeric($metrics['age'] ?? null) && (int) $metrics['age'] <= $maxMetricsAge) {
+        if (is_array($metrics) && ($metrics['online'] ?? true) === false && is_numeric($metrics['age'] ?? null) && (int) $metrics['age'] >= 0 && (int) $metrics['age'] <= $maxMetricsAge) {
             return self::REASON_OFFLINE;
         }
 

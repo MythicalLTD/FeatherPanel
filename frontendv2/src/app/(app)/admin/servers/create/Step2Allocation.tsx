@@ -148,7 +148,10 @@ export function Step2Allocation({
                                             type='button'
                                             role='radio'
                                             aria-checked={selected}
-                                            onClick={() => onAutoNodeChange(option.auto)}
+                                            onClick={() => {
+                                                if (selected) return;
+                                                onAutoNodeChange(option.auto);
+                                            }}
                                             className={cn(
                                                 'focus-visible:ring-ring flex items-start gap-3 rounded-xl border p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                                                 selected

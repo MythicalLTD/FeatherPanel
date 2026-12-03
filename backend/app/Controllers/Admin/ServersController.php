@@ -116,9 +116,9 @@ use App\Services\Subdomain\SubdomainCleanupService;
 #[OA\Schema(
     schema: 'ServerCreate',
     type: 'object',
-    required: ['node_id', 'name', 'owner_id', 'memory', 'swap', 'disk', 'io', 'cpu', 'allocation_id', 'realms_id', 'spell_id', 'startup', 'image'],
+    required: ['name', 'owner_id', 'memory', 'swap', 'disk', 'io', 'cpu', 'realms_id', 'spell_id', 'startup', 'image'],
     properties: [
-        new OA\Property(property: 'node_id', description: 'Node ID, or "auto" to let the panel pick the least loaded node that has room and a free allocation (when enabled in settings). May be omitted when auto is the panel default.', oneOf: [new OA\Schema(type: 'integer', minimum: 1), new OA\Schema(type: 'string', enum: ['auto'])]),
+        new OA\Property(property: 'node_id', description: 'Node ID, or "auto" to let the panel pick the least loaded node that has room and a free allocation (when enabled in settings). Required unless auto is the panel default, in which case it may be omitted.', oneOf: [new OA\Schema(type: 'integer', minimum: 1), new OA\Schema(type: 'string', enum: ['auto'])]),
         new OA\Property(property: 'location_id', type: 'integer', description: 'With node_id "auto": only consider nodes in this location', minimum: 1),
         new OA\Property(property: 'node_ids', type: 'array', items: new OA\Items(type: 'integer'), description: 'With node_id "auto": only consider these nodes'),
         new OA\Property(property: 'name', type: 'string', description: 'Server name', minLength: 1, maxLength: 191),
@@ -129,7 +129,7 @@ use App\Services\Subdomain\SubdomainCleanupService;
         new OA\Property(property: 'disk', type: 'integer', description: 'Disk limit in MB', minimum: 1024),
         new OA\Property(property: 'io', type: 'integer', description: 'IO limit', minimum: 10),
         new OA\Property(property: 'cpu', type: 'integer', description: 'CPU limit percentage', minimum: 10),
-        new OA\Property(property: 'allocation_id', description: 'Allocation ID, or "auto" for the first free allocation on the node (also used when the node is "auto")', oneOf: [new OA\Schema(type: 'integer', minimum: 1), new OA\Schema(type: 'string', enum: ['auto'])]),
+        new OA\Property(property: 'allocation_id', description: 'Allocation ID, or "auto" for the first free allocation on the node (also used when the node is "auto"). Required unless the node is "auto" or auto is the panel default.', oneOf: [new OA\Schema(type: 'integer', minimum: 1), new OA\Schema(type: 'string', enum: ['auto'])]),
         new OA\Property(property: 'realms_id', type: 'integer', description: 'Realm ID', minimum: 1),
         new OA\Property(property: 'spell_id', type: 'integer', description: 'Spell ID', minimum: 1),
         new OA\Property(property: 'startup', type: 'string', description: 'Server startup command', minLength: 1, maxLength: 65535),
@@ -976,7 +976,7 @@ class ServersController
         $mountIdsForCreate = null;
         if (array_key_exists('mount_ids', $data)) {
             if (!is_array($data['mount_ids'])) {
-                return ApiResponse::error('mount_ids must be an array', 'INVALID_MOUNTS', 400);
+                return ApiResponse::error('mount_ids must contain only positive integers', 'INVALID_MOUNTS', 400);
             }
             $parsedMount = self::parseStrictPositiveIntegerIds($data['mount_ids'], 'mount_ids');
             if ($parsedMount instanceof Response) {
@@ -1523,7 +1523,7 @@ class ServersController
         $mountIdsToSync = null;
         if (array_key_exists('mount_ids', $data)) {
             if (!is_array($data['mount_ids'])) {
-                return ApiResponse::error('mount_ids must be an array', 'INVALID_MOUNTS', 400);
+                return ApiResponse::error('mount_ids must contain only positive integers', 'INVALID_MOUNTS', 400);
             }
             $parsedMount = self::parseStrictPositiveIntegerIds($data['mount_ids'], 'mount_ids');
             if ($parsedMount instanceof Response) {
@@ -3577,10 +3577,13 @@ class ServersController
 
         if ($nodeIsAuto && $allocationIsAuto) {
             $locationId = isset($data['location_id']) && is_numeric($data['location_id']) && (int) $data['location_id'] > 0 ? (int) $data['location_id'] : null;
-            $nodeIds = isset($data['node_ids']) && is_array($data['node_ids']) ? self::parseIdList($data['node_ids']) : [];
+            $nodeIds = self::parseIdList($data['node_ids'] ?? null);
             $mountIds = isset($data['mount_ids']) && is_array($data['mount_ids']) ? self::parseIdList($data['mount_ids']) : [];
-            if ($nodeIds === null || $mountIds === null) {
-                return ApiResponse::error('node_ids and mount_ids must contain only positive integers', 'INVALID_DATA_TYPE', 400);
+            if ($nodeIds === null) {
+                return ApiResponse::error('node_ids must contain only positive integers', 'INVALID_DATA_TYPE', 400);
+            }
+            if ($mountIds === null) {
+                return ApiResponse::error('mount_ids must contain only positive integers', 'INVALID_MOUNTS', 400);
             }
             $result = NodePlacementService::place((int) $data['memory'], (int) $data['disk'], $locationId, $nodeIds === [] ? null : $nodeIds, $mountIds);
             if ($result['node'] === null) {

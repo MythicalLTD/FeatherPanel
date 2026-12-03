@@ -9828,7 +9828,7 @@
                     "error": "Could not work out which node would be used. The server is still placed automatically when you create it.",
                     "chosen": "Would be placed on",
                     "allocation": "Allocation:",
-                    "source_live": "Based on the node's current CPU, RAM and disk use, and what is already allocated to servers.",
+                    "source_live": "Based on the node's latest live CPU, RAM and disk readings, and what is already allocated to servers.",
                     "source_allocation": "No recent usage reading for this node, so it is chosen by how much of it is already allocated to servers.",
                     "none": "No node in this location can take a server with these limits right now. Free up room, add allocations, or choose another location.",
                     "preview_help": "A preview: the node is chosen again when the server is created, so it can change if load changes in between. It is based on the memory and disk set in the resources step.",
