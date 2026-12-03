@@ -72,7 +72,7 @@ import { useFormBaseline } from '@/hooks/useFormBaseline';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { Sensitive } from '@/components/common/Sensitive';
 import { ListPagination } from '@/components/featherui/ListPagination';
-import { Checkbox } from '@/components/ui/checkbox';
+import { CheckboxField } from '@/components/ui/checkbox';
 import {
     type BackupPrefill,
     type FromBackupInfo,
@@ -898,7 +898,11 @@ export default function CreateServerPage() {
                 toast.success(
                     placedOn
                         ? t('admin.servers.form.messages.created_on_node', { node: placedOn })
-                        : t(fromBackup ? 'admin.serverBackups.createdFromBackup' : 'admin.servers.form.messages.created'),
+                        : t(
+                              fromBackup
+                                  ? 'admin.serverBackups.createdFromBackup'
+                                  : 'admin.servers.form.messages.created',
+                          ),
                 );
                 router.push('/admin/servers');
             } else {
@@ -1151,16 +1155,12 @@ export default function CreateServerPage() {
                                         ))}
                                     </ul>
                                 )}
-                                <div className='flex items-center gap-2 pt-1'>
-                                    <Checkbox
-                                        id='restore-start-on-completion'
-                                        checked={restoreStartOnCompletion}
-                                        onCheckedChange={setRestoreStartOnCompletion}
-                                    />
-                                    <label htmlFor='restore-start-on-completion' className='cursor-pointer text-sm'>
-                                        {t('admin.serverBackups.startAfterRestore')}
-                                    </label>
-                                </div>
+                                <CheckboxField
+                                    className='pt-1'
+                                    checked={restoreStartOnCompletion}
+                                    onCheckedChange={setRestoreStartOnCompletion}
+                                    label={t('admin.serverBackups.startAfterRestore')}
+                                />
                             </div>
                         </div>
                     )}

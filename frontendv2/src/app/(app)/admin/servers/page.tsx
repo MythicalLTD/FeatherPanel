@@ -72,7 +72,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select } from '@/components/ui/select-native';
 import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Checkbox, CheckboxField } from '@/components/ui/checkbox';
 import { Avatar, AvatarImage } from '@/components/ui/avatar';
 import { TransferServerDialog } from '@/components/admin/TransferServerDialog';
 import { ServerPowerMenu } from '@/components/admin/ServerPowerMenu';
@@ -1138,23 +1138,14 @@ export default function ServersPage() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     {!isHardDelete && (
-                        <div className='border-border/60 bg-muted/30 flex items-start gap-3 rounded-xl border p-3'>
-                            <Checkbox
-                                id='admin-delete-keep-backups'
-                                checked={keepBackups}
-                                onCheckedChange={setKeepBackups}
-                                disabled={deleting}
-                                className='mt-0.5'
-                            />
-                            <label htmlFor='admin-delete-keep-backups' className='cursor-pointer space-y-1 text-sm'>
-                                <span className='text-foreground block font-medium'>
-                                    {t('admin.serverBackups.keepOnDelete')}
-                                </span>
-                                <span className='text-muted-foreground block text-xs'>
-                                    {t('admin.serverBackups.keepOnDeleteHint')}
-                                </span>
-                            </label>
-                        </div>
+                        <CheckboxField
+                            className='border-border/60 bg-muted/30 rounded-xl border p-3'
+                            checked={keepBackups}
+                            onCheckedChange={setKeepBackups}
+                            disabled={deleting}
+                            label={t('admin.serverBackups.keepOnDelete')}
+                            description={t('admin.serverBackups.keepOnDeleteHint')}
+                        />
                     )}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={deleting}>{t('common.cancel')}</AlertDialogCancel>

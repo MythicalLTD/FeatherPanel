@@ -50,7 +50,7 @@ import {
 import { copyToClipboard } from '@/lib/utils';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Checkbox, CheckboxField } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import {
@@ -956,20 +956,13 @@ export default function ServerSettingsPage() {
                                         placeholder={t('serverSettings.deleteServerStep4Placeholder')}
                                     />
                                 </div>
-                                <div className='border-border/60 bg-muted/30 flex items-start gap-3 rounded-lg border p-3'>
-                                    <Checkbox
-                                        id='keepBackupsOnDelete'
-                                        checked={keepBackupsOnDelete}
-                                        onCheckedChange={setKeepBackupsOnDelete}
-                                        className='mt-0.5'
-                                    />
-                                    <Label htmlFor='keepBackupsOnDelete' className='cursor-pointer space-y-1'>
-                                        <span className='block'>{t('serverSettings.keepBackupsOnDelete')}</span>
-                                        <span className='text-muted-foreground block text-xs font-normal'>
-                                            {t('serverSettings.keepBackupsOnDeleteHint')}
-                                        </span>
-                                    </Label>
-                                </div>
+                                <CheckboxField
+                                    className='border-border/60 bg-muted/30 rounded-lg border p-3'
+                                    checked={keepBackupsOnDelete}
+                                    onCheckedChange={setKeepBackupsOnDelete}
+                                    label={t('serverSettings.keepBackupsOnDelete')}
+                                    description={t('serverSettings.keepBackupsOnDeleteHint')}
+                                />
                             </div>
                         )}
                     </div>

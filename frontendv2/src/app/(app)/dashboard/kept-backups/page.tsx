@@ -33,7 +33,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Select } from '@/components/ui/select-native';
-import { Checkbox } from '@/components/ui/checkbox';
+import { CheckboxField } from '@/components/ui/checkbox';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { formatBytes } from '@/lib/format';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -259,17 +259,11 @@ export default function KeptBackupsPage() {
                                 ))}
                             </Select>
                         )}
-                        <div className='flex items-start gap-3'>
-                            <Checkbox
-                                id='kept-restore-truncate'
-                                checked={truncate}
-                                onCheckedChange={setTruncate}
-                                className='mt-0.5'
-                            />
-                            <label htmlFor='kept-restore-truncate' className='cursor-pointer text-sm'>
-                                {t('keptBackups.truncate')}
-                            </label>
-                        </div>
+                        <CheckboxField
+                            checked={truncate}
+                            onCheckedChange={setTruncate}
+                            label={t('keptBackups.truncate')}
+                        />
                     </div>
                     <DialogFooter className='gap-2'>
                         <Button variant='ghost' onClick={() => setRestoreTarget(null)} disabled={restoring}>
