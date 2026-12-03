@@ -18102,6 +18102,8 @@
                 "saved": "Performance settings saved",
                 "saveFailed": "Failed to save performance settings",
                 "needFormat": "Enable WebP or AVIF to turn on image optimization",
+                "loadFailed": "Could not load the performance settings. Editing is disabled until they load.",
+                "retry": "Retry",
                 "cacheTitle": "Image cache",
                 "purge": "Purge cache",
                 "purged": "Image cache purged ({count} files removed)",

@@ -117,12 +117,16 @@ class WebSpacePerformanceController
                 return ApiResponse::error('paths must be a list', 'INVALID_PATHS', 422);
             }
             foreach ($body['paths'] as $p) {
-                if (!is_string($p) || strlen($p) > 1024 || str_contains($p, "\0") || preg_match('~(^|/)\.\.(/|$)~', $p) === 1) {
+                if (!is_string($p) || strlen($p) > 1024 || str_contains($p, "\0")) {
                     return ApiResponse::error('Invalid path', 'INVALID_PATHS', 422);
                 }
-                if (trim($p) !== '') {
-                    $paths[] = trim($p);
+                // Validate the value that is forwarded; blank entries are rejected so a scoped purge can
+                // never turn into a whole-site purge.
+                $p = trim($p);
+                if ($p === '' || preg_match('~(^|/)\.\.(/|$)~', $p) === 1) {
+                    return ApiResponse::error('Invalid path', 'INVALID_PATHS', 422);
                 }
+                $paths[] = $p;
             }
             if (count($paths) > self::MAX_PURGE_PATHS) {
                 return ApiResponse::error('At most ' . self::MAX_PURGE_PATHS . ' paths per purge', 'INVALID_PATHS', 422);

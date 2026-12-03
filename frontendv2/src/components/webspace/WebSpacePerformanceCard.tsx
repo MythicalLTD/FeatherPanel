@@ -176,6 +176,8 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [purging, setPurging] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const loadStatus = useCallback(async () => {
         try {
@@ -188,6 +190,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
 
     useEffect(() => {
         let cancelled = false;
+        setLoading(true);
         (async () => {
             try {
                 const { data } = await axios.get(`/api/user/webspaces/${uuidShort}/performance/settings`);
@@ -195,9 +198,12 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                     const next = merge(data?.data);
                     setSaved(next);
                     setDraft(next);
+                    setLoadFailed(false);
                 }
             } catch {
-                /* keep defaults */
+                // Without the stored settings the form would show defaults; saving those could overwrite the
+                // real configuration, so editing stays disabled until a load succeeds.
+                if (!cancelled) setLoadFailed(true);
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -206,7 +212,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
         return () => {
             cancelled = true;
         };
-    }, [uuidShort, loadStatus]);
+    }, [uuidShort, loadStatus, reloadKey]);
 
     const dirty = JSON.stringify(saved) !== JSON.stringify(draft);
     const img = draft.images;
@@ -220,6 +226,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
             toast.error(t('webSpaces.settings.performance.needFormat'));
             return;
         }
+        const submitted = draft;
         setSaving(true);
         try {
             const clean: PerformanceSettings = {
@@ -241,7 +248,8 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
             const { data } = await axios.patch(`/api/user/webspaces/${uuidShort}/performance/settings`, clean);
             const next = merge(data?.data);
             setSaved(next);
-            setDraft(next);
+            // Keep edits made while the request was in flight; the response is only the new saved baseline.
+            setDraft((current) => (current === submitted ? next : current));
             toast.success(t('webSpaces.settings.performance.saved'));
             void loadStatus();
         } catch (error) {
@@ -265,6 +273,8 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
         }
     };
 
+    const locked = loading || saving || loadFailed;
+
     const nodeUnsupported = status && !status.daemon_unreachable && status.supported === false;
 
     return (
@@ -277,25 +287,36 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                     </p>
                 )}
 
+                {loadFailed && (
+                    <div className='border-border bg-muted/40 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs'>
+                        <span className='text-muted-foreground'>{t('webSpaces.settings.performance.loadFailed')}</span>
+                        <Button size='sm' variant='outline' onClick={() => setReloadKey((k) => k + 1)}>
+                            {t('webSpaces.settings.performance.retry')}
+                        </Button>
+                    </div>
+                )}
+
                 <section className='border-border space-y-4 rounded-lg border p-4'>
                     <ToggleRow
                         id='perf-images-enabled'
                         label={t('webSpaces.settings.performance.imagesTitle')}
                         help={t('webSpaces.settings.performance.imagesHelp')}
                         checked={img.enabled}
-                        disabled={loading}
+                        disabled={locked}
                         onChange={(v) => setImg({ enabled: v })}
                     />
                     {img.enabled && (
                         <div className='space-y-4 pt-1'>
                             <div className='grid gap-3 sm:grid-cols-2'>
                                 <ToggleRow
+                                    disabled={locked}
                                     id='perf-webp'
                                     label={t('webSpaces.settings.performance.webp')}
                                     checked={img.webp}
                                     onChange={(v) => setImg({ webp: v })}
                                 />
                                 <ToggleRow
+                                    disabled={locked}
                                     id='perf-avif'
                                     label={t('webSpaces.settings.performance.avif')}
                                     checked={img.avif}
@@ -304,6 +325,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                             </div>
                             <div className='grid gap-3 sm:grid-cols-3'>
                                 <NumberField
+                                    disabled={locked}
                                     id='perf-webp-q'
                                     label={t('webSpaces.settings.performance.webpQuality')}
                                     value={img.webp_quality}
@@ -312,6 +334,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                                     onChange={(v) => setImg({ webp_quality: v })}
                                 />
                                 <NumberField
+                                    disabled={locked}
                                     id='perf-avif-q'
                                     label={t('webSpaces.settings.performance.avifQuality')}
                                     value={img.avif_quality}
@@ -320,6 +343,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                                     onChange={(v) => setImg({ avif_quality: v })}
                                 />
                                 <NumberField
+                                    disabled={locked}
                                     id='perf-max-width'
                                     label={t('webSpaces.settings.performance.maxWidth')}
                                     value={img.max_width}
@@ -329,6 +353,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                                 />
                             </div>
                             <ToggleRow
+                                disabled={locked}
                                 id='perf-resize'
                                 label={t('webSpaces.settings.performance.resize')}
                                 help={t('webSpaces.settings.performance.resizeHelp')}
@@ -337,6 +362,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                             />
                             <div className='grid gap-3 sm:grid-cols-3'>
                                 <NumberField
+                                    disabled={locked}
                                     id='perf-max-source'
                                     label={t('webSpaces.settings.performance.maxSourceMb')}
                                     value={img.max_source_mb}
@@ -345,6 +371,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                                     onChange={(v) => setImg({ max_source_mb: v })}
                                 />
                                 <NumberField
+                                    disabled={locked}
                                     id='perf-cache-max'
                                     label={t('webSpaces.settings.performance.cacheMaxMb')}
                                     value={img.cache_max_mb}
@@ -353,6 +380,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                                     onChange={(v) => setImg({ cache_max_mb: v })}
                                 />
                                 <NumberField
+                                    disabled={locked}
                                     id='perf-cache-ttl'
                                     label={t('webSpaces.settings.performance.cacheTtlDays')}
                                     value={img.cache_ttl_days}
@@ -371,13 +399,14 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                         label={t('webSpaces.settings.performance.staticTitle')}
                         help={t('webSpaces.settings.performance.staticHelp')}
                         checked={sc.enabled}
-                        disabled={loading}
+                        disabled={locked}
                         onChange={(v) => setSc({ enabled: v })}
                     />
                     {sc.enabled && (
                         <div className='space-y-4 pt-1'>
                             <div className='grid gap-3 sm:grid-cols-2'>
                                 <NumberField
+                                    disabled={locked}
                                     id='perf-assets-ttl'
                                     label={t('webSpaces.settings.performance.assetsTtl')}
                                     value={sc.assets_ttl}
@@ -386,6 +415,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                                     onChange={(v) => setSc({ assets_ttl: v })}
                                 />
                                 <NumberField
+                                    disabled={locked}
                                     id='perf-images-ttl'
                                     label={t('webSpaces.settings.performance.imagesTtl')}
                                     value={sc.images_ttl}
@@ -395,6 +425,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                                 />
                             </div>
                             <ToggleRow
+                                disabled={locked}
                                 id='perf-immutable'
                                 label={t('webSpaces.settings.performance.immutable')}
                                 help={t('webSpaces.settings.performance.immutableHelp')}
@@ -413,7 +444,7 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
                 </section>
 
                 <div className='flex flex-wrap items-center gap-2'>
-                    <Button size='sm' loading={saving} disabled={!dirty || loading} onClick={() => void save()}>
+                    <Button size='sm' loading={saving} disabled={!dirty || locked} onClick={() => void save()}>
                         {t('webSpaces.settings.performance.save')}
                     </Button>
                     {dirty && (
