@@ -225,6 +225,7 @@ export default function ServersPage() {
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
     const [isHardDelete, setIsHardDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [keepBackups, setKeepBackups] = useState(false);
     const [selectedServer, setSelectedServer] = useState<ApiServer | null>(null);
     const [isViewDrawerOpen, setIsViewDrawerOpen] = useState(false);
 
@@ -365,6 +366,7 @@ export default function ServersPage() {
     const handleDelete = (server: ApiServer, hard: boolean = false) => {
         setConfirmDeleteId(server.id);
         setIsHardDelete(hard);
+        setKeepBackups(false);
     };
 
     const confirmDelete = async () => {
@@ -375,7 +377,9 @@ export default function ServersPage() {
                 ? `/api/admin/servers/${confirmDeleteId}/hard`
                 : `/api/admin/servers/${confirmDeleteId}`;
 
-            await axios.delete(endpoint);
+            const { data } = await axios.delete(endpoint, {
+                params: !isHardDelete && keepBackups ? { keep_backups: 1 } : undefined,
+            });
             toast.success(
                 t(
                     isHardDelete
@@ -383,6 +387,10 @@ export default function ServersPage() {
                         : 'admin.servers.messages.delete_success',
                 ),
             );
+            if (!isHardDelete && keepBackups) {
+                const kept = Number(data?.data?.kept_backups ?? 0);
+                toast.info(t('admin.serverBackups.keptAfterDelete', { count: String(kept) }));
+            }
             setRefreshKey((prev) => prev + 1);
             setConfirmDeleteId(null);
         } catch (error) {
@@ -1129,6 +1137,25 @@ export default function ServersPage() {
                             )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
+                    {!isHardDelete && (
+                        <div className='border-border/60 bg-muted/30 flex items-start gap-3 rounded-xl border p-3'>
+                            <Checkbox
+                                id='admin-delete-keep-backups'
+                                checked={keepBackups}
+                                onCheckedChange={setKeepBackups}
+                                disabled={deleting}
+                                className='mt-0.5'
+                            />
+                            <label htmlFor='admin-delete-keep-backups' className='cursor-pointer space-y-1 text-sm'>
+                                <span className='text-foreground block font-medium'>
+                                    {t('admin.serverBackups.keepOnDelete')}
+                                </span>
+                                <span className='text-muted-foreground block text-xs'>
+                                    {t('admin.serverBackups.keepOnDeleteHint')}
+                                </span>
+                            </label>
+                        </div>
+                    )}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={deleting}>{t('common.cancel')}</AlertDialogCancel>
                         <div className='flex gap-2'>

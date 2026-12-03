@@ -256,6 +256,13 @@ class WingsServerInstallController
             // Update server status and installed_at timestamp
             Server::updateServerInstallationStatus($server['id'], $status, $installedAt);
 
+            // A server created from a backup gets its files restored now that the node set it up.
+            try {
+                \App\Services\Backup\ServerFromBackupService::onInstallCompleted(array_merge($server, ['status' => $status]), $node, $successful);
+            } catch (\Throwable $e) {
+                \App\App::getInstance(true)->getLogger()->error('Failed to start the backup restore for server ' . $uuid . ': ' . $e->getMessage());
+            }
+
             // Emit event
             global $eventManager;
             $eventManager->emit(

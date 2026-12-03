@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -40,6 +40,7 @@ import {
     MapPin,
     Sparkles,
     FastForward,
+    ArchiveRestore,
 } from 'lucide-react';
 import {
     ServerFormData,
@@ -71,6 +72,13 @@ import { useFormBaseline } from '@/hooks/useFormBaseline';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { Sensitive } from '@/components/common/Sensitive';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    type BackupPrefill,
+    type FromBackupInfo,
+    applyBackupPrefill,
+    backupWarningLabel,
+} from '@/components/admin/server-backups/fromBackup';
 
 const initialFormData: ServerFormData = {
     name: '',
@@ -137,6 +145,14 @@ export default function CreateServerPage() {
 
     const [spellDetails, setSpellDetails] = useState<Spell | null>(null);
     const [spellVariablesData, setSpellVariablesData] = useState<SpellVariable[]>([]);
+
+    // Creating the server from a backup (?from_backup=<uuid>): settings are prefilled from the
+    // backup and its files are restored once the node set the server up.
+    const [fromBackup, setFromBackup] = useState<FromBackupInfo | null>(null);
+    const [fromBackupLoading, setFromBackupLoading] = useState(false);
+    const [restoreStartOnCompletion, setRestoreStartOnCompletion] = useState(true);
+    // Startup, image and variables of the backup, applied once the spell details are loaded.
+    const pendingSpellPrefill = useRef<BackupPrefill | null>(null);
 
     const [ownerModalOpen, setOwnerModalOpen] = useState(false);
     const [locationModalOpen, setLocationModalOpen] = useState(false);
@@ -287,6 +303,81 @@ export default function CreateServerPage() {
         };
     }, []);
 
+    useEffect(() => {
+        const uuid = new URLSearchParams(window.location.search).get('from_backup');
+        if (!uuid) return;
+        let cancelled = false;
+        setFromBackupLoading(true);
+        (async () => {
+            try {
+                const { data } = await axios.get(`/api/admin/server-backups/${encodeURIComponent(uuid)}`);
+                if (cancelled) return;
+                const info: FromBackupInfo = {
+                    backup: data.data.backup,
+                    allowedNodes: data.data.allowed_nodes ?? null,
+                    owner: data.data.owner ?? null,
+                    source: data.data.settings?.source ?? 'none',
+                    warnings: data.data.settings?.warnings ?? [],
+                    prefill: data.data.settings?.prefill ?? null,
+                };
+                setFromBackup(info);
+                const prefill = info.prefill;
+                if (prefill?.spell_id) {
+                    pendingSpellPrefill.current = prefill;
+                }
+                setFormData((prev) => applyBackupPrefill(prev, info));
+                if (info.owner) {
+                    setSelectedEntities((prev) => ({ ...prev, owner: info.owner }));
+                }
+
+                // Names for the prefilled realm, spell and (single allowed) node.
+                const [realmRes, spellRes, nodeRes] = await Promise.all([
+                    prefill?.realms_id ? axios.get(`/api/admin/realms/${prefill.realms_id}`).catch(() => null) : null,
+                    prefill?.spell_id ? axios.get(`/api/admin/spells/${prefill.spell_id}`).catch(() => null) : null,
+                    info.allowedNodes?.length === 1
+                        ? axios.get(`/api/admin/nodes/${info.allowedNodes[0].id}`).catch(() => null)
+                        : null,
+                ]);
+                if (cancelled) return;
+                const realm: Realm | null = realmRes?.data?.data?.realm ?? null;
+                const spell: Spell | null = spellRes?.data?.data?.spell ?? null;
+                const node = nodeRes?.data?.data?.node ?? null;
+                setSelectedEntities((prev) => ({
+                    ...prev,
+                    realm: realm ? { id: realm.id, name: realm.name } : prev.realm,
+                    spell: spell ?? prev.spell,
+                    node: node ? { id: node.id, name: node.name, fqdn: node.fqdn } : prev.node,
+                }));
+                if (node?.location_id) {
+                    const locationRes = await axios.get(`/api/admin/locations/${node.location_id}`).catch(() => null);
+                    const location: Location | null = locationRes?.data?.data?.location ?? null;
+                    if (cancelled) return;
+                    setSelectedEntities((prev) => ({
+                        ...prev,
+                        location: location ? { id: location.id, name: location.name } : prev.location,
+                    }));
+                    setFormData((prev) => ({
+                        ...prev,
+                        locationId: Number(node.location_id),
+                        nodeId: Number(node.id),
+                        allocationId: null,
+                        autoNode: false,
+                    }));
+                }
+            } catch (error) {
+                if (!cancelled) {
+                    toast.error(getApiErrorMessage(error, t, 'admin.serverBackups.loadFailed'));
+                }
+            } finally {
+                if (!cancelled) setFromBackupLoading(false);
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const wizardBlockedByInfra = infraGate.status === 'blocked';
     const wizardNavWaitingInfra = infraGate.status === 'loading';
 
@@ -342,6 +433,22 @@ export default function CreateServerPage() {
                         initialVars[v.env_variable] = v.default_value ?? '';
                     });
                     setFormData((prev) => ({ ...prev, spellVariables: initialVars }));
+                }
+
+                const pending = pendingSpellPrefill.current;
+                if (pending && pending.spell_id === formData.spellId) {
+                    pendingSpellPrefill.current = null;
+                    setFormData((prev) => ({
+                        ...prev,
+                        startup: pending.startup || prev.startup,
+                        dockerImage: pending.image || prev.dockerImage,
+                        spellVariables: Object.fromEntries(
+                            Object.entries(prev.spellVariables).map(([key, value]) => [
+                                key,
+                                typeof pending.variables?.[key] === 'string' ? pending.variables[key] : value,
+                            ]),
+                        ),
+                    }));
                 }
             } catch (error) {
                 console.error('Error fetching spell details:', error);
@@ -775,6 +882,13 @@ export default function CreateServerPage() {
                 variables: formData.spellVariables,
                 oom_killer: formData.oomKiller,
                 threads: formData.threads?.trim() || null,
+                ...(fromBackup
+                    ? {
+                          restore_backup_uuid: fromBackup.backup.uuid,
+                          restore_start_on_completion: restoreStartOnCompletion,
+                          skip_scripts: true,
+                      }
+                    : {}),
             };
 
             const { data } = await axios.put('/api/admin/servers', payload);
@@ -784,7 +898,7 @@ export default function CreateServerPage() {
                 toast.success(
                     placedOn
                         ? t('admin.servers.form.messages.created_on_node', { node: placedOn })
-                        : t('admin.servers.form.messages.created'),
+                        : t(fromBackup ? 'admin.serverBackups.createdFromBackup' : 'admin.servers.form.messages.created'),
                 );
                 router.push('/admin/servers');
             } else {
@@ -922,6 +1036,10 @@ export default function CreateServerPage() {
     };
 
     const handleSelectNode = (node: Node) => {
+        if (fromBackup?.allowedNodes && !fromBackup.allowedNodes.some((allowed) => allowed.id === node.id)) {
+            toast.error(t('admin.serverBackups.nodeNotAllowed'));
+            return;
+        }
         setSelectedEntities((prev) => ({ ...prev, node, allocation: null }));
         setFormData((prev) => ({ ...prev, nodeId: node.id, allocationId: null }));
         setNodeModalOpen(false);
@@ -983,6 +1101,71 @@ export default function CreateServerPage() {
             />
 
             <WidgetRenderer widgets={getWidgets('admin-servers-create', 'after-header')} />
+
+            {(fromBackup || fromBackupLoading) && (
+                <div className='fp-surface mt-6 rounded-2xl border p-4'>
+                    {fromBackupLoading || !fromBackup ? (
+                        <div className='text-muted-foreground flex items-center gap-2 text-sm'>
+                            <Loader2 className='h-4 w-4 animate-spin' />
+                            {t('admin.serverBackups.loadingBackup')}
+                        </div>
+                    ) : (
+                        <div className='flex gap-3'>
+                            <div className='bg-primary/12 text-primary ring-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1'>
+                                <ArchiveRestore className='h-5 w-5' aria-hidden />
+                            </div>
+                            <div className='min-w-0 flex-1 space-y-2'>
+                                <p className='text-sm leading-snug font-semibold'>
+                                    {t('admin.serverBackups.wizardTitle', {
+                                        backup: fromBackup.backup.name,
+                                        server: String(
+                                            fromBackup.backup.source_server?.name ??
+                                                fromBackup.backup.source_server?.uuid ??
+                                                '-',
+                                        ),
+                                    })}
+                                </p>
+                                <p className='text-muted-foreground text-sm leading-relaxed'>
+                                    {t('admin.serverBackups.wizardDescription')}
+                                </p>
+                                <p className='text-muted-foreground text-xs'>
+                                    {fromBackup.source === 'backup'
+                                        ? t('admin.serverBackups.prefillFromBackup')
+                                        : fromBackup.source === 'server'
+                                          ? t('admin.serverBackups.prefillFromServer')
+                                          : t('admin.serverBackups.prefillNone')}
+                                </p>
+                                {fromBackup.allowedNodes && (
+                                    <p className='text-muted-foreground text-xs'>
+                                        {fromBackup.allowedNodes.length > 0
+                                            ? t('admin.serverBackups.sameNodeOnly', {
+                                                  node: fromBackup.allowedNodes.map((n) => n.name).join(', '),
+                                              })
+                                            : t('admin.serverBackups.noNodeAvailable')}
+                                    </p>
+                                )}
+                                {fromBackup.warnings.length > 0 && (
+                                    <ul className='list-inside list-disc space-y-0.5 text-xs text-amber-600 dark:text-amber-300'>
+                                        {fromBackup.warnings.map((warning) => (
+                                            <li key={warning}>{backupWarningLabel(warning, t)}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                                <div className='flex items-center gap-2 pt-1'>
+                                    <Checkbox
+                                        id='restore-start-on-completion'
+                                        checked={restoreStartOnCompletion}
+                                        onCheckedChange={setRestoreStartOnCompletion}
+                                    />
+                                    <label htmlFor='restore-start-on-completion' className='cursor-pointer text-sm'>
+                                        {t('admin.serverBackups.startAfterRestore')}
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
 
             {infraGate.status === 'blocked' && (
                 <div className='fp-surface mt-6 rounded-2xl border'>

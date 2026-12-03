@@ -2584,6 +2584,17 @@ class ServerUserController
             App::getInstance(true)->getLogger()->error('Failed to send server deleted email: ' . $e->getMessage());
         }
 
+        // keep_backups=1 keeps the finished backups; the owner can download them later and an
+        // administrator can create a new server from them.
+        $keepBackups = filter_var($request->query->get('keep_backups', false), FILTER_VALIDATE_BOOLEAN);
+        $keptBackups = 0;
+        $nodeKeepsBackups = false;
+        if ($keepBackups) {
+            $keep = \App\Services\Backup\ServerFromBackupService::keepBackupsOnDelete($server, $nodeInfo ?: null);
+            $keptBackups = $keep['kept'];
+            $nodeKeepsBackups = $keep['node_keeps'];
+        }
+
         // Hard delete from database (must be done AFTER logging/events/email since they need server_id)
         $deleted = Server::hardDeleteServer((int) $server['id']);
         if (!$deleted) {
@@ -2602,7 +2613,7 @@ class ServerUserController
             try {
                 $wings = Wings::fromNode($nodeInfo, $timeout);
 
-                $response = $wings->getServer()->deleteServer($server['uuid']);
+                $response = $wings->getServer()->deleteServer($server['uuid'], $keepBackups && $nodeKeepsBackups);
                 if (!$response->isSuccessful()) {
                     $error = $response->getError();
                     App::getInstance(true)->getLogger()->warning('Failed to delete server from Wings: ' . $error);
@@ -2614,7 +2625,7 @@ class ServerUserController
             }
         }
 
-        return ApiResponse::success([], 'Server deleted successfully', 200);
+        return ApiResponse::success(['kept_backups' => $keptBackups], 'Server deleted successfully', 200);
     }
 
     /**

@@ -935,6 +935,18 @@ class ServersController
             || (($allocationInput === null || $allocationInput === '') && $nodeIsAuto);
         $placement = null;
         $placementLock = null;
+        // A local or PBS backup can only be restored on the node that holds it: limit the automatic choice to it.
+        if ($nodeIsAuto && isset($data['restore_backup_uuid']) && is_string($data['restore_backup_uuid']) && $data['restore_backup_uuid'] !== '') {
+            $restoreSource = \App\Chat\Backup::getBackupByUuid(strtolower(trim($data['restore_backup_uuid'])));
+            $allowedNodes = $restoreSource ? \App\Services\Backup\ServerFromBackupService::allowedNodeIds($restoreSource) : null;
+            if ($allowedNodes !== null && $allowedNodes !== []) {
+                $requested = isset($data['node_ids']) && is_array($data['node_ids']) ? array_map('intval', $data['node_ids']) : [];
+                $data['node_ids'] = $requested === [] ? $allowedNodes : array_values(array_intersect($allowedNodes, $requested));
+                if ($data['node_ids'] === []) {
+                    return ApiResponse::error('This backup is stored on its node, so the new server has to be created on the same node', 'BACKUP_NODE_MISMATCH', 422);
+                }
+            }
+        }
         if ($nodeIsAuto || $allocationIsAuto) {
             if ($nodeIsAuto && !NodePlacementService::isEnabled()) {
                 return ApiResponse::error('Automatic node selection is turned off in the panel settings', 'AUTO_NODE_DISABLED', 400);
@@ -1094,6 +1106,27 @@ class ServersController
         if ($existingServer) {
             return ApiResponse::error('Allocation is already in use by another server', 'ALLOCATION_IN_USE', 400);
         }
+
+        // Creating the server from a backup: the backup has to be restorable on the chosen node,
+        // the install script is skipped and the files are restored once Wings set the server up.
+        $restoreBackup = null;
+        $restoreStartOnCompletion = !array_key_exists('restore_start_on_completion', $data) || (bool) $data['restore_start_on_completion'];
+        if (isset($data['restore_backup_uuid']) && $data['restore_backup_uuid'] !== '') {
+            $actorUuid = (string) ($request->attributes->get('user')['uuid'] ?? '');
+            if (!\App\Helpers\PermissionHelper::hasPermission($actorUuid, \App\Permissions::ADMIN_BACKUPS_RESTORE)) {
+                return ApiResponse::error('You do not have permission to restore backups', 'PERMISSION_DENIED', 403);
+            }
+            if (!is_string($data['restore_backup_uuid'])) {
+                return ApiResponse::error('restore_backup_uuid must be a string', 'INVALID_DATA_TYPE', 400);
+            }
+            try {
+                $restoreBackup = \App\Services\Backup\ServerFromBackupService::validateForNode($data['restore_backup_uuid'], (int) $data['node_id']);
+            } catch (\App\Services\Backup\ServerFromBackupException $e) {
+                return ApiResponse::error($e->getMessage(), $e->errorCode(), $e->status());
+            }
+            $data['skip_scripts'] = 1;
+        }
+        unset($data['restore_backup_uuid'], $data['restore_start_on_completion']);
 
         // Generate UUIDs
         $data['uuid'] = UUIDUtils::generateV4();
@@ -1273,6 +1306,15 @@ class ServersController
             }
         }
 
+        if ($restoreBackup !== null) {
+            $actorId = isset($request->attributes->get('user')['id']) ? (int) $request->attributes->get('user')['id'] : null;
+            if (!\App\Services\Backup\ServerFromBackupService::queueRestore((int) $serverId, $restoreBackup, $restoreStartOnCompletion, $actorId)) {
+                Server::hardDeleteServer($serverId);
+
+                return ApiResponse::error('Failed to queue the backup restore for the new server', 'RESTORE_QUEUE_FAILED', 500);
+            }
+        }
+
         $scheme = $nodeInfo['scheme'];
         $host = $nodeInfo['fqdn'];
         $port = $nodeInfo['daemonListen'];
@@ -1292,7 +1334,8 @@ class ServersController
 
             $wingsData = [
                 'uuid' => $data['uuid'],
-                'start_on_completion' => true,
+                // A server created from a backup starts after its files were restored instead.
+                'start_on_completion' => $restoreBackup === null,
             ];
 
             $response = $wings->getServer()->createServer($wingsData);
@@ -1387,14 +1430,17 @@ class ServersController
             $logger->error('Server ' . $serverId . ' created, but the server created email could not be sent: ' . $e->getMessage());
         }
 
-        $created = ['server_id' => $serverId];
+        $created = [
+            'server_id' => $serverId,
+            'restore_backup_uuid' => $restoreBackup !== null ? (string) $restoreBackup['uuid'] : null,
+        ];
         if ($placement !== null) {
             $created['node_id'] = (int) $data['node_id'];
             $created['allocation_id'] = (int) $data['allocation_id'];
             $created['placement'] = $placement;
         }
 
-        return ApiResponse::success($created, 'Server created successfully', 201);
+        return ApiResponse::success($created, $restoreBackup !== null ? 'Server created; the backup is restored once the node has set it up' : 'Server created successfully', 201);
     }
 
     #[OA\Get(
@@ -2246,6 +2292,13 @@ class ServersController
                 required: true,
                 schema: new OA\Schema(type: 'integer')
             ),
+            new OA\Parameter(
+                name: 'keep_backups',
+                in: 'query',
+                description: 'Keep the server\'s finished backups so a new server can be created from them',
+                required: false,
+                schema: new OA\Schema(type: 'boolean')
+            ),
         ],
         responses: [
             new OA\Response(
@@ -2299,6 +2352,16 @@ class ServersController
         }
         $user = User::getUserById($server['owner_id']);
 
+        // keep_backups=1 keeps the server's finished backups so a new server can be created from them.
+        $keepBackups = filter_var($request->query->get('keep_backups', false), FILTER_VALIDATE_BOOLEAN);
+        $keptBackups = 0;
+        $nodeKeepsBackups = false;
+        if ($keepBackups) {
+            $keep = \App\Services\Backup\ServerFromBackupService::keepBackupsOnDelete($server, Node::getNodeById((int) $server['node_id']));
+            $keptBackups = $keep['kept'];
+            $nodeKeepsBackups = $keep['node_keeps'];
+        }
+
         $deleted = Server::hardDeleteServer($id);
         if (!$deleted) {
             return ApiResponse::error('Failed to delete server', 'FAILED_TO_DELETE_SERVER', 500);
@@ -2320,7 +2383,7 @@ class ServersController
                 WingsUrlHelper::isBehindProxy($nodeInfo)
             );
 
-            $response = $wings->getServer()->deleteServer($server['uuid']);
+            $response = $wings->getServer()->deleteServer($server['uuid'], $keepBackups && $nodeKeepsBackups);
             if (!$response->isSuccessful()) {
                 $error = $response->getError();
                 if ($response->getStatusCode() === 400) {
@@ -2385,7 +2448,9 @@ class ServersController
             App::getInstance(true)->getLogger()->error('Failed to send server deleted email: ' . $e->getMessage());
         }
 
-        return ApiResponse::success([], 'Server deleted successfully', 200);
+        return ApiResponse::success([
+            'kept_backups' => $keptBackups,
+        ], 'Server deleted successfully', 200);
     }
 
     #[OA\Delete(

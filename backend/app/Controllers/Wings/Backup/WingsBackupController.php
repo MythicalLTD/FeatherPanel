@@ -340,16 +340,6 @@ class WingsBackupController
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
 
-        // Get server info to verify it belongs to this node
-        $server = Server::getServerById($backup['server_id']);
-        if (!$server) {
-            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
-        }
-
-        if ($server['node_id'] != $node['id']) {
-            return ApiResponse::error('Server not found on this node', 'SERVER_NOT_FOUND', 404);
-        }
-
         // Parse request body
         $body = json_decode($request->getContent(), true);
         if (!$body) {
@@ -359,6 +349,21 @@ class WingsBackupController
         // Validate required fields
         if (!isset($body['successful'])) {
             return ApiResponse::error('Missing required field: successful', 'MISSING_REQUIRED_FIELD', 400);
+        }
+
+        // Newer Wings name the server the backup was restored onto. That is a different server
+        // than the backup's own one when a server was created from the backup.
+        $server = \App\Services\Backup\ServerFromBackupService::onRestoreReported($node, $backup, $body);
+        if ($server === null) {
+            // Get server info to verify it belongs to this node
+            $server = !empty($backup['server_id']) ? Server::getServerById((int) $backup['server_id']) : null;
+            if (!$server) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
+
+            if ($server['node_id'] != $node['id']) {
+                return ApiResponse::error('Server not found on this node', 'SERVER_NOT_FOUND', 404);
+            }
         }
 
         // Log the restoration completion

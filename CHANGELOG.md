@@ -4,6 +4,7 @@
 
 ### Added
 - Creating a server can now leave the node to the panel: `node_id: "auto"` (or no node, when that is the default) places it on the least loaded node that has room, a free allocation and is not in maintenance, limited to a location or a list of nodes if given. The create form offers "Auto (least loaded)" with a preview of the chosen node, and Admin → Settings → Servers can turn it off or make it the default. Callers that send a node ID behave as before. by @nayskutzu
+- Create a new server from a backup: deleting a server can keep its finished backups, Admin → Server backups lists every backup (including kept ones) with download, delete and "Create server", and the create wizard fills in the spell, image, startup, variables and limits stored with the backup, skips the install script and restores the files once the node set the server up. Local and PBS backups stay on their node (FeatherWings with `backup_restore_from_source` needed), S3 and cloud destination backups work on any node. Users find their kept backups under Kept backups and can restore them onto their own servers. by @nayskutzu
 
 ### Fixed
 - After a spell change, a custom variable can no longer supply a name the new spell defines. Editing only the timing of an assistant-managed schedule task keeps the original permission owner. by @nayskutzu

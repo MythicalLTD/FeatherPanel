@@ -93,7 +93,8 @@ class Backup
         }
 
         // Validate server_id exists
-        if (!Server::getServerById($data['server_id'])) {
+        $serverRow = Server::getServerById((int) $data['server_id']);
+        if (!$serverRow) {
             $sanitizedData = self::sanitizeDataForLogging($data);
             App::getInstance(true)->getLogger()->error('Invalid server_id: ' . $data['server_id'] . ' for backup: ' . $data['name'] . ' with data: ' . json_encode($sanitizedData));
 
@@ -114,8 +115,16 @@ class Backup
             $insert[$field] = $data[$field] ?? null;
         }
 
+        // Remember where the backup came from and the server settings at that time, so it can
+        // be kept when the server is deleted and used to create a new server later.
+        foreach (self::provenanceFor($serverRow, $columns) as $field => $value) {
+            if (!isset($data[$field])) {
+                $data[$field] = $value;
+            }
+        }
+
         // Add optional fields if provided
-        $optionalFields = ['upload_id', 'checksum', 'completed_at', 'destination_id', 'remote_ref'];
+        $optionalFields = ['upload_id', 'checksum', 'completed_at', 'destination_id', 'remote_ref', 'owner_id', 'node_id', 'source_server_uuid', 'source_server_name', 'server_snapshot'];
         foreach ($optionalFields as $field) {
             if (isset($data[$field])) {
                 $insert[$field] = $data[$field];
@@ -393,6 +402,174 @@ class Backup
         $stmt->execute(['server_id' => $serverId]);
 
         return $stmt->rowCount();
+    }
+
+    /**
+     * Provenance columns for a backup of $server (only those the table has).
+     *
+     * @param array<string, mixed> $server
+     * @param list<string> $columns
+     *
+     * @return array<string, mixed>
+     */
+    public static function provenanceFor(array $server, array $columns): array
+    {
+        $out = [];
+        if (in_array('owner_id', $columns, true) && !empty($server['owner_id'])) {
+            $out['owner_id'] = (int) $server['owner_id'];
+        }
+        if (in_array('node_id', $columns, true) && !empty($server['node_id'])) {
+            $out['node_id'] = (int) $server['node_id'];
+        }
+        if (in_array('source_server_uuid', $columns, true) && !empty($server['uuid'])) {
+            $out['source_server_uuid'] = (string) $server['uuid'];
+        }
+        if (in_array('source_server_name', $columns, true) && isset($server['name'])) {
+            $out['source_server_name'] = mb_substr((string) $server['name'], 0, 191);
+        }
+        if (in_array('server_snapshot', $columns, true)) {
+            try {
+                $encoded = \App\Services\Backup\BackupServerSnapshot::encode(\App\Services\Backup\BackupServerSnapshot::build($server));
+                if ($encoded !== null) {
+                    $out['server_snapshot'] = $encoded;
+                }
+            } catch (\Throwable $e) {
+                // The snapshot is a convenience for creating servers from the backup; never block a backup on it.
+                App::getInstance(true)->getLogger()->warning('Could not capture server settings for backup: ' . $e->getMessage());
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Keep a server's finished backups when the server is deleted: they lose their server_id
+     * (so the cascading foreign key leaves them alone) and remember owner, node and source server.
+     *
+     * @param array<string, mixed> $server
+     * @param list<string>|null $disks Only keep backups stored with these adapters (null = all)
+     *
+     * @return int Number of backups kept
+     */
+    public static function keepForDeletedServer(array $server, ?array $disks = null): int
+    {
+        $serverId = (int) ($server['id'] ?? 0);
+        if ($serverId <= 0) {
+            return 0;
+        }
+        $columns = array_map(fn ($c) => $c['Field'], self::getColumns());
+        if (!in_array('kept_at', $columns, true)) {
+            return 0;
+        }
+        $provenance = self::provenanceFor($server, $columns);
+        $params = [
+            'server_id' => $serverId,
+            'owner_id' => $provenance['owner_id'] ?? null,
+            'node_id' => $provenance['node_id'] ?? null,
+            'source_server_uuid' => $provenance['source_server_uuid'] ?? null,
+            'source_server_name' => $provenance['source_server_name'] ?? null,
+            'server_snapshot' => $provenance['server_snapshot'] ?? null,
+            'kept_at' => date('Y-m-d H:i:s'),
+        ];
+        $diskSql = '';
+        if ($disks !== null) {
+            if ($disks === []) {
+                return 0;
+            }
+            $in = [];
+            foreach (array_values($disks) as $i => $disk) {
+                $in[] = ':disk' . $i;
+                $params['disk' . $i] = $disk;
+            }
+            $diskSql = ' AND disk IN (' . implode(', ', $in) . ')';
+        }
+        $stmt = Database::getPdoConnection()->prepare(
+            'UPDATE ' . self::$table . ' SET server_id = NULL, kept_at = :kept_at,'
+            . ' owner_id = COALESCE(owner_id, :owner_id), node_id = COALESCE(node_id, :node_id),'
+            . ' source_server_uuid = COALESCE(source_server_uuid, :source_server_uuid),'
+            . ' source_server_name = COALESCE(source_server_name, :source_server_name),'
+            . ' server_snapshot = COALESCE(server_snapshot, :server_snapshot)'
+            . ' WHERE server_id = :server_id AND deleted_at IS NULL AND is_successful = 1' . $diskSql
+        );
+        $stmt->execute($params);
+
+        return $stmt->rowCount();
+    }
+
+    /**
+     * Kept backups (server deleted) owned by a user.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function getKeptByOwner(int $ownerId): array
+    {
+        if ($ownerId <= 0) {
+            return [];
+        }
+        $stmt = Database::getPdoConnection()->prepare(
+            'SELECT * FROM ' . self::$table . ' WHERE server_id IS NULL AND kept_at IS NOT NULL AND owner_id = :owner_id AND deleted_at IS NULL ORDER BY created_at DESC'
+        );
+        $stmt->execute(['owner_id' => $ownerId]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Backups across all servers for the admin backup browser, including kept ones.
+     *
+     * @param array{scope?: string, search?: string, node_id?: int, owner_id?: int} $filters
+     *
+     * @return array{data: list<array<string, mixed>>, total: int}
+     */
+    public static function searchForAdmin(int $page, int $perPage, array $filters = []): array
+    {
+        $page = max(1, $page);
+        $perPage = max(1, min(100, $perPage));
+        $where = ['b.deleted_at IS NULL'];
+        $params = [];
+        $scope = (string) ($filters['scope'] ?? 'all');
+        if ($scope === 'kept') {
+            $where[] = 'b.server_id IS NULL AND b.kept_at IS NOT NULL';
+        } elseif ($scope === 'live') {
+            $where[] = 'b.server_id IS NOT NULL';
+        }
+        if (!empty($filters['node_id'])) {
+            $where[] = 'COALESCE(s.node_id, b.node_id) = :node_id';
+            $params['node_id'] = (int) $filters['node_id'];
+        }
+        if (!empty($filters['owner_id'])) {
+            $where[] = 'COALESCE(s.owner_id, b.owner_id) = :owner_id';
+            $params['owner_id'] = (int) $filters['owner_id'];
+        }
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $where[] = '(b.name LIKE :q1 OR b.uuid LIKE :q2 OR s.name LIKE :q3 OR b.source_server_name LIKE :q4 OR b.source_server_uuid LIKE :q5)';
+            $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $search) . '%';
+            foreach (['q1', 'q2', 'q3', 'q4', 'q5'] as $k) {
+                $params[$k] = $like;
+            }
+        }
+        $from = ' FROM ' . self::$table . ' b LEFT JOIN featherpanel_servers s ON s.id = b.server_id WHERE ' . implode(' AND ', $where);
+        $pdo = Database::getPdoConnection();
+        $count = $pdo->prepare('SELECT COUNT(*)' . $from);
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+
+        $stmt = $pdo->prepare(
+            'SELECT b.id, b.uuid, b.name, b.disk, b.bytes, b.is_successful, b.is_locked, b.completed_at, b.created_at, b.server_id, b.destination_id,'
+            . ' b.owner_id AS kept_owner_id, b.node_id AS kept_node_id, b.source_server_uuid, b.source_server_name, b.kept_at,'
+            . ' (b.server_snapshot IS NOT NULL) AS has_snapshot,'
+            . ' s.name AS server_name, s.uuid AS server_uuid, s.uuidShort AS server_uuid_short, s.node_id AS server_node_id, s.owner_id AS server_owner_id'
+            . $from . ' ORDER BY b.created_at DESC, b.id DESC LIMIT :limit OFFSET :offset'
+        );
+        foreach ($params as $k => $v) {
+            $stmt->bindValue(':' . $k, $v);
+        }
+        $stmt->bindValue(':limit', $perPage, \PDO::PARAM_INT);
+        $stmt->bindValue(':offset', ($page - 1) * $perPage, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        return ['data' => $stmt->fetchAll(\PDO::FETCH_ASSOC), 'total' => $total];
     }
 
     /**

@@ -136,6 +136,7 @@ export default function ServerSettingsPage() {
     const [mathQuestion, setMathQuestion] = React.useState({ num1: 0, num2: 0 });
     const [mathAnswer, setMathAnswer] = React.useState('');
     const [confirmServerName, setConfirmServerName] = React.useState('');
+    const [keepBackupsOnDelete, setKeepBackupsOnDelete] = React.useState(false);
 
     const generateMathQuestion = React.useCallback(() => {
         setMathQuestion({
@@ -245,7 +246,9 @@ export default function ServerSettingsPage() {
     const handleDelete = async () => {
         setDeleting(true);
         try {
-            await axios.delete(`/api/user/servers/${uuidShort}`);
+            await axios.delete(`/api/user/servers/${uuidShort}`, {
+                params: keepBackupsOnDelete ? { keep_backups: 1 } : undefined,
+            });
             toast.success(t('serverSettings.serverDeleted'));
             router.push('/dashboard');
         } catch (error) {
@@ -952,6 +955,20 @@ export default function ServerSettingsPage() {
                                         onChange={(e) => setConfirmServerName(e.target.value)}
                                         placeholder={t('serverSettings.deleteServerStep4Placeholder')}
                                     />
+                                </div>
+                                <div className='border-border/60 bg-muted/30 flex items-start gap-3 rounded-lg border p-3'>
+                                    <Checkbox
+                                        id='keepBackupsOnDelete'
+                                        checked={keepBackupsOnDelete}
+                                        onCheckedChange={setKeepBackupsOnDelete}
+                                        className='mt-0.5'
+                                    />
+                                    <Label htmlFor='keepBackupsOnDelete' className='cursor-pointer space-y-1'>
+                                        <span className='block'>{t('serverSettings.keepBackupsOnDelete')}</span>
+                                        <span className='text-muted-foreground block text-xs font-normal'>
+                                            {t('serverSettings.keepBackupsOnDeleteHint')}
+                                        </span>
+                                    </Label>
                                 </div>
                             </div>
                         )}
