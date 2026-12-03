@@ -135,28 +135,38 @@ class ServerCustomVariable
      * Add the server's custom variables to an environment built from the spell's variables.
      *
      * A custom variable only fills a name the spell does not define; it never replaces a
-     * spell variable, so a value that is not editable or has to follow the spell's rules
-     * cannot be set through a custom variable of the same name.
+     * spell variable, and it never supplies a name the spell defines even when the server has
+     * no value row for it (for example after a spell change). So a value that is not editable
+     * or has to follow the spell's rules cannot be set through a custom variable of the same name.
      *
      * @param array<int|string, mixed> $environment
      *
      * @return array<int|string, mixed>
      */
-    public static function mergeInto(array $environment, int $serverId): array
+    public static function mergeInto(array $environment, int $serverId, int $spellId = 0): array
     {
-        return self::overlay($environment, self::getEnvironmentVariablesByServerId($serverId));
+        $spellNames = [];
+        if ($spellId > 0) {
+            foreach (SpellVariable::getVariablesBySpellId($spellId) as $variable) {
+                $spellNames[strtoupper(trim((string) ($variable['env_variable'] ?? '')))] = true;
+            }
+        }
+
+        return self::overlay($environment, self::getEnvironmentVariablesByServerId($serverId), array_keys($spellNames));
     }
 
     /**
      * @param array<int|string, mixed> $environment
      * @param array<int|string, mixed> $custom
+     * @param list<int|string> $reservedNames names the spell defines, compared in upper case
      *
      * @return array<int|string, mixed>
      */
-    public static function overlay(array $environment, array $custom): array
+    public static function overlay(array $environment, array $custom, array $reservedNames = []): array
     {
+        $reserved = array_flip(array_map(static fn ($name): string => strtoupper((string) $name), $reservedNames));
         foreach ($custom as $envVariable => $value) {
-            if (!array_key_exists($envVariable, $environment)) {
+            if (!array_key_exists($envVariable, $environment) && !isset($reserved[strtoupper((string) $envVariable)])) {
                 $environment[$envVariable] = $value;
             }
         }

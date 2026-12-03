@@ -60,7 +60,7 @@ class ServerEnvPlaceholderHelper
             $environment[(string) $variable['env_variable']] = $variable['variable_value'] ?? '';
         }
 
-        $environment = ServerCustomVariable::mergeInto($environment, $serverId);
+        $environment = ServerCustomVariable::mergeInto($environment, $serverId, (int) ($server['spell_id'] ?? 0));
 
         $environment['P_SERVER_LOCATION'] = $node['location_id'] ?? '';
         $environment['P_SERVER_UUID'] = $server['uuid'] ?? '';
