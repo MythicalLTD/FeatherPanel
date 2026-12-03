@@ -72,7 +72,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select } from '@/components/ui/select-native';
 import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Checkbox, CheckboxField } from '@/components/ui/checkbox';
 import { Avatar, AvatarImage } from '@/components/ui/avatar';
 import { TransferServerDialog } from '@/components/admin/TransferServerDialog';
 import { ServerPowerMenu } from '@/components/admin/ServerPowerMenu';
@@ -225,6 +225,7 @@ export default function ServersPage() {
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
     const [isHardDelete, setIsHardDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [keepBackups, setKeepBackups] = useState(false);
     const [selectedServer, setSelectedServer] = useState<ApiServer | null>(null);
     const [isViewDrawerOpen, setIsViewDrawerOpen] = useState(false);
 
@@ -365,6 +366,7 @@ export default function ServersPage() {
     const handleDelete = (server: ApiServer, hard: boolean = false) => {
         setConfirmDeleteId(server.id);
         setIsHardDelete(hard);
+        setKeepBackups(false);
     };
 
     const confirmDelete = async () => {
@@ -375,7 +377,9 @@ export default function ServersPage() {
                 ? `/api/admin/servers/${confirmDeleteId}/hard`
                 : `/api/admin/servers/${confirmDeleteId}`;
 
-            await axios.delete(endpoint);
+            const { data } = await axios.delete(endpoint, {
+                params: !isHardDelete && keepBackups ? { keep_backups: 1 } : undefined,
+            });
             toast.success(
                 t(
                     isHardDelete
@@ -383,6 +387,10 @@ export default function ServersPage() {
                         : 'admin.servers.messages.delete_success',
                 ),
             );
+            if (!isHardDelete && keepBackups) {
+                const kept = Number(data?.data?.kept_backups ?? 0);
+                toast.info(t('admin.serverBackups.keptAfterDelete', { count: String(kept) }));
+            }
             setRefreshKey((prev) => prev + 1);
             setConfirmDeleteId(null);
         } catch (error) {
@@ -1129,6 +1137,16 @@ export default function ServersPage() {
                             )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
+                    {!isHardDelete && (
+                        <CheckboxField
+                            className='border-border/60 bg-muted/30 rounded-xl border p-3'
+                            checked={keepBackups}
+                            onCheckedChange={setKeepBackups}
+                            disabled={deleting}
+                            label={t('admin.serverBackups.keepOnDelete')}
+                            description={t('admin.serverBackups.keepOnDeleteHint')}
+                        />
+                    )}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={deleting}>{t('common.cancel')}</AlertDialogCancel>
                         <div className='flex gap-2'>

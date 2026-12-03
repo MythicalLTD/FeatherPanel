@@ -91,6 +91,7 @@ const LEGACY_ADMIN_PARENTS: Record<string, string[]> = {
         'admin-webspaces',
         'admin-backup-schedules',
         'admin-wings-backups',
+        'admin-server-backups',
     ],
     'admin-locations-parent': [
         'admin-locations',

@@ -89,10 +89,13 @@ class ServerService
     /**
      * Delete a server.
      */
-    public function deleteServer(string $serverUuid): WingsResponse
+    public function deleteServer(string $serverUuid, bool $keepBackups = false): WingsResponse
     {
         try {
-            $response = $this->connection->delete("/api/servers/{$serverUuid}");
+            // keep_backups is understood by FeatherWings with the keep_backups_on_delete feature;
+            // other daemons ignore the query string.
+            $path = "/api/servers/{$serverUuid}" . ($keepBackups ? '?keep_backups=1' : '');
+            $response = $this->connection->delete($path);
 
             return new WingsResponse($response, 200);
         } catch (\Exception $e) {
@@ -1066,13 +1069,18 @@ class ServerService
      * @param array<string, string> $headers extra request headers Wings sends when fetching download_url
      *                                       (s3 and resumable adapters), e.g. a provider bearer token
      */
-    public function restoreBackup(string $serverUuid, string $backupId, string $adapter, bool $truncateDirectory, ?string $downloadUrl = null, array $headers = []): WingsResponse
+    public function restoreBackup(string $serverUuid, string $backupId, string $adapter, bool $truncateDirectory, ?string $downloadUrl = null, array $headers = [], ?string $sourceServerUuid = null): WingsResponse
     {
         try {
             $data = [
                 'adapter' => $adapter,
                 'truncate_directory' => $truncateDirectory,
             ];
+            // Only sent when restoring a backup of another server, so older daemons keep
+            // receiving the same body as before.
+            if ($sourceServerUuid !== null && $sourceServerUuid !== '' && $sourceServerUuid !== $serverUuid) {
+                $data['source_server'] = $sourceServerUuid;
+            }
 
             if ($downloadUrl) {
                 $data['download_url'] = $downloadUrl;
@@ -1096,6 +1104,27 @@ class ServerService
     {
         try {
             $path = "/api/servers/{$serverUuid}/backup/{$backupId}";
+            $snapshot = is_string($snapshot) ? trim($snapshot) : '';
+            if ($snapshot !== '') {
+                $path .= '?' . http_build_query(['snapshot' => $snapshot]);
+            }
+            $response = $this->connection->delete($path);
+
+            return new WingsResponse($response, 204);
+        } catch (WingsAuthenticationException | WingsRequestException $e) {
+            return new WingsResponse(['error' => $e->getMessage()], $e->getCode() > 0 ? $e->getCode() : 500);
+        } catch (\Exception $e) {
+            return new WingsResponse(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Delete a backup kept after its server was deleted (FeatherWings keep_backups_on_delete feature).
+     */
+    public function deleteKeptBackup(string $sourceServerUuid, string $backupId, ?string $snapshot = null): WingsResponse
+    {
+        try {
+            $path = '/api/backups/' . rawurlencode($sourceServerUuid) . '/' . rawurlencode($backupId);
             $snapshot = is_string($snapshot) ? trim($snapshot) : '';
             if ($snapshot !== '') {
                 $path .= '?' . http_build_query(['snapshot' => $snapshot]);

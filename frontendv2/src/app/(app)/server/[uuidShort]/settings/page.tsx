@@ -50,7 +50,7 @@ import {
 import { copyToClipboard } from '@/lib/utils';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Checkbox, CheckboxField } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import {
@@ -136,6 +136,7 @@ export default function ServerSettingsPage() {
     const [mathQuestion, setMathQuestion] = React.useState({ num1: 0, num2: 0 });
     const [mathAnswer, setMathAnswer] = React.useState('');
     const [confirmServerName, setConfirmServerName] = React.useState('');
+    const [keepBackupsOnDelete, setKeepBackupsOnDelete] = React.useState(false);
 
     const generateMathQuestion = React.useCallback(() => {
         setMathQuestion({
@@ -245,7 +246,9 @@ export default function ServerSettingsPage() {
     const handleDelete = async () => {
         setDeleting(true);
         try {
-            await axios.delete(`/api/user/servers/${uuidShort}`);
+            await axios.delete(`/api/user/servers/${uuidShort}`, {
+                params: keepBackupsOnDelete ? { keep_backups: 1 } : undefined,
+            });
             toast.success(t('serverSettings.serverDeleted'));
             router.push('/dashboard');
         } catch (error) {
@@ -953,6 +956,13 @@ export default function ServerSettingsPage() {
                                         placeholder={t('serverSettings.deleteServerStep4Placeholder')}
                                     />
                                 </div>
+                                <CheckboxField
+                                    className='border-border/60 bg-muted/30 rounded-lg border p-3'
+                                    checked={keepBackupsOnDelete}
+                                    onCheckedChange={setKeepBackupsOnDelete}
+                                    label={t('serverSettings.keepBackupsOnDelete')}
+                                    description={t('serverSettings.keepBackupsOnDeleteHint')}
+                                />
                             </div>
                         )}
                     </div>

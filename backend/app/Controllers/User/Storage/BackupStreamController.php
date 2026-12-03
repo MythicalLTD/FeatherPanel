@@ -18,7 +18,6 @@
 namespace App\Controllers\User\Storage;
 
 use App\Chat\Backup;
-use App\Chat\Server;
 use App\Helpers\ApiResponse;
 use App\Services\Storage\StorageException;
 use App\Services\Storage\BackupStreamSigner;
@@ -42,7 +41,8 @@ class BackupStreamController
         if (!$backup || !empty($backup['deleted_at']) || empty($backup['is_successful']) || !BackupStorageService::isResumable($backup)) {
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
-        $server = Server::getServerById((int) $backup['server_id']);
+        // Kept backups of deleted servers stream from the remembered source server.
+        $server = \App\Services\Backup\ServerFromBackupService::sourceServerFor($backup);
         if (!$server) {
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
