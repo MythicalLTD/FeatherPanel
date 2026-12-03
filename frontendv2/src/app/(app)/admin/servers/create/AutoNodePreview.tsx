@@ -64,7 +64,8 @@ export function usePlacementPreview({ locationId, memory, disk }: PreviewParams,
             return;
         }
         let cancelled = false;
-        setState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }));
+        // Inputs changed: the previous result belongs to the old inputs, so show loading until the new one arrives.
+        setState({ status: 'loading' });
         const timer = window.setTimeout(() => {
             axios
                 .get('/api/admin/servers/placement/preview', {

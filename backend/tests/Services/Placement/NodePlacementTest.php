@@ -127,6 +127,13 @@ final class NodePlacementTest extends TestCase
         $this->assertFalse(NodePlacement::fits(1000, 10, 1000, 101));
     }
 
+    public function testOverallocationPercentagesThatAreNotExactAsFloatsStillAllowAnExactFill(): void
+    {
+        // 10000 * 1.13 is 11299.999999999998 as a float.
+        $this->assertTrue(NodePlacement::fits(10000, 13, 10000, 1300));
+        $this->assertFalse(NodePlacement::fits(10000, 13, 10000, 1301));
+    }
+
     public function testUnlimitedRequestsAndUnlimitedNodesAreNotRefused(): void
     {
         $this->assertTrue(NodePlacement::fits(1000, 0, 5000, 0));
@@ -145,6 +152,17 @@ final class NodePlacementTest extends TestCase
         $this->assertSame(NodePlacement::REASON_OFFLINE, $this->reasonFor($result['excluded'], 1));
         $this->assertSame([2, 3], array_column($result['ranked'], 'node_id'));
         $this->assertSame(NodePlacement::SOURCE_ALLOCATION, $result['ranked'][0]['source']);
+    }
+
+    public function testAnOfflineReadingDatedInTheFutureDoesNotExcludeTheNode(): void
+    {
+        $result = NodePlacement::evaluate([
+            $this->node(1, ['metrics' => ['online' => false, 'age' => -60]]),
+            $this->node(2),
+        ], ['memory' => 512, 'disk' => 512], 300);
+
+        $this->assertContains(1, array_column($result['ranked'], 'node_id'));
+        $this->assertSame([], $result['excluded']);
     }
 
     public function testStaleLiveMetricsFallBackToTheAllocatedShare(): void

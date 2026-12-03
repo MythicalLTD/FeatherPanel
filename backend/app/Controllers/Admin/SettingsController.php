@@ -151,6 +151,8 @@ class SettingsController
     /** Settings whose value must be one of their declared options. */
     private const STRICT_OPTION_SETTINGS = [
         ConfigInterface::MODULE_GAME_ENABLED,
+        ConfigInterface::SERVER_AUTO_NODE_ENABLED,
+        ConfigInterface::SERVER_AUTO_NODE_DEFAULT,
         ConfigInterface::MODULE_WEB_ENABLED,
         ConfigInterface::MODULE_VDS_ENABLED,
         ConfigInterface::PTERODACTYL_IMPORTER_VISIBILITY,
@@ -3447,7 +3449,7 @@ class SettingsController
                         ConfigInterface::SERVER_AUTO_NODE_METRICS_MAX_AGE,
                         '300',
                     ),
-                'description' => 'Seconds a node health reading (CPU, RAM, disk) stays usable for automatic node selection. An older reading triggers a live check; if that fails the node is ranked by its allocated share instead.',
+                'description' => 'Seconds a node health reading (CPU, RAM, disk) stays usable for automatic node selection. An older reading triggers a live check. If that check finds the node offline the node is skipped; if no reading can be obtained the node is ranked by its allocated share instead.',
                 'type' => 'number',
                 'required' => true,
                 'placeholder' => '300',
@@ -5046,6 +5048,14 @@ class SettingsController
                 && !in_array($stringValue, $settingConfig['options'] ?? [], true)
             ) {
                 return ApiResponse::error("Invalid value for {$setting}", 'INVALID_SETTING_VALUE', 400);
+            }
+
+            // The reader clamps this to 30..3600, so a value outside that range would not be what is used.
+            if (
+                $setting === ConfigInterface::SERVER_AUTO_NODE_METRICS_MAX_AGE
+                && (preg_match('/^\d+$/', $stringValue) !== 1 || (int) $stringValue < 30 || (int) $stringValue > 3600)
+            ) {
+                return ApiResponse::error("{$setting} must be a whole number of seconds between 30 and 3600", 'INVALID_SETTING_VALUE', 400);
             }
 
             // Basic validation (use normalized string so 0 / "false" are handled correctly)
