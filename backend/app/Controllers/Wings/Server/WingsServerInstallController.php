@@ -253,6 +253,11 @@ class WingsServerInstallController
                 $status = 'suspended';
             }
 
+            // A repeated install report must not end a backup restore that is still running.
+            if (\App\Chat\ServerBackupRestore::latestForServer((int) $server['id'], [\App\Chat\ServerBackupRestore::STATUS_RUNNING]) !== null) {
+                $status = (string) $server['status'];
+            }
+
             // Update server status and installed_at timestamp
             Server::updateServerInstallationStatus($server['id'], $status, $installedAt);
 

@@ -451,7 +451,7 @@ class Backup
      *
      * @return int Number of backups kept
      */
-    public static function keepForDeletedServer(array $server, ?array $disks = null): int
+    public static function keepForDeletedServer(array $server, ?array $disks = null, ?\PDO $pdo = null): int
     {
         $serverId = (int) ($server['id'] ?? 0);
         if ($serverId <= 0) {
@@ -483,9 +483,11 @@ class Backup
             }
             $diskSql = ' AND disk IN (' . implode(', ', $in) . ')';
         }
-        $stmt = Database::getPdoConnection()->prepare(
+        // The owner at deletion time holds the kept backups, also after a transfer. The node stays
+        // the one that made the backup, because that is where its archive is.
+        $stmt = ($pdo ?? Database::getPdoConnection())->prepare(
             'UPDATE ' . self::$table . ' SET server_id = NULL, kept_at = :kept_at,'
-            . ' owner_id = COALESCE(owner_id, :owner_id), node_id = COALESCE(node_id, :node_id),'
+            . ' owner_id = COALESCE(:owner_id, owner_id), node_id = COALESCE(node_id, :node_id),'
             . ' source_server_uuid = COALESCE(source_server_uuid, :source_server_uuid),'
             . ' source_server_name = COALESCE(source_server_name, :source_server_name),'
             . ' server_snapshot = COALESCE(server_snapshot, :server_snapshot)'
@@ -494,6 +496,43 @@ class Backup
         $stmt->execute($params);
 
         return $stmt->rowCount();
+    }
+
+    /**
+     * A backup row for the server backup endpoints. The stored server settings hold variable
+     * values a subuser may not see, so they stay out of these responses.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    public static function forResponse(array $row): array
+    {
+        unset($row['server_snapshot']);
+
+        return $row;
+    }
+
+    /**
+     * Number of finished backups of a server stored with one of the given adapters.
+     *
+     * @param list<string> $disks
+     */
+    public static function countFinishedByDisks(int $serverId, array $disks): int
+    {
+        if ($serverId <= 0 || $disks === []) {
+            return 0;
+        }
+        $params = ['server_id' => $serverId];
+        $in = [];
+        foreach (array_values($disks) as $i => $disk) {
+            $in[] = ':disk' . $i;
+            $params['disk' . $i] = $disk;
+        }
+        $stmt = Database::getPdoConnection()->prepare('SELECT COUNT(*) FROM ' . self::$table . ' WHERE server_id = :server_id AND deleted_at IS NULL AND is_successful = 1 AND disk IN (' . implode(', ', $in) . ')');
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
     }
 
     /**

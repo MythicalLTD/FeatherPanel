@@ -707,8 +707,11 @@ class Server
 
     /**
      * Hard-delete a server.
+     *
+     * @param (callable(\PDO): bool)|null $inTransaction runs in the delete transaction before the
+     *                                                   server row goes; returning false rolls it back
      */
-    public static function hardDeleteServer(int $id): bool
+    public static function hardDeleteServer(int $id, ?callable $inTransaction = null): bool
     {
         if ($id <= 0) {
             return false;
@@ -723,6 +726,11 @@ class Server
                 return false;
             }
             if (!Mount::deletePivotLinksForMountable(Mount::MOUNTABLE_SERVER, $id, $pdo)) {
+                $pdo->rollBack();
+
+                return false;
+            }
+            if ($inTransaction !== null && !$inTransaction($pdo)) {
                 $pdo->rollBack();
 
                 return false;

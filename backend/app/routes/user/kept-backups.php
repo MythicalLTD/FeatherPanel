@@ -46,6 +46,30 @@ return function (RouteCollection $routes): void {
 
     App::getInstance(true)->registerAuthRoute(
         $routes,
+        'user-server-keep-backups',
+        '/api/user/servers/{uuidShort}/keep-backups',
+        function (Request $request, array $args) {
+            return (new KeptBackupsController())->keepInfo($request, (string) ($args['uuidShort'] ?? ''));
+        },
+        ['GET'],
+        Rate::perMinute(30),
+        'user-server-keep-backups'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-kept-backups-targets',
+        '/api/user/kept-backups/{uuid}/targets',
+        function (Request $request, array $args) use ($withUuid) {
+            return $withUuid($args, fn (string $uuid) => (new KeptBackupsController())->targets($request, $uuid));
+        },
+        ['GET'],
+        Rate::perMinute(30),
+        'user-kept-backups-targets'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
         'user-kept-backups-download',
         '/api/user/kept-backups/{uuid}/download',
         function (Request $request, array $args) use ($withUuid) {

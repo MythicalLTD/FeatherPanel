@@ -44,6 +44,21 @@ return function (RouteCollection $routes): void {
 
     App::getInstance(true)->registerAdminRoute(
         $routes,
+        'admin-server-keep-backups',
+        '/api/admin/servers/{id}/keep-backups',
+        function (Request $request, array $args) {
+            $id = (int) ($args['id'] ?? 0);
+            if ($id <= 0) {
+                return ApiResponse::error('Missing or invalid server ID', 'INVALID_SERVER_ID', 400);
+            }
+
+            return (new ServerBackupsController())->keepInfo($request, $id);
+        },
+        Permissions::ADMIN_SERVERS_VIEW,
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
         'admin-server-backups-download',
         '/api/admin/server-backups/{uuid}/download',
         function (Request $request, array $args) use ($withUuid) {

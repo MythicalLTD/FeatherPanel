@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Archive, ArchiveRestore, Download, Loader2, RefreshCw, Trash2 } from 'lucide-react';
@@ -37,7 +37,6 @@ import { CheckboxField } from '@/components/ui/checkbox';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { formatBytes } from '@/lib/format';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { useSession } from '@/contexts/SessionContext';
 import type { BackupSummary } from '@/components/admin/server-backups/fromBackup';
 
 type KeptBackup = BackupSummary & {
@@ -45,15 +44,14 @@ type KeptBackup = BackupSummary & {
     allowed_node_ids: number[] | null;
 };
 
-type OwnServer = { uuidShort: string; name: string; node_id: number; owner_id?: number };
+type RestoreTargetServer = { uuid_short: string; name: string };
 
 export default function KeptBackupsPage() {
     const { t } = useTranslation();
-    const { user } = useSession();
     const [backups, setBackups] = useState<KeptBackup[]>([]);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState<string | null>(null);
-    const [servers, setServers] = useState<OwnServer[]>([]);
+    const [servers, setServers] = useState<RestoreTargetServer[]>([]);
     const [restoreTarget, setRestoreTarget] = useState<KeptBackup | null>(null);
     const [restoreServer, setRestoreServer] = useState('');
     const [truncate, setTruncate] = useState(true);
@@ -79,24 +77,16 @@ export default function KeptBackupsPage() {
         setRestoreTarget(backup);
         setRestoreServer('');
         setTruncate(true);
+        setServers([]);
         try {
-            const { data } = await axios.get('/api/user/servers', { params: { limit: 100 } });
+            // The panel lists the own servers this backup can be restored onto (same node for
+            // backups stored on a node).
+            const { data } = await axios.get(`/api/user/kept-backups/${backup.uuid}/targets`);
             setServers(data?.data?.servers ?? []);
         } catch (error) {
             toast.error(getApiErrorMessage(error, t, 'keptBackups.serversLoadFailed'));
         }
     };
-
-    // Own servers on a node the backup can be restored onto.
-    const eligibleServers = useMemo(() => {
-        if (!restoreTarget) return [];
-        return servers.filter(
-            (server) =>
-                (user ? Number(server.owner_id ?? user.id) === Number(user.id) : true) &&
-                (restoreTarget.allowed_node_ids === null ||
-                    restoreTarget.allowed_node_ids.includes(Number(server.node_id))),
-        );
-    }, [servers, restoreTarget, user]);
 
     const restore = async () => {
         if (!restoreTarget || !restoreServer) return;
@@ -243,7 +233,7 @@ export default function KeptBackupsPage() {
                         </DialogDescription>
                     </DialogHeader>
                     <div className='space-y-4 py-2'>
-                        {eligibleServers.length === 0 ? (
+                        {servers.length === 0 ? (
                             <p className='text-muted-foreground text-sm'>{t('keptBackups.noEligibleServers')}</p>
                         ) : (
                             <Select
@@ -252,8 +242,8 @@ export default function KeptBackupsPage() {
                                 onChange={(e) => setRestoreServer(e.target.value)}
                             >
                                 <option value=''>{t('keptBackups.chooseServer')}</option>
-                                {eligibleServers.map((server) => (
-                                    <option key={server.uuidShort} value={server.uuidShort}>
+                                {servers.map((server) => (
+                                    <option key={server.uuid_short} value={server.uuid_short}>
                                         {server.name}
                                     </option>
                                 ))}
