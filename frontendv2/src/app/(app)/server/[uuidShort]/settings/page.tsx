@@ -51,6 +51,7 @@ import { copyToClipboard } from '@/lib/utils';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Checkbox, CheckboxField } from '@/components/ui/checkbox';
+import { KeepBackupsNotice, nothingToKeep, useKeepBackupsInfo } from '@/components/server/backup/KeepBackupsNotice';
 import { Label } from '@/components/ui/label';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import {
@@ -137,6 +138,11 @@ export default function ServerSettingsPage() {
     const [mathAnswer, setMathAnswer] = React.useState('');
     const [confirmServerName, setConfirmServerName] = React.useState('');
     const [keepBackupsOnDelete, setKeepBackupsOnDelete] = React.useState(false);
+    const keepInfo = useKeepBackupsInfo(
+        showDeleteDialog && deleteStep === 4 && server && !server.is_subuser
+            ? `/api/user/servers/${uuidShort}/keep-backups`
+            : null,
+    );
 
     const generateMathQuestion = React.useCallback(() => {
         setMathQuestion({
@@ -246,10 +252,14 @@ export default function ServerSettingsPage() {
     const handleDelete = async () => {
         setDeleting(true);
         try {
-            await axios.delete(`/api/user/servers/${uuidShort}`, {
-                params: keepBackupsOnDelete ? { keep_backups: 1 } : undefined,
+            const keep = keepBackupsOnDelete && !nothingToKeep(keepInfo);
+            const { data } = await axios.delete(`/api/user/servers/${uuidShort}`, {
+                params: keep ? { keep_backups: 1 } : undefined,
             });
             toast.success(t('serverSettings.serverDeleted'));
+            if (keep) {
+                toast.info(t('keptBackups.keptAfterDelete', { count: String(Number(data?.data?.kept_backups ?? 0)) }));
+            }
             router.push('/dashboard');
         } catch (error) {
             console.error(error);
@@ -958,11 +968,17 @@ export default function ServerSettingsPage() {
                                 </div>
                                 <CheckboxField
                                     className='border-border/60 bg-muted/30 rounded-lg border p-3'
-                                    checked={keepBackupsOnDelete}
+                                    checked={keepBackupsOnDelete && !nothingToKeep(keepInfo)}
                                     onCheckedChange={setKeepBackupsOnDelete}
+                                    disabled={nothingToKeep(keepInfo)}
                                     label={t('serverSettings.keepBackupsOnDelete')}
-                                    description={t('serverSettings.keepBackupsOnDeleteHint')}
+                                    description={
+                                        nothingToKeep(keepInfo)
+                                            ? t('keptBackups.nothingToKeep')
+                                            : t('serverSettings.keepBackupsOnDeleteHint')
+                                    }
                                 />
+                                <KeepBackupsNotice info={keepInfo} checked={keepBackupsOnDelete} />
                             </div>
                         )}
                     </div>

@@ -247,6 +247,7 @@ class ServerBackupController
         $paginatedBackups = array_slice($backups, $offset, $perPage);
         $destinations = [];
         foreach ($paginatedBackups as &$backup) {
+            $backup = Backup::forResponse($backup);
             $backup['is_stale'] = StalledBackupRecovery::isStale($backup);
             $backup['destination'] = null;
             if (!empty($backup['destination_id'])) {
@@ -352,6 +353,7 @@ class ServerBackupController
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
 
+        $backup = Backup::forResponse($backup);
         $backup['is_stale'] = StalledBackupRecovery::isStale($backup);
 
         return ApiResponse::success(TimeHelper::normaliseRow($backup, ['completed_at', 'deleted_at']));
@@ -1169,6 +1171,11 @@ class ServerBackupController
         // Check if backup is locked
         if ($backup['is_locked'] == 1) {
             return ApiResponse::error('Backup is currently locked. Please unlock it first.', 'BACKUP_LOCKED', 423);
+        }
+
+        // A new server is being created from this backup and still needs it.
+        if (\App\Chat\ServerBackupRestore::hasActiveForBackup((int) $backup['id'])) {
+            return ApiResponse::error('This backup is being restored right now. Delete it once the restore has finished.', 'BACKUP_RESTORE_IN_PROGRESS', 409);
         }
 
         // Check backup.delete permission

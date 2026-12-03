@@ -56,6 +56,65 @@ class KeptBackupsController
     }
 
     #[OA\Get(
+        path: '/api/user/servers/{uuidShort}/keep-backups',
+        summary: 'What keeping backups would do when deleting a server',
+        description: 'Whether the node can keep local and PBS backups, and how many finished backups the server has on the node and in remote storage. Only for the server owner.',
+        tags: ['User - Kept Backups'],
+        parameters: [new OA\Parameter(name: 'uuidShort', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Keep information'),
+            new OA\Response(response: 404, description: 'Server not found'),
+        ]
+    )]
+    public function keepInfo(Request $request, string $uuidShort): Response
+    {
+        $user = $request->attributes->get('user');
+        $server = Server::getServerByUuidShort($uuidShort);
+        if (!$server || (int) $server['owner_id'] !== (int) ($user['id'] ?? -1)) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+
+        return ApiResponse::success(ServerFromBackupService::keepInfo($server), 'Keep information fetched successfully', 200);
+    }
+
+    #[OA\Get(
+        path: '/api/user/kept-backups/{uuid}/targets',
+        summary: 'Servers a kept backup can be restored onto',
+        description: 'Your own servers that are not suspended and, for backups stored on a node, run on that node.',
+        tags: ['User - Kept Backups'],
+        parameters: [new OA\Parameter(name: 'uuid', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Servers'),
+            new OA\Response(response: 404, description: 'Backup not found'),
+        ]
+    )]
+    public function targets(Request $request, string $uuid): Response
+    {
+        $backup = $this->ownKept($request, $uuid);
+        if ($backup instanceof Response) {
+            return $backup;
+        }
+        $user = $request->attributes->get('user');
+        $allowed = ServerFromBackupService::allowedNodeIds($backup);
+        $servers = [];
+        foreach (Server::getServersByOwnerId((int) $user['id']) as $server) {
+            if (($server['status'] ?? null) === 'suspended' || !empty($server['suspended'])) {
+                continue;
+            }
+            if ($allowed !== null && !in_array((int) $server['node_id'], $allowed, true)) {
+                continue;
+            }
+            $servers[] = [
+                'uuid_short' => (string) $server['uuidShort'],
+                'name' => (string) $server['name'],
+            ];
+        }
+        usort($servers, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+
+        return ApiResponse::success(['servers' => $servers], 'Servers fetched successfully', 200);
+    }
+
+    #[OA\Get(
         path: '/api/user/kept-backups/{uuid}/download',
         summary: 'Download a kept backup',
         tags: ['User - Kept Backups'],
@@ -166,6 +225,8 @@ class KeptBackupsController
             }
         }
         $truncate = (bool) ($body['truncate_directory'] ?? false);
+        // Recorded first, so the Wings report for this restore is matched to this server.
+        ServerFromBackupService::recordRunningRestore((int) $server['id'], $backup, (int) $user['id']);
         try {
             $wings = ServerFromBackupService::wingsFor($node);
             $response = $wings->getServer()->restoreBackup(
@@ -178,9 +239,12 @@ class KeptBackupsController
                 (string) ($source['uuid'] ?? '')
             );
         } catch (\Throwable $e) {
+            ServerFromBackupService::dropRunningRestore((int) $server['id'], (string) $backup['uuid'], 'Could not reach Wings');
+
             return ApiResponse::error('Failed to initiate restore on Wings: ' . $e->getMessage(), 'FAILED_TO_INITIATE_RESTORE_ON_WINGS', 500);
         }
         if (!$response->isSuccessful()) {
+            ServerFromBackupService::dropRunningRestore((int) $server['id'], (string) $backup['uuid'], 'Wings refused the restore');
             $status = $response->getStatusCode() === 409 ? 409 : 502;
 
             return ApiResponse::error('Failed to initiate restore on Wings: ' . $response->getError(), 'WINGS_ERROR', $status);

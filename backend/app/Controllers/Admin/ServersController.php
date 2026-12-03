@@ -2326,6 +2326,18 @@ class ServersController
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
+        // keep_backups=1 keeps the server's finished backups so a new server can be created from them.
+        // Decided before anything is removed: when the node cannot be asked, nothing is deleted.
+        $keepBackups = filter_var($request->query->get('keep_backups', false), FILTER_VALIDATE_BOOLEAN);
+        $keepPlan = null;
+        if ($keepBackups) {
+            try {
+                $keepPlan = \App\Services\Backup\ServerFromBackupService::planKeepOnDelete($server, Node::getNodeById((int) $server['node_id']));
+            } catch (\App\Services\Backup\ServerFromBackupException $e) {
+                return ApiResponse::error($e->getMessage(), $e->errorCode(), $e->status());
+            }
+        }
+
         (new SubdomainCleanupService())->cleanupServerSubdomains((int) $server['id']);
 
         // Unclaim all allocations (primary + additional) before deleting the server
@@ -2352,17 +2364,14 @@ class ServersController
         }
         $user = User::getUserById($server['owner_id']);
 
-        // keep_backups=1 keeps the server's finished backups so a new server can be created from them.
-        $keepBackups = filter_var($request->query->get('keep_backups', false), FILTER_VALIDATE_BOOLEAN);
         $keptBackups = 0;
-        $nodeKeepsBackups = false;
-        if ($keepBackups) {
-            $keep = \App\Services\Backup\ServerFromBackupService::keepBackupsOnDelete($server, Node::getNodeById((int) $server['node_id']));
-            $keptBackups = $keep['kept'];
-            $nodeKeepsBackups = $keep['node_keeps'];
-        }
+        $nodeKeepsBackups = $keepPlan !== null && $keepPlan['node_keeps'];
+        // The backups are kept in the same transaction that deletes the server row.
+        $deleted = Server::hardDeleteServer($id, $keepPlan === null ? null : static function (\PDO $pdo) use ($server, $keepPlan, &$keptBackups): bool {
+            $keptBackups = \App\Services\Backup\ServerFromBackupService::applyKeepOnDelete($server, $keepPlan, $pdo);
 
-        $deleted = Server::hardDeleteServer($id);
+            return true;
+        });
         if (!$deleted) {
             return ApiResponse::error('Failed to delete server', 'FAILED_TO_DELETE_SERVER', 500);
         }

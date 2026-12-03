@@ -255,4 +255,25 @@ class ServerBackupsController
 
         return ApiResponse::success([], 'Backup deleted successfully', 200);
     }
+
+    #[OA\Get(
+        path: '/api/admin/servers/{id}/keep-backups',
+        summary: 'What keeping backups would do when deleting a server',
+        description: 'Whether the node can keep local and PBS backups, and how many finished backups the server has on the node and in remote storage.',
+        tags: ['Admin - Server Backups'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Keep information'),
+            new OA\Response(response: 404, description: 'Server not found'),
+        ]
+    )]
+    public function keepInfo(Request $request, int $id): Response
+    {
+        $server = \App\Chat\Server::getServerById($id);
+        if (!$server) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+
+        return ApiResponse::success(ServerFromBackupService::keepInfo($server), 'Keep information fetched successfully', 200);
+    }
 }

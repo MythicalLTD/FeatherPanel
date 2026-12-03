@@ -33,6 +33,7 @@ use Symfony\Component\HttpFoundation\Request;
 use App\Services\Backup\ServerFromBackupService;
 use App\Controllers\Admin\ServerBackupsController;
 use App\Controllers\User\Backup\KeptBackupsController;
+use App\Controllers\User\Server\ServerBackupController;
 use App\Controllers\Wings\Backup\WingsBackupController;
 use App\Controllers\Wings\Server\WingsServerInstallController;
 
@@ -226,6 +227,13 @@ PHP);
         // A second install report does not send the restore again.
         (new WingsServerInstallController())->postServerInstall($this->wingsRequestFor($env, '/api/remote/servers/' . $target['uuid'] . '/install', ['successful' => true]), $target['uuid']);
         $this->assertCount(1, $this->wingsRequests('POST', '/api/servers/' . $target['uuid'] . '/backup/' . $backup['uuid'] . '/restore'));
+        // ...and does not end the running restore either.
+        $this->assertSame('restoring_backup', Server::getServerById((int) $target['id'])['status']);
+
+        // A kept backup that is still being restored cannot be deleted.
+        $request = Request::create('/api/admin/server-backups/' . $backup['uuid'], 'DELETE');
+        $request->attributes->set('user', $this->admin);
+        $this->assertSame(409, (new ServerBackupsController())->delete($request, $backup['uuid'])->getStatusCode());
 
         // Wings reports the restore for the new server.
         $response = (new WingsBackupController())->reportBackupRestoration($this->wingsRequestFor($env, '/api/remote/backups/' . $backup['uuid'] . '/restore', ['successful' => true, 'server_uuid' => $target['uuid']]), $backup['uuid']);
@@ -279,6 +287,160 @@ PHP);
         $sent = $this->wingsRequest('POST', '/api/servers/' . $target['uuid'] . '/backup/' . $backup['uuid'] . '/restore');
         $this->assertNotNull($sent);
         $this->assertSame($source['uuid'], json_decode($sent['body'], true)['source_server'] ?? null);
+
+        // The panel recorded the restore, so a report from an older Wings without server_uuid
+        // still reaches the right server.
+        $this->assertSame(ServerBackupRestore::STATUS_RUNNING, ServerBackupRestore::latestForServer((int) $target['id'])['status']);
+        $response = (new WingsBackupController())->reportBackupRestoration($this->wingsRequestFor($env, '/api/remote/backups/' . $backup['uuid'] . '/restore', ['successful' => true]), $backup['uuid']);
+        $this->assertSame(204, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame(ServerBackupRestore::STATUS_COMPLETED, ServerBackupRestore::latestForServer((int) $target['id'])['status']);
+
+        // A report naming a server the backup was never restored onto is refused.
+        $response = (new WingsBackupController())->reportBackupRestoration($this->wingsRequestFor($env, '/api/remote/backups/' . $backup['uuid'] . '/restore', ['successful' => true, 'server_uuid' => $target['uuid']]), $backup['uuid']);
+        $this->assertSame(404, $response->getStatusCode(), (string) $response->getContent());
+    }
+
+    public function testRestoreTargetsAreTheOwnersServersOnTheBackupNode(): void
+    {
+        $env = $this->environment();
+        $other = $this->environment();
+        $owner = $this->createUser(1);
+        $source = $this->createServer($env, $env['allocations'][0], (int) $owner['id']);
+        $backup = $this->createBackup($source);
+        $request = Request::create('/api/admin/servers/' . $source['id'] . '?keep_backups=1', 'DELETE');
+        $request->attributes->set('user', $this->admin);
+        $this->assertSame(200, (new ServersController())->delete($request, (int) $source['id'])->getStatusCode());
+
+        $sameNode = $this->createServer($env, $env['allocations'][1], (int) $owner['id']);
+        $otherNode = $this->createServer($other, $other['allocations'][0], (int) $owner['id']);
+        $notOwned = $this->createServer($other, $other['allocations'][1]);
+
+        $request = Request::create('/api/user/kept-backups/' . $backup['uuid'] . '/targets', 'GET');
+        $request->attributes->set('user', $owner);
+        $data = json_decode((string) (new KeptBackupsController())->targets($request, $backup['uuid'])->getContent(), true);
+        $targets = array_column($data['data']['servers'] ?? [], 'uuid_short');
+        $this->assertSame([$sameNode['uuidShort']], $targets, json_encode($data));
+        $this->assertNotContains($otherNode['uuidShort'], $targets);
+        $this->assertNotContains($notOwned['uuidShort'], $targets);
+    }
+
+    public function testRestoreFinishesAfterTheSourceBackupWasDeleted(): void
+    {
+        $env = $this->environment();
+        $source = $this->createServer($env, $env['allocations'][0]);
+        $backup = $this->createBackup($source);
+
+        [$status, $data] = $this->createServerViaApi($env, $env['allocations'][1], ['restore_backup_uuid' => $backup['uuid'], 'restore_start_on_completion' => false]);
+        $this->assertSame(201, $status, json_encode($data));
+        $target = Server::getServerById((int) $data['data']['server_id']);
+        (new WingsServerInstallController())->postServerInstall($this->wingsRequestFor($env, '/api/remote/servers/' . $target['uuid'] . '/install', ['successful' => true]), $target['uuid']);
+        $this->assertSame(ServerBackupRestore::STATUS_RUNNING, ServerBackupRestore::latestForServer((int) $target['id'])['status']);
+
+        // The backup row goes away while Wings is restoring (for example deleted straight in the database).
+        $this->assertTrue(Backup::deleteBackup((int) $backup['id']));
+        $this->assertNull(Backup::getBackupByUuid($backup['uuid']));
+
+        $response = (new WingsBackupController())->reportBackupRestoration($this->wingsRequestFor($env, '/api/remote/backups/' . $backup['uuid'] . '/restore', ['successful' => true, 'server_uuid' => $target['uuid']]), $backup['uuid']);
+        $this->assertSame(204, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame(ServerBackupRestore::STATUS_COMPLETED, ServerBackupRestore::latestForServer((int) $target['id'])['status']);
+        $this->assertSame('installed', Server::getServerById((int) $target['id'])['status']);
+        $this->assertNull($this->wingsRequest('POST', '/api/servers/' . $target['uuid'] . '/power'), 'start_on_completion was off');
+    }
+
+    public function testSuspensionDuringRestoreIsKept(): void
+    {
+        $env = $this->environment();
+        $source = $this->createServer($env, $env['allocations'][0]);
+        $backup = $this->createBackup($source);
+
+        [$status, $data] = $this->createServerViaApi($env, $env['allocations'][1], ['restore_backup_uuid' => $backup['uuid']]);
+        $this->assertSame(201, $status, json_encode($data));
+        $target = Server::getServerById((int) $data['data']['server_id']);
+        (new WingsServerInstallController())->postServerInstall($this->wingsRequestFor($env, '/api/remote/servers/' . $target['uuid'] . '/install', ['successful' => true]), $target['uuid']);
+
+        // An administrator suspends the server while Wings restores the files.
+        $this->assertTrue(Server::updateServerById((int) $target['id'], ['status' => 'suspended', 'suspended' => 1]));
+
+        $response = (new WingsBackupController())->reportBackupRestoration($this->wingsRequestFor($env, '/api/remote/backups/' . $backup['uuid'] . '/restore', ['successful' => true, 'server_uuid' => $target['uuid']]), $backup['uuid']);
+        $this->assertSame(204, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame(ServerBackupRestore::STATUS_COMPLETED, ServerBackupRestore::latestForServer((int) $target['id'])['status']);
+        $this->assertSame('suspended', Server::getServerById((int) $target['id'])['status']);
+        $this->assertNull($this->wingsRequest('POST', '/api/servers/' . $target['uuid'] . '/power'), 'a suspended server is not started');
+    }
+
+    public function testKeptBackupsGoToTheOwnerAtDeletion(): void
+    {
+        $env = $this->environment();
+        $first = $this->createUser(1);
+        $second = $this->createUser(1);
+        $source = $this->createServer($env, $env['allocations'][0], (int) $first['id']);
+        $backup = $this->createBackup($source);
+        $this->assertSame((int) $first['id'], (int) $backup['owner_id']);
+
+        // The server is transferred, then deleted by its new owner.
+        $this->assertTrue(Server::updateServerById((int) $source['id'], ['owner_id' => (int) $second['id']]));
+        $request = Request::create('/api/admin/servers/' . $source['id'] . '?keep_backups=1', 'DELETE');
+        $request->attributes->set('user', $this->admin);
+        $this->assertSame(200, (new ServersController())->delete($request, (int) $source['id'])->getStatusCode());
+
+        $this->assertSame((int) $second['id'], (int) Backup::getBackupByUuid($backup['uuid'])['owner_id']);
+        $request = Request::create('/api/user/kept-backups', 'GET');
+        $request->attributes->set('user', $first);
+        $list = json_decode((string) (new KeptBackupsController())->index($request)->getContent(), true);
+        $this->assertNotContains($backup['uuid'], array_column($list['data']['backups'] ?? [], 'uuid'));
+    }
+
+    public function testUnreachableNodeStopsADeleteThatKeepsBackups(): void
+    {
+        $env = $this->environment();
+        $source = $this->createServer($env, $env['allocations'][0]);
+        $backup = $this->createBackup($source);
+
+        // The node stops answering.
+        $sock = stream_socket_server('tcp://127.0.0.1:0');
+        $closedPort = (int) substr(strrchr(stream_socket_get_name($sock, false), ':'), 1);
+        fclose($sock);
+        $this->assertTrue(Node::updateNodeById($env['node_id'], ['daemonListen' => $closedPort]));
+        ServerFromBackupService::clearFeatureCache();
+
+        $request = Request::create('/api/admin/servers/' . $source['id'] . '?keep_backups=1', 'DELETE');
+        $request->attributes->set('user', $this->admin);
+        $response = (new ServersController())->delete($request, (int) $source['id']);
+        $this->assertSame(503, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertNotNull(Server::getServerById((int) $source['id']), 'the server must not be deleted');
+        $this->assertSame((int) $source['id'], (int) Backup::getBackupByUuid($backup['uuid'])['server_id']);
+
+        $info = ServerFromBackupService::keepInfo(Server::getServerById((int) $source['id']));
+        $this->assertNull($info['node_keeps']);
+        $this->assertSame(1, $info['node_backups']);
+
+        $this->assertTrue(Node::updateNodeById($env['node_id'], ['daemonListen' => self::$wingsPort]));
+        ServerFromBackupService::clearFeatureCache();
+    }
+
+    public function testServerBackupListLeavesOutStoredSettings(): void
+    {
+        $env = $this->environment();
+        $owner = $this->createUser(1);
+        $source = $this->createServer($env, $env['allocations'][0], (int) $owner['id']);
+        $backup = $this->createBackup($source);
+        $this->assertNotEmpty($backup['server_snapshot']);
+
+        $request = Request::create('/api/user/servers/' . $source['uuid'] . '/backups', 'GET');
+        $request->attributes->set('user', $owner);
+        $request->attributes->set('server', $source);
+        $response = (new ServerBackupController())->getBackups($request, $source['uuid']);
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $data = json_decode((string) $response->getContent(), true);
+        $rows = $data['data']['data'] ?? [];
+        $this->assertNotEmpty($rows, (string) $response->getContent());
+        foreach ($rows as $row) {
+            $this->assertArrayNotHasKey('server_snapshot', $row);
+        }
+
+        $response = (new ServerBackupController())->getBackup($request, $source['uuid'], $backup['uuid']);
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertArrayNotHasKey('server_snapshot', json_decode((string) $response->getContent(), true)['data'] ?? []);
     }
 
     public function testLocalBackupCannotBeRestoredOntoAnotherNode(): void

@@ -334,12 +334,6 @@ class WingsBackupController
             return ApiResponse::error('Invalid Wings authentication', 'INVALID_WINGS_AUTH', 403);
         }
 
-        // Get backup info
-        $backup = Backup::getBackupByUuid($backupUuid);
-        if (!$backup) {
-            return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
-        }
-
         // Parse request body
         $body = json_decode($request->getContent(), true);
         if (!$body) {
@@ -351,11 +345,21 @@ class WingsBackupController
             return ApiResponse::error('Missing required field: successful', 'MISSING_REQUIRED_FIELD', 400);
         }
 
-        // Newer Wings name the server the backup was restored onto. That is a different server
-        // than the backup's own one when a server was created from the backup.
-        $server = \App\Services\Backup\ServerFromBackupService::onRestoreReported($node, $backup, $body);
+        // A restore the panel recorded (a server created from a backup, or a kept backup restored
+        // onto another server) is matched by that record, so it still finishes when the backup was
+        // deleted in the meantime.
+        try {
+            $server = \App\Services\Backup\ServerFromBackupService::onRestoreReported($node, $backupUuid, $body);
+        } catch (\App\Services\Backup\ServerFromBackupException $e) {
+            return ApiResponse::error($e->getMessage(), $e->errorCode(), $e->status());
+        }
+
+        $backup = Backup::getBackupByUuid($backupUuid);
         if ($server === null) {
-            // Get server info to verify it belongs to this node
+            // An ordinary restore of a server's own backup.
+            if (!$backup) {
+                return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
+            }
             $server = !empty($backup['server_id']) ? Server::getServerById((int) $backup['server_id']) : null;
             if (!$server) {
                 return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
@@ -364,7 +368,14 @@ class WingsBackupController
             if ($server['node_id'] != $node['id']) {
                 return ApiResponse::error('Server not found on this node', 'SERVER_NOT_FOUND', 404);
             }
+
+            // A report for another server is only accepted when the panel recorded that restore.
+            $reportedUuid = isset($body['server_uuid']) && is_string($body['server_uuid']) ? strtolower(trim($body['server_uuid'])) : '';
+            if ($reportedUuid !== '' && $reportedUuid !== strtolower((string) $server['uuid'])) {
+                return ApiResponse::error('Server not found on this node', 'SERVER_NOT_FOUND', 404);
+            }
         }
+        $backup ??= ['uuid' => $backupUuid];
 
         // Log the restoration completion
         // In a real implementation, you might want to update the backup record

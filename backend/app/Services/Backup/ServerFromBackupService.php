@@ -50,7 +50,10 @@ class ServerFromBackupService
     public const FEATURE_RESTORE_FROM_SOURCE = 'backup_restore_from_source';
     public const FEATURE_KEEP_ON_DELETE = 'keep_backups_on_delete';
 
-    /** @var array<int, array<string, bool>> */
+    /** Seconds a node's feature map is reused. Workers keep this cache across requests. */
+    public const FEATURE_CACHE_TTL = 60;
+
+    /** @var array<int, array{at: int, features: array<string, bool>}> */
     private static array $featureCache = [];
 
     public static function isKept(array $backup): bool
@@ -127,34 +130,44 @@ class ServerFromBackupService
 
     /**
      * Optional daemon capabilities from GET /api/system (features map). Missing means unsupported.
+     * Null when the node could not be asked; that answer is not cached.
      *
-     * @return array<string, bool>
+     * @return array<string, bool>|null
      */
-    public static function nodeFeatures(array $node): array
+    public static function nodeFeatures(array $node): ?array
     {
         $id = (int) ($node['id'] ?? 0);
-        if (isset(self::$featureCache[$id])) {
-            return self::$featureCache[$id];
+        $cached = self::$featureCache[$id] ?? null;
+        if ($cached !== null && time() - $cached['at'] < self::FEATURE_CACHE_TTL) {
+            return $cached['features'];
         }
-        $features = [];
         try {
             $info = self::wingsFor($node, 10)->getSystem()->getSystemInfo();
-            $raw = $info['features'] ?? ($info['data']['features'] ?? []);
-            if (is_array($raw)) {
-                foreach ($raw as $k => $v) {
-                    $features[(string) $k] = (bool) $v;
-                }
-            }
         } catch (\Throwable) {
-            // Unreachable node: report no optional features.
-        }
+            unset(self::$featureCache[$id]);
 
-        return self::$featureCache[$id] = $features;
+            return null;
+        }
+        $features = [];
+        $raw = $info['features'] ?? ($info['data']['features'] ?? []);
+        if (is_array($raw)) {
+            foreach ($raw as $k => $v) {
+                $features[(string) $k] = (bool) $v;
+            }
+        }
+        self::$featureCache[$id] = ['at' => time(), 'features' => $features];
+
+        return $features;
     }
 
     public static function nodeSupports(array $node, string $feature): bool
     {
         return !empty(self::nodeFeatures($node)[$feature]);
+    }
+
+    public static function clearFeatureCache(): void
+    {
+        self::$featureCache = [];
     }
 
     /**
@@ -210,7 +223,54 @@ class ServerFromBackupService
 
     public static function queueRestore(int $serverId, array $backup, bool $startOnCompletion, ?int $createdBy): bool
     {
-        return ServerBackupRestore::create($serverId, $backup, $startOnCompletion, $createdBy) !== false;
+        try {
+            return ServerBackupRestore::create($serverId, $backup, $startOnCompletion, $createdBy) !== false;
+        } catch (\Throwable $e) {
+            App::getInstance(true)->getLogger()->error('Failed to queue the backup restore for server ' . $serverId . ': ' . $e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
+     * Remember a restore of a kept backup onto an existing server, so the Wings report for it
+     * can be matched to that server.
+     */
+    public static function recordRunningRestore(int $serverId, array $backup, ?int $createdBy): void
+    {
+        try {
+            ServerBackupRestore::create($serverId, $backup, false, $createdBy, ServerBackupRestore::STATUS_RUNNING);
+        } catch (\Throwable $e) {
+            App::getInstance(true)->getLogger()->error('Failed to record the restore of backup ' . ($backup['uuid'] ?? '?') . ' onto server ' . $serverId . ': ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Mark a recorded restore failed when Wings did not accept it.
+     */
+    public static function dropRunningRestore(int $serverId, string $backupUuid, string $reason): void
+    {
+        try {
+            $restore = ServerBackupRestore::runningFor($serverId, $backupUuid);
+            if ($restore !== null) {
+                ServerBackupRestore::transition((int) $restore['id'], ServerBackupRestore::STATUS_RUNNING, ServerBackupRestore::STATUS_FAILED, $reason);
+            }
+        } catch (\Throwable) {
+            // The record only helps match the Wings report.
+        }
+    }
+
+    /**
+     * Set a server's status only while it still has the expected one, so a suspension or another
+     * change made in the meantime is not overwritten.
+     */
+    public static function moveServerStatus(int $serverId, string $from, string $to, ?\PDO $pdo = null): bool
+    {
+        $pdo ??= \App\Chat\Database::getPdoConnection();
+        $stmt = $pdo->prepare('UPDATE featherpanel_servers SET `status` = :to WHERE id = :id AND `status` = :from');
+        $stmt->execute(['to' => $to, 'from' => $from, 'id' => $serverId]);
+
+        return $stmt->rowCount() > 0;
     }
 
     /**
@@ -237,10 +297,18 @@ class ServerFromBackupService
     public static function startRestore(array $server, array $node, array $restore): bool
     {
         $restoreId = (int) $restore['id'];
-        $fail = static function (string $message) use ($restoreId, $server): bool {
-            ServerBackupRestore::setStatus($restoreId, ServerBackupRestore::STATUS_FAILED, $message);
-            if (($server['status'] ?? null) !== 'suspended') {
-                Server::updateServerStatus((int) $server['id'], 'installed');
+        // Claim the restore first: a second install callback for the same server stops here and
+        // cannot touch the state of the attempt that won.
+        if (!ServerBackupRestore::transition($restoreId, ServerBackupRestore::STATUS_PENDING, ServerBackupRestore::STATUS_RUNNING)) {
+            return false;
+        }
+        $serverId = (int) $server['id'];
+        if (($server['status'] ?? null) !== 'suspended') {
+            self::moveServerStatus($serverId, (string) ($server['status'] ?? 'installed'), 'restoring_backup');
+        }
+        $fail = static function (string $message) use ($restoreId, $serverId, $server): bool {
+            if (ServerBackupRestore::transition($restoreId, ServerBackupRestore::STATUS_RUNNING, ServerBackupRestore::STATUS_FAILED, $message)) {
+                self::moveServerStatus($serverId, 'restoring_backup', 'installed');
             }
             App::getInstance(true)->getLogger()->error('Restoring backup onto new server ' . ($server['uuid'] ?? '?') . ' failed: ' . $message);
 
@@ -268,14 +336,6 @@ class ServerFromBackupService
             } catch (\Throwable $e) {
                 return $fail('Failed to prepare the backup download: ' . $e->getMessage());
             }
-        }
-
-        if (!ServerBackupRestore::transition($restoreId, ServerBackupRestore::STATUS_PENDING, ServerBackupRestore::STATUS_RUNNING)) {
-            // Another callback already started it.
-            return false;
-        }
-        if (($server['status'] ?? null) !== 'suspended') {
-            Server::updateServerStatus((int) $server['id'], 'restoring_backup');
         }
 
         try {
@@ -317,42 +377,35 @@ class ServerFromBackupService
     }
 
     /**
-     * Called from the Wings restore status callback. Returns the server the restore ran on
-     * when it was a restore onto a server created from a backup, otherwise null.
+     * Called from the Wings restore status callback. Finds the restore the panel recorded for
+     * this report (a server created from a backup, or a kept backup restored onto a server) and
+     * finishes it. Returns the server the restore ran on, or null when the panel did not record
+     * a restore for it (an ordinary restore of a server's own backup).
      *
      * @param array<string, mixed> $body
      *
+     * @throws ServerFromBackupException when the result could not be saved; Wings retries
+     *
      * @return array<string, mixed>|null
      */
-    public static function onRestoreReported(array $node, array $backup, array $body): ?array
+    public static function onRestoreReported(array $node, string $backupUuid, array $body): ?array
     {
+        $backupUuid = strtolower(trim($backupUuid));
         $serverUuid = isset($body['server_uuid']) && is_string($body['server_uuid']) ? strtolower(trim($body['server_uuid'])) : '';
-        if ($serverUuid === '') {
-            return null;
+        if ($serverUuid !== '') {
+            $server = Server::getServerByUuidAndNodeId($serverUuid, (int) $node['id']);
+            $restore = $server ? ServerBackupRestore::runningFor((int) $server['id'], $backupUuid) : null;
+        } else {
+            // Older Wings do not name the server; use the restore the panel started on this node.
+            $restore = ServerBackupRestore::runningForBackupOnNode($backupUuid, (int) $node['id']);
+            $server = $restore ? Server::getServerById((int) $restore['server_id']) : null;
         }
-        $server = Server::getServerByUuidAndNodeId($serverUuid, (int) $node['id']);
-        if (!$server) {
+        if ($restore === null || !$server) {
             return null;
-        }
-        $restore = ServerBackupRestore::latestForServer((int) $server['id'], [ServerBackupRestore::STATUS_RUNNING]);
-        if ($restore === null || (string) $restore['backup_uuid'] !== (string) $backup['uuid']) {
-            return $server;
         }
         $successful = (bool) ($body['successful'] ?? false);
-        $moved = ServerBackupRestore::transition(
-            (int) $restore['id'],
-            ServerBackupRestore::STATUS_RUNNING,
-            $successful ? ServerBackupRestore::STATUS_COMPLETED : ServerBackupRestore::STATUS_FAILED,
-            $successful ? null : 'Wings reported that the backup could not be restored'
-        );
-        if (!$moved) {
-            return $server;
-        }
-        $fresh = Server::getServerById((int) $server['id']) ?? $server;
-        if (($fresh['status'] ?? null) !== 'suspended') {
-            Server::updateServerStatus((int) $server['id'], 'installed');
-        }
-        if ($successful && !empty($restore['start_on_completion']) && ($fresh['status'] ?? null) !== 'suspended') {
+        $finished = self::finishRestore($restore, $server, $successful);
+        if ($finished['start']) {
             try {
                 self::wingsFor($node)->getServer()->startServer((string) $server['uuid']);
             } catch (\Throwable $e) {
@@ -364,23 +417,62 @@ class ServerFromBackupService
     }
 
     /**
-     * Keep a server's finished backups before it is deleted. Backups in S3 or a cloud
-     * destination are always kept; local and PBS backups only when the node can keep them.
+     * Which of a server's finished backups can be kept when it is deleted. Backups in S3 or a
+     * cloud destination always can; local and PBS backups only when the node can keep them.
      *
-     * @return array{kept: int, node_keeps: bool}
+     * @throws ServerFromBackupException when the node could not be asked and the server has
+     *                                   backups on it, so they are not removed by mistake
+     *
+     * @return array{disks: list<string>, node_keeps: bool, node_backups: int}
      */
-    public static function keepBackupsOnDelete(array $server, ?array $node): array
+    public static function planKeepOnDelete(array $server, ?array $node): array
     {
         $disks = [BackupAdapterResolver::ADAPTER_S3, BackupAdapterResolver::ADAPTER_RESUMABLE];
-        $nodeKeeps = $node !== null && self::nodeSupports($node, self::FEATURE_KEEP_ON_DELETE);
+        // 'proxmox-backup-server': rows written before the adapter was normalized.
+        $nodeDisks = [BackupAdapterResolver::ADAPTER_WINGS, BackupAdapterResolver::ADAPTER_PBS, 'proxmox-backup-server'];
+        $nodeBackups = Backup::countFinishedByDisks((int) ($server['id'] ?? 0), $nodeDisks);
+        $features = $node !== null ? self::nodeFeatures($node) : [];
+        if ($features === null) {
+            if ($nodeBackups > 0) {
+                throw new ServerFromBackupException('Could not ask the node whether it can keep this server\'s backups. Try again, or delete the server without keeping its backups.', 'NODE_FEATURES_UNAVAILABLE', 503);
+            }
+            $features = [];
+        }
+        $nodeKeeps = !empty($features[self::FEATURE_KEEP_ON_DELETE]);
         if ($nodeKeeps) {
-            $disks[] = BackupAdapterResolver::ADAPTER_WINGS;
-            $disks[] = BackupAdapterResolver::ADAPTER_PBS;
-            // Rows written before the adapter was normalized.
-            $disks[] = 'proxmox-backup-server';
+            $disks = array_merge($disks, $nodeDisks);
         }
 
-        return ['kept' => Backup::keepForDeletedServer($server, $disks), 'node_keeps' => $nodeKeeps];
+        return ['disks' => $disks, 'node_keeps' => $nodeKeeps, 'node_backups' => $nodeBackups];
+    }
+
+    /**
+     * What keeping backups would do for a server, for the delete dialogs. node_keeps is null when
+     * the node could not be asked.
+     *
+     * @return array{node_keeps: bool|null, node_backups: int, remote_backups: int}
+     */
+    public static function keepInfo(array $server): array
+    {
+        $serverId = (int) ($server['id'] ?? 0);
+        $node = Node::getNodeById((int) ($server['node_id'] ?? 0));
+        $features = $node ? self::nodeFeatures($node) : [];
+
+        return [
+            'node_keeps' => $features === null ? null : !empty($features[self::FEATURE_KEEP_ON_DELETE]),
+            'node_backups' => Backup::countFinishedByDisks($serverId, [BackupAdapterResolver::ADAPTER_WINGS, BackupAdapterResolver::ADAPTER_PBS, 'proxmox-backup-server']),
+            'remote_backups' => Backup::countFinishedByDisks($serverId, [BackupAdapterResolver::ADAPTER_S3, BackupAdapterResolver::ADAPTER_RESUMABLE]),
+        ];
+    }
+
+    /**
+     * Keep the planned backups. Runs inside the server delete transaction.
+     *
+     * @param array{disks: list<string>, node_keeps: bool, node_backups: int} $plan
+     */
+    public static function applyKeepOnDelete(array $server, array $plan, ?\PDO $pdo = null): int
+    {
+        return Backup::keepForDeletedServer($server, $plan['disks'], $pdo);
     }
 
     /**
@@ -395,6 +487,9 @@ class ServerFromBackupService
         }
         if ((int) ($backup['is_locked'] ?? 0) === 1) {
             throw new ServerFromBackupException('Backup is locked', 'BACKUP_LOCKED', 423);
+        }
+        if (ServerBackupRestore::hasActiveForBackup((int) $backup['id'])) {
+            throw new ServerFromBackupException('This backup is being restored right now. Delete it once the restore has finished.', 'BACKUP_RESTORE_IN_PROGRESS', 409);
         }
         $source = self::sourceServerFor($backup);
         if (BackupStorageService::isRemote($backup)) {
@@ -541,5 +636,49 @@ class ServerFromBackupService
             'allowed_node_ids' => self::allowedNodeIds($backup),
             'restorable' => in_array(self::adapterOf($backup), self::RESTORABLE_ADAPTERS, true) && (int) ($backup['is_successful'] ?? 0) === 1,
         ];
+    }
+
+    /**
+     * Mark the restore finished and give the server back its normal status in one transaction.
+     *
+     * @throws ServerFromBackupException
+     *
+     * @return array{moved: bool, start: bool}
+     */
+    private static function finishRestore(array $restore, array $server, bool $successful): array
+    {
+        $pdo = \App\Chat\Database::getPdoConnection();
+        $serverId = (int) $server['id'];
+        try {
+            $pdo->beginTransaction();
+            $lock = $pdo->prepare('SELECT `status`, `suspended` FROM featherpanel_servers WHERE id = :id FOR UPDATE');
+            $lock->execute(['id' => $serverId]);
+            $current = $lock->fetch(\PDO::FETCH_ASSOC) ?: [];
+            $move = $pdo->prepare('UPDATE featherpanel_server_backup_restores SET status = :to, error = :error WHERE id = :id AND status = :from');
+            $move->execute([
+                'to' => $successful ? ServerBackupRestore::STATUS_COMPLETED : ServerBackupRestore::STATUS_FAILED,
+                'error' => $successful ? null : 'Wings reported that the backup could not be restored',
+                'id' => (int) $restore['id'],
+                'from' => ServerBackupRestore::STATUS_RUNNING,
+            ]);
+            if ($move->rowCount() === 0) {
+                // Another report already finished it.
+                $pdo->commit();
+
+                return ['moved' => false, 'start' => false];
+            }
+            self::moveServerStatus($serverId, 'restoring_backup', 'installed', $pdo);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            App::getInstance(true)->getLogger()->error('Failed to save the restore result for server ' . ($server['uuid'] ?? '?') . ': ' . $e->getMessage());
+
+            throw new ServerFromBackupException('Failed to save the restore result', 'RESTORE_FINISH_FAILED', 500);
+        }
+        $suspended = ($current['status'] ?? null) === 'suspended' || !empty($current['suspended']);
+
+        return ['moved' => true, 'start' => $successful && !empty($restore['start_on_completion']) && !$suspended];
     }
 }

@@ -73,6 +73,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select } from '@/components/ui/select-native';
 import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox, CheckboxField } from '@/components/ui/checkbox';
+import { KeepBackupsNotice, nothingToKeep, useKeepBackupsInfo } from '@/components/server/backup/KeepBackupsNotice';
 import { Avatar, AvatarImage } from '@/components/ui/avatar';
 import { TransferServerDialog } from '@/components/admin/TransferServerDialog';
 import { ServerPowerMenu } from '@/components/admin/ServerPowerMenu';
@@ -226,6 +227,10 @@ export default function ServersPage() {
     const [isHardDelete, setIsHardDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [keepBackups, setKeepBackups] = useState(false);
+    const keepInfo = useKeepBackupsInfo(
+        confirmDeleteId && !isHardDelete ? `/api/admin/servers/${confirmDeleteId}/keep-backups` : null,
+    );
+    const keepRequested = keepBackups && !nothingToKeep(keepInfo);
     const [selectedServer, setSelectedServer] = useState<ApiServer | null>(null);
     const [isViewDrawerOpen, setIsViewDrawerOpen] = useState(false);
 
@@ -378,7 +383,7 @@ export default function ServersPage() {
                 : `/api/admin/servers/${confirmDeleteId}`;
 
             const { data } = await axios.delete(endpoint, {
-                params: !isHardDelete && keepBackups ? { keep_backups: 1 } : undefined,
+                params: !isHardDelete && keepRequested ? { keep_backups: 1 } : undefined,
             });
             toast.success(
                 t(
@@ -387,7 +392,7 @@ export default function ServersPage() {
                         : 'admin.servers.messages.delete_success',
                 ),
             );
-            if (!isHardDelete && keepBackups) {
+            if (!isHardDelete && keepRequested) {
                 const kept = Number(data?.data?.kept_backups ?? 0);
                 toast.info(t('admin.serverBackups.keptAfterDelete', { count: String(kept) }));
             }
@@ -1140,13 +1145,18 @@ export default function ServersPage() {
                     {!isHardDelete && (
                         <CheckboxField
                             className='border-border/60 bg-muted/30 rounded-xl border p-3'
-                            checked={keepBackups}
+                            checked={keepRequested}
                             onCheckedChange={setKeepBackups}
-                            disabled={deleting}
+                            disabled={deleting || nothingToKeep(keepInfo)}
                             label={t('admin.serverBackups.keepOnDelete')}
-                            description={t('admin.serverBackups.keepOnDeleteHint')}
+                            description={
+                                nothingToKeep(keepInfo)
+                                    ? t('keptBackups.nothingToKeep')
+                                    : t('admin.serverBackups.keepOnDeleteHint')
+                            }
                         />
                     )}
+                    {!isHardDelete && <KeepBackupsNotice info={keepInfo} checked={keepBackups} />}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={deleting}>{t('common.cancel')}</AlertDialogCancel>
                         <div className='flex gap-2'>

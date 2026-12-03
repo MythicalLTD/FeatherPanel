@@ -167,20 +167,60 @@ test('admin keeps backups when deleting a server', async ({ page, api, signIn })
         cpu: 100,
         created_at: '2026-12-01 00:00:00',
     };
-    api.get('/api/admin/servers', ok({ servers: [server], pagination: page1(1) })).delete(
-        `/api/admin/servers/${server.id}`,
-        ok({ kept_backups: 2 }, 'Server deleted'),
-    );
+    api.get('/api/admin/servers', ok({ servers: [server], pagination: page1(1) }))
+        .get(
+            `/api/admin/servers/${server.id}/keep-backups`,
+            ok({ node_keeps: false, node_backups: 3, remote_backups: 2 }),
+        )
+        .delete(`/api/admin/servers/${server.id}`, ok({ kept_backups: 2 }, 'Server deleted'));
 
     await page.goto('/admin/servers');
     await expect(page.getByText('To delete').first()).toBeVisible();
     await page.getByRole('button', { name: 'More actions' }).first().click();
     await page.getByRole('menuitem', { name: 'Delete server' }).click();
     await page.getByText('Keep backups', { exact: true }).click();
+    // The node cannot keep its local backups: the dialog says so before the delete.
+    await expect(page.getByText(/Its 3 backup\(s\) stored on the node will be deleted/)).toBeVisible();
     await page.getByRole('button', { name: 'Confirm Delete' }).click();
 
     await expect.poll(() => api.callsTo('DELETE', `/api/admin/servers/${server.id}`).length).toBe(1);
     const [call] = api.callsTo('DELETE', `/api/admin/servers/${server.id}`);
     expect(call.query.get('keep_backups')).toBe('1');
     await expect(page.getByText('2 backup(s) kept')).toBeVisible();
+});
+
+test('the keep backups option is off when there is nothing to keep', async ({ page, api, signIn }) => {
+    await signIn();
+    const server = {
+        id: 13,
+        uuid: '8d2e3f4a-5b6c-4d7e-8f90-a1b2c3d4e5f6',
+        uuidShort: '8d2e3f4a',
+        name: 'No backups',
+        status: 'installed',
+        suspended: 0,
+        owner: { id: adminUser.id, username: adminUser.username, email: adminUser.email },
+        node: { id: node.id, name: node.name },
+        allocation: allocation,
+        memory: 1024,
+        disk: 5120,
+        cpu: 100,
+        created_at: '2026-12-01 00:00:00',
+    };
+    api.get('/api/admin/servers', ok({ servers: [server], pagination: page1(1) }))
+        .get(
+            `/api/admin/servers/${server.id}/keep-backups`,
+            ok({ node_keeps: true, node_backups: 0, remote_backups: 0 }),
+        )
+        .delete(`/api/admin/servers/${server.id}`, ok({ kept_backups: 0 }, 'Server deleted'));
+
+    await page.goto('/admin/servers');
+    await expect(page.getByText('No backups').first()).toBeVisible();
+    await page.getByRole('button', { name: 'More actions' }).first().click();
+    await page.getByRole('menuitem', { name: 'Delete server' }).click();
+    await expect(page.getByText('This server has no finished backups to keep.')).toBeVisible();
+    await page.getByRole('button', { name: 'Confirm Delete' }).click();
+
+    await expect.poll(() => api.callsTo('DELETE', `/api/admin/servers/${server.id}`).length).toBe(1);
+    const [call] = api.callsTo('DELETE', `/api/admin/servers/${server.id}`);
+    expect(call.query.get('keep_backups')).toBeNull();
 });

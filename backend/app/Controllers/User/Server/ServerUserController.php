@@ -2517,6 +2517,19 @@ class ServerUserController
             return ApiResponse::error('Only server owners can delete servers', 'PERMISSION_DENIED', 403);
         }
 
+        // keep_backups=1 keeps the finished backups; the owner can download them later and an
+        // administrator can create a new server from them. Decided before anything is removed:
+        // when the node cannot be asked, the server is not deleted.
+        $keepBackups = filter_var($request->query->get('keep_backups', false), FILTER_VALIDATE_BOOLEAN);
+        $keepPlan = null;
+        if ($keepBackups) {
+            try {
+                $keepPlan = \App\Services\Backup\ServerFromBackupService::planKeepOnDelete($server, Node::getNodeById((int) $server['node_id']));
+            } catch (\App\Services\Backup\ServerFromBackupException $e) {
+                return ApiResponse::error($e->getMessage(), $e->errorCode(), $e->status());
+            }
+        }
+
         // Clean up subdomains
         (new SubdomainCleanupService())->cleanupServerSubdomains((int) $server['id']);
 
@@ -2584,19 +2597,15 @@ class ServerUserController
             App::getInstance(true)->getLogger()->error('Failed to send server deleted email: ' . $e->getMessage());
         }
 
-        // keep_backups=1 keeps the finished backups; the owner can download them later and an
-        // administrator can create a new server from them.
-        $keepBackups = filter_var($request->query->get('keep_backups', false), FILTER_VALIDATE_BOOLEAN);
         $keptBackups = 0;
-        $nodeKeepsBackups = false;
-        if ($keepBackups) {
-            $keep = \App\Services\Backup\ServerFromBackupService::keepBackupsOnDelete($server, $nodeInfo ?: null);
-            $keptBackups = $keep['kept'];
-            $nodeKeepsBackups = $keep['node_keeps'];
-        }
+        $nodeKeepsBackups = $keepPlan !== null && $keepPlan['node_keeps'];
+        // Hard delete from database (must be done AFTER logging/events/email since they need server_id).
+        // Kept backups are detached in the same transaction.
+        $deleted = Server::hardDeleteServer((int) $server['id'], $keepPlan === null ? null : static function (\PDO $pdo) use ($server, $keepPlan, &$keptBackups): bool {
+            $keptBackups = \App\Services\Backup\ServerFromBackupService::applyKeepOnDelete($server, $keepPlan, $pdo);
 
-        // Hard delete from database (must be done AFTER logging/events/email since they need server_id)
-        $deleted = Server::hardDeleteServer((int) $server['id']);
+            return true;
+        });
         if (!$deleted) {
             return ApiResponse::error('Failed to delete server', 'FAILED_TO_DELETE_SERVER', 500);
         }
