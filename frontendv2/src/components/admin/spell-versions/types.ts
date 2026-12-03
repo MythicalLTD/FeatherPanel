@@ -84,6 +84,8 @@ export interface SpellVariablePlan {
 
 export interface SpellChangePreview {
     hash?: string;
+    /** Hash of the local spell the preview was built from. */
+    local_hash?: string;
     version?: string | null;
     source?: string;
     revision?: SpellRevisionSummary;

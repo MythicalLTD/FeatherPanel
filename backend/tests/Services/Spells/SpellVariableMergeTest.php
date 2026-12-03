@@ -159,6 +159,36 @@ class SpellVariableMergeTest extends TestCase
         self::assertNull($dropped['spell']['default_docker_image']);
     }
 
+    public function testVariableNamesMatchIgnoringSurroundingSpaces(): void
+    {
+        $current = [$this->variable(7, ' VERSION', 'latest')];
+        $target = [$this->variable(0, 'VERSION', 'latest')];
+        $plan = SpellVariableMerge::plan($current, $target, [1 => [7 => 'my-build']], [1 => 'SMP']);
+
+        self::assertSame([], $plan['added']);
+        self::assertSame([], $plan['removed']);
+        self::assertSame(['VERSION' => 'my-build'], $plan['servers'][0]['keep']);
+    }
+
+    public function testInheritanceOnlyEditChangesTheSnapshot(): void
+    {
+        $a = SpellSnapshot::fromRows(['startup' => 'java', 'config_from' => null], []);
+        $b = SpellSnapshot::fromRows(['startup' => 'java', 'config_from' => '4'], []);
+
+        self::assertNotSame(SpellSnapshot::hash($a), SpellSnapshot::hash($b));
+        self::assertSame(['config_from'], array_column(SpellSnapshot::diff($a, $b)['fields'], 'field'));
+        self::assertSame(4, $b['spell']['config_from']);
+    }
+
+    public function testSnapshotsWithoutInheritanceLinksAreNotCompared(): void
+    {
+        $stored = SpellSnapshot::fromRows(['startup' => 'java', 'config_from' => 4, 'copy_script_from' => 5], []);
+        $fromEgg = SpellSnapshot::fromRows(['startup' => 'java'], []);
+
+        self::assertFalse(array_key_exists('config_from', $fromEgg['spell']));
+        self::assertTrue(SpellSnapshot::isEmptyDiff(SpellSnapshot::diff($fromEgg, $stored)));
+    }
+
     private function variable(int $id, string $env, string $default = '', string $rules = '', array $extra = []): array
     {
         return $extra + [

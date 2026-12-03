@@ -1452,6 +1452,9 @@
             "SPELL_RETRIEVE_FAILED": "Failed to retrieve created spell",
             "SPELL_UPDATE_FAILED": "Failed to update spell",
             "SPELL_NO_UPDATE_SOURCE": "This spell has no update source. Link it to a FeatherCloud egg or set an update URL.",
+            "SPELL_LOCAL_CHANGED": "This spell was changed since the preview. Review the changes again.",
+            "SPELL_REVISION_STORE_FAILED": "Could not store the spell revision",
+            "SPELL_VARIABLE_NAME_AMBIGUOUS": "Several variables of this spell share the same name. Rename or remove the duplicates first.",
             "SPELL_PINNED": "This spell is pinned to its current version. Unpin it to update.",
             "SPELL_UPDATE_CHANGED": "A newer version was published since the preview. Review the changes again.",
             "SPELL_UPDATE_CHECK_FAILED": "Update check failed",
@@ -15134,6 +15137,8 @@
                 "check_failed": "Update check failed",
                 "check_all_updates": "{count} spell(s) have an update available",
                 "check_all_none": "No spell updates available",
+                "check_all_partial": "{remaining} spell(s) could not be checked yet. Try again.",
+                "unsaved_edits": "Save or discard your changes on the other tabs before updating or rolling back this spell.",
                 "preview_failed": "Could not load the preview",
                 "apply_failed": "Could not apply the change",
                 "saved": "Saved",
@@ -15191,7 +15196,9 @@
                     "script_entry": "Install entrypoint",
                     "script_is_privileged": "Privileged install",
                     "script_install": "Install script",
-                    "force_outgoing_ip": "Force outgoing IP"
+                    "force_outgoing_ip": "Force outgoing IP",
+                    "config_from": "Config from spell",
+                    "copy_script_from": "Install script from spell"
                 },
                 "var_fields": {
                     "name": "Name",

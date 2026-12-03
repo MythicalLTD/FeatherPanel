@@ -139,6 +139,23 @@ class SpellRevision
         }, $rows);
     }
 
+    /**
+     * Metadata of the revisions after $revisionNumber, oldest first, without a limit.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function metadataAfter(int $spellId, int $revisionNumber): array
+    {
+        $stmt = Database::getPdoConnection()->prepare('SELECT `revision`, `metadata` FROM ' . self::$table . ' WHERE spell_id = :spell_id AND `revision` > :revision ORDER BY `revision` ASC');
+        $stmt->execute(['spell_id' => $spellId, 'revision' => $revisionNumber]);
+        $result = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $result[] = ['revision' => (int) $row['revision'], 'metadata' => self::decodeJson($row['metadata'] ?? null)];
+        }
+
+        return $result;
+    }
+
     public static function countForSpell(int $spellId): int
     {
         $stmt = Database::getPdoConnection()->prepare('SELECT COUNT(*) FROM ' . self::$table . ' WHERE spell_id = :spell_id');

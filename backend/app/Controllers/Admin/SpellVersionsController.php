@@ -329,8 +329,12 @@ class SpellVersionsController
         if (!is_bool($notify)) {
             return ApiResponse::error('notify_servers must be true or false', 'INVALID_REQUEST', 400);
         }
+        $localHash = $body['local_hash'] ?? null;
+        if ($localHash !== null && (!is_string($localHash) || !preg_match('/^[a-f0-9]{64}$/i', $localHash))) {
+            return ApiResponse::error('local_hash must be the hash from the preview', 'INVALID_REQUEST', 400);
+        }
 
-        return ['removed_variables' => $removed, 'notify_servers' => $notify];
+        return ['removed_variables' => $removed, 'notify_servers' => $notify, 'preview_local_hash' => $localHash === null ? null : strtolower($localHash)];
     }
 
     private static function resultPayload(int $spellId, array $result): array
@@ -360,6 +364,16 @@ class SpellVersionsController
     }
 
     private static function log(?array $admin, string $name, string $context): void
+    {
+        try {
+            self::writeActivity($admin, $name, $context);
+        } catch (\Throwable $e) {
+            // The spell change is already committed: a failed activity entry must not turn it into an error.
+            App::getInstance(true)->getLogger()->warning('Could not log spell version activity: ' . $e->getMessage());
+        }
+    }
+
+    private static function writeActivity(?array $admin, string $name, string $context): void
     {
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
