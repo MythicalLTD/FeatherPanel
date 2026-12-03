@@ -50,6 +50,7 @@ import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { SpellInheritanceField } from '@/components/admin/SpellInheritanceField';
 import { SpellConfigField } from '@/components/admin/SpellConfigField';
+import { SpellVersionsPanel } from '@/components/admin/spell-versions/SpellVersionsPanel';
 import { spellConfigPayload, spellConfigText } from '@/lib/spellConfig';
 import { isEnabled } from '@/lib/utils';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
@@ -74,6 +75,8 @@ export default function EditSpellPage() {
     const spellId = params?.id as string;
 
     const [loading, setLoading] = useState(true);
+    // Bumped after an update or rollback from the versions tab reloads the spell and variables.
+    const [reloadKey, setReloadKey] = useState(0);
     const [saving, setSaving] = useState(false);
     const [activeTab, setActiveTab] = useState('general');
 
@@ -194,7 +197,7 @@ export default function EditSpellPage() {
         };
 
         fetchSpell();
-    }, [spellId, router, t, markClean]);
+    }, [spellId, router, t, markClean, reloadKey]);
 
     useEffect(() => {
         const fetchVariables = async () => {
@@ -210,7 +213,7 @@ export default function EditSpellPage() {
         if (!loading) {
             fetchVariables();
         }
-    }, [spellId, loading, t]);
+    }, [spellId, loading, t, reloadKey]);
 
     const handleSave = async () => {
         setSaving(true);
@@ -409,13 +412,14 @@ export default function EditSpellPage() {
             <WidgetRenderer widgets={getWidgets('admin-spells-edit', 'after-header')} context={{ id: spellId }} />
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <ScrollableTabsList className='flex h-auto w-full md:grid md:grid-cols-6'>
+                <ScrollableTabsList className='flex h-auto w-full md:grid md:grid-cols-7'>
                     <TabsTrigger value='general'>{t('admin.spells.tabs.general')}</TabsTrigger>
                     <TabsTrigger value='docker'>{t('admin.spells.tabs.docker')}</TabsTrigger>
                     <TabsTrigger value='features'>{t('admin.spells.tabs.features')}</TabsTrigger>
                     <TabsTrigger value='config'>{t('admin.spells.tabs.config')}</TabsTrigger>
                     <TabsTrigger value='script'>{t('admin.spells.tabs.script')}</TabsTrigger>
                     <TabsTrigger value='variables'>{t('admin.spells.tabs.variables')}</TabsTrigger>
+                    <TabsTrigger value='versions'>{t('admin.spells.tabs.versions')}</TabsTrigger>
                 </ScrollableTabsList>
 
                 <TabsContent value='general' className='space-y-4'>
@@ -1126,6 +1130,13 @@ export default function EditSpellPage() {
                             </p>
                         </div>
                     )}
+                </TabsContent>
+
+                <TabsContent value='versions' className='space-y-6'>
+                    <SpellVersionsPanel
+                        spellId={Number(spellId)}
+                        onSpellChanged={() => setReloadKey((key) => key + 1)}
+                    />
                 </TabsContent>
             </Tabs>
 

@@ -45,6 +45,7 @@ import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { useSettings } from '@/contexts/SettingsContext';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
+import { ServerSpellNoticeBanner } from '@/components/server/ServerSpellNoticeBanner';
 import { cn, isEnabled } from '@/lib/utils';
 import { buildSpellDockerImageOptions, resolveSpellDefaultDockerImage } from '@/lib/spellDockerImages';
 import type { Variable, Server, CustomVariable } from '@/types/server';
@@ -446,6 +447,8 @@ export default function ServerStartupPage() {
                 }
             />
             <WidgetRenderer widgets={getWidgets('server-startup', 'after-header')} />
+
+            <ServerSpellNoticeBanner uuidShort={uuidShort} />
 
             <div className='grid grid-cols-1 gap-8 lg:grid-cols-12'>
                 <div className='space-y-8 lg:col-span-8'>

@@ -30,6 +30,7 @@ use App\CloudFlare\CloudFlareRealIP;
 use App\Services\Spells\EggImportParser;
 use App\Plugins\Events\Events\SpellsEvent;
 use App\Services\Spells\EggImportException;
+use App\Services\Spells\SpellVersionService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -518,6 +519,7 @@ class SpellsController
             }
         }
 
+        $data = array_diff_key($data, array_flip(SpellVersionService::TRACKING_COLUMNS));
         $spellId = Spell::createSpell($data);
         if (!$spellId) {
             return ApiResponse::error('Failed to create spell', 'SPELL_CREATE_FAILED', 400);
@@ -527,6 +529,7 @@ class SpellsController
 
         // Log activity
         $admin = $request->attributes->get('user');
+        SpellVersionService::record((int) $spellId, 'create', 'Created', null, $admin['uuid'] ?? null);
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
             'name' => 'create_spell',
@@ -680,15 +683,23 @@ class SpellsController
             }
         }
 
+        // Update source, pin and known versions change only through the version endpoints.
+        $data = array_diff_key($data, array_flip(SpellVersionService::TRACKING_COLUMNS));
+        if ($data === []) {
+            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
+        }
+
+        $admin = $request->attributes->get('user');
+        SpellVersionService::ensureBaseline($id, $admin['uuid'] ?? null);
         $success = Spell::updateSpellById($id, $data);
         if (!$success) {
             return ApiResponse::error('Failed to update spell', 'SPELL_UPDATE_FAILED', 400);
         }
 
         $spell = Spell::getSpellById($id);
+        SpellVersionService::record($id, 'edit', null, null, $admin['uuid'] ?? null);
 
         // Log activity
-        $admin = $request->attributes->get('user');
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
             'name' => 'update_spell',
@@ -1300,11 +1311,14 @@ class SpellsController
         if (!isset($data['user_editable'])) {
             $data['user_editable'] = 1;
         }
+        $admin = $request->attributes->get('user');
+        SpellVersionService::ensureBaseline($spellId, $admin['uuid'] ?? null);
         $varId = SpellVariable::createVariable($data);
         if (!$varId) {
             return ApiResponse::error('Failed to create variable', 'VARIABLE_CREATE_FAILED', 400);
         }
         $var = SpellVariable::getVariableById($varId);
+        SpellVersionService::record($spellId, 'edit', null, null, $admin['uuid'] ?? null);
 
         // Emit event
         global $eventManager;
@@ -1365,12 +1379,15 @@ class SpellsController
         if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
             return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
         }
-        unset($data['id']);
+        unset($data['id'], $data['spell_id']);
+        $admin = $request->attributes->get('user');
+        SpellVersionService::ensureBaseline((int) $var['spell_id'], $admin['uuid'] ?? null);
         $success = SpellVariable::updateVariable($id, $data);
         if (!$success) {
             return ApiResponse::error('Failed to update variable', 'VARIABLE_UPDATE_FAILED', 400);
         }
         $var = SpellVariable::getVariableById($id);
+        SpellVersionService::record((int) $var['spell_id'], 'edit', null, null, $admin['uuid'] ?? null);
 
         // Emit event
         global $eventManager;
@@ -1423,10 +1440,13 @@ class SpellsController
         if (!$var) {
             return ApiResponse::error('Variable not found', 'VARIABLE_NOT_FOUND', 404);
         }
+        $admin = $request->attributes->get('user');
+        SpellVersionService::ensureBaseline((int) $var['spell_id'], $admin['uuid'] ?? null);
         $success = SpellVariable::deleteVariable($id);
         if (!$success) {
             return ApiResponse::error('Failed to delete variable', 'VARIABLE_DELETE_FAILED', 400);
         }
+        SpellVersionService::record((int) $var['spell_id'], 'edit', null, null, $admin['uuid'] ?? null);
 
         // Emit event
         global $eventManager;
@@ -1650,6 +1670,7 @@ class SpellsController
 
             $fileContent = null;
             $match = null;
+            $installedFromCloud = false;
 
             // Prefer Mythic Eggs API download when available
             try {
@@ -1657,6 +1678,7 @@ class SpellsController
                 if (($config->getSetting(ConfigInterface::FEATHERCLOUD_EGGS_ENABLED, 'true') ?? 'true') === 'true') {
                     $client = new \App\Services\FeatherCloud\MythicEggsClient();
                     $fileContent = $client->downloadEgg($identifier);
+                    $installedFromCloud = true;
                     $match = [
                         'id' => $identifier,
                         'display_name' => $identifier,
@@ -1794,6 +1816,9 @@ class SpellsController
                 }
             }
 
+            $admin = $request->attributes->get('user');
+            SpellVersionService::markInstalled((int) $spellId, $installedFromCloud ? (string) $identifier : null, null);
+            SpellVersionService::record((int) $spellId, 'install', 'Installed from ' . ($installedFromCloud ? 'FeatherCloud' : 'the online catalog'), null, $admin['uuid'] ?? null);
             $spell = Spell::getSpellById($spellId);
 
             if ($skippedVariablesCount > 0) {
@@ -1815,6 +1840,22 @@ class SpellsController
         } catch (\Exception $e) {
             return ApiResponse::error('Failed to install spell from online repository: ' . $e->getMessage(), 'INTERNAL_SERVER_ERROR', 500);
         }
+    }
+
+    /**
+     * Spell columns and variables for egg file content, the same way an import maps them.
+     * Used by version checks to compare and apply upstream versions.
+     *
+     * @return array{spell: array<string, mixed>, variables: list<array<string, mixed>>}
+     */
+    public static function mapEggToSpellData(array $parsedEgg, int $realmId): array
+    {
+        $json = self::normalizeSpellImportJson($parsedEgg);
+
+        return [
+            'spell' => self::mapImportJsonToSpellData($json, $realmId),
+            'variables' => is_array($json['variables'] ?? null) ? array_values($json['variables']) : [],
+        ];
     }
 
     /**
@@ -1925,6 +1966,9 @@ class SpellsController
             }
         }
 
+        // A URL import is the version its update URL serves right now.
+        SpellVersionService::markInstalled((int) $spellId, null, $sourceUrl !== null && ($spellData['update_url'] ?? null) === $sourceUrl ? $content : null);
+        SpellVersionService::record((int) $spellId, 'import', 'Imported' . ($sourceUrl !== null ? ' from ' . $sourceUrl : ' from file'), null, $admin['uuid'] ?? null);
         $spell = Spell::getSpellById($spellId);
 
         if ($skippedVariablesCount > 0) {
