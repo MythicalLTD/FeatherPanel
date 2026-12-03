@@ -42,6 +42,7 @@ use App\Chat\ServerActivity;
 use App\Chat\ServerSchedule;
 use App\Services\Wings\Wings;
 use App\Config\ConfigInterface;
+use App\Helpers\ScheduleTaskPermissions;
 use App\Services\Backup\BackupFifoEviction;
 use App\Cli\Utils\MinecraftColorCodeSupport;
 use App\Services\Server\LifecycleHookPowerGate;
@@ -227,6 +228,13 @@ class AServerScheduleProcessor implements TimeTask
     private function executeTask(array $task, array $server)
     {
         $app = App::getInstance(false, true);
+
+        // A task runs with the permissions of whoever last set it up, so one that needs more than
+        // that subuser holds now is not run.
+        $missingPermission = ScheduleTaskPermissions::missingForCreator($task, (int) $server['id']);
+        if ($missingPermission !== null) {
+            throw new \RuntimeException('Task creator no longer has permission ' . $missingPermission);
+        }
 
         // Log task execution start
         ServerActivity::createActivity([

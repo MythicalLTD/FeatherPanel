@@ -211,6 +211,7 @@ class CreateTaskTool implements ToolInterface
             'payload' => $payload,
             'time_offset' => isset($params['time_offset']) ? (int) $params['time_offset'] : 0,
             'is_queued' => 0,
+            'created_by' => (int) ($user['id'] ?? 0) ?: null,
             'continue_on_failure' => isset($params['continue_on_failure']) ? ((bool) $params['continue_on_failure'] ? 1 : 0) : 0,
         ];
 

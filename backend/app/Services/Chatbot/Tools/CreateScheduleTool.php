@@ -272,6 +272,7 @@ class CreateScheduleTool implements ToolInterface
                     'payload' => $payload,
                     'time_offset' => isset($taskData['time_offset']) ? (int) $taskData['time_offset'] : 0,
                     'is_queued' => 0,
+                    'created_by' => (int) ($user['id'] ?? 0) ?: null,
                     'continue_on_failure' => isset($taskData['continue_on_failure']) ? ((bool) $taskData['continue_on_failure'] ? 1 : 0) : 0,
                 ];
 
@@ -301,6 +302,7 @@ class CreateScheduleTool implements ToolInterface
                     'payload' => trim($params['command']),
                     'time_offset' => 0,
                     'is_queued' => 0,
+                    'created_by' => (int) ($user['id'] ?? 0) ?: null,
                     'continue_on_failure' => 0,
                 ];
 
