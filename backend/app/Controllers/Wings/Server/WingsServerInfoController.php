@@ -186,9 +186,7 @@ class WingsServerInfoController
             $environment[$variable['env_variable']] = $variable['variable_value'];
         }
 
-        foreach (ServerCustomVariable::getEnvironmentVariablesByServerId((int) $server['id']) as $envVariable => $value) {
-            $environment[$envVariable] = $value;
-        }
+        $environment = ServerCustomVariable::mergeInto($environment, (int) $server['id']);
 
         // Add default environment variables based on database fields
         $environment['P_SERVER_LOCATION'] = $node['location_id'] ?? '';

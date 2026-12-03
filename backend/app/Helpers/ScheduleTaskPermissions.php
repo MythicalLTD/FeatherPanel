@@ -86,6 +86,28 @@ final class ScheduleTaskPermissions
     }
 
     /**
+     * Run-time check: the permission a task needs that the user who last set it up no longer has.
+     *
+     * Only applies to a task whose creator is still a subuser of the server. Owners, staff,
+     * tasks without a recorded creator, and creators who left the server are left alone, so
+     * existing schedules keep running.
+     *
+     * @param array<string, mixed> $task task row with action, payload and created_by
+     */
+    public static function missingForCreator(array $task, int $serverId): ?string
+    {
+        $creatorId = (int) ($task['created_by'] ?? 0);
+        if ($creatorId <= 0 || $serverId <= 0) {
+            return null;
+        }
+        if (SubuserPermissionChecker::hasFullAccess($creatorId, $serverId) || !SubuserPermissionChecker::isSubuser($creatorId, $serverId)) {
+            return null;
+        }
+
+        return self::missing($creatorId, $serverId, (string) ($task['action'] ?? ''), (string) ($task['payload'] ?? ''));
+    }
+
+    /**
      * The first permission the user lacks for any of the given tasks, or null when every one is held.
      * Used when a user starts or re-enables a schedule that may hold tasks somebody else created.
      *

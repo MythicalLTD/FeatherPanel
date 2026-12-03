@@ -1361,6 +1361,7 @@ class ServerScheduleController
                 'payload' => $task['payload'],
                 'time_offset' => (int) ($task['time_offset'] ?? 0),
                 'is_queued' => 0,
+                'created_by' => (int) ($request->attributes->get('user')['id'] ?? 0) ?: null,
                 'continue_on_failure' => (int) ($task['continue_on_failure'] ?? 0),
             ]);
             if ($taskId) {

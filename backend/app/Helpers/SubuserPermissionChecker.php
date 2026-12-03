@@ -65,6 +65,14 @@ class SubuserPermissionChecker
     }
 
     /**
+     * Whether the user currently has a subuser entry on the server.
+     */
+    public static function isSubuser(int $userId, int $serverId): bool
+    {
+        return self::subuserRow($userId, $serverId) !== null;
+    }
+
+    /**
      * Check if a user has a specific permission for a server.
      *
      * @param int $userId The user ID

@@ -437,6 +437,7 @@ class TaskController
             'payload' => $payload,
             'time_offset' => $body['time_offset'] ?? 0,
             'is_queued' => 0,
+            'created_by' => (int) ($request->attributes->get('user')['id'] ?? 0) ?: null,
             'continue_on_failure' => $body['continue_on_failure'] ?? 0,
         ];
 
@@ -649,6 +650,8 @@ class TaskController
         // cannot combine into a pair that was never checked.
         $body['action'] = (string) $finalAction;
         $body['payload'] = $finalPayload;
+        // Whoever last changed what the task does is the one whose permissions it runs with.
+        $body['created_by'] = (int) ($request->attributes->get('user')['id'] ?? 0) ?: null;
 
         // Update task
         if (!Task::updateTask($taskId, $body)) {

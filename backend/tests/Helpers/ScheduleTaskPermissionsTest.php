@@ -130,4 +130,26 @@ final class ScheduleTaskPermissionsTest extends TestCase
         $src = (string) file_get_contents(dirname(__DIR__, 2) . '/app/Controllers/User/Server/ServerScheduleController.php');
         $this->assertMatchesRegularExpression('/function updateSchedule\(.*?\$isActive = ServerSchedule::normalizeBooleanFlag\(\$body\[\'is_active\'\]\);.*?\$body\[\'is_active\'\] = \$isActive;.*?checkTaskPermissions\(/s', $src);
     }
+
+    public function testRunTimeCheckStopsTasksOfASubuserWhoLostThePermission(): void
+    {
+        $task = ['action' => 'command', 'payload' => 'say hi', 'created_by' => self::SCHEDULER];
+        $this->assertSame(P::CONTROL_CONSOLE, ScheduleTaskPermissions::missingForCreator($task, self::SERVER));
+
+        $task['created_by'] = self::OPERATOR;
+        $this->assertNull(ScheduleTaskPermissions::missingForCreator($task, self::SERVER));
+    }
+
+    public function testRunTimeCheckLeavesOwnerAndUnknownCreatorTasksAlone(): void
+    {
+        $task = ['action' => 'command', 'payload' => 'say hi'];
+        $this->assertNull(ScheduleTaskPermissions::missingForCreator($task, self::SERVER));
+
+        $task['created_by'] = self::OWNER;
+        $this->assertNull(ScheduleTaskPermissions::missingForCreator($task, self::SERVER));
+
+        // A creator who is no longer on the server (for example after an ownership change) is not checked.
+        $task['created_by'] = 99;
+        $this->assertNull(ScheduleTaskPermissions::missingForCreator($task, self::SERVER));
+    }
 }

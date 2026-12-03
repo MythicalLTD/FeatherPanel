@@ -345,6 +345,10 @@ class Task
             }
             $columns = self::getColumns();
             $columns = array_map(fn ($c) => $c['Field'], $columns);
+            // The creator column arrives with a migration; leave it out until it exists.
+            if (!in_array('created_by', $columns, true)) {
+                unset($data['created_by']);
+            }
             $missing = array_diff(array_keys($data), $columns);
             if (!empty($missing)) {
                 App::getInstance(true)->getLogger()->error('Missing fields: ' . implode(', ', $missing));

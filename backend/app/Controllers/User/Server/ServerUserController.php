@@ -1790,6 +1790,10 @@ class ServerUserController
             return ApiResponse::error('This environment variable name is reserved', 'RESERVED_ENV_VARIABLE', 400);
         }
 
+        if (ServerCustomVariable::clashesWithSpellVariable((int) $server['spell_id'], $envVariable)) {
+            return ApiResponse::error('This environment variable name is used by the server spell', 'RESERVED_ENV_VARIABLE', 400);
+        }
+
         if (ServerCustomVariable::envVariableExists((int) $server['id'], $envVariable)) {
             return ApiResponse::error('An environment variable with this name already exists', 'ENV_VARIABLE_EXISTS', 409);
         }

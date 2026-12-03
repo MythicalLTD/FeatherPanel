@@ -121,7 +121,8 @@ RUN mkdir -p /var/www/html/bootstrap/cache \
     && chmod -R 0777 /var/www/html/public/attachments /var/www/html/public/translations
 
 # Custom PHP configuration
-RUN echo 'memory_limit = -1\n\
+RUN echo 'session.upload_progress.enabled = Off\n\
+memory_limit = -1\n\
 upload_max_filesize = 100M\n\
 post_max_size = 100M\n\
 max_execution_time = 300\n\
