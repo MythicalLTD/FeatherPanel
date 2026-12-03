@@ -58,6 +58,7 @@ use App\Services\Webhooks\WebhookDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use App\Services\Notifications\WarningService;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\Placement\NodePlacementService;
 use App\Services\Subdomain\SubdomainCleanupService;
 
 #[OA\Schema(
@@ -117,7 +118,9 @@ use App\Services\Subdomain\SubdomainCleanupService;
     type: 'object',
     required: ['node_id', 'name', 'owner_id', 'memory', 'swap', 'disk', 'io', 'cpu', 'allocation_id', 'realms_id', 'spell_id', 'startup', 'image'],
     properties: [
-        new OA\Property(property: 'node_id', type: 'integer', description: 'Node ID', minimum: 1),
+        new OA\Property(property: 'node_id', description: 'Node ID, or "auto" to let the panel pick the least loaded node that has room and a free allocation (when enabled in settings). May be omitted when auto is the panel default.', oneOf: [new OA\Schema(type: 'integer', minimum: 1), new OA\Schema(type: 'string', enum: ['auto'])]),
+        new OA\Property(property: 'location_id', type: 'integer', description: 'With node_id "auto": only consider nodes in this location', minimum: 1),
+        new OA\Property(property: 'node_ids', type: 'array', items: new OA\Items(type: 'integer'), description: 'With node_id "auto": only consider these nodes'),
         new OA\Property(property: 'name', type: 'string', description: 'Server name', minLength: 1, maxLength: 191),
         new OA\Property(property: 'description', type: 'string', nullable: true, description: 'Server description (optional)', maxLength: 65535),
         new OA\Property(property: 'owner_id', type: 'integer', description: 'Owner user ID', minimum: 1),
@@ -126,7 +129,7 @@ use App\Services\Subdomain\SubdomainCleanupService;
         new OA\Property(property: 'disk', type: 'integer', description: 'Disk limit in MB', minimum: 1024),
         new OA\Property(property: 'io', type: 'integer', description: 'IO limit', minimum: 10),
         new OA\Property(property: 'cpu', type: 'integer', description: 'CPU limit percentage', minimum: 10),
-        new OA\Property(property: 'allocation_id', type: 'integer', description: 'Allocation ID', minimum: 1),
+        new OA\Property(property: 'allocation_id', description: 'Allocation ID, or "auto" for the first free allocation on the node (also used when the node is "auto")', oneOf: [new OA\Schema(type: 'integer', minimum: 1), new OA\Schema(type: 'string', enum: ['auto'])]),
         new OA\Property(property: 'realms_id', type: 'integer', description: 'Realm ID', minimum: 1),
         new OA\Property(property: 'spell_id', type: 'integer', description: 'Spell ID', minimum: 1),
         new OA\Property(property: 'startup', type: 'string', description: 'Server startup command', minLength: 1, maxLength: 65535),
@@ -921,6 +924,27 @@ class ServersController
         }
 
         $config = App::getInstance(true)->getConfig();
+
+        // "auto" node and/or allocation: the panel picks the least loaded node that fits. Callers that
+        // send a node ID and an allocation ID are not affected.
+        $nodeInput = $data['node_id'] ?? null;
+        $allocationInput = $data['allocation_id'] ?? null;
+        $nodeIsAuto = (is_string($nodeInput) && strtolower(trim($nodeInput)) === NodePlacementService::MODE_AUTO)
+            || (($nodeInput === null || $nodeInput === '') && NodePlacementService::isDefault());
+        $allocationIsAuto = (is_string($allocationInput) && strtolower(trim($allocationInput)) === NodePlacementService::MODE_AUTO)
+            || (($allocationInput === null || $allocationInput === '') && $nodeIsAuto);
+        $placement = null;
+        $placementLock = null;
+        if ($nodeIsAuto || $allocationIsAuto) {
+            if ($nodeIsAuto && !NodePlacementService::isEnabled()) {
+                return ApiResponse::error('Automatic node selection is turned off in the panel settings', 'AUTO_NODE_DISABLED', 400);
+            }
+            $autoError = $this->resolveAutoPlacement($data, $nodeIsAuto, $allocationIsAuto, $placement, $placementLock);
+            if ($autoError instanceof Response) {
+                return $autoError;
+            }
+        }
+
         // Required fields for server creation
         $requiredFields = [
             'node_id',
@@ -1217,8 +1241,16 @@ class ServersController
         $allocationClaimed = Allocation::assignToServer($data['allocation_id'], $serverId);
         if (!$allocationClaimed) {
             App::getInstance(true)->getLogger()->error('Failed to claim allocation for server ID: ' . $serverId);
+            if ($placement !== null) {
+                // An allocation the panel picked itself was taken in the meantime; do not leave a server without one.
+                Server::hardDeleteServer($serverId);
+
+                return ApiResponse::error('The allocation chosen for this server was taken, please try again', 'ALLOCATION_IN_USE', 409);
+            }
             // Note: We don't fail the server creation, but log the error
         }
+        // The server row and its allocation are in place: the next placement sees both.
+        $placementLock?->release();
 
         if (!empty($variables)) {
             App::getInstance(true)->getLogger()->debug('Creating ' . count($variables) . ' server variables for server ID: ' . $serverId);
@@ -1355,7 +1387,73 @@ class ServersController
             $logger->error('Server ' . $serverId . ' created, but the server created email could not be sent: ' . $e->getMessage());
         }
 
-        return ApiResponse::success(['server_id' => $serverId], 'Server created successfully', 201);
+        $created = ['server_id' => $serverId];
+        if ($placement !== null) {
+            $created['node_id'] = (int) $data['node_id'];
+            $created['allocation_id'] = (int) $data['allocation_id'];
+            $created['placement'] = $placement;
+        }
+
+        return ApiResponse::success($created, 'Server created successfully', 201);
+    }
+
+    #[OA\Get(
+        path: '/api/admin/servers/placement/preview',
+        summary: 'Preview automatic node selection',
+        description: 'Shows which node (and allocation) a server with these limits would be placed on, with the ranking and the reason each other node was skipped. Nothing is created or reserved.',
+        tags: ['Admin - Servers'],
+        parameters: [
+            new OA\Parameter(name: 'memory', in: 'query', required: false, schema: new OA\Schema(type: 'integer'), description: 'Memory limit in MB (0 = unlimited)'),
+            new OA\Parameter(name: 'disk', in: 'query', required: false, schema: new OA\Schema(type: 'integer'), description: 'Disk limit in MB (0 = unlimited)'),
+            new OA\Parameter(name: 'location_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'node_ids', in: 'query', required: false, schema: new OA\Schema(type: 'string'), description: 'Comma separated node IDs to consider'),
+            new OA\Parameter(name: 'mount_ids', in: 'query', required: false, schema: new OA\Schema(type: 'string'), description: 'Comma separated mount IDs the server will get'),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Chosen node, allocation and ranking (node is null when nothing fits)'),
+            new OA\Response(response: 400, description: 'Automatic node selection is turned off or a parameter is invalid'),
+        ]
+    )]
+    public function placementPreview(Request $request): Response
+    {
+        if (!NodePlacementService::isEnabled()) {
+            return ApiResponse::error('Automatic node selection is turned off in the panel settings', 'AUTO_NODE_DISABLED', 400);
+        }
+        $memory = $request->query->get('memory', 0);
+        $disk = $request->query->get('disk', 0);
+        if (!is_numeric($memory) || (int) $memory < 0 || !is_numeric($disk) || (int) $disk < 0) {
+            return ApiResponse::error('memory and disk must be non-negative integers', 'INVALID_DATA_TYPE', 400);
+        }
+        $locationId = $request->query->get('location_id');
+        if ($locationId !== null && $locationId !== '' && (!is_numeric($locationId) || (int) $locationId < 1)) {
+            return ApiResponse::error('location_id must be a positive integer', 'INVALID_DATA_TYPE', 400);
+        }
+        $nodeIds = self::parseIdList($request->query->get('node_ids'));
+        $mountIds = self::parseIdList($request->query->get('mount_ids'));
+        if ($nodeIds === null || $mountIds === null) {
+            return ApiResponse::error('node_ids and mount_ids must be comma separated positive integers', 'INVALID_DATA_TYPE', 400);
+        }
+
+        $result = NodePlacementService::place(
+            (int) $memory,
+            (int) $disk,
+            is_numeric($locationId) ? (int) $locationId : null,
+            $nodeIds === [] ? null : $nodeIds,
+            $mountIds
+        );
+
+        $allocation = null;
+        if ($result['node'] !== null) {
+            $picked = NodePlacementService::pickAllocation((int) $result['node']['node_id']);
+            $allocation = $picked === null ? null : ['id' => (int) $picked['id'], 'ip' => $picked['ip'], 'port' => (int) $picked['port']];
+        }
+
+        return ApiResponse::success([
+            'node' => $result['node'],
+            'allocation' => $allocation,
+            'ranked' => $result['ranked'],
+            'excluded' => $result['excluded'],
+        ], 'Placement preview');
     }
 
     #[OA\Patch(
@@ -3445,6 +3543,116 @@ class ServersController
 
             return ApiResponse::error('Failed to fetch Wings runtime: ' . $e->getMessage(), 'RUNTIME_FETCH_FAILED', 500);
         }
+    }
+
+    /**
+     * Fill in node_id and allocation_id for an "auto" request. Takes the placement lock so two creates
+     * cannot pick the same slot; the lock is released after the allocation is claimed (or when the
+     * request ends early, since the lock object releases itself).
+     *
+     * @param array<string, mixed> $data request body, updated in place
+     * @param array<string, mixed>|null $placement filled with a summary of what was chosen
+     */
+    private function resolveAutoPlacement(array &$data, bool $nodeIsAuto, bool $allocationIsAuto, ?array &$placement, ?\App\Services\Placement\PlacementLock &$lock): ?Response
+    {
+        foreach (['memory', 'disk'] as $field) {
+            if (!isset($data[$field]) || !is_numeric($data[$field]) || (int) $data[$field] < 0) {
+                return ApiResponse::error(ucfirst($field) . ' must be a non-negative integer (0 for unlimited)', 'INVALID_DATA_TYPE', 400);
+            }
+        }
+        if (isset($data['external_id']) && (is_string($data['external_id']) || is_int($data['external_id'])) && trim((string) $data['external_id']) !== '') {
+            // A billing system retry gets its answer before any node is probed.
+            $existing = Server::getServerByExternalId(trim((string) $data['external_id']));
+            if ($existing) {
+                return ApiResponse::error('A server with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
+                    'server_id' => (int) $existing['id'],
+                ]);
+            }
+        }
+
+        $lock = NodePlacementService::acquireLock();
+        if ($lock === null) {
+            return ApiResponse::error('Another server is being placed right now, please try again', 'PLACEMENT_BUSY', 503);
+        }
+
+        if ($nodeIsAuto && $allocationIsAuto) {
+            $locationId = isset($data['location_id']) && is_numeric($data['location_id']) && (int) $data['location_id'] > 0 ? (int) $data['location_id'] : null;
+            $nodeIds = isset($data['node_ids']) && is_array($data['node_ids']) ? self::parseIdList($data['node_ids']) : [];
+            $mountIds = isset($data['mount_ids']) && is_array($data['mount_ids']) ? self::parseIdList($data['mount_ids']) : [];
+            if ($nodeIds === null || $mountIds === null) {
+                return ApiResponse::error('node_ids and mount_ids must contain only positive integers', 'INVALID_DATA_TYPE', 400);
+            }
+            $result = NodePlacementService::place((int) $data['memory'], (int) $data['disk'], $locationId, $nodeIds === [] ? null : $nodeIds, $mountIds);
+            if ($result['node'] === null) {
+                return ApiResponse::error('No node can take this server right now', 'NO_NODE_AVAILABLE', 422, ['excluded' => $result['excluded']]);
+            }
+            $data['node_id'] = (int) $result['node']['node_id'];
+            $chosen = $result['node'];
+        } else {
+            $chosen = null;
+            if (!$nodeIsAuto && (!isset($data['node_id']) || !is_numeric($data['node_id']) || (int) $data['node_id'] <= 0)) {
+                return ApiResponse::error('Node id must be a positive integer', 'INVALID_DATA_TYPE', 400);
+            }
+        }
+
+        if ($allocationIsAuto) {
+            $allocation = NodePlacementService::pickAllocation((int) $data['node_id']);
+            if ($allocation === null) {
+                return ApiResponse::error('The node has no free allocation', 'NO_FREE_ALLOCATION', 422);
+            }
+            $data['allocation_id'] = (int) $allocation['id'];
+        } else {
+            // The caller named an allocation. With an automatic node, that allocation decides the node.
+            if (!is_numeric($data['allocation_id'] ?? null) || (int) $data['allocation_id'] <= 0) {
+                return ApiResponse::error('Allocation id must be a positive integer', 'INVALID_DATA_TYPE', 400);
+            }
+            $allocation = Allocation::getAllocationById((int) $data['allocation_id']);
+            if (!$allocation) {
+                return ApiResponse::error('Invalid allocation_id: Allocation not found', 'INVALID_ALLOCATION_ID', 400);
+            }
+            if ($nodeIsAuto) {
+                $data['node_id'] = (int) $allocation['node_id'];
+            }
+        }
+        $placement = [
+            'mode' => $nodeIsAuto ? 'auto' : 'allocation',
+            'node' => $chosen,
+            'allocation' => ['id' => (int) $allocation['id'], 'ip' => $allocation['ip'], 'port' => (int) $allocation['port']],
+        ];
+
+        return null;
+    }
+
+    /**
+     * A list of positive integers, as an array or a comma separated string. Empty or null is an empty
+     * list; any invalid entry makes the whole list invalid (null) so a typo never widens a node pool.
+     *
+     * @return int[]|null
+     */
+    private static function parseIdList(mixed $raw): ?array
+    {
+        if ($raw === null || $raw === '') {
+            return [];
+        }
+        $parts = is_string($raw) ? explode(',', $raw) : (is_array($raw) ? $raw : null);
+        if ($parts === null) {
+            return null;
+        }
+        $ids = [];
+        foreach ($parts as $part) {
+            if (is_string($part)) {
+                $part = trim($part);
+                if ($part === '' && is_string($raw)) {
+                    continue;
+                }
+            }
+            if (is_int($part) ? $part < 1 : (!is_string($part) || !ctype_digit($part) || (int) $part < 1)) {
+                return null;
+            }
+            $ids[] = (int) $part;
+        }
+
+        return array_values(array_unique($ids));
     }
 
     private function syncServerConfiguration(array $server): ?Response

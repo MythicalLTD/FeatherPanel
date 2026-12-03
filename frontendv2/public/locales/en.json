@@ -342,12 +342,16 @@
             "cloudflare_challenge": "Cloudflare verification is still in progress. Please wait a moment and try again."
         },
         "codes": {
+                "AUTO_NODE_DISABLED": "Automatic node selection is turned off in the panel settings.",
                 "BUILDER_EXPORT_FAILED": "The plugin package could not be exported.",
                 "BUILDER_PROJECT_NOT_FOUND": "Project not found",
                 "BUILDER_SPEC_INVALID": "The plugin definition is not valid.",
                 "BUILDER_STAGE_FAILED": "The plugin could not be prepared for install.",
                 "HANDLER_NOT_ALLOWED": "This action is not available on public routes.",
                 "INVALID_UPLOAD": "Invalid file upload",
+                "NO_FREE_ALLOCATION": "The node has no free allocation.",
+                "NO_NODE_AVAILABLE": "No node can take this server right now. Check the location, free allocations and the room left on the nodes.",
+                "PLACEMENT_BUSY": "Another server is being placed right now. Please try again.",
                 "PLUGIN_EXISTS": "A plugin with this identifier already exists.",
                 "PRESET_NOT_FOUND": "Preset not found.",
                 "NOT_BUILDER_PLUGIN": "This plugin was not created with the plugin builder.",
@@ -9813,6 +9817,41 @@
                 "allocation": "Default Allocation",
                 "allocation_help": "The main allocation that will be assigned to this server.",
                 "select_allocation": "Select allocation...",
+                "auto_node": {
+                    "placement": "Node placement",
+                    "option_auto": "Auto (least loaded)",
+                    "option_auto_help": "The panel picks the least busy node in this location that has room and a free allocation.",
+                    "option_manual": "Choose a node",
+                    "option_manual_help": "Pick the node and the allocation yourself.",
+                    "need_location": "Pick a location to see which node would be used.",
+                    "loading": "Finding the best node...",
+                    "error": "Could not work out which node would be used. The server is still placed automatically when you create it.",
+                    "chosen": "Would be placed on",
+                    "allocation": "Allocation:",
+                    "source_live": "Based on the node's current CPU, RAM and disk use, and what is already allocated to servers.",
+                    "source_allocation": "No recent usage reading for this node, so it is chosen by how much of it is already allocated to servers.",
+                    "none": "No node in this location can take a server with these limits right now. Free up room, add allocations, or choose another location.",
+                    "preview_help": "A preview: the node is chosen again when the server is created, so it can change if load changes in between. It is based on the memory and disk set in the resources step.",
+                    "ranking": "Nodes, least loaded first",
+                    "skipped": "Skipped",
+                    "metric": {
+                        "cpu": "CPU {value}%",
+                        "ram": "RAM {value}%",
+                        "disk": "Disk {value}%",
+                        "ram_allocated": "{value}% of RAM allocated",
+                        "disk_allocated": "{value}% of disk allocated"
+                    },
+                    "reason": {
+                        "maintenance": "In maintenance mode",
+                        "location": "Different location",
+                        "not_in_pool": "Not in the allowed nodes",
+                        "mounts": "A selected mount is not allowed on it",
+                        "no_free_allocation": "No free allocation",
+                        "memory_limit": "Not enough memory left",
+                        "disk_limit": "Not enough disk left",
+                        "offline": "Not reachable"
+                    }
+                },
                 "allocation_picker_existing": "Browse allocations",
                 "allocation_picker_create": "Create new",
                 "allocation_create_tab_description": "Add allocations on this node using manual IP/port or a game preset range (same as the node allocations tab).",
@@ -9948,6 +9987,7 @@
                 "messages": {
                     "spell_details_failed": "Failed to fetch spell details",
                     "created": "Server created successfully!",
+                    "created_on_node": "Server created on {node}.",
                     "create_failed": "Failed to create server"
                 }
             },

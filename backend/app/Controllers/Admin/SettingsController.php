@@ -513,6 +513,9 @@ class SettingsController
                 ConfigInterface::SERVER_BACKUP_RETENTION_MODE,
                 ConfigInterface::SERVER_ALLOW_USER_BACKUP_POLICY_EDIT,
                 ConfigInterface::SERVER_ALLOW_ALLOCATION_SELECT,
+                ConfigInterface::SERVER_AUTO_NODE_ENABLED,
+                ConfigInterface::SERVER_AUTO_NODE_DEFAULT,
+                ConfigInterface::SERVER_AUTO_NODE_METRICS_MAX_AGE,
                 ConfigInterface::SERVER_ALLOW_USER_MADE_FIREWALL,
                 ConfigInterface::SERVER_ALLOW_USER_MADE_PROXY,
                 ConfigInterface::SERVER_PROXY_MAX_PER_SERVER,
@@ -3402,6 +3405,54 @@ class SettingsController
                 'placeholder' => 'false',
                 'validation' => 'required|string|max:255',
                 'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_AUTO_NODE_ENABLED => [
+                'name' => ConfigInterface::SERVER_AUTO_NODE_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(
+                        ConfigInterface::SERVER_AUTO_NODE_ENABLED,
+                        'true',
+                    ),
+                'description' => 'Allow "auto" as the node when creating a server (admin form, Application API, billing modules). The least loaded node that has room, a free allocation and is not in maintenance is chosen. Servers created with a node ID are not affected.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_AUTO_NODE_DEFAULT => [
+                'name' => ConfigInterface::SERVER_AUTO_NODE_DEFAULT,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(
+                        ConfigInterface::SERVER_AUTO_NODE_DEFAULT,
+                        'false',
+                    ),
+                'description' => 'Make automatic node selection the default: "Auto (least loaded)" is preselected in the create form, and API callers that send no node get one chosen. Needs automatic node selection to be enabled.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'false',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_AUTO_NODE_METRICS_MAX_AGE => [
+                'name' => ConfigInterface::SERVER_AUTO_NODE_METRICS_MAX_AGE,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(
+                        ConfigInterface::SERVER_AUTO_NODE_METRICS_MAX_AGE,
+                        '300',
+                    ),
+                'description' => 'Seconds a node health reading (CPU, RAM, disk) stays usable for automatic node selection. An older reading triggers a live check; if that fails the node is ranked by its allocated share instead.',
+                'type' => 'number',
+                'required' => true,
+                'placeholder' => '300',
+                'validation' => 'required|integer|min:30|max:3600',
+                'options' => [],
                 'category' => 'servers',
             ],
             ConfigInterface::SERVER_ALLOW_USER_MADE_FIREWALL => [
