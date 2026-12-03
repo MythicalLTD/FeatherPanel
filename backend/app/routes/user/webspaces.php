@@ -29,6 +29,7 @@ use App\Controllers\User\WebSpaces\WebSpaceFilesController;
 use App\Controllers\User\WebSpaces\WebSpaceSubuserController;
 use App\Controllers\User\WebSpaces\WebSpaceActivityController;
 use App\Controllers\User\WebSpaces\WebSpaceAnalyticsController;
+use App\Controllers\User\WebSpaces\WebSpacePerformanceController;
 
 return function (RouteCollection $routes): void {
     App::getInstance(true)->registerAuthRoute(
@@ -1687,6 +1688,74 @@ return function (RouteCollection $routes): void {
         },
         ['GET'],
         Rate::perMinute(12),
+        'user-webspaces'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-webspaces-performance-settings',
+        '/api/user/webspaces/{uuidShort}/performance/settings',
+        function (Request $request, array $args) {
+            $uuidShort = (string) ($args['uuidShort'] ?? '');
+            if ($uuidShort === '') {
+                return ApiResponse::error('Missing uuidShort', 'INVALID_UUID_SHORT', 400);
+            }
+
+            return (new WebSpacePerformanceController())->getSettings($request, $uuidShort);
+        },
+        ['GET'],
+        Rate::perMinute(60),
+        'user-webspaces'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-webspaces-performance-settings-update',
+        '/api/user/webspaces/{uuidShort}/performance/settings',
+        function (Request $request, array $args) {
+            $uuidShort = (string) ($args['uuidShort'] ?? '');
+            if ($uuidShort === '') {
+                return ApiResponse::error('Missing uuidShort', 'INVALID_UUID_SHORT', 400);
+            }
+
+            return (new WebSpacePerformanceController())->updateSettings($request, $uuidShort);
+        },
+        ['PATCH'],
+        Rate::perMinute(30),
+        'user-webspaces'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-webspaces-performance-cache-status',
+        '/api/user/webspaces/{uuidShort}/performance/cache',
+        function (Request $request, array $args) {
+            $uuidShort = (string) ($args['uuidShort'] ?? '');
+            if ($uuidShort === '') {
+                return ApiResponse::error('Missing uuidShort', 'INVALID_UUID_SHORT', 400);
+            }
+
+            return (new WebSpacePerformanceController())->cacheStatus($request, $uuidShort);
+        },
+        ['GET'],
+        Rate::perMinute(30),
+        'user-webspaces'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-webspaces-performance-cache-purge',
+        '/api/user/webspaces/{uuidShort}/performance/cache/purge',
+        function (Request $request, array $args) {
+            $uuidShort = (string) ($args['uuidShort'] ?? '');
+            if ($uuidShort === '') {
+                return ApiResponse::error('Missing uuidShort', 'INVALID_UUID_SHORT', 400);
+            }
+
+            return (new WebSpacePerformanceController())->purge($request, $uuidShort);
+        },
+        ['POST'],
+        Rate::perMinute(10),
         'user-webspaces'
     );
 

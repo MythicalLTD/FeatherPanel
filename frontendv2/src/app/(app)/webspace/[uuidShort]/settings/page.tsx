@@ -31,6 +31,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Select } from '@/components/ui/select-native';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { WebSpacePerformanceCard } from '@/components/webspace/WebSpacePerformanceCard';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
 import { WebSpaceAccessLinks } from '@/components/webspace/WebSpaceAccessLinks';
 import { WebSpaceUsageBar } from '@/components/webspace/WebSpaceUsageBar';
@@ -476,6 +477,8 @@ export default function WebSpaceSettingsPage() {
                                 </div>
                             </PageCard>
                         )}
+
+                        <WebSpacePerformanceCard uuidShort={uuidShort} />
                     </div>
 
                     <div className='min-w-0 space-y-8 lg:col-span-4'>
