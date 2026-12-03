@@ -33,4 +33,17 @@ final class ServerCustomVariableOverlayTest extends TestCase
         $this->assertSame('latest', $merged['MC_VERSION']);
         $this->assertSame('1', $merged['MY_FLAG']);
     }
+
+    public function testCustomVariableCannotSupplyANameTheSpellDefines(): void
+    {
+        $merged = ServerCustomVariable::overlay(
+            ['EXTRA_FLAG' => 'x'],
+            ['game_mode' => 'a', 'GAME_MODE' => 'b', 'MY_FLAG' => '1'],
+            ['GAME_MODE']
+        );
+
+        $this->assertArrayNotHasKey('GAME_MODE', $merged);
+        $this->assertArrayNotHasKey('game_mode', $merged);
+        $this->assertSame('1', $merged['MY_FLAG']);
+    }
 }

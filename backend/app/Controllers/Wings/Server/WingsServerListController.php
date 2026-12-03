@@ -179,7 +179,7 @@ class WingsServerListController
                 $environment[$variable['env_variable']] = $variable['variable_value'];
             }
 
-            $environment = ServerCustomVariable::mergeInto($environment, (int) $server['id']);
+            $environment = ServerCustomVariable::mergeInto($environment, (int) $server['id'], (int) $server['spell_id']);
 
             // Add default environment variables
             $environment['P_SERVER_LOCATION'] = $node['location_id'] ?? '';

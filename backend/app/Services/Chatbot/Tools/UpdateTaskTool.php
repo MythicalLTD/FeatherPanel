@@ -241,8 +241,12 @@ class UpdateTaskTool implements ToolInterface
             }
         }
 
-        // Whoever last changed the task is the one whose permissions it runs with.
-        $updateData['created_by'] = (int) ($user['id'] ?? 0) ?: null;
+        // Whoever last changed what the task does is the one whose permissions it runs with. A change to
+        // other fields only leaves that as it was, since the action and payload checked above may no
+        // longer be what is stored.
+        if (isset($updateData['action']) || isset($updateData['payload'])) {
+            $updateData['created_by'] = (int) ($user['id'] ?? 0) ?: null;
+        }
 
         // Update task
         if (!Task::updateTask((int) $taskId, $updateData)) {

@@ -3,6 +3,7 @@
 ## v1.5.7 STABLE
 
 ### Fixed
+- After a spell change, a custom variable can no longer supply a name the new spell defines. Editing only the timing of an assistant-managed schedule task keeps the original permission owner. by @nayskutzu
 - Tighten schedule task permission checks: a task is skipped when the subuser who set it up no longer holds the console, power, backup or reinstall permission it needs. Custom variables no longer replace a spell's own variables, and PHP upload progress tracking is switched off in the OCI image and installer config. by @nayskutzu
 - Admin → Plugins shows a working addon as Active even if an earlier error is still in its health log. by @nayskutzu
 - A successful plugin load no longer resets the failure count used to stop a repeatedly failing addon. by @nayskutzu
