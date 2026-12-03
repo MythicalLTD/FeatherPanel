@@ -81,6 +81,7 @@ const initialFormData: ServerFormData = {
     autoStart: false,
     autoStartDelay: 0,
     locationId: null,
+    autoNode: false,
     nodeId: null,
     allocationId: null,
     realmId: null,
@@ -121,6 +122,7 @@ export default function CreateServerPage() {
     const router = useRouter();
 
     const [currentStep, setCurrentStep] = useState(1);
+    const [autoNodeEnabled, setAutoNodeEnabled] = useState(true);
     const totalSteps = 6;
 
     const [formData, setFormData] = useState<ServerFormData>(initialFormData);
@@ -258,14 +260,23 @@ export default function CreateServerPage() {
         (async () => {
             try {
                 const { data } = await axios.get('/api/admin/settings');
-                const value =
-                    data?.data?.settings?.status_page_servers_visible_by_default?.value ??
-                    data?.data?.settings?.status_page_servers_visible_by_default;
+                const settings = data?.data?.settings;
+                const readSetting = (key: string): unknown => settings?.[key]?.value ?? settings?.[key];
+                const value = readSetting('status_page_servers_visible_by_default');
                 if (!cancelled && value !== undefined && value !== null) {
                     setFormData((prev) => ({
                         ...prev,
                         showOnStatus: String(value) === 'true' || value === true || value === 1,
                     }));
+                }
+                // Automatic node selection defaults to on in the panel settings (and can be made the default).
+                const autoEnabled = String(readSetting('server_auto_node_enabled') ?? 'true') === 'true';
+                const autoDefault = String(readSetting('server_auto_node_default') ?? 'false') === 'true';
+                if (!cancelled) {
+                    setAutoNodeEnabled(autoEnabled);
+                    if (autoEnabled && autoDefault) {
+                        setFormData((prev) => (prev.nodeId ? prev : { ...prev, autoNode: true }));
+                    }
                 }
             } catch {
                 // Keep the form default (true) if settings cannot be loaded
@@ -573,6 +584,9 @@ export default function CreateServerPage() {
         return null;
     };
 
+    // "Auto" only counts while the panel setting allows it.
+    const usingAutoNode = autoNodeEnabled && formData.autoNode;
+
     const validateFormForSubmit = () => {
         if (!formData.name.trim()) {
             toast.error(t('admin.servers.form.wizard.validation.name_required'));
@@ -586,11 +600,11 @@ export default function CreateServerPage() {
             toast.error(t('admin.servers.form.wizard.validation.location_required'));
             return false;
         }
-        if (!formData.nodeId) {
+        if (!usingAutoNode && !formData.nodeId) {
             toast.error(t('admin.servers.form.wizard.validation.node_required'));
             return false;
         }
-        if (!formData.allocationId) {
+        if (!usingAutoNode && !formData.allocationId) {
             toast.error(t('admin.servers.form.wizard.validation.allocation_required'));
             return false;
         }
@@ -659,11 +673,11 @@ export default function CreateServerPage() {
                     toast.error(t('admin.servers.form.wizard.validation.location_required'));
                     return false;
                 }
-                if (!formData.nodeId) {
+                if (!usingAutoNode && !formData.nodeId) {
                     toast.error(t('admin.servers.form.wizard.validation.node_required'));
                     return false;
                 }
-                if (!formData.allocationId) {
+                if (!usingAutoNode && !formData.allocationId) {
                     toast.error(t('admin.servers.form.wizard.validation.allocation_required'));
                     return false;
                 }
@@ -736,7 +750,8 @@ export default function CreateServerPage() {
 
         try {
             const payload = {
-                node_id: formData.nodeId,
+                node_id: usingAutoNode ? 'auto' : formData.nodeId,
+                location_id: usingAutoNode ? formData.locationId : undefined,
                 name: formData.name,
                 description: formData.description?.trim() || null,
                 owner_id: formData.ownerId,
@@ -745,7 +760,7 @@ export default function CreateServerPage() {
                 disk: formData.diskUnlimited ? 0 : formData.disk,
                 io: formData.io,
                 cpu: formData.cpuUnlimited ? 0 : formData.cpu,
-                allocation_id: formData.allocationId,
+                allocation_id: usingAutoNode ? undefined : formData.allocationId,
                 realms_id: formData.realmId,
                 spell_id: formData.spellId,
                 startup: formData.startup,
@@ -765,7 +780,12 @@ export default function CreateServerPage() {
             const { data } = await axios.put('/api/admin/servers', payload);
 
             if (data.success) {
-                toast.success(t('admin.servers.form.messages.created'));
+                const placedOn: string | undefined = usingAutoNode ? data.data?.placement?.node?.name : undefined;
+                toast.success(
+                    placedOn
+                        ? t('admin.servers.form.messages.created_on_node', { node: placedOn })
+                        : t('admin.servers.form.messages.created'),
+                );
                 router.push('/admin/servers');
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.servers.form.messages.create_failed'));
@@ -800,7 +820,7 @@ export default function CreateServerPage() {
     }, [currentStep, formData.locationId, markAutoFilled]);
 
     useEffect(() => {
-        if (currentStep !== 2 || !formData.locationId || formData.nodeId) return;
+        if (currentStep !== 2 || usingAutoNode || !formData.locationId || formData.nodeId) return;
         let cancelled = false;
         const locationId = formData.locationId;
         axios
@@ -820,10 +840,10 @@ export default function CreateServerPage() {
         return () => {
             cancelled = true;
         };
-    }, [currentStep, formData.locationId, formData.nodeId, markAutoFilled]);
+    }, [currentStep, usingAutoNode, formData.locationId, formData.nodeId, markAutoFilled]);
 
     useEffect(() => {
-        if (currentStep !== 2 || !formData.nodeId || formData.allocationId) return;
+        if (currentStep !== 2 || usingAutoNode || !formData.nodeId || formData.allocationId) return;
         let cancelled = false;
         const nodeId = formData.nodeId;
         axios
@@ -841,7 +861,7 @@ export default function CreateServerPage() {
         return () => {
             cancelled = true;
         };
-    }, [currentStep, formData.nodeId, formData.allocationId, markAutoFilled]);
+    }, [currentStep, usingAutoNode, formData.nodeId, formData.allocationId, markAutoFilled]);
 
     useEffect(() => {
         if (currentStep !== 3 || formData.realmId) return;
@@ -905,6 +925,12 @@ export default function CreateServerPage() {
         setSelectedEntities((prev) => ({ ...prev, node, allocation: null }));
         setFormData((prev) => ({ ...prev, nodeId: node.id, allocationId: null }));
         setNodeModalOpen(false);
+        setAutoFilled((prev) => prev.filter((key) => !(['node', 'allocation'] as AutoFillKey[]).includes(key)));
+    };
+
+    const handleAutoNodeChange = (auto: boolean) => {
+        setSelectedEntities((prev) => ({ ...prev, node: null, allocation: null }));
+        setFormData((prev) => ({ ...prev, autoNode: auto, nodeId: null, allocationId: null }));
         setAutoFilled((prev) => prev.filter((key) => !(['node', 'allocation'] as AutoFillKey[]).includes(key)));
     };
 
@@ -1060,6 +1086,8 @@ export default function CreateServerPage() {
                         fetchLocations={fetchLocations}
                         fetchNodes={fetchNodes}
                         fetchAllocations={fetchAllocations}
+                        autoNodeEnabled={autoNodeEnabled}
+                        onAutoNodeChange={handleAutoNodeChange}
                     />
                 )}
                 {currentStep === 3 && (

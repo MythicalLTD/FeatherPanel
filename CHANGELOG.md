@@ -2,6 +2,9 @@
 
 ## v1.5.7 STABLE
 
+### Added
+- Creating a server can now leave the node to the panel: `node_id: "auto"` (or no node, when that is the default) places it on the least loaded node that has room, a free allocation and is not in maintenance, limited to a location or a list of nodes if given. The create form offers "Auto (least loaded)" with a preview of the chosen node, and Admin → Settings → Servers can turn it off or make it the default. Callers that send a node ID behave as before. by @nayskutzu
+
 ### Fixed
 - After a spell change, a custom variable can no longer supply a name the new spell defines. Editing only the timing of an assistant-managed schedule task keeps the original permission owner. by @nayskutzu
 - Tighten schedule task permission checks: a task is skipped when the subuser who set it up no longer holds the console, power, backup or reinstall permission it needs. Custom variables no longer replace a spell's own variables, and PHP upload progress tracking is switched off in the OCI image and installer config. by @nayskutzu

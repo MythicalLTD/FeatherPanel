@@ -21,10 +21,11 @@ import { maskEndpoint } from '@/lib/ip-mask';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Label } from '@/components/ui/label';
-import { Network, Search, MapPin, Server, Plug } from 'lucide-react';
+import { Network, Search, MapPin, Server, Plug, Gauge, Hand } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { StepProps, Location, Node, Allocation } from './types';
 import { Sensitive } from '@/components/common/Sensitive';
+import { AutoNodePreview, usePlacementPreview } from './AutoNodePreview';
 
 interface Step2Props extends StepProps {
     locations: Location[];
@@ -39,6 +40,9 @@ interface Step2Props extends StepProps {
     fetchLocations: () => void;
     fetchNodes: () => void;
     fetchAllocations: () => void;
+    /** Automatic node selection is turned on in the panel settings. */
+    autoNodeEnabled: boolean;
+    onAutoNodeChange: (auto: boolean) => void;
 }
 
 export function Step2Allocation({
@@ -50,8 +54,19 @@ export function Step2Allocation({
     fetchLocations,
     fetchNodes,
     fetchAllocations,
+    autoNodeEnabled,
+    onAutoNodeChange,
 }: Step2Props) {
     const { t } = useTranslation();
+    const autoNode = autoNodeEnabled && formData.autoNode;
+    const preview = usePlacementPreview(
+        {
+            locationId: formData.locationId,
+            memory: formData.memoryUnlimited ? 0 : formData.memory,
+            disk: formData.diskUnlimited ? 0 : formData.disk,
+        },
+        autoNode,
+    );
 
     const openLocationModal = () => {
         fetchLocations();
@@ -116,96 +131,167 @@ export function Step2Allocation({
                         <p className='text-muted-foreground text-xs'>{t('admin.servers.form.location_help')}</p>
                     </div>
 
-                    <div className={cn('space-y-3', !formData.locationId && 'pointer-events-none opacity-50')}>
-                        <Label className='flex items-center gap-1.5'>
-                            {t('admin.servers.form.node')}
-                            <span className='font-bold text-red-500'>*</span>
-                        </Label>
-                        <div className='flex gap-2'>
-                            <div
-                                role='button'
-                                tabIndex={formData.locationId ? 0 : -1}
-                                className={cn(
-                                    'bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-                                    formData.locationId ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
-                                )}
-                                onClick={openNodeModal}
-                                onKeyDown={(e) => {
-                                    if (!formData.locationId) return;
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        openNodeModal();
-                                    }
-                                }}
-                            >
-                                {selectedEntities.node ? (
-                                    <div className='flex items-center gap-2'>
-                                        <Server className='text-primary h-4 w-4' />
-                                        <span className='text-foreground font-medium'>
-                                            {selectedEntities.node.name}
-                                        </span>
-                                        <span className='text-muted-foreground text-xs'>
-                                            (<Sensitive>{selectedEntities.node.fqdn}</Sensitive>)
-                                        </span>
-                                    </div>
-                                ) : (
-                                    <span className='text-muted-foreground'>{t('admin.servers.form.select_node')}</span>
-                                )}
-                            </div>
-                            <Button type='button' size='icon' onClick={openNodeModal} disabled={!formData.locationId}>
-                                <Search className='h-4 w-4' />
-                            </Button>
-                        </div>
-                        <p className='text-muted-foreground text-xs'>{t('admin.servers.form.node_help')}</p>
-                    </div>
-
-                    <div className={cn('space-y-3', !formData.nodeId && 'pointer-events-none opacity-50')}>
-                        <Label className='flex items-center gap-1.5'>
-                            {t('admin.servers.form.allocation')}
-                            <span className='font-bold text-red-500'>*</span>
-                        </Label>
-                        <div className='flex gap-2'>
-                            <div
-                                role='button'
-                                tabIndex={formData.nodeId ? 0 : -1}
-                                className={cn(
-                                    'bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-                                    formData.nodeId ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
-                                )}
-                                onClick={openAllocationModal}
-                                onKeyDown={(e) => {
-                                    if (!formData.nodeId) return;
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        openAllocationModal();
-                                    }
-                                }}
-                            >
-                                {selectedEntities.allocation ? (
-                                    <div className='flex items-center gap-2'>
-                                        <Plug className='text-primary h-4 w-4' />
-                                        <span className='text-foreground font-medium'>
-                                            <Sensitive>
-                                                {maskEndpoint(
-                                                    selectedEntities.allocation.ip,
-                                                    selectedEntities.allocation.port,
-                                                    false,
+                    {autoNodeEnabled && (
+                        <div className={cn('space-y-3', !formData.locationId && 'pointer-events-none opacity-50')}>
+                            <Label>{t('admin.servers.form.auto_node.placement')}</Label>
+                            <div role='radiogroup' className='grid gap-3 sm:grid-cols-2'>
+                                {(
+                                    [
+                                        { auto: true, icon: Gauge, key: 'auto' },
+                                        { auto: false, icon: Hand, key: 'manual' },
+                                    ] as const
+                                ).map((option) => {
+                                    const selected = autoNode === option.auto;
+                                    return (
+                                        <button
+                                            key={option.key}
+                                            type='button'
+                                            role='radio'
+                                            aria-checked={selected}
+                                            onClick={() => onAutoNodeChange(option.auto)}
+                                            className={cn(
+                                                'focus-visible:ring-ring flex items-start gap-3 rounded-xl border p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                                                selected
+                                                    ? 'border-primary bg-primary/5'
+                                                    : 'border-border/50 bg-muted/20 hover:bg-muted/40',
+                                            )}
+                                        >
+                                            <option.icon
+                                                className={cn(
+                                                    'mt-0.5 h-4 w-4 shrink-0',
+                                                    selected ? 'text-primary' : 'text-muted-foreground',
                                                 )}
-                                            </Sensitive>
-                                        </span>
-                                    </div>
-                                ) : (
-                                    <span className='text-muted-foreground'>
-                                        {t('admin.servers.form.select_allocation')}
-                                    </span>
-                                )}
+                                            />
+                                            <span className='space-y-1'>
+                                                <span className='text-foreground block text-sm font-medium'>
+                                                    {t(`admin.servers.form.auto_node.option_${option.key}`)}
+                                                </span>
+                                                <span className='text-muted-foreground block text-xs'>
+                                                    {t(`admin.servers.form.auto_node.option_${option.key}_help`)}
+                                                </span>
+                                            </span>
+                                        </button>
+                                    );
+                                })}
                             </div>
-                            <Button type='button' size='icon' onClick={openAllocationModal} disabled={!formData.nodeId}>
-                                <Search className='h-4 w-4' />
-                            </Button>
                         </div>
-                        <p className='text-muted-foreground text-xs'>{t('admin.servers.form.allocation_help')}</p>
-                    </div>
+                    )}
+
+                    {autoNode ? (
+                        <div className={cn('space-y-3', !formData.locationId && 'pointer-events-none opacity-50')}>
+                            <AutoNodePreview state={preview} />
+                            <p className='text-muted-foreground text-xs'>
+                                {t('admin.servers.form.auto_node.preview_help')}
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className={cn('space-y-3', !formData.locationId && 'pointer-events-none opacity-50')}>
+                                <Label className='flex items-center gap-1.5'>
+                                    {t('admin.servers.form.node')}
+                                    <span className='font-bold text-red-500'>*</span>
+                                </Label>
+                                <div className='flex gap-2'>
+                                    <div
+                                        role='button'
+                                        tabIndex={formData.locationId ? 0 : -1}
+                                        className={cn(
+                                            'bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                                            formData.locationId ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
+                                        )}
+                                        onClick={openNodeModal}
+                                        onKeyDown={(e) => {
+                                            if (!formData.locationId) return;
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                openNodeModal();
+                                            }
+                                        }}
+                                    >
+                                        {selectedEntities.node ? (
+                                            <div className='flex items-center gap-2'>
+                                                <Server className='text-primary h-4 w-4' />
+                                                <span className='text-foreground font-medium'>
+                                                    {selectedEntities.node.name}
+                                                </span>
+                                                <span className='text-muted-foreground text-xs'>
+                                                    (<Sensitive>{selectedEntities.node.fqdn}</Sensitive>)
+                                                </span>
+                                            </div>
+                                        ) : (
+                                            <span className='text-muted-foreground'>
+                                                {t('admin.servers.form.select_node')}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <Button
+                                        type='button'
+                                        size='icon'
+                                        onClick={openNodeModal}
+                                        disabled={!formData.locationId}
+                                    >
+                                        <Search className='h-4 w-4' />
+                                    </Button>
+                                </div>
+                                <p className='text-muted-foreground text-xs'>{t('admin.servers.form.node_help')}</p>
+                            </div>
+
+                            <div className={cn('space-y-3', !formData.nodeId && 'pointer-events-none opacity-50')}>
+                                <Label className='flex items-center gap-1.5'>
+                                    {t('admin.servers.form.allocation')}
+                                    <span className='font-bold text-red-500'>*</span>
+                                </Label>
+                                <div className='flex gap-2'>
+                                    <div
+                                        role='button'
+                                        tabIndex={formData.nodeId ? 0 : -1}
+                                        className={cn(
+                                            'bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                                            formData.nodeId ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
+                                        )}
+                                        onClick={openAllocationModal}
+                                        onKeyDown={(e) => {
+                                            if (!formData.nodeId) return;
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                openAllocationModal();
+                                            }
+                                        }}
+                                    >
+                                        {selectedEntities.allocation ? (
+                                            <div className='flex items-center gap-2'>
+                                                <Plug className='text-primary h-4 w-4' />
+                                                <span className='text-foreground font-medium'>
+                                                    <Sensitive>
+                                                        {maskEndpoint(
+                                                            selectedEntities.allocation.ip,
+                                                            selectedEntities.allocation.port,
+                                                            false,
+                                                        )}
+                                                    </Sensitive>
+                                                </span>
+                                            </div>
+                                        ) : (
+                                            <span className='text-muted-foreground'>
+                                                {t('admin.servers.form.select_allocation')}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <Button
+                                        type='button'
+                                        size='icon'
+                                        onClick={openAllocationModal}
+                                        disabled={!formData.nodeId}
+                                    >
+                                        <Search className='h-4 w-4' />
+                                    </Button>
+                                </div>
+                                <p className='text-muted-foreground text-xs'>
+                                    {t('admin.servers.form.allocation_help')}
+                                </p>
+                            </div>
+                        </>
+                    )}
 
                     <HideIpsToggle />
                 </div>

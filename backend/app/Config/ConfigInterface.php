@@ -296,6 +296,12 @@ interface ConfigInterface
     /** When true, server owners may change backup_limit and backup_retention_mode via the user API. */
     public const SERVER_ALLOW_USER_BACKUP_POLICY_EDIT = 'server_allow_user_backup_policy_edit';
     public const SERVER_ALLOW_ALLOCATION_SELECT = 'server_allow_allocation_select';
+    /** Allow "auto" as the node when creating a server: the least loaded node that fits is chosen. */
+    public const SERVER_AUTO_NODE_ENABLED = 'server_auto_node_enabled';
+    /** Preselect "auto" in the create form, and use it for API callers that send no node. */
+    public const SERVER_AUTO_NODE_DEFAULT = 'server_auto_node_default';
+    /** Seconds after which a node health reading is too old to rank by; the node is probed live instead. */
+    public const SERVER_AUTO_NODE_METRICS_MAX_AGE = 'server_auto_node_metrics_max_age';
     public const SERVER_ALLOW_USER_MADE_FIREWALL = 'server_allow_user_made_firewall';
     public const SERVER_ALLOW_USER_MADE_PROXY = 'server_allow_user_made_proxy';
     public const SERVER_PROXY_MAX_PER_SERVER = 'server_proxy_max_per_server';

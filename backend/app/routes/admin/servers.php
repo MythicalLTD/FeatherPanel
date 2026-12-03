@@ -46,6 +46,16 @@ return function (RouteCollection $routes): void {
         },
         Permissions::ADMIN_SERVERS_VIEW,
     );
+    // Which node an "auto" create would pick; before {id} so "placement" is not read as an ID.
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-servers-placement-preview',
+        '/api/admin/servers/placement/preview',
+        function (Request $request) {
+            return (new ServersController())->placementPreview($request);
+        },
+        Permissions::ADMIN_SERVERS_CREATE,
+    );
     App::getInstance(true)->registerAdminRoute(
         $routes,
         'admin-servers-mounts-assignable',

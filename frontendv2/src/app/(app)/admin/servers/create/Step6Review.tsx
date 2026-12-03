@@ -37,9 +37,20 @@ import {
 } from 'lucide-react';
 import { StepProps } from './types';
 import { Sensitive } from '@/components/common/Sensitive';
+import { AutoNodePreview, usePlacementPreview } from './AutoNodePreview';
 
 export function Step6Review({ formData, setFormData, selectedEntities }: StepProps) {
     const { t } = useTranslation();
+    const preview = usePlacementPreview(
+        {
+            locationId: formData.locationId,
+            memory: formData.memoryUnlimited ? 0 : formData.memory,
+            disk: formData.diskUnlimited ? 0 : formData.disk,
+        },
+        formData.autoNode,
+    );
+    const previewNode = preview.status === 'ready' ? preview.data.node : null;
+    const previewAllocation = preview.status === 'ready' ? preview.data.allocation : null;
 
     const formatResourceValue = (value: number, unlimited: boolean) => {
         if (unlimited || value === 0) return t('admin.servers.form.wizard.review.unlimited');
@@ -125,26 +136,41 @@ export function Step6Review({ formData, setFormData, selectedEntities }: StepPro
                                 <span className='text-muted-foreground text-sm'>
                                     {t('admin.servers.form.wizard.review.node')}
                                 </span>
-                                <p className='font-medium'>{selectedEntities.node?.name || noValue}</p>
+                                {formData.autoNode ? (
+                                    <p className='font-medium'>
+                                        {t('admin.servers.form.auto_node.option_auto')}
+                                        {previewNode ? (
+                                            <span className='text-muted-foreground ml-1 text-sm'>
+                                                ({previewNode.name})
+                                            </span>
+                                        ) : null}
+                                    </p>
+                                ) : (
+                                    <p className='font-medium'>{selectedEntities.node?.name || noValue}</p>
+                                )}
                             </div>
                             <div>
                                 <span className='text-muted-foreground text-sm'>
                                     {t('admin.servers.form.wizard.review.allocation')}
                                 </span>
                                 <p className='font-medium'>
-                                    {selectedEntities.allocation ? (
-                                        <Sensitive>
-                                            {maskEndpoint(
-                                                selectedEntities.allocation.ip,
-                                                selectedEntities.allocation.port,
-                                                false,
-                                            )}
-                                        </Sensitive>
-                                    ) : (
-                                        noValue
-                                    )}
+                                    {(() => {
+                                        const allocation = formData.autoNode
+                                            ? previewAllocation
+                                            : selectedEntities.allocation;
+                                        return allocation ? (
+                                            <Sensitive>{maskEndpoint(allocation.ip, allocation.port, false)}</Sensitive>
+                                        ) : (
+                                            noValue
+                                        );
+                                    })()}
                                 </p>
                             </div>
+                            {formData.autoNode ? (
+                                <div className='md:col-span-3'>
+                                    <AutoNodePreview state={preview} detailed />
+                                </div>
+                            ) : null}
                         </div>
                     </div>
 

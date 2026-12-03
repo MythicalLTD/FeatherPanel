@@ -79,6 +79,8 @@ export interface ServerFormData {
 
     // Allocation
     locationId: number | null;
+    /** Let the panel pick the least loaded node (and a free allocation) when the server is created. */
+    autoNode: boolean;
     nodeId: number | null;
     allocationId: number | null;
 
