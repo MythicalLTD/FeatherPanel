@@ -371,6 +371,7 @@
                 "AUTO_NODE_DISABLED": "Automatic node selection is turned off in the panel settings.",
                 "INVALID_BACKUP_UUID": "Missing or invalid backup ID.",
                 "RESTORE_QUEUE_FAILED": "The server was not created because the backup restore could not be queued.",
+                "BACKUP_NODE_MISMATCH": "This backup is stored on its node, so the server has to be on the same node.",
                 "BUILDER_EXPORT_FAILED": "The plugin package could not be exported.",
                 "BUILDER_PROJECT_NOT_FOUND": "Project not found",
                 "BUILDER_SPEC_INVALID": "The plugin definition is not valid.",
