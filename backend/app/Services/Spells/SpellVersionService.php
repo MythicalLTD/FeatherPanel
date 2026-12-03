@@ -25,6 +25,7 @@ use App\Chat\SpellRevision;
 use App\Chat\SpellVariable;
 use App\Config\ConfigInterface;
 use App\Helpers\SafeUrlFetcher;
+use App\Services\Placement\PlacementLock;
 use App\Controllers\Admin\SpellsController;
 use App\Services\FeatherCloud\MythicEggsClient;
 
@@ -76,6 +77,7 @@ class SpellVersionService
         ?string $userUuid = null,
         array $metadata = [],
         bool $force = false,
+        bool $required = false,
     ): ?array {
         try {
             $snapshot = self::currentSnapshot($spellId);
@@ -92,11 +94,18 @@ class SpellVersionService
             }
             $id = SpellRevision::create($spellId, $source, $snapshot, $hash, $changelog, $versionLabel, $metadata, $userUuid);
             if ($id === false) {
+                if ($required) {
+                    throw new SpellVersionException('Could not store the spell revision', 'SPELL_REVISION_STORE_FAILED', 500);
+                }
+
                 return null;
             }
 
             return SpellRevision::latest($spellId);
         } catch (\Throwable $e) {
+            if ($required) {
+                throw $e instanceof SpellVersionException ? $e : new SpellVersionException('Could not store the spell revision: ' . $e->getMessage(), 'SPELL_REVISION_STORE_FAILED', 500, $e);
+            }
             // History must never block the change that triggered it.
             App::getInstance(true)->getLogger()->warning('Could not store spell revision for spell ' . $spellId . ': ' . $e->getMessage());
 
@@ -253,6 +262,7 @@ class SpellVersionService
         return [
             'status' => self::status($spell),
             'hash' => $upstream['hash'],
+            'local_hash' => SpellSnapshot::hash($current),
             'version' => $upstream['version'],
             'source' => $upstream['source'],
         ] + self::describeChange((int) $spell['id'], $current, $target, true);
@@ -262,7 +272,7 @@ class SpellVersionService
      * Apply the latest upstream version. $expectedHash must be the hash the admin previewed,
      * so a version published in between is never applied unseen.
      *
-     * @param array{removed_variables?: string, notify_servers?: bool, changelog?: string|null} $options
+     * @param array{removed_variables?: string, notify_servers?: bool, changelog?: string|null, preview_local_hash?: string|null} $options
      *
      * @return array<string, mixed>
      */
@@ -277,32 +287,45 @@ class SpellVersionService
             throw new SpellVersionException('A newer version was published since the preview. Review the changes again.', 'SPELL_UPDATE_CHANGED', 409);
         }
 
+        $versionLock = self::lockSpell($spellId);
         self::ensureBaseline($spellId, $userUuid);
         $current = self::currentSnapshot($spellId) ?? ['spell' => [], 'variables' => []];
         $target = self::targetSnapshot($current, $upstream['snapshot']);
         $diff = SpellSnapshot::diff($current, $target, true);
-
-        $result = self::applySnapshot($spell, $target, SpellSnapshot::UPDATE_FIELDS, $options);
-
-        Spell::updateSpellById($spellId, [
-            'upstream_hash' => $upstream['hash'],
-            'upstream_version' => $upstream['version'],
-            'upstream_latest_hash' => $upstream['hash'],
-            'upstream_latest_version' => $upstream['version'],
-            'upstream_checked_at' => date('Y-m-d H:i:s'),
-            'upstream_content_match' => 1,
-        ]);
-
         $changelog = trim((string) ($options['changelog'] ?? ''));
-        $revision = self::record(
-            $spellId,
-            'update',
-            $changelog !== '' ? $changelog : 'Updated from ' . ($upstream['source'] === self::SOURCE_FEATHERCLOUD ? 'FeatherCloud' : 'update URL') . ': ' . SpellSnapshot::summarize($diff),
-            $upstream['version'],
-            $userUuid,
-            ['upstream_hash' => $upstream['hash'], 'upstream_version' => $upstream['version'], 'source' => $upstream['source']] + $result['metadata'],
-            true
-        );
+
+        $pdo = Database::getPdoConnection();
+        $pdo->beginTransaction();
+        try {
+            // The spell must still be the one the preview was built from, checked under the row lock.
+            self::assertPreviewIsCurrent($spellId, $options['preview_local_hash'] ?? null, $pdo);
+            $result = self::applySnapshot($spell, $target, SpellSnapshot::UPDATE_FIELDS, $options);
+
+            Spell::updateSpellById($spellId, [
+                'upstream_hash' => $upstream['hash'],
+                'upstream_version' => $upstream['version'],
+                'upstream_latest_hash' => $upstream['hash'],
+                'upstream_latest_version' => $upstream['version'],
+                'upstream_checked_at' => date('Y-m-d H:i:s'),
+                'upstream_content_match' => 1,
+            ]);
+
+            $revision = self::record(
+                $spellId,
+                'update',
+                $changelog !== '' ? $changelog : 'Updated from ' . ($upstream['source'] === self::SOURCE_FEATHERCLOUD ? 'FeatherCloud' : 'update URL') . ': ' . SpellSnapshot::summarize($diff),
+                $upstream['version'],
+                $userUuid,
+                ['upstream_hash' => $upstream['hash'], 'upstream_version' => $upstream['version'], 'source' => $upstream['source']] + $result['metadata'],
+                true,
+                true
+            );
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            self::rollbackTransaction($pdo);
+            throw $e;
+        }
+        unset($versionLock);
 
         if (!empty($options['notify_servers'])) {
             self::notifyServers($spellId, $revision, SpellSnapshot::summarize($diff));
@@ -322,14 +345,14 @@ class SpellVersionService
         }
         $current = self::currentSnapshot((int) $spell['id']) ?? ['spell' => [], 'variables' => []];
 
-        return ['revision' => self::publicRevision($revision)] + self::describeChange((int) $spell['id'], $current, $revision['snapshot'], false);
+        return ['revision' => self::publicRevision($revision), 'local_hash' => SpellSnapshot::hash($current)] + self::describeChange((int) $spell['id'], $current, $revision['snapshot'], false);
     }
 
     /**
      * Restore an older revision. Server values follow the same rules as an update, and values
      * a previous update removed are put back when their variable returns.
      *
-     * @param array{removed_variables?: string, notify_servers?: bool} $options
+     * @param array{removed_variables?: string, notify_servers?: bool, preview_local_hash?: string|null} $options
      *
      * @return array<string, mixed>
      */
@@ -340,34 +363,47 @@ class SpellVersionService
         if ($revision === null) {
             throw new SpellVersionException('Revision not found', 'REVISION_NOT_FOUND', 404);
         }
+        $versionLock = self::lockSpell($spellId);
         self::ensureBaseline($spellId, $userUuid);
         $current = self::currentSnapshot($spellId) ?? ['spell' => [], 'variables' => []];
         $diff = SpellSnapshot::diff($current, $revision['snapshot']);
 
         $options['restore_values'] = self::removedValuesSince($spellId, $revisionNumber);
-        $result = self::applySnapshot($spell, $revision['snapshot'], SpellSnapshot::SPELL_FIELDS, $options);
 
-        $upstreamHash = $revision['metadata']['upstream_hash'] ?? null;
-        $track = [
-            'upstream_hash' => is_string($upstreamHash) ? $upstreamHash : null,
-            'upstream_version' => is_string($revision['metadata']['upstream_version'] ?? null) ? $revision['metadata']['upstream_version'] : null,
-        ];
-        if (!is_string($upstreamHash)) {
-            // A local revision (import or edit): compare content with the source again on the next check.
-            $track['upstream_content_match'] = null;
-            $track['upstream_latest_hash'] = null;
+        $pdo = Database::getPdoConnection();
+        $pdo->beginTransaction();
+        try {
+            self::assertPreviewIsCurrent($spellId, $options['preview_local_hash'] ?? null, $pdo);
+            $result = self::applySnapshot($spell, $revision['snapshot'], SpellSnapshot::SPELL_FIELDS, $options);
+
+            $upstreamHash = $revision['metadata']['upstream_hash'] ?? null;
+            $track = [
+                'upstream_hash' => is_string($upstreamHash) ? $upstreamHash : null,
+                'upstream_version' => is_string($revision['metadata']['upstream_version'] ?? null) ? $revision['metadata']['upstream_version'] : null,
+            ];
+            if (!is_string($upstreamHash)) {
+                // A local revision (import or edit): compare content with the source again on the next check.
+                $track['upstream_content_match'] = null;
+                $track['upstream_latest_hash'] = null;
+            }
+            Spell::updateSpellById($spellId, $track);
+
+            $record = self::record(
+                $spellId,
+                'rollback',
+                'Rolled back to revision ' . $revisionNumber . ': ' . SpellSnapshot::summarize($diff),
+                $revision['version_label'] ?? null,
+                $userUuid,
+                ['rolled_back_to' => $revisionNumber] + (is_string($upstreamHash) ? ['upstream_hash' => $upstreamHash, 'upstream_version' => $revision['metadata']['upstream_version'] ?? null] : []) + $result['metadata'],
+                true,
+                true
+            );
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            self::rollbackTransaction($pdo);
+            throw $e;
         }
-        Spell::updateSpellById($spellId, $track);
-
-        $record = self::record(
-            $spellId,
-            'rollback',
-            'Rolled back to revision ' . $revisionNumber . ': ' . SpellSnapshot::summarize($diff),
-            $revision['version_label'] ?? null,
-            $userUuid,
-            ['rolled_back_to' => $revisionNumber] + (is_string($upstreamHash) ? ['upstream_hash' => $upstreamHash, 'upstream_version' => $revision['metadata']['upstream_version'] ?? null] : []) + $result['metadata'],
-            true
-        );
+        unset($versionLock);
 
         if (!empty($options['notify_servers'])) {
             self::notifyServers($spellId, $record, 'rolled back to revision ' . $revisionNumber);
@@ -408,17 +444,10 @@ class SpellVersionService
         try {
             $data = [];
             if ($cloudIdentifier !== null && $cloudIdentifier !== '') {
+                // Only link the catalog egg. Its version is not read here: a newer egg published
+                // between the download and this call would be recorded as installed. The installed
+                // version stays unknown until the next check compares the content.
                 $data['upstream_identifier'] = $cloudIdentifier;
-                try {
-                    $meta = self::cloudEggMeta($cloudIdentifier);
-                    $data['upstream_hash'] = $meta['hash'];
-                    $data['upstream_version'] = $meta['version'];
-                    $data['upstream_latest_hash'] = $meta['hash'];
-                    $data['upstream_latest_version'] = $meta['version'];
-                    $data['upstream_checked_at'] = date('Y-m-d H:i:s');
-                } catch (\Throwable) {
-                    // The next check compares content instead.
-                }
             } elseif ($content !== null && $content !== '') {
                 $hash = hash('sha256', $content);
                 $data['upstream_hash'] = $hash;
@@ -531,6 +560,27 @@ class SpellVersionService
     }
 
     /**
+     * Serializes changes to one spell and the revision they record, so two admins saving at the
+     * same time cannot store their revisions in the wrong order. Keep the returned lock in a
+     * variable until the revision is recorded; it is released when that variable goes out of scope.
+     * Returns null when the lock could not be taken in time, and the change then goes on unlocked.
+     */
+    public static function lockSpell(int $spellId): ?PlacementLock
+    {
+        return PlacementLock::acquire(Database::getPdoConnection(), 'fp_spell_versions_' . $spellId, 15);
+    }
+
+    /**
+     * Hash of the spell as it is stored now. A preview returns it as `local_hash`, and applying
+     * the change sends it back, so a spell edited by someone else in between is not overwritten
+     * with a plan the admin never saw.
+     */
+    public static function localHash(int $spellId): string
+    {
+        return SpellSnapshot::hash(self::currentSnapshot($spellId) ?? ['spell' => [], 'variables' => []]);
+    }
+
+    /**
      * Diff plus the variable plan for every server on the spell.
      *
      * @return array<string, mixed>
@@ -567,8 +617,24 @@ class SpellVersionService
         $plan = SpellVariableMerge::plan($variables, $target['variables'] ?? [], $values, $names);
 
         $byEnv = [];
+        $ambiguous = [];
         foreach ($variables as $variable) {
-            $byEnv[(string) $variable['env_variable']] ??= $variable;
+            $key = trim((string) $variable['env_variable']);
+            if ($key === '') {
+                continue;
+            }
+            if (isset($byEnv[$key])) {
+                $ambiguous[$key] = true;
+                continue;
+            }
+            $byEnv[$key] = $variable;
+        }
+        if ($ambiguous !== []) {
+            throw new SpellVersionException(
+                'Several variables of this spell share the name ' . implode(', ', array_keys($ambiguous)) . ' (ignoring spaces). Rename or remove the duplicates first.',
+                'SPELL_VARIABLE_NAME_AMBIGUOUS',
+                409
+            );
         }
 
         $pdo = Database::getPdoConnection();
@@ -579,8 +645,16 @@ class SpellVersionService
         try {
             $update = [];
             foreach ($fields as $field) {
+                if (
+                    in_array($field, SpellSnapshot::INHERITANCE_FIELDS, true)
+                    && !array_key_exists($field, $target['spell'] ?? [])
+                ) {
+                    // The revision predates inheritance tracking: keep the current links.
+                    continue;
+                }
                 $update[$field] = SpellSnapshot::toColumn($field, $target['spell'][$field] ?? null);
             }
+            $update = self::dropInvalidInheritance($spell, $update);
             if (in_array('docker_images', $fields, true) || in_array('default_docker_image', $fields, true)) {
                 $update['default_docker_image'] = Spell::sanitizeDefaultDockerImage(
                     is_string($update['default_docker_image'] ?? null) ? $update['default_docker_image'] : null,
@@ -672,11 +746,9 @@ class SpellVersionService
     private static function removedValuesSince(int $spellId, int $revisionNumber): array
     {
         $result = [];
-        $revisions = array_reverse(SpellRevision::listForSpell($spellId, 500));
+        // Every later revision counts, also when the spell has more than 500 revisions.
+        $revisions = SpellRevision::metadataAfter($spellId, $revisionNumber);
         foreach ($revisions as $revision) {
-            if ($revision['revision'] <= $revisionNumber) {
-                continue;
-            }
             foreach ((array) ($revision['metadata']['removed_values'] ?? []) as $serverId => $values) {
                 foreach ((array) $values as $env => $value) {
                     // The first removal holds the value the server had before.
@@ -762,5 +834,76 @@ class SpellVersionService
         }
 
         return null;
+    }
+
+    /**
+     * A rollback can bring back a link to a spell that was deleted or moved to another realm,
+     * or that now points back here. Drop such a link instead of restoring a broken chain.
+     *
+     * @param array<string, mixed> $update
+     *
+     * @return array<string, mixed>
+     */
+    private static function dropInvalidInheritance(array $spell, array $update): array
+    {
+        $spellId = (int) $spell['id'];
+        foreach (SpellSnapshot::INHERITANCE_FIELDS as $field) {
+            if (!array_key_exists($field, $update) || $update[$field] === null) {
+                continue;
+            }
+            $parentId = (int) $update[$field];
+            $parent = $parentId > 0 && $parentId !== $spellId ? Spell::getSpellById($parentId) : null;
+            if (!$parent || (int) $parent['realm_id'] !== (int) $spell['realm_id']) {
+                $update[$field] = null;
+                continue;
+            }
+            // Walk up from the parent: reaching this spell again would close a cycle.
+            $seen = [$spellId => true];
+            $queue = [$parent];
+            while ($queue !== []) {
+                $node = array_shift($queue);
+                $nodeId = (int) $node['id'];
+                if (isset($seen[$nodeId])) {
+                    $update[$field] = null;
+                    break;
+                }
+                $seen[$nodeId] = true;
+                foreach (SpellSnapshot::INHERITANCE_FIELDS as $link) {
+                    $nextId = (int) ($node[$link] ?? 0);
+                    $next = $nextId > 0 ? Spell::getSpellById($nextId) : null;
+                    if ($next) {
+                        $queue[] = $next;
+                    }
+                }
+            }
+        }
+
+        return $update;
+    }
+
+    /**
+     * Lock the spell row and check it still matches the preview. Call inside the write transaction.
+     */
+    private static function assertPreviewIsCurrent(int $spellId, mixed $expectedLocalHash, \PDO $pdo): void
+    {
+        $stmt = $pdo->prepare('SELECT `id` FROM featherpanel_spells WHERE `id` = :id FOR UPDATE');
+        $stmt->execute(['id' => $spellId]);
+        if (!is_string($expectedLocalHash) || $expectedLocalHash === '') {
+            return;
+        }
+        if (!hash_equals($expectedLocalHash, self::localHash($spellId))) {
+            throw new SpellVersionException('This spell was changed since the preview. Review the changes again.', 'SPELL_LOCAL_CHANGED', 409);
+        }
+    }
+
+    private static function rollbackTransaction(\PDO $pdo): void
+    {
+        try {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+        } catch (\Throwable) {
+            // Already rolled back by the driver.
+        }
     }
 }

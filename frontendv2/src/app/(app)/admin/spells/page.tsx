@@ -149,15 +149,28 @@ export default function SpellsPage() {
     const checkAllSpellUpdates = async () => {
         setCheckingUpdates(true);
         try {
-            const { data } = await axios.post('/api/admin/spell-versions/check');
-            setVersionStatuses((prev) => ({ ...prev, ...(data.data.statuses || {}) }));
-            const statuses = Object.values((data.data.statuses || {}) as Record<string, SpellVersionStatus>);
-            const updates = statuses.filter((status) => status.update_available).length;
-            toast.success(
-                updates > 0
-                    ? t('admin.spells.versions.check_all_updates', { count: String(updates) })
-                    : t('admin.spells.versions.check_all_none'),
-            );
+            // The server checks the spells in batches, oldest check first, and reports how many
+            // are left. Keep going until every spell was checked, with a cap so a stuck counter
+            // cannot loop forever.
+            let updates = 0;
+            let remaining = 0;
+            for (let round = 0; round < 20; round++) {
+                const { data } = await axios.post('/api/admin/spell-versions/check');
+                const statuses = (data.data.statuses || {}) as Record<string, SpellVersionStatus>;
+                setVersionStatuses((prev) => ({ ...prev, ...statuses }));
+                updates += Object.values(statuses).filter((status) => status.update_available).length;
+                remaining = Number(data.data.remaining ?? 0);
+                if (remaining <= 0) break;
+            }
+            if (remaining > 0) {
+                toast.info(t('admin.spells.versions.check_all_partial', { remaining: String(remaining) }));
+            } else {
+                toast.success(
+                    updates > 0
+                        ? t('admin.spells.versions.check_all_updates', { count: String(updates) })
+                        : t('admin.spells.versions.check_all_none'),
+                );
+            }
         } catch (error) {
             toast.error(getApiErrorMessage(error, t, 'admin.spells.versions.check_failed'));
         } finally {

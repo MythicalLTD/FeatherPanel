@@ -1136,6 +1136,7 @@ export default function EditSpellPage() {
                     <SpellVersionsPanel
                         spellId={Number(spellId)}
                         onSpellChanged={() => setReloadKey((key) => key + 1)}
+                        hasUnsavedEdits={unsaved}
                     />
                 </TabsContent>
             </Tabs>

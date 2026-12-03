@@ -42,12 +42,22 @@ class SpellSnapshot
         'force_outgoing_ip',
     ];
 
+    /**
+     * Local links to another spell (inheritance). Kept in revisions and restored by a rollback,
+     * never changed by an upstream update. Older revisions do not have them.
+     */
+    public const INHERITANCE_FIELDS = [
+        'config_from',
+        'copy_script_from',
+    ];
+
     /** Every field a snapshot keeps (a rollback restores all of them). */
     public const SPELL_FIELDS = [
         'name',
         'author',
         'update_url',
         ...self::UPDATE_FIELDS,
+        ...self::INHERITANCE_FIELDS,
     ];
 
     public const VARIABLE_FIELDS = [
@@ -75,6 +85,11 @@ class SpellSnapshot
     {
         $data = [];
         foreach (self::SPELL_FIELDS as $field) {
+            if (in_array($field, self::INHERITANCE_FIELDS, true) && !array_key_exists($field, $spell)) {
+                // Snapshots built from an egg file carry no local links: leave them out so they
+                // are neither compared nor restored.
+                continue;
+            }
             $data[$field] = self::normalizeField($field, $spell[$field] ?? null);
         }
 
@@ -121,6 +136,9 @@ class SpellSnapshot
         }
         if (in_array($field, self::JSON_FIELDS, true)) {
             return self::decodeJson($value);
+        }
+        if (in_array($field, self::INHERITANCE_FIELDS, true)) {
+            return is_numeric($value) && (int) $value > 0 ? (int) $value : null;
         }
         if ($value === null) {
             return null;
@@ -178,6 +196,13 @@ class SpellSnapshot
         $fields = [];
         $names = $updatableOnly ? self::UPDATE_FIELDS : self::SPELL_FIELDS;
         foreach ($names as $field) {
+            if (
+                in_array($field, self::INHERITANCE_FIELDS, true)
+                && (!array_key_exists($field, $from['spell'] ?? []) || !array_key_exists($field, $to['spell'] ?? []))
+            ) {
+                // One side predates inheritance tracking (or comes from an egg file).
+                continue;
+            }
             $before = $from['spell'][$field] ?? null;
             $after = $to['spell'][$field] ?? null;
             if (self::canonical($before) !== self::canonical($after)) {

@@ -47,7 +47,7 @@ class SpellVariableMerge
     {
         $old = [];
         foreach ($current as $variable) {
-            $env = (string) ($variable['env_variable'] ?? '');
+            $env = trim((string) ($variable['env_variable'] ?? ''));
             if ($env !== '' && !isset($old[$env])) {
                 $old[$env] = $variable;
             }

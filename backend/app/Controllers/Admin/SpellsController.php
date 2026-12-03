@@ -690,6 +690,7 @@ class SpellsController
         }
 
         $admin = $request->attributes->get('user');
+        $versionLock = SpellVersionService::lockSpell($id);
         SpellVersionService::ensureBaseline($id, $admin['uuid'] ?? null);
         $success = Spell::updateSpellById($id, $data);
         if (!$success) {
@@ -1312,6 +1313,7 @@ class SpellsController
             $data['user_editable'] = 1;
         }
         $admin = $request->attributes->get('user');
+        $versionLock = SpellVersionService::lockSpell($spellId);
         SpellVersionService::ensureBaseline($spellId, $admin['uuid'] ?? null);
         $varId = SpellVariable::createVariable($data);
         if (!$varId) {
@@ -1381,6 +1383,7 @@ class SpellsController
         }
         unset($data['id'], $data['spell_id']);
         $admin = $request->attributes->get('user');
+        $versionLock = SpellVersionService::lockSpell((int) $var['spell_id']);
         SpellVersionService::ensureBaseline((int) $var['spell_id'], $admin['uuid'] ?? null);
         $success = SpellVariable::updateVariable($id, $data);
         if (!$success) {
@@ -1441,6 +1444,7 @@ class SpellsController
             return ApiResponse::error('Variable not found', 'VARIABLE_NOT_FOUND', 404);
         }
         $admin = $request->attributes->get('user');
+        $versionLock = SpellVersionService::lockSpell((int) $var['spell_id']);
         SpellVersionService::ensureBaseline((int) $var['spell_id'], $admin['uuid'] ?? null);
         $success = SpellVariable::deleteVariable($id);
         if (!$success) {

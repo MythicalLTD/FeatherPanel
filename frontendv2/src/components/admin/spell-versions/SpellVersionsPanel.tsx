@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { GitBranch, History, Pin, RefreshCw, RotateCcw, ArrowUpCircle, Eye } from 'lucide-react';
 import { toast } from 'sonner';
@@ -43,6 +43,8 @@ interface Props {
     spellId: number;
     /** Called after an update or rollback so the editor reloads the spell. */
     onSpellChanged?: () => void;
+    /** The editor has unsaved changes: an update or rollback would overwrite them. */
+    hasUnsavedEdits?: boolean;
 }
 
 interface RevisionDetail {
@@ -57,7 +59,7 @@ function formatDate(value: string | null): string {
     return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
-export function SpellVersionsPanel({ spellId, onSpellChanged }: Props) {
+export function SpellVersionsPanel({ spellId, onSpellChanged, hasUnsavedEdits = false }: Props) {
     const { t } = useTranslation();
     const [status, setStatus] = useState<SpellVersionStatus | null>(null);
     const [revisions, setRevisions] = useState<SpellRevisionSummary[]>([]);
@@ -127,7 +129,16 @@ export function SpellVersionsPanel({ spellId, onSpellChanged }: Props) {
         }
     };
 
+    // Only the newest preview request may fill the dialog, so a slow older response
+    // cannot show the plan for another revision.
+    const previewRequest = useRef(0);
+
     const openUpdate = async () => {
+        if (hasUnsavedEdits) {
+            toast.warning(t('admin.spells.versions.unsaved_edits'));
+            return;
+        }
+        const requestId = ++previewRequest.current;
         setDialogMode('update');
         setRollbackTarget(null);
         setPreview(null);
@@ -135,15 +146,22 @@ export function SpellVersionsPanel({ spellId, onSpellChanged }: Props) {
         setPreviewLoading(true);
         try {
             const { data } = await axios.get(`${base}/update/preview`);
+            if (requestId !== previewRequest.current) return;
             setPreview(data.data);
         } catch (error) {
+            if (requestId !== previewRequest.current) return;
             setPreviewError(getApiErrorMessage(error, t, 'admin.spells.versions.preview_failed'));
         } finally {
-            setPreviewLoading(false);
+            if (requestId === previewRequest.current) setPreviewLoading(false);
         }
     };
 
     const openRollback = async (revision: number) => {
+        if (hasUnsavedEdits) {
+            toast.warning(t('admin.spells.versions.unsaved_edits'));
+            return;
+        }
+        const requestId = ++previewRequest.current;
         setDialogMode('rollback');
         setRollbackTarget(revision);
         setPreview(null);
@@ -151,11 +169,13 @@ export function SpellVersionsPanel({ spellId, onSpellChanged }: Props) {
         setPreviewLoading(true);
         try {
             const { data } = await axios.get(`${base}/${revision}/rollback/preview`);
+            if (requestId !== previewRequest.current) return;
             setPreview(data.data);
         } catch (error) {
+            if (requestId !== previewRequest.current) return;
             setPreviewError(getApiErrorMessage(error, t, 'admin.spells.versions.preview_failed'));
         } finally {
-            setPreviewLoading(false);
+            if (requestId === previewRequest.current) setPreviewLoading(false);
         }
     };
 
@@ -168,10 +188,10 @@ export function SpellVersionsPanel({ spellId, onSpellChanged }: Props) {
         setApplying(true);
         try {
             if (dialogMode === 'update') {
-                await axios.post(`${base}/update`, { hash: preview.hash, ...options });
+                await axios.post(`${base}/update`, { hash: preview.hash, local_hash: preview.local_hash, ...options });
                 toast.success(t('admin.spells.versions.update_done'));
             } else if (rollbackTarget !== null) {
-                await axios.post(`${base}/${rollbackTarget}/rollback`, options);
+                await axios.post(`${base}/${rollbackTarget}/rollback`, { local_hash: preview.local_hash, ...options });
                 toast.success(t('admin.spells.versions.rollback_done', { revision: String(rollbackTarget) }));
             }
             setDialogMode(null);
@@ -180,9 +200,13 @@ export function SpellVersionsPanel({ spellId, onSpellChanged }: Props) {
         } catch (error) {
             const message = getApiErrorMessage(error, t, 'admin.spells.versions.apply_failed');
             toast.error(message);
-            if (axios.isAxiosError(error) && error.response?.status === 409 && dialogMode === 'update') {
-                // A newer version appeared since the preview: load it again.
-                await openUpdate();
+            if (axios.isAxiosError(error) && error.response?.status === 409) {
+                // The source or the spell changed since the preview: load it again.
+                if (dialogMode === 'update') {
+                    await openUpdate();
+                } else if (rollbackTarget !== null) {
+                    await openRollback(rollbackTarget);
+                }
             }
         } finally {
             setApplying(false);
@@ -399,7 +423,10 @@ export function SpellVersionsPanel({ spellId, onSpellChanged }: Props) {
                 loading={previewLoading}
                 applying={applying}
                 error={previewError}
-                onClose={() => setDialogMode(null)}
+                onClose={() => {
+                    previewRequest.current++;
+                    setDialogMode(null);
+                }}
                 onConfirm={confirm}
             />
 

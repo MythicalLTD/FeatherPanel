@@ -56,6 +56,10 @@ export function spellFieldLabel(t: Translate, field: string): string {
             return t('admin.spells.versions.fields.script_install');
         case 'force_outgoing_ip':
             return t('admin.spells.versions.fields.force_outgoing_ip');
+        case 'config_from':
+            return t('admin.spells.versions.fields.config_from');
+        case 'copy_script_from':
+            return t('admin.spells.versions.fields.copy_script_from');
         default:
             return field.replace(/_/g, ' ');
     }
