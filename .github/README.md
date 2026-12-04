@@ -254,21 +254,21 @@ Optional environment variables for `build:public-docs`:
 
 <!-- COUNT-STATS:START -->
 
-_Last updated: 2026-12-03T23:40:38.132Z_
+_Last updated: 2026-12-04T01:55:04.417Z_
 
 | Extension | Files | Lines |
 | --- | ---: | ---: |
-| `.php` | 1,086 | 246,824 |
-| `.tsx` | 780 | 226,217 |
+| `.php` | 1,088 | 247,119 |
+| `.tsx` | 781 | 226,683 |
 | `.ts` | 301 | 47,714 |
-| `.json` | 31 | 30,375 |
+| `.json` | 31 | 30,416 |
 | `.cs` | 97 | 16,151 |
 | `.yaml` | 11 | 9,000 |
-| `.sql` | 268 | 6,386 |
+| `.sql` | 269 | 6,388 |
 | `.css` | 8 | 6,130 |
 | `.rs` | 32 | 4,857 |
 | `.yml` | 33 | 3,657 |
-| **Total** | 2,647 | 597,311 |
+| **Total** | 2,651 | 598,115 |
 
 <!-- COUNT-STATS:END -->
 
