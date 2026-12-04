@@ -447,6 +447,22 @@ class FeatherQuilldClient
      *
      * @return array{ok: bool, status: int, body: mixed, error: ?string}
      */
+    public static function getWebSpaceImageCache(array $webNode, string $uuid): array
+    {
+        return self::request($webNode, 'GET', '/api/webspaces/' . $uuid . '/image-cache', null, 15);
+    }
+
+    /**
+     * @param array<string, mixed> $webNode
+     * @param list<string> $paths empty = purge the whole site cache
+     *
+     * @return array{ok: bool, status: int, body: mixed, error: ?string}
+     */
+    public static function purgeWebSpaceImageCache(array $webNode, string $uuid, array $paths = []): array
+    {
+        return self::request($webNode, 'POST', '/api/webspaces/' . $uuid . '/image-cache/purge', ['paths' => array_values($paths)], 60);
+    }
+
     public static function getWebSpaceRedis(array $webNode, string $uuid): array
     {
         return self::request($webNode, 'GET', '/api/webspaces/' . $uuid . '/redis', null, 30);
