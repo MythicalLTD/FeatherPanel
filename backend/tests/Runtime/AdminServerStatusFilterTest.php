@@ -17,8 +17,8 @@
 
 namespace Tests\Runtime;
 
-use App\Chat\Database;
 use App\Chat\Server;
+use App\Chat\Database;
 use PHPUnit\Framework\TestCase;
 
 final class AdminServerStatusFilterTest extends TestCase
