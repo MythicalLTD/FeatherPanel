@@ -998,6 +998,7 @@
             "INVALID_STARTUP": "Startup command cannot be empty",
             "INVALID_STATE": "Invalid state value",
             "INVALID_STATUS": "Invalid status",
+            "INVALID_STATUS_FILTER": "Invalid server status filter",
             "INVALID_STATUS_ID": "Invalid status ID",
             "INVALID_SUBDOMAIN": "Subdomain may only contain letters, numbers, and hyphen (2-63 characters)",
             "INVALID_SUBSCRIPTION_STATUS": "Only active or suspended subscriptions can be changed",
@@ -9711,7 +9712,7 @@
         "servers": {
             "title": "Servers",
             "description": "Manage all servers in your system.",
-            "search_placeholder": "Search by name, description, or status...",
+            "search_placeholder": "Search by name or description...",
             "no_results": "No servers found",
             "owner_last_seen": "Owner last seen",
             "create": "Create Server",
@@ -9743,6 +9744,17 @@
                 "location_selected": "Location: {name}",
                 "location_search_placeholder": "Search locations by name or description...",
                 "location_no_results": "No matching locations found"
+            },
+            "status_filter": {
+                "label": "Filter servers by status",
+                "hint": "Uses the last reported state. Needs Reconciliation lists servers with a recorded runtime error or crash.",
+                "all": "All Servers",
+                "online": "Online",
+                "offline": "Offline",
+                "suspended": "Suspended",
+                "needs_reconciliation": "Needs Reconciliation",
+                "active": "Active",
+                "with_count": "{label} ({count})"
             },
             "sort": {
                 "newest": "Newest first",

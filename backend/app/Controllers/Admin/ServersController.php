@@ -306,6 +306,13 @@ class ServersController
                 schema: new OA\Schema(type: 'string')
             ),
             new OA\Parameter(
+                name: 'status_filter',
+                in: 'query',
+                description: 'Filter by last reported server status. Needs reconciliation shows non-suspended servers with a recorded runtime error or crash.',
+                required: false,
+                schema: new OA\Schema(type: 'string', default: 'all', enum: ['all', 'online', 'offline', 'suspended', 'needs_reconciliation', 'active'])
+            ),
+            new OA\Parameter(
                 name: 'sort_by',
                 in: 'query',
                 description: 'Field to sort servers by (id, name, created_at, updated_at)',
@@ -327,6 +334,7 @@ class ServersController
                 content: new OA\JsonContent(
                     properties: [
                         new OA\Property(property: 'servers', type: 'array', items: new OA\Items(ref: '#/components/schemas/Server')),
+                        new OA\Property(property: 'status_counts', description: 'Counts per status category after search and other filters, before pagination', type: 'object', additionalProperties: new OA\AdditionalProperties(type: 'integer')),
                         new OA\Property(property: 'pagination', ref: '#/components/schemas/ServerPagination'),
                         new OA\Property(property: 'search', type: 'object', properties: [
                             new OA\Property(property: 'query', type: 'string'),
@@ -335,6 +343,7 @@ class ServersController
                     ]
                 )
             ),
+            new OA\Response(response: 400, description: 'Invalid status filter'),
             new OA\Response(response: 401, description: 'Unauthorized'),
             new OA\Response(response: 403, description: 'Forbidden - Insufficient permissions'),
         ]
@@ -344,6 +353,11 @@ class ServersController
         $page = (int) $request->query->get('page', 1);
         $limit = (int) $request->query->get('limit', 10);
         $search = $request->query->get('search', '');
+        $statusFilter = $request->query->get('status_filter', 'all');
+        if (!in_array($statusFilter, Server::statusFilters(), true)) {
+            return ApiResponse::error('Invalid server status filter', 'INVALID_STATUS_FILTER', 400);
+        }
+
         $ownerId = $request->query->get('owner_id');
         $nodeId = $request->query->get('node_id');
         $realmId = $request->query->get('realm_id');
@@ -382,21 +396,27 @@ class ServersController
             $limit = 100;
         }
 
+        $filters = [
+            'search' => $search,
+            'ownerId' => $ownerId,
+            'nodeId' => $nodeId,
+            'realmId' => $realmId,
+            'spellId' => $spellId,
+            'locationId' => $locationId,
+            'serverId' => $serverId,
+            'uuid' => $uuid ?: null,
+            'uuidShort' => $uuidShort ?: null,
+            'externalId' => $externalId ?: null,
+        ];
+        $statusCounts = Server::getStatusCounts(...$filters);
+        $total = $statusCounts[$statusFilter];
         $servers = Server::searchServers(
+            ...$filters,
             page: $page,
             limit: $limit,
-            search: $search,
-            fields: [],
             sortBy: $sortBy,
             sortOrder: $sortOrder,
-            ownerId: $ownerId,
-            nodeId: $nodeId,
-            realmId: $realmId,
-            spellId: $spellId,
-            serverId: $serverId,
-            uuid: $uuid ?: null,
-            uuidShort: $uuidShort ?: null,
-            externalId: $externalId ?: null,
+            statusFilter: $statusFilter,
         );
 
         // Add related data to each server (one query per relation, not per row)
@@ -437,24 +457,13 @@ class ServersController
             $server = TimeHelper::normaliseRow($server, ['installed_at']);
         }
 
-        $total = Server::getCount(
-            $search,
-            $ownerId,
-            $nodeId,
-            $realmId,
-            $spellId,
-            null,
-            $serverId,
-            $uuid ?: null,
-            $uuidShort ?: null,
-            $externalId ?: null,
-        );
         $totalPages = ceil($total / $limit);
-        $from = ($page - 1) * $limit + 1;
-        $to = min($from + $limit - 1, $total);
+        $from = $servers === [] ? 0 : ($page - 1) * $limit + 1;
+        $to = $servers === [] ? 0 : $from + count($servers) - 1;
 
         return ApiResponse::success([
             'servers' => $servers,
+            'status_counts' => $statusCounts,
             'pagination' => [
                 'current_page' => $page,
                 'per_page' => $limit,

@@ -94,8 +94,20 @@ function resolveAvatarSrc(avatar?: string): string | undefined {
 }
 
 const SERVERS_LIST_FILTERS_KEY = 'featherpanel_admin_servers_filters_v1';
+const SERVER_STATUS_FILTER_LABELS = {
+    all: 'admin.servers.status_filter.all',
+    online: 'admin.servers.status_filter.online',
+    offline: 'admin.servers.status_filter.offline',
+    suspended: 'admin.servers.status_filter.suspended',
+    needs_reconciliation: 'admin.servers.status_filter.needs_reconciliation',
+    active: 'admin.servers.status_filter.active',
+} as const;
+type ServerStatusFilter = keyof typeof SERVER_STATUS_FILTER_LABELS;
+const SERVER_STATUS_FILTERS = Object.keys(SERVER_STATUS_FILTER_LABELS) as ServerStatusFilter[];
+
 const SERVERS_LIST_FILTERS_DEFAULTS = {
     searchQuery: '',
+    statusFilter: 'all' as ServerStatusFilter,
     ownerFilter: '',
     nodeFilter: '',
     realmFilter: '',
@@ -196,6 +208,7 @@ export default function ServersPage() {
 
     const [loading, setLoading] = useState(true);
     const [servers, setServers] = useState<ApiServer[]>([]);
+    const [statusCounts, setStatusCounts] = useState<Partial<Record<ServerStatusFilter, number>>>({});
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
     const { filters, patchFilters, resetFilters, hydrated, isFiltered } = usePersistedListFilters(
         SERVERS_LIST_FILTERS_KEY,
@@ -203,6 +216,7 @@ export default function ServersPage() {
     );
     const {
         searchQuery,
+        statusFilter,
         ownerFilter,
         nodeFilter,
         realmFilter,
@@ -278,64 +292,74 @@ export default function ServersPage() {
         return () => clearTimeout(timer);
     }, [searchQuery, debouncedSearchQuery, patchFilters]);
 
-    const fetchServers = useCallback(async () => {
-        if (!hydrated) {
-            return;
-        }
+    const fetchServers = useCallback(
+        async (signal: AbortSignal) => {
+            if (!hydrated) {
+                return;
+            }
 
-        setLoading(true);
-        try {
-            const { data } = await axios.get('/api/admin/servers', {
-                params: {
-                    page,
-                    limit: pageSize,
-                    search: debouncedSearchQuery || undefined,
-                    owner_id: ownerFilter || undefined,
-                    node_id: nodeFilter || undefined,
-                    realm_id: realmFilter || undefined,
-                    spell_id: spellFilter || undefined,
-                    location_id: locationFilter || undefined,
-                    server_id: serverIdFilter || undefined,
-                    uuid: uuidFilter || undefined,
-                    external_id: externalIdFilter || undefined,
-                    sort_by: sortBy,
-                    sort_order: sortOrder,
-                },
-            });
+            setLoading(true);
+            try {
+                const { data } = await axios.get('/api/admin/servers', {
+                    signal,
+                    params: {
+                        page,
+                        limit: pageSize,
+                        search: debouncedSearchQuery || undefined,
+                        status_filter: statusFilter,
+                        owner_id: ownerFilter || undefined,
+                        node_id: nodeFilter || undefined,
+                        realm_id: realmFilter || undefined,
+                        spell_id: spellFilter || undefined,
+                        location_id: locationFilter || undefined,
+                        server_id: serverIdFilter || undefined,
+                        uuid: uuidFilter || undefined,
+                        external_id: externalIdFilter || undefined,
+                        sort_by: sortBy,
+                        sort_order: sortOrder,
+                    },
+                });
 
-            setServers(data.data.servers || []);
-            const apiPagination = data.data.pagination;
-            setPagination({
-                total: apiPagination.total_records,
-                totalPages: Math.ceil(apiPagination.total_records / apiPagination.per_page),
-                hasNext: apiPagination.has_next,
-                hasPrev: apiPagination.has_prev,
-                from: apiPagination.from,
-                to: apiPagination.to,
-            });
-        } catch (error) {
-            console.error('Error fetching servers:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.servers.messages.fetch_failed'));
-        } finally {
-            setLoading(false);
-        }
-    }, [
-        page,
-        pageSize,
-        debouncedSearchQuery,
-        ownerFilter,
-        nodeFilter,
-        realmFilter,
-        spellFilter,
-        locationFilter,
-        serverIdFilter,
-        uuidFilter,
-        externalIdFilter,
-        sortBy,
-        sortOrder,
-        t,
-        hydrated,
-    ]);
+                if (signal.aborted) return;
+                setServers(data.data.servers || []);
+                setStatusCounts(data.data.status_counts ?? {});
+                const apiPagination = data.data.pagination;
+                setPagination({
+                    total: apiPagination.total_records,
+                    totalPages: Math.ceil(apiPagination.total_records / apiPagination.per_page),
+                    hasNext: apiPagination.has_next,
+                    hasPrev: apiPagination.has_prev,
+                    from: apiPagination.from,
+                    to: apiPagination.to,
+                });
+            } catch (error) {
+                if (signal.aborted) return;
+                setStatusCounts({});
+                console.error('Error fetching servers:', error);
+                toast.error(getApiErrorMessage(error, t, 'admin.servers.messages.fetch_failed'));
+            } finally {
+                if (!signal.aborted) setLoading(false);
+            }
+        },
+        [
+            page,
+            pageSize,
+            debouncedSearchQuery,
+            statusFilter,
+            ownerFilter,
+            nodeFilter,
+            realmFilter,
+            spellFilter,
+            locationFilter,
+            serverIdFilter,
+            uuidFilter,
+            externalIdFilter,
+            sortBy,
+            sortOrder,
+            t,
+            hydrated,
+        ],
+    );
 
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-servers');
     const visibleServerIds = useMemo(() => servers.map((server) => server.id), [servers]);
@@ -343,8 +367,13 @@ export default function ServersPage() {
 
     useEffect(() => {
         fetchWidgets();
-        fetchServers();
-    }, [fetchServers, refreshKey, fetchWidgets]);
+    }, [fetchWidgets]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        void fetchServers(controller.signal);
+        return () => controller.abort();
+    }, [fetchServers, refreshKey]);
 
     const toggleServerSelection = (serverId: number) => {
         setSelectedServerIds((prev) =>
@@ -608,7 +637,31 @@ export default function ServersPage() {
                             {t('admin.servers.filters.advanced')}
                         </Button>
                     </div>
-                    <div className='grid sm:flex sm:items-center sm:gap-2'>
+                    <div className='grid gap-2 sm:flex sm:items-center'>
+                        <Select
+                            aria-label={t('admin.servers.status_filter.label')}
+                            title={t('admin.servers.status_filter.hint')}
+                            value={statusFilter}
+                            onChange={(e) => {
+                                patchFilters({ statusFilter: e.target.value as ServerStatusFilter, page: 1 });
+                            }}
+                            className='bg-background/50 border-border/50 h-11 w-full rounded-xl text-sm sm:w-56'
+                        >
+                            {SERVER_STATUS_FILTERS.map((status) => {
+                                const label = t(SERVER_STATUS_FILTER_LABELS[status]);
+                                const count = statusCounts[status];
+                                return (
+                                    <option key={status} value={status}>
+                                        {count === undefined
+                                            ? label
+                                            : t('admin.servers.status_filter.with_count', {
+                                                  label,
+                                                  count: String(count),
+                                              })}
+                                    </option>
+                                );
+                            })}
+                        </Select>
                         <Select
                             value={`${sortBy}-${sortOrder}`}
                             onChange={(e) => {
