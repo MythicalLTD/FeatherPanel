@@ -21,6 +21,7 @@
 
 ## v1.5.7 STABLE
 
+### Fixed
 - Admin → Plugins shows a working addon as Active even if an earlier error is still in its health log. by @nayskutzu
 - A successful plugin load no longer resets the failure count used to stop a repeatedly failing addon. by @nayskutzu
 - Only failures close together count toward automatically stopping an addon. by @nayskutzu
