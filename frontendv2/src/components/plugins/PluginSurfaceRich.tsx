@@ -336,6 +336,8 @@ export function DataTableBlock({ block }: { block: BuilderBlock }) {
     const { plugin, routes, context } = interaction;
     const contextKey = JSON.stringify([context.serverUuid ?? '', context.vdsId ?? '', context.webspaceUuid ?? '']);
     const contextRef = useRef(context);
+    const specRef = useRef(interaction.spec);
+    specRef.current = interaction.spec;
     contextRef.current = context;
 
     const [rows, setRows] = useState<Row[]>([]);
@@ -356,7 +358,7 @@ export function DataTableBlock({ block }: { block: BuilderBlock }) {
         setLoading(true);
         setError(null);
         callPluginRoute(plugin, routeId, routes[routeId], contextRef.current, {
-            spec: interaction.spec,
+            spec: specRef.current,
             query: JSON.parse(queryKey) as Record<string, string>,
         })
             .then((result) => {
@@ -393,7 +395,7 @@ export function DataTableBlock({ block }: { block: BuilderBlock }) {
         setBusyAction(key);
         try {
             const result = await callPluginRoute(plugin, action.route, routes[action.route], context, {
-                spec: interaction.spec,
+                spec: specRef.current,
                 body: mappedValues(stringMap(action.map), row),
             });
             toast.success(result.message && result.message !== 'OK' ? result.message : t('plugins.surface.done'));
@@ -554,6 +556,8 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
     const rowKeyValue = row ? JSON.stringify(row) : '';
     const contextKey = JSON.stringify([context.serverUuid ?? '', context.vdsId ?? '', context.webspaceUuid ?? '']);
     const contextRef = useRef(context);
+    const specRef = useRef(interaction.spec);
+    specRef.current = interaction.spec;
     contextRef.current = context;
 
     useEffect(() => {
@@ -569,7 +573,7 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
             query[key] = pickText(row, path);
         });
         callPluginRoute(plugin, versionsRouteId, routes[versionsRouteId], contextRef.current, {
-            spec: interaction.spec,
+            spec: specRef.current,
             query,
         })
             .then((result) => {
@@ -620,7 +624,7 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
             });
             if (!body.version_id) body.version_id = versionId;
             const result = await callPluginRoute(plugin, installRouteId, routes[installRouteId], context, {
-                spec: interaction.spec,
+                spec: specRef.current,
                 body,
             });
             setMessage(result.message && result.message !== 'OK' ? result.message : t('plugins.surface.installed'));
