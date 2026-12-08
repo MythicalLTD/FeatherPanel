@@ -64,7 +64,7 @@ class PluginSettings extends PluginDB
                     ':key' => self::sanitizeInput($key),
                 ]);
 
-                $exists = $stmt->fetch(\\PDO::FETCH_ASSOC);
+                $exists = $stmt->fetch(\PDO::FETCH_ASSOC);
                 // Store raw string values: JSON and other structured settings must not pass through
                 // htmlspecialchars() (used by sanitizeInput), or quotes become entities and break decode.
                 // Identifier/key are still validated; PDO parameters prevent SQL injection on the value.
@@ -106,7 +106,7 @@ class PluginSettings extends PluginDB
                 $conn->commit();
 
                 return;
-            } catch (\\PDOException $e) {
+            } catch (\PDOException $e) {
                 if ($conn->inTransaction()) {
                     $conn->rollBack();
                 }
@@ -118,8 +118,8 @@ class PluginSettings extends PluginDB
                     continue;
                 }
 
-                throw new \\PDOException('Failed to set setting: ' . $e->getMessage(), (int) $e->getCode(), $e);
-            } catch (\\Throwable $e) {
+                throw new \PDOException('Failed to set setting: ' . $e->getMessage(), (int) $e->getCode(), $e);
+            } catch (\Throwable $e) {
                 if ($conn->inTransaction()) {
                     $conn->rollBack();
                 }
@@ -310,9 +310,9 @@ class PluginSettings extends PluginDB
     /**
      * Check whether a PDO error is MariaDB/MySQL ER_CHECKREAD (1020).
      *
-     * @param \\PDOException $exception The database exception
+     * @param \PDOException $exception The database exception
      */
-    private static function isRecordChangedError(\\PDOException $exception): bool
+    private static function isRecordChangedError(\PDOException $exception): bool
     {
         return isset($exception->errorInfo[1]) && (int) $exception->errorInfo[1] === 1020;
     }
