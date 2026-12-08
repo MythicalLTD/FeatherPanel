@@ -9445,7 +9445,7 @@
                     "update_success": "Allocation updated successfully",
                     "update_failed": "Failed to update allocation",
                     "bulk_address_success": "Allocation IP/Alias updated successfully",
-                    "wings_sync_failed": "Saved, but Wings could not be reached for {{count}} server(s) (IDs: {{servers}}). They pick up the change when Wings restarts or the server is synced again.",
+                    "wings_sync_failed": "Saved, but Wings did not sync {{count}} server(s) (IDs: {{servers}}). They pick up the change when Wings restarts or the server is synced again.",
                     "bulk_address_failed": "Failed to update allocation IP/Alias",
                     "bulk_address_missing": "Enter a current IP and either a new IP or alias update.",
                     "delete_success": "Allocation deleted successfully",
