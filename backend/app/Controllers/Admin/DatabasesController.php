@@ -1093,9 +1093,15 @@ class DatabasesController
             $endTime = microtime(true);
             $responseTime = round(($endTime - $startTime) * 1000, 2);
 
+            $message = 'Connection failed: ' . $e->getMessage();
+            // PostgreSQL connects to a database named after the user when none is given.
+            if (str_starts_with($dsn, 'pgsql:') && preg_match('/database ".+" does not exist/', $e->getMessage()) === 1) {
+                $message .= ' PostgreSQL connects to a database with the same name as the user when no database is set. Create that database on the database server (for example: CREATE DATABASE "<user>";) or give the user access to it.';
+            }
+
             return [
                 'success' => false,
-                'message' => 'Connection failed: ' . $e->getMessage(),
+                'message' => $message,
                 'response_time' => $responseTime,
             ];
         }

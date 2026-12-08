@@ -14050,7 +14050,7 @@
             "help": {
                 "about_databases": {
                     "title": "About Databases",
-                    "description": "These entries are database hosts (MySQL/MariaDB/PostgreSQL) that customers attach to game servers. Use \"all nodes\" for a shared cluster anyone can use, or assign a host to one Wings node so workloads stay local to that machine."
+                    "description": "These entries are database hosts (MySQL/MariaDB/PostgreSQL) that customers attach to game servers. Use \"all nodes\" for a shared cluster anyone can use, or assign a host to one Wings node so workloads stay local to that machine. The host can also be a separate database-only server that runs no node daemon: enter its hostname or IP and admin credentials, and keep \"All nodes (global)\" so servers on every node can use it."
                 }
             }
         },

@@ -1726,7 +1726,7 @@ class ServerDatabaseController
                     $pdo->exec("CREATE DATABASE {$safeDbName} WITH ENCODING 'UTF8' LC_COLLATE='en_US.UTF-8' LC_CTYPE='en_US.UTF-8'");
 
                     // Create the user
-                    $pdo->exec("CREATE USER {$safeUser} WITH PASSWORD '{$password}'");
+                    $pdo->exec("CREATE USER {$safeUser} WITH PASSWORD " . $pdo->quote($password));
 
                     // Grant privileges to the user on the specific database
                     $pdo->exec("GRANT ALL PRIVILEGES ON DATABASE {$safeDbName} TO {$safeUser}");
