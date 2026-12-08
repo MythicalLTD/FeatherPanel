@@ -47,6 +47,12 @@ import { getApiErrorMessage } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
 import type { BuilderBlock, LogicGraph, PluginSpec } from '@/lib/plugin-builder';
 import {
+    DataTableBlock,
+    FilterBarBlock,
+    SurfaceInteractionProvider,
+    useSurfaceInteraction,
+} from '@/components/plugins/PluginSurfaceRich';
+import {
     asRecords,
     asText,
     readPath,
@@ -158,28 +164,37 @@ export function PluginSurfaceRenderer({
     }, [bindingKey, boundBlocks, loadBinding, mode, plugin]);
 
     return (
-        <div className={cn('space-y-4', className)} {...(testId ? { 'data-testid': testId } : {})}>
-            {blocks.length === 0 ? (
-                <p className='text-muted-foreground py-10 text-center text-sm'>{t('plugins.surface.empty')}</p>
-            ) : (
-                blocks.map((block) => (
-                    <BlockView
-                        key={block.id}
-                        block={block}
-                        mode={mode}
-                        selectedId={selectedId}
-                        onSelect={onSelect}
-                        bound={bound}
-                        loadBinding={loadBinding}
-                        plugin={plugin}
-                        routes={routes}
-                        graphs={graphs}
-                        spec={spec}
-                        context={context}
-                    />
-                ))
-            )}
-        </div>
+        <SurfaceInteractionProvider
+            plugin={plugin}
+            routes={routes}
+            context={context}
+            spec={spec}
+            disabled={mode === 'edit'}
+            blocks={blocks}
+        >
+            <div className={cn('space-y-4', className)} {...(testId ? { 'data-testid': testId } : {})}>
+                {blocks.length === 0 ? (
+                    <p className='text-muted-foreground py-10 text-center text-sm'>{t('plugins.surface.empty')}</p>
+                ) : (
+                    blocks.map((block) => (
+                        <BlockView
+                            key={block.id}
+                            block={block}
+                            mode={mode}
+                            selectedId={selectedId}
+                            onSelect={onSelect}
+                            bound={bound}
+                            loadBinding={loadBinding}
+                            plugin={plugin}
+                            routes={routes}
+                            graphs={graphs}
+                            spec={spec}
+                            context={context}
+                        />
+                    ))
+                )}
+            </div>
+        </SurfaceInteractionProvider>
     );
 }
 
@@ -209,6 +224,7 @@ function BlockView({
     context: SurfaceContext;
 }) {
     const { t } = useTranslation();
+    const interaction = useSurfaceInteraction();
     const selected = selectedId === block.id;
     const p = block.props;
     const state = bound[block.id];
@@ -397,6 +413,13 @@ function BlockView({
                 </div>,
             );
         }
+        case 'data_table':
+            return wrap(<DataTableBlock block={block} />);
+        case 'filter_bar':
+            return wrap(<FilterBarBlock block={block} />);
+        case 'detail_panel':
+            // Rendered under the data table that references it (props.detail_panel).
+            return null;
         case 'list': {
             const rows = asRecords(state?.data, str(p.field));
             return wrap(
@@ -522,7 +545,17 @@ function BlockView({
                               : 'default'
                     }
                     disabled={mode === 'edit'}
-                    onClick={() => void runButton({ block, plugin, routes, spec, context, t, loadBinding })}
+                    onClick={() =>
+                        void runButton({
+                            block,
+                            plugin,
+                            routes,
+                            spec,
+                            context,
+                            t,
+                            refreshTable: interaction.refreshTable,
+                        })
+                    }
                 >
                     {str(p.label) || t('plugins.surface.run')}
                 </Button>,
@@ -753,7 +786,11 @@ function flattenBlocks(blocks: BuilderBlock[]): BuilderBlock[] {
     return out;
 }
 
+/** Blocks that run their route only when the user acts on them. */
+const ACTION_BLOCKS = new Set(['button', 'form', 'toggle', 'select', 'file', 'modal']);
+
 function hasBinding(block: BuilderBlock): boolean {
+    if (ACTION_BLOCKS.has(block.type)) return false;
     const source = String(block.props.source ?? '');
     return (
         source === 'route' ||
@@ -850,7 +887,7 @@ async function runButton({
     spec,
     context,
     t,
-    loadBinding,
+    refreshTable,
 }: {
     block: BuilderBlock;
     plugin: string;
@@ -858,7 +895,7 @@ async function runButton({
     spec: PluginSpec | null;
     context: SurfaceContext;
     t: (key: string, params?: Record<string, string>) => string;
-    loadBinding: (block: BuilderBlock, extra?: Record<string, unknown>) => Promise<void>;
+    refreshTable?: (tableId: string) => void;
 }) {
     const action = str(block.props.action) || 'toast';
     if (action === 'toast') {
@@ -886,7 +923,7 @@ async function runButton({
             });
         }
         toast.success(str(block.props.message) || t('plugins.surface.done'));
-        await loadBinding(block);
+        refreshTable?.(str(block.props.refresh_table));
     } catch (error) {
         toast.error(getApiErrorMessage(error, t, 'plugins.surface.load_failed'));
     }

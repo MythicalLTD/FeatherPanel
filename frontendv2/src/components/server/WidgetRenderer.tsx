@@ -485,7 +485,7 @@ export function WidgetRenderer({
                                             )}
                                         >
                                             <div className='relative h-full w-full' style={iframeProps.containerStyle}>
-                                                {loadingStates[widget.id] !== false && (
+                                                {loadingStates[widget.id] !== false && !isNativeSurface(widget) && (
                                                     <div className='bg-muted/20 absolute inset-0 z-20 flex items-center justify-center'>
                                                         <div className='border-muted-foreground/30 border-t-primary h-7 w-7 animate-spin rounded-full border-2' />
                                                     </div>
