@@ -25,7 +25,7 @@ import { Button } from '@/components/featherui/Button';
 import { Select } from '@/components/ui/select-native';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { getApiErrorMessage } from '@/lib/api-errors';
+import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
 
 import { type NodeForm } from './page';
@@ -138,6 +138,19 @@ export function AllocationFirewallCard({ nodeId, form, setForm }: AllocationFire
                 toast.success(t('admin.node.allocation_firewall.dry_run_done'));
             } else {
                 setPlan(null);
+                const settingsSync = data?.data?.settings_sync as
+                    { applied: boolean; code?: string; error?: string } | undefined;
+                if (settingsSync && !settingsSync.applied) {
+                    toast.warning(
+                        t('admin.node.allocation_firewall.push_failed_sync', {
+                            error: getApiErrorMessageFromPayload(
+                                { message: settingsSync.error, error_code: settingsSync.code },
+                                t,
+                                'common.error',
+                            ),
+                        }),
+                    );
+                }
                 toast.success(
                     result?.changed
                         ? t('admin.node.allocation_firewall.sync_changed')

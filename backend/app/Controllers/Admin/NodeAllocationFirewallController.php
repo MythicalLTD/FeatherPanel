@@ -101,6 +101,16 @@ class NodeAllocationFirewallController
 
         $dryRun = filter_var($request->query->get('dry_run', false), FILTER_VALIDATE_BOOLEAN);
 
+        // A real sync first pushes the saved toggle and backend, so a node that
+        // was offline when the node was saved catches up without another save.
+        $settingsSync = null;
+        if (!$dryRun) {
+            $settingsSync = AllocationFirewallSync::pushSettings($node);
+            if (!$settingsSync['applied'] && ($settingsSync['code'] ?? '') === 'ALLOCATION_FIREWALL_NODE_UNREACHABLE') {
+                return ApiResponse::error('Could not reach the node', 'ALLOCATION_FIREWALL_NODE_UNREACHABLE', 502);
+            }
+        }
+
         try {
             $plan = AllocationFirewallSync::reconcile($node, $dryRun);
         } catch (\Throwable $e) {
@@ -116,10 +126,15 @@ class NodeAllocationFirewallController
             ]);
         }
 
-        return ApiResponse::success([
+        $data = [
             'panel' => $this->panelSettings($node),
             'plan' => $plan,
-        ], $dryRun ? 'Planned allocation firewall changes' : 'Allocation firewall reconciled', 200);
+        ];
+        if ($settingsSync !== null) {
+            $data['settings_sync'] = $settingsSync;
+        }
+
+        return ApiResponse::success($data, $dryRun ? 'Planned allocation firewall changes' : 'Allocation firewall reconciled', 200);
     }
 
     /**
