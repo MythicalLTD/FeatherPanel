@@ -198,7 +198,13 @@ export async function callPluginRoute(
     routeId: string,
     route: SurfaceRoute | undefined,
     context: SurfaceContext,
-    options: { query?: Record<string, string>; body?: Record<string, unknown>; spec?: PluginSpec | null } = {},
+    options: {
+        query?: Record<string, string>;
+        body?: Record<string, unknown>;
+        spec?: PluginSpec | null;
+        /** Also send the query parameters on POST/PUT/... requests (logic graphs read both). */
+        queryOnAllMethods?: boolean;
+    } = {},
 ): Promise<RouteCallResult> {
     if (!route) throw new Error('Route not found');
     const spec = options.spec ?? null;
@@ -227,7 +233,7 @@ export async function callPluginRoute(
     const response = await axios({
         method: method.toLowerCase(),
         url,
-        params: method === 'GET' ? query : undefined,
+        params: method === 'GET' || options.queryOnAllMethods ? query : undefined,
         data: method === 'GET' ? undefined : (options.body ?? query),
         withCredentials: true,
     });
@@ -278,21 +284,48 @@ export async function callPluginGraph(
     const spec = options.spec ?? null;
     const query = Object.fromEntries(Object.entries(options.query ?? {}).filter(([, value]) => value !== ''));
     const body = Object.fromEntries(Object.entries(options.body ?? {}).filter(([, value]) => value !== ''));
+    const match = graphRouteFor(graphId, routes, spec);
+    const route = match?.[1] ?? { area: 'admin', method: 'POST', path: `_graph/${graphId}` };
     if (spec) {
+        // Same request shape as the installed route: its method and path, query and body.
         const response = await axios.post(
             '/api/admin/plugin-builder/dry-run',
-            { spec, graph_id: graphId, input: { query, body } },
+            {
+                spec,
+                graph_id: graphId,
+                input: {
+                    method: (route.method || 'POST').toUpperCase(),
+                    path: '/' + (route.path ?? '').replace(/^\/+/, ''),
+                    query,
+                    body,
+                },
+            },
             { withCredentials: true },
         );
         return dryRunResult(response.data);
     }
+    // Graphs read the query string and the JSON body separately, so both are sent whatever the method.
+    return callPluginRoute(plugin, match?.[0] ?? graphId, route, context, { query, body, queryOnAllMethods: true });
+}
+
+/** Route that serves a logic graph: a declared graph route first, then the generated `_graph/<id>` route. */
+function graphRouteFor(
+    graphId: string,
+    routes: Record<string, SurfaceRoute>,
+    spec: PluginSpec | null,
+): [string, SurfaceRoute] | undefined {
     const entries = Object.entries(routes);
-    const match =
+    const declared = entries.find(([id, route]) => {
+        if (route.handler !== 'graph') return false;
+        if (route.graph_id) return route.graph_id === graphId;
+        const configured = (spec?.routes ?? []).find((item) => item.id === id)?.config?.graph_id;
+        return configured === graphId;
+    });
+    return (
+        declared ??
         entries.find(([, route]) => (route.path ?? '').replace(/^\/+/, '') === `_graph/${graphId}`) ??
-        entries.find(([id]) => id.startsWith('ui_graph_') && id.endsWith(`_${graphId}`));
-    const route = match?.[1] ?? { area: 'admin', method: 'POST', path: `_graph/${graphId}` };
-    // A graph route may be GET (reads the query string) or POST (reads the body).
-    return callPluginRoute(plugin, match?.[0] ?? graphId, route, context, { query, body });
+        entries.find(([id]) => id.startsWith('ui_graph_') && id.endsWith(`_${graphId}`))
+    );
 }
 
 function mappedValues(map: Record<string, string>, row: Row): Record<string, unknown> {
@@ -628,14 +661,15 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
     // Versions, install progress and feedback are tied to the row they were loaded or started for.
     const [loadedVersions, setLoadedVersions] = useState<{ rowKey: string; list: Row[] }>({ rowKey: '', list: [] });
     const [versionId, setVersionId] = useState('');
-    const [busyRow, setBusyRow] = useState<string | null>(null);
-    const [feedback, setFeedback] = useState<{ rowKey: string; text: string }>({ rowKey: '', text: '' });
+    const [pendingRows, setPendingRows] = useState<Record<string, true>>({});
+    const [feedback, setFeedback] = useState<Record<string, string>>({});
+    const pendingRef = useRef<Set<string>>(new Set());
 
     const { plugin, routes, context } = interaction;
     const rowKeyValue = row ? JSON.stringify(row) : '';
     const versions = loadedVersions.rowKey === rowKeyValue ? loadedVersions.list : [];
-    const busy = busyRow === rowKeyValue;
-    const message = feedback.rowKey === rowKeyValue ? feedback.text : '';
+    const busy = Boolean(pendingRows[rowKeyValue]);
+    const message = feedback[rowKeyValue] ?? '';
     const contextKey = JSON.stringify([context.serverUuid ?? '', context.vdsId ?? '', context.webspaceUuid ?? '']);
     const contextRef = useRef(context);
     const specRef = useRef(interaction.spec);
@@ -650,7 +684,6 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
             return;
         }
         let cancelled = false;
-        setFeedback({ rowKey: '', text: '' });
         const query: Record<string, string> = {};
         Object.entries(map).forEach(([key, path]) => {
             query[key] = pickText(row, path);
@@ -669,7 +702,10 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
                 if (cancelled) return;
                 setLoadedVersions({ rowKey: '', list: [] });
                 setVersionId('');
-                setFeedback({ rowKey: rowKeyValue, text: getApiErrorMessage(err, t, 'plugins.surface.load_failed') });
+                setFeedback((current) => ({
+                    ...current,
+                    [rowKeyValue]: getApiErrorMessage(err, t, 'plugins.surface.load_failed'),
+                }));
             });
         return () => {
             cancelled = true;
@@ -691,8 +727,11 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
     const install = async () => {
         if (interaction.disabled || !installRouteId || !versionId || loadedVersions.rowKey !== rowKeyValue) return;
         const startedFor = rowKeyValue;
-        setBusyRow(startedFor);
-        setFeedback({ rowKey: startedFor, text: '' });
+        // One install per row at a time; installs for different rows may run side by side.
+        if (pendingRef.current.has(startedFor)) return;
+        pendingRef.current.add(startedFor);
+        setPendingRows((current) => ({ ...current, [startedFor]: true }));
+        setFeedback((current) => ({ ...current, [startedFor]: '' }));
         try {
             const selected = versions.find((version) => pickText(version, versionIdKey) === versionId) ?? {
                 id: versionId,
@@ -711,14 +750,18 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
                 spec: specRef.current,
                 body,
             });
-            setFeedback({
-                rowKey: startedFor,
-                text: result.message && result.message !== 'OK' ? result.message : t('plugins.surface.installed'),
-            });
+            const text = result.message && result.message !== 'OK' ? result.message : t('plugins.surface.installed');
+            setFeedback((current) => ({ ...current, [startedFor]: text }));
         } catch (err) {
-            setFeedback({ rowKey: startedFor, text: getApiErrorMessage(err, t, 'plugins.surface.load_failed') });
+            const text = getApiErrorMessage(err, t, 'plugins.surface.load_failed');
+            setFeedback((current) => ({ ...current, [startedFor]: text }));
         } finally {
-            setBusyRow((current) => (current === startedFor ? null : current));
+            pendingRef.current.delete(startedFor);
+            setPendingRows((current) => {
+                const next = { ...current };
+                delete next[startedFor];
+                return next;
+            });
         }
     };
 

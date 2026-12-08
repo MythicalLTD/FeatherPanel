@@ -1094,9 +1094,8 @@ class DatabasesController
             $responseTime = round(($endTime - $startTime) * 1000, 2);
 
             $message = 'Connection failed: ' . $e->getMessage();
-            // PostgreSQL connects to a database named after the user when none is given.
-            if (str_starts_with($dsn, 'pgsql:') && preg_match('/database ".+" does not exist/', $e->getMessage()) === 1) {
-                $message .= ' PostgreSQL connects to a database with the same name as the user when no database is set. Create that database on the database server (for example: CREATE DATABASE "<user>";) or give the user access to it.';
+            if ($this->postgresDefaultDatabaseMissing($dsn, $username, $password)) {
+                $message .= ' The server accepted the login for the "postgres" database, so the database the panel connects to by default is missing. Without a database name, PostgreSQL uses the PGDATABASE environment variable or a database with the same name as the user. Create the database named in the error on the database server (for example: CREATE DATABASE "<name>";) or give the user access to it.';
             }
 
             return [
@@ -1104,6 +1103,28 @@ class DatabasesController
                 'message' => $message,
                 'response_time' => $responseTime,
             ];
+        }
+    }
+
+    /**
+     * True when a PostgreSQL login without a database name failed but the same login works for the
+     * "postgres" database, which means the default database (user name or PGDATABASE) is missing.
+     * Checked by connecting instead of reading the error text, which PostgreSQL translates.
+     */
+    private function postgresDefaultDatabaseMissing(string $dsn, string $username, string $password): bool
+    {
+        if (!str_starts_with($dsn, 'pgsql:') || str_contains($dsn, 'dbname=')) {
+            return false;
+        }
+        try {
+            new \PDO($dsn . ';dbname=postgres', $username, $password, [
+                \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+                \PDO::ATTR_TIMEOUT => 10,
+            ]);
+
+            return true;
+        } catch (\PDOException) {
+            return false;
         }
     }
 

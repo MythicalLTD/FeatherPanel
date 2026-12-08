@@ -38,11 +38,12 @@ const sidebar = {
                     delete_installed: { area: 'server', method: 'POST', path: 'delete', handler: 'graph' },
                     check_updates: { area: 'server', method: 'POST', path: 'check-updates', handler: 'graph' },
                     info: { area: 'server', method: 'GET', path: 'info' },
-                    ui_graph_server_stats: {
+                    stats_data: {
                         area: 'server',
                         method: 'POST',
-                        path: '_graph/stats',
+                        path: 'stats-data',
                         handler: 'graph',
+                        graph_id: 'stats',
                     },
                 },
                 blocks: [
@@ -233,7 +234,7 @@ test('native Builder Studio page shows rich components without the iframe loadin
             infoQueries.push(new URL(request.url()).searchParams.toString());
             return ok({ shown: true });
         })
-        .post(`${addon}/_graph/stats`, () => ok([{ metric: 'tps-20' }]));
+        .post(`${addon}/stats-data`, () => ok([{ metric: 'tps-20' }]));
 
     await page.addInitScript((theme) => window.localStorage.setItem('theme', theme), process.env.E2E_THEME ?? 'dark');
     await page.goto(`/server/${SERVER_SHORT}/plugin-manager`);
