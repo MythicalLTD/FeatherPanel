@@ -260,6 +260,8 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                             routes: (matchingItem.routes ?? {}) as Record<string, SurfaceRoute>,
                         });
                         setIframeSrc(null);
+                        // Native pages render in-panel, so no iframe ever loads and clears this.
+                        setIframeLoading(false);
                         return;
                     }
                     setNativeSurface(null);
@@ -492,7 +494,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                 </div>
             )}
 
-            {iframeLoading && (
+            {iframeLoading && iframeSrc && (
                 <div className='bg-background/20 absolute inset-0 z-20 flex flex-col items-center justify-center backdrop-blur-sm'>
                     <div className='relative mb-6'>
                         <div className='border-muted border-t-primary h-16 w-16 animate-spin rounded-full border-4' />

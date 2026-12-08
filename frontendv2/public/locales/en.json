@@ -19012,7 +19012,15 @@
             "choose_file": "Choose file",
             "save": "Save",
             "saved": "Saved.",
-            "done": "Done."
+            "done": "Done.",
+            "any": "Any",
+            "search": "Search",
+            "details": "Details",
+            "version": "Version",
+            "no_versions": "No versions",
+            "install": "Install",
+            "installing": "Installing…",
+            "installed": "Installed"
         }
     },
     "public": {

@@ -92,3 +92,61 @@ export function renderInlineMarkdown(text: string): string {
         .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
         .replace(/(?<![*\w])\*([^*\n]+)\*(?![*\w])/g, '<em>$1</em>');
 }
+
+/**
+ * Rows of a bound response. Plugin routes answer with a plain list, a
+ * `{ data: [...] }` page (Modrinth search) or `{ rows | items: [...] }`.
+ */
+export function surfaceRows(data: unknown, field = ''): Record<string, unknown>[] {
+    let value = field ? readPath(data, field) : data;
+    if (!Array.isArray(value) && value && typeof value === 'object') {
+        const obj = value as Record<string, unknown>;
+        for (const key of ['data', 'rows', 'items']) {
+            if (Array.isArray(obj[key])) {
+                value = obj[key];
+                break;
+            }
+        }
+    }
+    const rows = Array.isArray(value) ? value : [];
+    return rows.filter(
+        (row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object' && !Array.isArray(row),
+    );
+}
+
+export interface SurfacePagination {
+    current_page: number;
+    total_pages: number;
+}
+
+export function surfacePagination(data: unknown): SurfacePagination | null {
+    const candidates = [data, data && typeof data === 'object' ? (data as Record<string, unknown>).data : undefined];
+    for (const candidate of candidates) {
+        const meta = candidate && typeof candidate === 'object' ? (candidate as Record<string, unknown>).meta : null;
+        const pagination = meta && typeof meta === 'object' ? (meta as Record<string, unknown>).pagination : undefined;
+        if (pagination && typeof pagination === 'object') {
+            const p = pagination as Record<string, unknown>;
+            const current = Number(p.current_page ?? 1);
+            const total = Number(p.total_pages ?? 1);
+            return {
+                current_page: Number.isFinite(current) && current > 0 ? current : 1,
+                total_pages: Number.isFinite(total) && total > 0 ? total : 1,
+            };
+        }
+    }
+    return null;
+}
+
+/** Value at a dotted path, as text. */
+export function pickText(row: unknown, path: string): string {
+    return asText(readPath(row, path));
+}
+
+export function stringMap(value: unknown): Record<string, string> {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    const out: Record<string, string> = {};
+    for (const [key, path] of Object.entries(value as Record<string, unknown>)) {
+        if (typeof path === 'string') out[key] = path;
+    }
+    return out;
+}
