@@ -198,7 +198,13 @@ export async function callPluginRoute(
     routeId: string,
     route: SurfaceRoute | undefined,
     context: SurfaceContext,
-    options: { query?: Record<string, string>; body?: Record<string, unknown>; spec?: PluginSpec | null } = {},
+    options: {
+        query?: Record<string, string>;
+        body?: Record<string, unknown>;
+        spec?: PluginSpec | null;
+        /** Also send the query parameters on POST/PUT/... requests (logic graphs read both). */
+        queryOnAllMethods?: boolean;
+    } = {},
 ): Promise<RouteCallResult> {
     if (!route) throw new Error('Route not found');
     const spec = options.spec ?? null;
@@ -218,9 +224,7 @@ export async function callPluginRoute(
             },
             { withCredentials: true },
         );
-        const payload = response.data?.data ?? response.data;
-        if (payload?.error) throw new Error(String(payload.error));
-        return { data: payload?.result ?? payload, message: '' };
+        return dryRunResult(response.data);
     }
     const url = resolvePluginRouteUrl(plugin, route, context);
     if (!url || url.includes('{uuidShort}')) throw new Error('Route not found');
@@ -229,7 +233,7 @@ export async function callPluginRoute(
     const response = await axios({
         method: method.toLowerCase(),
         url,
-        params: method === 'GET' ? query : undefined,
+        params: method === 'GET' || options.queryOnAllMethods ? query : undefined,
         data: method === 'GET' ? undefined : (options.body ?? query),
         withCredentials: true,
     });
@@ -247,6 +251,81 @@ export async function callPluginRoute(
             ? ((payload as Record<string, unknown>).message as string)
             : '';
     return { data, message };
+}
+
+/** Result of the Builder Studio dry-run endpoint; a graph that finished with an error response is a failure. */
+function dryRunResult(body: unknown): RouteCallResult {
+    const envelope = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+    const payload = (envelope.data && typeof envelope.data === 'object' ? envelope.data : envelope) as Record<
+        string,
+        unknown
+    >;
+    if (payload.error) throw new Error(String(payload.error));
+    const status = Number(payload.response_status ?? 0);
+    if (Number.isFinite(status) && status >= 400) {
+        const message = payload.response_message;
+        throw new Error(typeof message === 'string' && message ? message : 'Request failed');
+    }
+    return { data: 'result' in payload ? payload.result : payload, message: '' };
+}
+
+/**
+ * Runs a logic graph a block is bound to (source = graph).
+ * Builder Studio preview: dry-run endpoint. Installed plugin: the generated `_graph/<id>` route.
+ */
+export async function callPluginGraph(
+    plugin: string,
+    graphId: string,
+    routes: Record<string, SurfaceRoute>,
+    context: SurfaceContext,
+    options: { query?: Record<string, string>; body?: Record<string, string>; spec?: PluginSpec | null } = {},
+): Promise<RouteCallResult> {
+    if (!graphId) return { data: null, message: '' };
+    const spec = options.spec ?? null;
+    const query = Object.fromEntries(Object.entries(options.query ?? {}).filter(([, value]) => value !== ''));
+    const body = Object.fromEntries(Object.entries(options.body ?? {}).filter(([, value]) => value !== ''));
+    const match = graphRouteFor(graphId, routes, spec);
+    const route = match?.[1] ?? { area: 'admin', method: 'POST', path: `_graph/${graphId}` };
+    if (spec) {
+        // Same request shape as the installed route: its method and path, query and body.
+        const response = await axios.post(
+            '/api/admin/plugin-builder/dry-run',
+            {
+                spec,
+                graph_id: graphId,
+                input: {
+                    method: (route.method || 'POST').toUpperCase(),
+                    path: '/' + (route.path ?? '').replace(/^\/+/, ''),
+                    query,
+                    body,
+                },
+            },
+            { withCredentials: true },
+        );
+        return dryRunResult(response.data);
+    }
+    // Graphs read the query string and the JSON body separately, so both are sent whatever the method.
+    return callPluginRoute(plugin, match?.[0] ?? graphId, route, context, { query, body, queryOnAllMethods: true });
+}
+
+/** Route that serves a logic graph: a declared graph route first, then the generated `_graph/<id>` route. */
+function graphRouteFor(
+    graphId: string,
+    routes: Record<string, SurfaceRoute>,
+    spec: PluginSpec | null,
+): [string, SurfaceRoute] | undefined {
+    const entries = Object.entries(routes);
+    const declared = entries.find(([id, route]) => {
+        if (route.handler !== 'graph') return false;
+        if (route.graph_id) return route.graph_id === graphId;
+        const configured = (spec?.routes ?? []).find((item) => item.id === id)?.config?.graph_id;
+        return configured === graphId;
+    });
+    return (
+        declared ??
+        entries.find(([, route]) => (route.path ?? '').replace(/^\/+/, '') === `_graph/${graphId}`) ??
+        entries.find(([id]) => id.startsWith('ui_graph_') && id.endsWith(`_${graphId}`))
+    );
 }
 
 function mappedValues(map: Record<string, string>, row: Row): Record<string, unknown> {
@@ -347,20 +426,30 @@ export function DataTableBlock({ block }: { block: BuilderBlock }) {
     const [busyAction, setBusyAction] = useState('');
 
     const field = str(p.field);
-    const source = str(p.source) || (routeId ? 'route' : 'static');
+    const graphId = str(p.graph_id);
+    const source = str(p.source) || (graphId ? 'graph' : routeId ? 'route' : 'static');
+    const fromGraph = source === 'graph' && graphId !== '';
 
     useEffect(() => {
-        if (source === 'static' || !routeId) {
+        if (source === 'static' || (!fromGraph && !routeId)) {
             setRows([]);
             return;
         }
         let cancelled = false;
         setLoading(true);
         setError(null);
-        callPluginRoute(plugin, routeId, routes[routeId], contextRef.current, {
-            spec: specRef.current,
-            query: JSON.parse(queryKey) as Record<string, string>,
-        })
+        const requestQuery = JSON.parse(queryKey) as Record<string, string>;
+        (fromGraph
+            ? callPluginGraph(plugin, graphId, routes, contextRef.current, {
+                  spec: specRef.current,
+                  query: requestQuery,
+                  body: requestQuery,
+              })
+            : callPluginRoute(plugin, routeId, routes[routeId], contextRef.current, {
+                  spec: specRef.current,
+                  query: requestQuery,
+              })
+        )
             .then((result) => {
                 if (cancelled) return;
                 setRows(surfaceRows(result.data, field));
@@ -380,7 +469,7 @@ export function DataTableBlock({ block }: { block: BuilderBlock }) {
         };
         // t is stable enough; re-running on locale change is not needed here.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [plugin, routes, contextKey, routeId, source, field, queryKey, refreshVersion]);
+    }, [plugin, routes, contextKey, routeId, graphId, fromGraph, source, field, queryKey, refreshVersion]);
 
     const selectedRow = detailId ? interaction.selected[detailId] : null;
     const selectedKey = selectedRow ? rowKey(selectedRow, -1) : null;
@@ -394,9 +483,21 @@ export function DataTableBlock({ block }: { block: BuilderBlock }) {
         const key = `${rowKey(row, index)}:${action.id || action.label}`;
         setBusyAction(key);
         try {
+            const values = mappedValues(stringMap(action.map), row);
+            const isGet = (routes[action.route].method || 'GET').toUpperCase() === 'GET';
             const result = await callPluginRoute(plugin, action.route, routes[action.route], context, {
                 spec: specRef.current,
-                body: mappedValues(stringMap(action.map), row),
+                // GET routes read their input from the query string, other methods from the JSON body.
+                ...(isGet
+                    ? {
+                          query: Object.fromEntries(
+                              Object.entries(values).map(([key, value]) => [
+                                  key,
+                                  value === undefined || value === null ? '' : String(value),
+                              ]),
+                          ),
+                      }
+                    : { body: values }),
             });
             toast.success(result.message && result.message !== 'OK' ? result.message : t('plugins.surface.done'));
             interaction.refreshTable(block.id);
@@ -439,11 +540,21 @@ export function DataTableBlock({ block }: { block: BuilderBlock }) {
                                         key={key}
                                         data-testid='plugin-surface-data-row'
                                         className={cn(
-                                            selectable && 'cursor-pointer',
+                                            selectable &&
+                                                'focus-visible:ring-ring cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset',
                                             selectedKey === key && 'bg-primary/10',
                                         )}
+                                        tabIndex={selectable ? 0 : undefined}
+                                        aria-selected={selectable ? selectedKey === key : undefined}
                                         onClick={() => {
                                             if (selectable) interaction.selectRow(detailId, row);
+                                        }}
+                                        onKeyDown={(event) => {
+                                            if (!selectable || event.target !== event.currentTarget) return;
+                                            if (event.key === 'Enter' || event.key === ' ') {
+                                                event.preventDefault();
+                                                interaction.selectRow(detailId, row);
+                                            }
                                         }}
                                     >
                                         {iconKey && (
@@ -547,13 +658,19 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
     const versionIdKey = str(p.version_id_key) || 'id';
     const versionLabelKey = str(p.version_label_key) || 'name';
 
-    const [versions, setVersions] = useState<Row[]>([]);
+    // Versions, install progress and feedback are tied to the row they were loaded or started for.
+    const [loadedVersions, setLoadedVersions] = useState<{ rowKey: string; list: Row[] }>({ rowKey: '', list: [] });
     const [versionId, setVersionId] = useState('');
-    const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState('');
+    const [pendingRows, setPendingRows] = useState<Record<string, true>>({});
+    const [feedback, setFeedback] = useState<Record<string, string>>({});
+    const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
+    const pendingRef = useRef<Set<string>>(new Set());
 
     const { plugin, routes, context } = interaction;
     const rowKeyValue = row ? JSON.stringify(row) : '';
+    const versions = loadedVersions.rowKey === rowKeyValue ? loadedVersions.list : [];
+    const busy = Boolean(pendingRows[rowKeyValue]);
+    const message = feedback[rowKeyValue] || loadErrors[rowKeyValue] || '';
     const contextKey = JSON.stringify([context.serverUuid ?? '', context.vdsId ?? '', context.webspaceUuid ?? '']);
     const contextRef = useRef(context);
     const specRef = useRef(interaction.spec);
@@ -561,13 +678,13 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
     contextRef.current = context;
 
     useEffect(() => {
+        // Drop the previous row's versions and selection right away so they cannot be installed for this row.
+        setLoadedVersions({ rowKey: '', list: [] });
+        setVersionId('');
         if (!row || !versionsRouteId) {
-            setVersions([]);
-            setVersionId('');
             return;
         }
         let cancelled = false;
-        setMessage('');
         const query: Record<string, string> = {};
         Object.entries(map).forEach(([key, path]) => {
             query[key] = pickText(row, path);
@@ -579,14 +696,23 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
             .then((result) => {
                 if (cancelled) return;
                 const list = surfaceRows(result.data);
-                setVersions(list);
+                setLoadedVersions({ rowKey: rowKeyValue, list });
+                setLoadErrors((current) => {
+                    if (!(rowKeyValue in current)) return current;
+                    const next = { ...current };
+                    delete next[rowKeyValue];
+                    return next;
+                });
                 setVersionId(list[0] ? pickText(list[0], versionIdKey) : '');
             })
             .catch((err: unknown) => {
                 if (cancelled) return;
-                setVersions([]);
+                setLoadedVersions({ rowKey: '', list: [] });
                 setVersionId('');
-                setMessage(getApiErrorMessage(err, t, 'plugins.surface.load_failed'));
+                setLoadErrors((current) => ({
+                    ...current,
+                    [rowKeyValue]: getApiErrorMessage(err, t, 'plugins.surface.load_failed'),
+                }));
             });
         return () => {
             cancelled = true;
@@ -606,9 +732,13 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
     }
 
     const install = async () => {
-        if (interaction.disabled || !installRouteId || !versionId) return;
-        setBusy(true);
-        setMessage('');
+        if (interaction.disabled || !installRouteId || !versionId || loadedVersions.rowKey !== rowKeyValue) return;
+        const startedFor = rowKeyValue;
+        // One install per row at a time; installs for different rows may run side by side.
+        if (pendingRef.current.has(startedFor)) return;
+        pendingRef.current.add(startedFor);
+        setPendingRows((current) => ({ ...current, [startedFor]: true }));
+        setFeedback((current) => ({ ...current, [startedFor]: '' }));
         try {
             const selected = versions.find((version) => pickText(version, versionIdKey) === versionId) ?? {
                 id: versionId,
@@ -627,11 +757,18 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
                 spec: specRef.current,
                 body,
             });
-            setMessage(result.message && result.message !== 'OK' ? result.message : t('plugins.surface.installed'));
+            const text = result.message && result.message !== 'OK' ? result.message : t('plugins.surface.installed');
+            setFeedback((current) => ({ ...current, [startedFor]: text }));
         } catch (err) {
-            setMessage(getApiErrorMessage(err, t, 'plugins.surface.load_failed'));
+            const text = getApiErrorMessage(err, t, 'plugins.surface.load_failed');
+            setFeedback((current) => ({ ...current, [startedFor]: text }));
         } finally {
-            setBusy(false);
+            pendingRef.current.delete(startedFor);
+            setPendingRows((current) => {
+                const next = { ...current };
+                delete next[startedFor];
+                return next;
+            });
         }
     };
 

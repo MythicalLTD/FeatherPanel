@@ -18,6 +18,8 @@ export interface SurfaceRoute {
     method?: string;
     path?: string;
     handler?: string;
+    /** Logic graph a `graph` handler route runs. */
+    graph_id?: string;
 }
 
 export interface SurfaceContext {

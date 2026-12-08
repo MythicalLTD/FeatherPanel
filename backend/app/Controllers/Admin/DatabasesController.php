@@ -1093,11 +1093,38 @@ class DatabasesController
             $endTime = microtime(true);
             $responseTime = round(($endTime - $startTime) * 1000, 2);
 
+            $message = 'Connection failed: ' . $e->getMessage();
+            if ($this->postgresDefaultDatabaseMissing($dsn, $username, $password)) {
+                $message .= ' The same login works for the "postgres" database. Without a database name, PostgreSQL connects to the database set in PGDATABASE or to one with the same name as the user. A possible cause is that this database does not exist or that the server does not allow this user to connect to it; check the database named in the error above.';
+            }
+
             return [
                 'success' => false,
-                'message' => 'Connection failed: ' . $e->getMessage(),
+                'message' => $message,
                 'response_time' => $responseTime,
             ];
+        }
+    }
+
+    /**
+     * True when a PostgreSQL login without a database name failed but the same login works for the
+     * "postgres" database. Points at the default database (user name or PGDATABASE) as a possible
+     * cause. Checked by connecting instead of reading the error text, which PostgreSQL translates.
+     */
+    private function postgresDefaultDatabaseMissing(string $dsn, string $username, string $password): bool
+    {
+        if (!str_starts_with($dsn, 'pgsql:') || str_contains($dsn, 'dbname=')) {
+            return false;
+        }
+        try {
+            new \PDO($dsn . ';dbname=postgres', $username, $password, [
+                \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+                \PDO::ATTR_TIMEOUT => 10,
+            ]);
+
+            return true;
+        } catch (\PDOException) {
+            return false;
         }
     }
 

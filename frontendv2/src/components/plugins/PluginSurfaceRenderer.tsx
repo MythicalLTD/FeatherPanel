@@ -786,8 +786,11 @@ function flattenBlocks(blocks: BuilderBlock[]): BuilderBlock[] {
     return out;
 }
 
-/** Blocks that run their route only when the user acts on them. */
-const ACTION_BLOCKS = new Set(['button', 'form', 'toggle', 'select', 'file', 'modal']);
+/**
+ * Blocks that run their route only when the user acts on them, or that load their own data
+ * (a data table owns its query, pagination and refresh requests).
+ */
+const ACTION_BLOCKS = new Set(['button', 'form', 'toggle', 'select', 'file', 'modal', 'data_table']);
 
 function hasBinding(block: BuilderBlock): boolean {
     if (ACTION_BLOCKS.has(block.type)) return false;
