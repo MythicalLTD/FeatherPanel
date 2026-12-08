@@ -250,10 +250,4 @@ test('native Builder Studio page shows rich components without the iframe loadin
     await expect(native.getByText('5.4.1')).toBeVisible();
     expect(api.callsTo('POST', `${addon}/check-updates`)).toHaveLength(1);
     await expect(native.getByRole('button', { name: 'Delete' })).toBeVisible();
-
-    await native.getByRole('tab', { name: 'Browse' }).click();
-    await page.screenshot({
-        path: `/workspace/fp-issues-dec8/shots/native-rich-${process.env.E2E_THEME ?? 'dark'}.png`,
-        fullPage: true,
-    });
 });
