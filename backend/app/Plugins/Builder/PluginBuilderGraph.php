@@ -434,6 +434,14 @@ class PluginBuilderGraph
                 [],
                 is_string($input['body'] ?? null) ? $input['body'] : (isset($input['body']) ? (string) json_encode($input['body']) : '')
             );
+            // Request::create() puts the parameters in the request bag for POST and other methods;
+            // query parameters always belong in the query bag, as on a real request.
+            if (is_array($input['query'] ?? null)) {
+                $request->query->replace($input['query']);
+                if ($request->getMethod() !== 'GET') {
+                    $request->request->replace([]);
+                }
+            }
         }
         $tables = array_values(array_filter(array_map(
             static fn (mixed $t): string => is_array($t) ? (string) ($t['name'] ?? '') : '',

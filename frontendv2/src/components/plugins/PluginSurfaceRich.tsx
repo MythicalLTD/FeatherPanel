@@ -663,13 +663,14 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
     const [versionId, setVersionId] = useState('');
     const [pendingRows, setPendingRows] = useState<Record<string, true>>({});
     const [feedback, setFeedback] = useState<Record<string, string>>({});
+    const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
     const pendingRef = useRef<Set<string>>(new Set());
 
     const { plugin, routes, context } = interaction;
     const rowKeyValue = row ? JSON.stringify(row) : '';
     const versions = loadedVersions.rowKey === rowKeyValue ? loadedVersions.list : [];
     const busy = Boolean(pendingRows[rowKeyValue]);
-    const message = feedback[rowKeyValue] ?? '';
+    const message = feedback[rowKeyValue] || loadErrors[rowKeyValue] || '';
     const contextKey = JSON.stringify([context.serverUuid ?? '', context.vdsId ?? '', context.webspaceUuid ?? '']);
     const contextRef = useRef(context);
     const specRef = useRef(interaction.spec);
@@ -696,13 +697,19 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
                 if (cancelled) return;
                 const list = surfaceRows(result.data);
                 setLoadedVersions({ rowKey: rowKeyValue, list });
+                setLoadErrors((current) => {
+                    if (!(rowKeyValue in current)) return current;
+                    const next = { ...current };
+                    delete next[rowKeyValue];
+                    return next;
+                });
                 setVersionId(list[0] ? pickText(list[0], versionIdKey) : '');
             })
             .catch((err: unknown) => {
                 if (cancelled) return;
                 setLoadedVersions({ rowKey: '', list: [] });
                 setVersionId('');
-                setFeedback((current) => ({
+                setLoadErrors((current) => ({
                     ...current,
                     [rowKeyValue]: getApiErrorMessage(err, t, 'plugins.surface.load_failed'),
                 }));

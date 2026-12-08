@@ -1095,7 +1095,7 @@ class DatabasesController
 
             $message = 'Connection failed: ' . $e->getMessage();
             if ($this->postgresDefaultDatabaseMissing($dsn, $username, $password)) {
-                $message .= ' The server accepted the login for the "postgres" database, so the database the panel connects to by default is missing. Without a database name, PostgreSQL uses the PGDATABASE environment variable or a database with the same name as the user. Create the database named in the error on the database server (for example: CREATE DATABASE "<name>";) or give the user access to it.';
+                $message .= ' The same login works for the "postgres" database. Without a database name, PostgreSQL connects to the database set in PGDATABASE or to one with the same name as the user. A possible cause is that this database does not exist or that the server does not allow this user to connect to it; check the database named in the error above.';
             }
 
             return [
@@ -1108,8 +1108,8 @@ class DatabasesController
 
     /**
      * True when a PostgreSQL login without a database name failed but the same login works for the
-     * "postgres" database, which means the default database (user name or PGDATABASE) is missing.
-     * Checked by connecting instead of reading the error text, which PostgreSQL translates.
+     * "postgres" database. Points at the default database (user name or PGDATABASE) as a possible
+     * cause. Checked by connecting instead of reading the error text, which PostgreSQL translates.
      */
     private function postgresDefaultDatabaseMissing(string $dsn, string $username, string $password): bool
     {

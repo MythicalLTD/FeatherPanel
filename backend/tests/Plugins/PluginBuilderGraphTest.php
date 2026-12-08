@@ -394,6 +394,22 @@ class PluginBuilderGraphTest extends TestCase
         $this->assertNotEmpty($errors);
     }
 
+    public function testDryRunKeepsQueryParametersForPostRequests(): void
+    {
+        $spec = $this->specWithGraph($this->branchGraph());
+        $post = PluginBuilderGraph::dryRun($spec, 'welcome', [
+            'method' => 'POST',
+            'path' => '/welcome',
+            'query' => ['flag' => 'yes'],
+            'body' => ['page' => 2],
+        ]);
+        $this->assertNull($post['error']);
+        $this->assertSame(['ok' => true], $post['result']);
+
+        $get = PluginBuilderGraph::dryRun($spec, 'welcome', ['method' => 'GET', 'path' => '/welcome', 'query' => ['flag' => 'no']]);
+        $this->assertSame(['ok' => false], $get['result']);
+    }
+
     public function testSidebarRouteMapNamesTheGraphOfAGraphRoute(): void
     {
         $spec = $this->specWithGraph($this->branchGraph());
