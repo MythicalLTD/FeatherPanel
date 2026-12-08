@@ -42,70 +42,90 @@ class PluginSettings extends PluginDB
         self::validateInput($identifier, $key);
 
         $conn = Database::getPdoConnection();
-        $conn->beginTransaction();
+        $maxAttempts = 3;
 
-        try {
-            // Check if setting already exists
-            $stmt = $conn->prepare('
-					SELECT id 	
-					FROM featherpanel_addons_settings 
-					WHERE identifier = :identifier 
-					AND `key` = :key
-					LIMIT 1
-				');
+        for ($attempt = 1; $attempt <= $maxAttempts; ++$attempt) {
+            try {
+                $conn->beginTransaction();
 
-            $stmt->execute([
-                ':identifier' => self::sanitizeInput($identifier),
-                ':key' => self::sanitizeInput($key),
-            ]);
+                // Check if setting already exists. A concurrent transaction may update
+                // the row after this snapshot read, so MariaDB can reject the later UPDATE
+                // with ER_CHECKREAD (1020) when innodb_snapshot_isolation is enabled.
+                $stmt = $conn->prepare('
+                    SELECT id
+                    FROM featherpanel_addons_settings
+                    WHERE identifier = :identifier
+                    AND `key` = :key
+                    LIMIT 1
+                ');
 
-            $exists = $stmt->fetch(\PDO::FETCH_ASSOC);
-            // Store raw string values: JSON and other structured settings must not pass through
-            // htmlspecialchars() (used by sanitizeInput), or quotes become entities and break decode.
-            // Identifier/key are still validated; PDO parameters prevent SQL injection on the value.
-            $value = $settings['value'] ?? '';
-            if (!is_string($value)) {
-                $value = (string) $value;
-            }
-            if ($value === PluginSettingCrypto::MASK && PluginSettingCrypto::isSensitiveType(PluginSettingCrypto::fieldType($identifier, $key))) {
-                $conn->rollBack();
+                $stmt->execute([
+                    ':identifier' => self::sanitizeInput($identifier),
+                    ':key' => self::sanitizeInput($key),
+                ]);
+
+                $exists = $stmt->fetch(\\PDO::FETCH_ASSOC);
+                // Store raw string values: JSON and other structured settings must not pass through
+                // htmlspecialchars() (used by sanitizeInput), or quotes become entities and break decode.
+                // Identifier/key are still validated; PDO parameters prevent SQL injection on the value.
+                $value = $settings['value'] ?? '';
+                if (!is_string($value)) {
+                    $value = (string) $value;
+                }
+                if ($value === PluginSettingCrypto::MASK && PluginSettingCrypto::isSensitiveType(PluginSettingCrypto::fieldType($identifier, $key))) {
+                    $conn->rollBack();
+
+                    return;
+                }
+
+                $value = PluginSettingCrypto::encryptIfSensitive($identifier, $key, $value);
+
+                if ($exists) {
+                    $stmt = $conn->prepare("
+                        UPDATE featherpanel_addons_settings
+                        SET value = :value,
+                            date = CURRENT_TIMESTAMP,
+                            deleted = 'false'
+                        WHERE identifier = :identifier
+                        AND `key` = :key
+                    ");
+                } else {
+                    $stmt = $conn->prepare("
+                        INSERT INTO featherpanel_addons_settings
+                        (identifier, `key`, value, locked, deleted, date)
+                        VALUES (:identifier, :key, :value, 'false', 'false', CURRENT_TIMESTAMP)
+                    ");
+                }
+
+                $stmt->execute([
+                    ':identifier' => $identifier,
+                    ':key' => $key,
+                    ':value' => $value,
+                ]);
+
+                $conn->commit();
 
                 return;
-            }
-            try {
-                $value = PluginSettingCrypto::encryptIfSensitive($identifier, $key, $value);
-            } catch (\Throwable $e) {
-                $conn->rollBack();
+            } catch (\\PDOException $e) {
+                if ($conn->inTransaction()) {
+                    $conn->rollBack();
+                }
+
+                if ($attempt < $maxAttempts && self::isRecordChangedError($e)) {
+                    // Start a fresh transaction so the next SELECT sees the latest committed row.
+                    usleep(10000 * $attempt);
+
+                    continue;
+                }
+
+                throw new \\PDOException('Failed to set setting: ' . $e->getMessage(), (int) $e->getCode(), $e);
+            } catch (\\Throwable $e) {
+                if ($conn->inTransaction()) {
+                    $conn->rollBack();
+                }
+
                 throw $e;
             }
-
-            if ($exists) {
-                $stmt = $conn->prepare("
-						UPDATE featherpanel_addons_settings 
-						SET value = :value, 
-							date = CURRENT_TIMESTAMP,
-							deleted = 'false'
-						WHERE identifier = :identifier 
-						AND `key` = :key
-					");
-            } else {
-                $stmt = $conn->prepare("
-						INSERT INTO featherpanel_addons_settings 
-						(identifier, `key`, value, locked, deleted, date) 
-						VALUES (:identifier, :key, :value, 'false', 'false', CURRENT_TIMESTAMP)
-					");
-            }
-
-            $stmt->execute([
-                ':identifier' => $identifier,
-                ':key' => $key,
-                ':value' => $value,
-            ]);
-
-            $conn->commit();
-        } catch (\PDOException $e) {
-            $conn->rollBack();
-            throw new \PDOException('Failed to set setting: ' . $e->getMessage());
         }
     }
 
@@ -285,6 +305,16 @@ class PluginSettings extends PluginDB
         $stmt->execute([':identifier' => self::sanitizeInput($identifier)]);
 
         return $stmt->rowCount();
+    }
+
+    /**
+     * Check whether a PDO error is MariaDB/MySQL ER_CHECKREAD (1020).
+     *
+     * @param \\PDOException $exception The database exception
+     */
+    private static function isRecordChangedError(\\PDOException $exception): bool
+    {
+        return isset($exception->errorInfo[1]) && (int) $exception->errorInfo[1] === 1020;
     }
 
     /**
