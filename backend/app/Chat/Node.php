@@ -136,11 +136,11 @@ class Node
             $errors[] = 'CPU shares must be a number between 0 and 262144';
         }
 
-        if (isset($data['allocation_firewall_enabled']) && !in_array($data['allocation_firewall_enabled'], [0, 1, '0', '1', true, false], true)) {
+        if (array_key_exists('allocation_firewall_enabled', $data) && !in_array($data['allocation_firewall_enabled'], [0, 1, '0', '1', true, false], true)) {
             $errors[] = 'allocation_firewall_enabled must be a boolean';
         }
 
-        if (isset($data['allocation_firewall_backend']) && !in_array($data['allocation_firewall_backend'], self::ALLOCATION_FIREWALL_BACKENDS, true)) {
+        if (array_key_exists('allocation_firewall_backend', $data) && !in_array($data['allocation_firewall_backend'], self::ALLOCATION_FIREWALL_BACKENDS, true)) {
             $errors[] = 'allocation_firewall_backend must be one of: ' . implode(', ', self::ALLOCATION_FIREWALL_BACKENDS);
         }
 

@@ -105,6 +105,11 @@ for (const theme of ['dark', 'light'] as const) {
                     : ok({
                           panel: { enabled: true, backend: 'auto' },
                           plan: { ...plan, dry_run: false, changed: true },
+                          settings_sync: {
+                              applied: false,
+                              code: 'ALLOCATION_FIREWALL_CONFIG_IGNORED',
+                              error: 'ignored',
+                          },
                       }),
             )
             .patch(`/api/admin/nodes/${node.id}`, ok({ node, allocation_firewall_sync: { applied: true } }));
@@ -117,10 +122,18 @@ for (const theme of ['dark', 'light'] as const) {
         await expect(page.getByText('IPv4: 2 of 4 rules applied')).toBeVisible();
         await expect(page.getByText('ufw detected')).toBeVisible();
         // Wings reports the firewall on while the saved node still has it off.
-        await expect(page.getByText('Save the node to apply this change on Wings')).toBeVisible();
+        await expect(
+            page.getByText(
+                'Wings does not have this setting yet. Save the node, or use Sync now if it is already saved.',
+            ),
+        ).toBeVisible();
 
         await page.getByRole('switch').click();
-        await expect(page.getByText('Save the node to apply this change on Wings')).toBeHidden();
+        await expect(
+            page.getByText(
+                'Wings does not have this setting yet. Save the node, or use Sync now if it is already saved.',
+            ),
+        ).toBeHidden();
 
         await page.getByRole('button', { name: 'Dry run' }).click();
         await expect(page.getByText('Dry run result')).toBeVisible();
@@ -131,6 +144,11 @@ for (const theme of ['dark', 'light'] as const) {
 
         await page.getByRole('button', { name: 'Sync now' }).click();
         await expect(page.getByText('Firewall rules updated')).toBeVisible();
+        await expect(
+            page.getByText(
+                /The allocation firewall setting was not pushed to Wings: The node ignores panel config updates/,
+            ),
+        ).toBeVisible();
         const reconciles = api.callsTo('POST', `/api/admin/nodes/${node.id}/allocation-firewall/reconcile`);
         expect(reconciles.map((c) => c.query.get('dry_run'))).toEqual(['1', null]);
 

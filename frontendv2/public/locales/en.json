@@ -9170,7 +9170,7 @@
                 "backend_auto": "Automatic",
                 "backend_iptables": "iptables",
                 "backend_help": "Automatic uses iptables. ufw and firewalld are detected and shown below but not managed yet.",
-                "save_to_apply": "Save the node to apply this change on Wings",
+                "save_to_apply": "Wings does not have this setting yet. Save the node, or use Sync now if it is already saved.",
                 "status_title": "Node status",
                 "refresh": "Refresh",
                 "dry_run": "Dry run",
@@ -9197,7 +9197,8 @@
                 "plan_title": "Dry run result",
                 "plan_nothing": "Nothing to change",
                 "plan_changes": "Changes pending",
-                "push_failed": "Node saved, but the allocation firewall setting was not pushed to Wings: {{error}}"
+                "push_failed": "Node saved, but the allocation firewall setting was not pushed to Wings: {{error}}. Use Sync now once the node is back.",
+                "push_failed_sync": "The allocation firewall setting was not pushed to Wings: {{error}}"
             },
             "form": {
                 "create_title": "Create Node",
@@ -9444,6 +9445,7 @@
                     "update_success": "Allocation updated successfully",
                     "update_failed": "Failed to update allocation",
                     "bulk_address_success": "Allocation IP/Alias updated successfully",
+                    "wings_sync_failed": "Saved, but Wings did not sync {{count}} server(s) (IDs: {{servers}}). They pick up the change when Wings restarts or the server is synced again.",
                     "bulk_address_failed": "Failed to update allocation IP/Alias",
                     "bulk_address_missing": "Enter a current IP and either a new IP or alias update.",
                     "delete_success": "Allocation deleted successfully",

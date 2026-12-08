@@ -187,12 +187,25 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
         checkHealthAndIPs();
     }, [nodeId, fetchAllocations, checkHealthAndIPs]);
 
+    // The allocation is saved either way; tell the admin which servers Wings did not pick up yet.
+    const warnWingsSyncFailed = (failed: unknown) => {
+        if (Array.isArray(failed) && failed.length > 0) {
+            toast.warning(
+                t('admin.node.allocations.messages.wings_sync_failed', {
+                    count: String(failed.length),
+                    servers: failed.join(', '),
+                }),
+            );
+        }
+    };
+
     const handleEdit = async () => {
         if (!editingAllocation) return;
         setSubmitting(true);
         try {
-            await axios.patch(`/api/admin/allocations/${editingAllocation.id}`, editForm);
+            const { data } = await axios.patch(`/api/admin/allocations/${editingAllocation.id}`, editForm);
             toast.success(t('admin.node.allocations.messages.update_success'));
+            warnWingsSyncFailed(data?.data?.wings_sync_failed);
             setEditingAllocation(null);
             fetchAllocations();
         } catch (error: unknown) {
@@ -274,8 +287,9 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                 payload.ip_alias = bulkAddressForm.ip_alias.trim() || null;
             }
 
-            await axios.patch('/api/admin/allocations/bulk-address', payload);
+            const { data } = await axios.patch('/api/admin/allocations/bulk-address', payload);
             toast.success(t('admin.node.allocations.messages.bulk_address_success'));
+            warnWingsSyncFailed(data?.data?.wings_sync_failed);
             setBulkAddressOpen(false);
             setBulkAddressForm({ from_ip: '', to_ip: '', ip_alias: '', update_alias: false });
             fetchAllocations();

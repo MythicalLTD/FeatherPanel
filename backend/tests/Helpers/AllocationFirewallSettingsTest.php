@@ -41,6 +41,11 @@ class AllocationFirewallSettingsTest extends TestCase
         $this->assertCount(2, $errors);
     }
 
+    public function testValidationRejectsExplicitNull(): void
+    {
+        $this->assertCount(2, Node::validateNodeData(['allocation_firewall_enabled' => null, 'allocation_firewall_backend' => null]));
+    }
+
     public function testSettingsChanged(): void
     {
         $off = ['allocation_firewall_enabled' => 0, 'allocation_firewall_backend' => 'auto'];

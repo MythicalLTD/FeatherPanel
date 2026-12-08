@@ -601,13 +601,18 @@ class AllocationsController
 
         $allocation = Allocation::getById($id);
 
-        // Wings only learns about a new address or port of an assigned
+        // Wings only learns about a new address, port or owner of an
         // allocation (and the firewall rules derived from it) through a sync.
+        $wingsSync = null;
         if (
             $allocation
-            && ($existingAllocation['ip'] !== $allocation['ip'] || (int) $existingAllocation['port'] !== (int) $allocation['port'])
+            && (
+                $existingAllocation['ip'] !== $allocation['ip']
+                || (int) $existingAllocation['port'] !== (int) $allocation['port']
+                || (int) ($existingAllocation['server_id'] ?? 0) !== (int) ($allocation['server_id'] ?? 0)
+            )
         ) {
-            AllocationFirewallSync::syncServers([$existingAllocation['server_id'] ?? null, $allocation['server_id'] ?? null]);
+            $wingsSync = AllocationFirewallSync::syncServers([$existingAllocation['server_id'] ?? null, $allocation['server_id'] ?? null]);
         }
 
         // Log activity
@@ -631,7 +636,11 @@ class AllocationsController
             );
         }
 
-        return ApiResponse::success(['allocation' => $allocation], 'Allocation updated successfully', 200);
+        return ApiResponse::success(
+            ['allocation' => $allocation] + self::wingsSyncFailures($wingsSync),
+            'Allocation updated successfully',
+            200
+        );
     }
 
     #[OA\Delete(
@@ -781,7 +790,7 @@ class AllocationsController
         $updatedAllocation = Allocation::getById($id);
 
         // Let Wings pick up the new port (and its firewall rule) right away.
-        AllocationFirewallSync::syncServers([$serverId]);
+        $wingsSync = AllocationFirewallSync::syncServers([$serverId]);
 
         // Log activity
         Activity::createActivity([
@@ -791,7 +800,11 @@ class AllocationsController
             'ip_address' => CloudFlareRealIP::getRealIP(),
         ]);
 
-        return ApiResponse::success(['allocation' => $updatedAllocation], 'Allocation assigned to server successfully', 200);
+        return ApiResponse::success(
+            ['allocation' => $updatedAllocation] + self::wingsSyncFailures($wingsSync),
+            'Allocation assigned to server successfully',
+            200
+        );
     }
 
     #[OA\Post(
@@ -846,7 +859,7 @@ class AllocationsController
         $updatedAllocation = Allocation::getById($id);
 
         // Let Wings drop the port (and its firewall rule) right away.
-        AllocationFirewallSync::syncServers([(int) $allocation['server_id']]);
+        $wingsSync = AllocationFirewallSync::syncServers([(int) $allocation['server_id']]);
 
         // Log activity
         Activity::createActivity([
@@ -856,7 +869,11 @@ class AllocationsController
             'ip_address' => CloudFlareRealIP::getRealIP(),
         ]);
 
-        return ApiResponse::success(['allocation' => $updatedAllocation], 'Allocation unassigned from server successfully', 200);
+        return ApiResponse::success(
+            ['allocation' => $updatedAllocation] + self::wingsSyncFailures($wingsSync),
+            'Allocation unassigned from server successfully',
+            200
+        );
     }
 
     #[OA\Get(
@@ -1060,9 +1077,7 @@ class AllocationsController
         }
 
         // Servers on the old address need a sync so Wings binds the new one.
-        if ($affectedServerIds !== []) {
-            AllocationFirewallSync::syncServers($affectedServerIds);
-        }
+        $wingsSync = $affectedServerIds !== [] ? AllocationFirewallSync::syncServers($affectedServerIds) : null;
 
         $updatedCount = (int) ($result['updated_count'] ?? 0);
         $deletedTargetConflicts = (int) ($result['deleted_target_conflicts'] ?? 0);
@@ -1106,7 +1121,7 @@ class AllocationsController
             'updated_count' => $updatedCount,
             'deleted_target_conflicts' => $deletedTargetConflicts,
             'deleted_source_conflicts' => $deletedSourceConflicts,
-        ], "Updated {$matchedCount} allocation(s)", 200);
+        ] + self::wingsSyncFailures($wingsSync), "Updated {$matchedCount} allocation(s)", 200);
     }
 
     #[OA\Delete(
@@ -1311,5 +1326,22 @@ class AllocationsController
         return ApiResponse::success([
             'deleted_count' => $deletedCount,
         ], "Successfully deleted {$deletedCount} unused allocation(s)", 200);
+    }
+
+    /**
+     * Servers whose new allocations could not be pushed to Wings, so the
+     * caller can tell the admin which ones to sync again.
+     *
+     * @param array{synced: int, failed: list<int>}|null $sync
+     *
+     * @return array{wings_sync_failed?: list<int>}
+     */
+    private static function wingsSyncFailures(?array $sync): array
+    {
+        if ($sync === null || $sync['failed'] === []) {
+            return [];
+        }
+
+        return ['wings_sync_failed' => $sync['failed']];
     }
 }

@@ -21,6 +21,7 @@ use App\App;
 use App\Chat\Node;
 use App\Chat\Server;
 use App\Helpers\DaemonCapabilities;
+use App\Services\Wings\Exceptions\WingsConnectionException;
 
 /**
  * Talks to FeatherWings about the firewall rules derived from allocations
@@ -68,28 +69,42 @@ class AllocationFirewallSync
             }
 
             return ['applied' => true];
-        } catch (\Throwable $e) {
+        } catch (WingsConnectionException $e) {
             App::getInstance(true)->getLogger()->warning(
                 'Failed to push allocation firewall settings to node ' . ($node['id'] ?? '?') . ': ' . $e->getMessage()
             );
 
             return ['applied' => false, 'code' => 'ALLOCATION_FIREWALL_NODE_UNREACHABLE', 'error' => 'Could not reach the node'];
+        } catch (\Throwable $e) {
+            App::getInstance(true)->getLogger()->warning(
+                'Failed to push allocation firewall settings to node ' . ($node['id'] ?? '?') . ': ' . $e->getMessage()
+            );
+
+            return ['applied' => false, 'code' => 'ALLOCATION_FIREWALL_PUSH_FAILED', 'error' => 'Wings rejected the allocation firewall settings: ' . $e->getMessage()];
         }
     }
 
     /**
      * Ask Wings to re-fetch the configuration of these servers so it sees
-     * their current allocations. Failures are logged and skipped.
+     * their current allocations.
+     *
+     * Each call is a single attempt. When a node cannot be reached, the other
+     * servers on that node are not tried, so an offline node costs one
+     * connection timeout instead of one per server. Failed servers are logged
+     * and returned so callers can report them; Wings also re-reads every
+     * server configuration when it starts.
      *
      * @param list<int|string|null> $serverIds
      *
-     * @return int number of servers synced
+     * @return array{synced: int, failed: list<int>}
      */
-    public static function syncServers(array $serverIds): int
+    public static function syncServers(array $serverIds): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $serverIds), fn (int $id) => $id > 0)));
         $synced = 0;
+        $failed = [];
         $nodes = [];
+        $unreachable = [];
         foreach ($ids as $serverId) {
             $server = Server::getServerById($serverId);
             if (!$server || empty($server['uuid'])) {
@@ -103,23 +118,28 @@ class AllocationFirewallSync
             if (!$node) {
                 continue;
             }
+            if (isset($unreachable[$nodeId])) {
+                $failed[] = $serverId;
+                continue;
+            }
             try {
-                $response = Wings::fromNode($node, 10)->getServer()->syncServer((string) $server['uuid']);
-                if ($response->isSuccessful()) {
-                    ++$synced;
-                    continue;
-                }
+                Wings::fromNode($node, 10)->getConnection()->post('/api/servers/' . $server['uuid'] . '/sync', [], [], 0);
+                ++$synced;
+            } catch (WingsConnectionException $e) {
+                $unreachable[$nodeId] = true;
+                $failed[] = $serverId;
                 App::getInstance(true)->getLogger()->warning(
-                    'Failed to sync server allocations to Wings: ' . $response->getError() . ' (server: ' . $server['uuid'] . ')'
+                    'Failed to sync server allocations to Wings, skipping the rest of node ' . $nodeId . ': ' . $e->getMessage() . ' (server: ' . $server['uuid'] . ')'
                 );
             } catch (\Throwable $e) {
+                $failed[] = $serverId;
                 App::getInstance(true)->getLogger()->warning(
                     'Failed to sync server allocations to Wings: ' . $e->getMessage() . ' (server: ' . $server['uuid'] . ')'
                 );
             }
         }
 
-        return $synced;
+        return ['synced' => $synced, 'failed' => $failed];
     }
 
     /**
