@@ -26,6 +26,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
 use Symfony\Component\HttpFoundation\Request;
+use App\Services\Wings\AllocationFirewallSync;
 use Symfony\Component\HttpFoundation\Response;
 use App\Plugins\Events\Events\AllocationsEvent;
 
@@ -600,6 +601,15 @@ class AllocationsController
 
         $allocation = Allocation::getById($id);
 
+        // Wings only learns about a new address or port of an assigned
+        // allocation (and the firewall rules derived from it) through a sync.
+        if (
+            $allocation
+            && ($existingAllocation['ip'] !== $allocation['ip'] || (int) $existingAllocation['port'] !== (int) $allocation['port'])
+        ) {
+            AllocationFirewallSync::syncServers([$existingAllocation['server_id'] ?? null, $allocation['server_id'] ?? null]);
+        }
+
         // Log activity
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
@@ -770,6 +780,9 @@ class AllocationsController
 
         $updatedAllocation = Allocation::getById($id);
 
+        // Let Wings pick up the new port (and its firewall rule) right away.
+        AllocationFirewallSync::syncServers([$serverId]);
+
         // Log activity
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
@@ -831,6 +844,9 @@ class AllocationsController
         }
 
         $updatedAllocation = Allocation::getById($id);
+
+        // Let Wings drop the port (and its firewall rule) right away.
+        AllocationFirewallSync::syncServers([(int) $allocation['server_id']]);
 
         // Log activity
         Activity::createActivity([
@@ -1029,6 +1045,7 @@ class AllocationsController
             return ApiResponse::error('No allocations found for this node and IP address', 'ALLOCATIONS_NOT_FOUND', 404);
         }
 
+        $affectedServerIds = $toIp !== null ? Allocation::getServerIdsByNodeAndIp($nodeId, $fromIp) : [];
         $result = Allocation::updateAddressByNodeAndIp($nodeId, $fromIp, $toIp, $ipAlias, $updateAlias);
         if ($result === false) {
             return ApiResponse::error('Failed to update allocations', 'ALLOCATION_UPDATE_FAILED', 400);
@@ -1040,6 +1057,11 @@ class AllocationsController
                 'ASSIGNED_IP_PORT_CONFLICT',
                 409
             );
+        }
+
+        // Servers on the old address need a sync so Wings binds the new one.
+        if ($affectedServerIds !== []) {
+            AllocationFirewallSync::syncServers($affectedServerIds);
         }
 
         $updatedCount = (int) ($result['updated_count'] ?? 0);

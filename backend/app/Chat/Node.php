@@ -28,6 +28,12 @@ use App\Helpers\DaemonCapabilities;
 class Node
 {
     /**
+     * Backends accepted for the allocation firewall. FeatherWings reserves
+     * nftables, ufw and firewalld for later versions, so they are not offered.
+     */
+    public const ALLOCATION_FIREWALL_BACKENDS = ['auto', 'iptables'];
+
+    /**
      * @var string The nodes table name
      */
     private static string $table = 'featherpanel_nodes';
@@ -58,6 +64,8 @@ class Node
         'fastdl_port',
         'wings_check_install_exit_code',
         'wings_cpu_shares',
+        'allocation_firewall_enabled',
+        'allocation_firewall_backend',
         'daemonBase',
         'daemon_type',
         'public_ip_v4',
@@ -126,6 +134,14 @@ class Node
 
         if (isset($data['wings_cpu_shares']) && (!is_numeric($data['wings_cpu_shares']) || (int) $data['wings_cpu_shares'] < 0 || (int) $data['wings_cpu_shares'] > 262144)) {
             $errors[] = 'CPU shares must be a number between 0 and 262144';
+        }
+
+        if (isset($data['allocation_firewall_enabled']) && !in_array($data['allocation_firewall_enabled'], [0, 1, '0', '1', true, false], true)) {
+            $errors[] = 'allocation_firewall_enabled must be a boolean';
+        }
+
+        if (isset($data['allocation_firewall_backend']) && !in_array($data['allocation_firewall_backend'], self::ALLOCATION_FIREWALL_BACKENDS, true)) {
+            $errors[] = 'allocation_firewall_backend must be one of: ' . implode(', ', self::ALLOCATION_FIREWALL_BACKENDS);
         }
 
         if (isset($data['daemon_type']) && !DaemonCapabilities::isValidType((string) $data['daemon_type'])) {
@@ -222,7 +238,7 @@ class Node
         }
 
         // Convert boolean values to integers for database compatibility
-        $booleanFields = ['public', 'behind_proxy', 'maintenance_mode'];
+        $booleanFields = ['public', 'behind_proxy', 'maintenance_mode', 'allocation_firewall_enabled'];
         foreach ($booleanFields as $field) {
             if (isset($data[$field])) {
                 $data[$field] = $data[$field] ? 1 : 0;
@@ -521,7 +537,7 @@ class Node
         }
 
         // Convert boolean values to integers for database compatibility
-        $booleanFields = ['public', 'behind_proxy', 'maintenance_mode'];
+        $booleanFields = ['public', 'behind_proxy', 'maintenance_mode', 'allocation_firewall_enabled'];
         foreach ($booleanFields as $field) {
             if (isset($data[$field])) {
                 $data[$field] = $data[$field] ? 1 : 0;
@@ -575,7 +591,7 @@ class Node
         }
 
         // Convert boolean values to integers for database compatibility
-        $booleanFields = ['public', 'behind_proxy', 'maintenance_mode'];
+        $booleanFields = ['public', 'behind_proxy', 'maintenance_mode', 'allocation_firewall_enabled'];
         foreach ($booleanFields as $field) {
             if (isset($data[$field])) {
                 $data[$field] = $data[$field] ? 1 : 0;
@@ -960,6 +976,11 @@ class Node
         if ($caps->supports(DaemonCapabilities::FEATURE_INSTALL_EXIT_CODE)) {
             $yaml .= '  check_install_exit_code: ' . (!empty($node['wings_check_install_exit_code']) ? 'true' : 'false') . "\n";
         }
+        if ($caps->supports(DaemonCapabilities::FEATURE_ALLOC_FIREWALL)) {
+            $yaml .= "  allocation_firewall:\n";
+            $yaml .= '    enabled: ' . (!empty($node['allocation_firewall_enabled']) ? 'true' : 'false') . "\n";
+            $yaml .= '    backend: ' . self::allocationFirewallBackend($node) . "\n";
+        }
         if ($caps->supports(DaemonCapabilities::FEATURE_CPU_SHARES)) {
             $yaml .= "docker:\n";
             $yaml .= '  cpu_shares: ' . max(0, (int) ($node['wings_cpu_shares'] ?? 1024)) . "\n";
@@ -969,6 +990,18 @@ class Node
         $yaml .= "remote: '" . $remote . "'\n";
 
         return $yaml;
+    }
+
+    /**
+     * Backend written to system.allocation_firewall.backend for a node row.
+     *
+     * @param array<string, mixed> $node
+     */
+    public static function allocationFirewallBackend(array $node): string
+    {
+        $backend = strtolower(trim((string) ($node['allocation_firewall_backend'] ?? 'auto')));
+
+        return in_array($backend, self::ALLOCATION_FIREWALL_BACKENDS, true) ? $backend : 'auto';
     }
 
     /**

@@ -50,6 +50,7 @@ export type DaemonFeature =
     | 'file_collaboration'
     | 'install_exit_code'
     | 'cpu_shares'
+    | 'allocation_firewall'
     | 'credential_propagation';
 
 export type DaemonCapabilitiesMap = Record<DaemonFeature, boolean>;
@@ -89,6 +90,7 @@ const FEATHERWINGS_CAPS: DaemonCapabilitiesMap = {
     file_collaboration: true,
     install_exit_code: true,
     cpu_shares: true,
+    allocation_firewall: true,
     credential_propagation: true,
 };
 
@@ -127,6 +129,7 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     file_collaboration: true,
     install_exit_code: false,
     cpu_shares: false,
+    allocation_firewall: false,
     credential_propagation: false,
 };
 

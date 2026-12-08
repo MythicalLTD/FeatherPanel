@@ -117,6 +117,8 @@ export interface NodeData {
     fastdl_port?: number;
     wings_check_install_exit_code?: number | boolean;
     wings_cpu_shares?: number;
+    allocation_firewall_enabled?: number | boolean;
+    allocation_firewall_backend?: string;
     daemonBase: string;
     daemon_type?: 'featherwings' | 'wings_rs';
     capabilities?: Record<string, boolean>;

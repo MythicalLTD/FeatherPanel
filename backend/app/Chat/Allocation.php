@@ -848,6 +848,23 @@ class Allocation
     }
 
     /**
+     * IDs of the servers holding an allocation on a node and IP address.
+     *
+     * @return list<int>
+     */
+    public static function getServerIdsByNodeAndIp(int $nodeId, string $ip): array
+    {
+        $pdo = Database::getPdoConnection();
+        $stmt = $pdo->prepare('SELECT DISTINCT server_id FROM ' . self::$table . ' WHERE node_id = :node_id AND ip = :ip AND server_id IS NOT NULL');
+        $stmt->execute([
+            'node_id' => $nodeId,
+            'ip' => $ip,
+        ]);
+
+        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /**
      * Update the IP and/or IP alias for every allocation on a node using a specific IP.
      */
     public static function updateAddressByNodeAndIp(int $nodeId, string $fromIp, ?string $toIp, mixed $ipAlias, bool $updateAlias): array | false
