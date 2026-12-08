@@ -37,6 +37,13 @@ const sidebar = {
                     installed: { area: 'server', method: 'GET', path: 'installed', handler: 'graph' },
                     delete_installed: { area: 'server', method: 'POST', path: 'delete', handler: 'graph' },
                     check_updates: { area: 'server', method: 'POST', path: 'check-updates', handler: 'graph' },
+                    info: { area: 'server', method: 'GET', path: 'info' },
+                    ui_graph_server_stats: {
+                        area: 'server',
+                        method: 'POST',
+                        path: '_graph/stats',
+                        handler: 'graph',
+                    },
                 },
                 blocks: [
                     {
@@ -131,7 +138,25 @@ const sidebar = {
                                                 route: 'delete_installed',
                                                 map: { id: 'id' },
                                             },
+                                            {
+                                                id: 'info',
+                                                label: 'Info',
+                                                route: 'info',
+                                                map: { id: 'id' },
+                                            },
                                         ],
+                                    },
+                                    children: [],
+                                },
+                                {
+                                    id: 'graph_table',
+                                    type: 'data_table',
+                                    props: {
+                                        source: 'graph',
+                                        graph_id: 'stats',
+                                        pagination: false,
+                                        empty: 'No graph rows.',
+                                        columns: [{ key: 'metric', label: 'Metric' }],
                                     },
                                     children: [],
                                 },
@@ -171,6 +196,7 @@ test('native Builder Studio page shows rich components without the iframe loadin
     const searchQueries: string[] = [];
     const installBodies: unknown[] = [];
     let checked = false;
+    const infoQueries: string[] = [];
 
     api.get(`/api/user/servers/${SERVER_SHORT}`, ok(server))
         .get('/api/system/plugin-sidebar', ok(sidebar))
@@ -202,7 +228,12 @@ test('native Builder Studio page shows rich components without the iframe loadin
         .post(`${addon}/check-updates`, () => {
             checked = true;
             return ok({ updates: 1 });
-        });
+        })
+        .get(`${addon}/info`, (request) => {
+            infoQueries.push(new URL(request.url()).searchParams.toString());
+            return ok({ shown: true });
+        })
+        .post(`${addon}/_graph/stats`, () => ok([{ metric: 'tps-20' }]));
 
     await page.addInitScript((theme) => window.localStorage.setItem('theme', theme), process.env.E2E_THEME ?? 'dark');
     await page.goto(`/server/${SERVER_SHORT}/plugin-manager`);
@@ -217,6 +248,8 @@ test('native Builder Studio page shows rich components without the iframe loadin
     await expect(results.getByText('LuckPerms')).toBeVisible();
     await expect(results.getByText('EssentialsX')).toBeVisible();
     await expect(native.getByText('Select a plugin to choose a version.')).toBeVisible();
+    // The table owns its request: the route runs once on load, not once more through the generic loader.
+    expect(api.callsTo('GET', `${addon}/search`)).toHaveLength(1);
 
     // Filter bar searches the target table.
     await native.getByPlaceholder('LuckPerms').fill('luck');
@@ -229,8 +262,10 @@ test('native Builder Studio page shows rich components without the iframe loadin
     await results.getByRole('button', { name: 'Next' }).click();
     await expect.poll(() => searchQueries.some((query) => query.includes('page=2'))).toBe(true);
 
-    // Row click opens the detail panel with versions.
-    await results.getByText('LuckPerms').click();
+    // Rows can be picked with the keyboard.
+    const luckRow = results.getByTestId('plugin-surface-data-row').filter({ hasText: 'LuckPerms' });
+    await luckRow.focus();
+    await page.keyboard.press('Enter');
     const detail = native.getByTestId('plugin-surface-detail-panel');
     await expect(detail.getByText('Install: LuckPerms')).toBeVisible();
     await expect(detail.getByRole('option', { name: '2.0.0' })).toHaveCount(1);
@@ -246,6 +281,11 @@ test('native Builder Studio page shows rich components without the iframe loadin
     // The button route only runs when the button is clicked.
     expect(api.callsTo('POST', `${addon}/check-updates`)).toHaveLength(0);
     await expect(native.getByText('5.4.0')).toBeVisible();
+    // A table bound to a logic graph shows the graph's rows.
+    await expect(native.getByText('tps-20')).toBeVisible();
+    // A GET row action sends its mapped values as query parameters.
+    await native.getByRole('button', { name: 'Info' }).click();
+    await expect.poll(() => infoQueries).toEqual(['id=7']);
     await native.getByRole('button', { name: 'Check for updates' }).click();
     await expect(native.getByText('5.4.1')).toBeVisible();
     expect(api.callsTo('POST', `${addon}/check-updates`)).toHaveLength(1);
