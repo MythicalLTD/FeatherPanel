@@ -60,6 +60,8 @@ class DaemonCapabilities
     /** Daemon reads system.check_install_exit_code and docker.cpu_shares from config.yml. */
     public const FEATURE_INSTALL_EXIT_CODE = 'install_exit_code';
     public const FEATURE_CPU_SHARES = 'cpu_shares';
+    /** Daemon keeps firewall rules in step with allocations (system.allocation_firewall, /api/firewall/allocations). */
+    public const FEATURE_ALLOC_FIREWALL = 'allocation_firewall';
     /** Daemon applies new token_id/token pushed through POST /api/update (master key rotation). */
     public const FEATURE_CREDENTIAL_PROPAGATION = 'credential_propagation';
     /** Daemon serves resumable chunked uploads on /upload/chunk. */
@@ -107,6 +109,7 @@ class DaemonCapabilities
         self::FEATURE_FILE_COLLABORATION,
         self::FEATURE_INSTALL_EXIT_CODE,
         self::FEATURE_CPU_SHARES,
+        self::FEATURE_ALLOC_FIREWALL,
         self::FEATURE_CREDENTIAL_PROPAGATION,
         self::FEATURE_CHUNKED_UPLOAD,
     ];
@@ -137,6 +140,7 @@ class DaemonCapabilities
             self::FEATURE_FILE_COLLABORATION,
             self::FEATURE_INSTALL_EXIT_CODE,
             self::FEATURE_CPU_SHARES,
+            self::FEATURE_ALLOC_FIREWALL,
             self::FEATURE_CREDENTIAL_PROPAGATION,
             self::FEATURE_CHUNKED_UPLOAD,
         ],

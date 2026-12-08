@@ -39,6 +39,7 @@ use App\Plugins\Events\Events\NodesEvent;
 use App\Helpers\FeatherWingsConfigBuilder;
 use Symfony\Component\HttpFoundation\Request;
 use App\Observability\NodeDaemonObservability;
+use App\Services\Wings\AllocationFirewallSync;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Servers\ServerTransferInitiator;
 use App\Services\Wings\Exceptions\WingsConnectionException;
@@ -612,11 +613,23 @@ class NodesController
             return ApiResponse::error('No data to update', 'NO_DATA', 400);
         }
 
+        $previousNode = $node;
         $success = Node::updateNodeById($id, $data);
         if (!$success) {
             return ApiResponse::error('Failed to update node', 'NODE_UPDATE_FAILED', 400);
         }
         $node = Node::getNodeById($id);
+
+        // Wings reads the allocation firewall toggle from its config; push it
+        // right away so turning it on or off does not wait for a restart.
+        $allocationFirewallSync = null;
+        if (
+            AllocationFirewallSync::settingsChanged($previousNode, $node)
+            && DaemonCapabilities::fromNode($node)->supports(DaemonCapabilities::FEATURE_ALLOC_FIREWALL)
+        ) {
+            $allocationFirewallSync = AllocationFirewallSync::pushSettings($node);
+        }
+
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
             'name' => 'update_node',
@@ -637,7 +650,12 @@ class NodesController
             );
         }
 
-        return ApiResponse::success(['node' => $this->enrichNode($node)], 'Node updated successfully', 200);
+        $payload = ['node' => $this->enrichNode($node)];
+        if ($allocationFirewallSync !== null) {
+            $payload['allocation_firewall_sync'] = $allocationFirewallSync;
+        }
+
+        return ApiResponse::success($payload, 'Node updated successfully', 200);
     }
 
     #[OA\Delete(

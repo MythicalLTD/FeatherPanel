@@ -97,6 +97,8 @@ export interface NodeForm {
     fastdl_port: number;
     wings_check_install_exit_code: string;
     wings_cpu_shares: number;
+    allocation_firewall_enabled: string;
+    allocation_firewall_backend: string;
     daemonBase: string;
     daemon_type: DaemonType;
     public_ip_v4: string;
@@ -161,6 +163,8 @@ export default function EditNodePage() {
         fastdl_port: 80,
         wings_check_install_exit_code: 'false',
         wings_cpu_shares: 1024,
+        allocation_firewall_enabled: 'false',
+        allocation_firewall_backend: 'auto',
         daemonBase: '/var/lib/featherpanel/volumes',
         daemon_type: 'featherwings',
         public_ip_v4: '',
@@ -236,6 +240,8 @@ export default function EditNodePage() {
                 fastdl_port: node.fastdl_port ?? 80,
                 wings_check_install_exit_code: Number(node.wings_check_install_exit_code ?? 0) === 1 ? 'true' : 'false',
                 wings_cpu_shares: node.wings_cpu_shares ?? 1024,
+                allocation_firewall_enabled: Number(node.allocation_firewall_enabled ?? 0) === 1 ? 'true' : 'false',
+                allocation_firewall_backend: node.allocation_firewall_backend === 'iptables' ? 'iptables' : 'auto',
                 daemonBase: node.daemonBase || defaultDaemonBase(daemonType),
                 daemon_type: daemonType,
                 public_ip_v4: node.public_ip_v4 || '',
@@ -414,6 +420,9 @@ export default function EditNodePage() {
         const installExitBlock = supportsDaemonFeature(nodeCaps, 'install_exit_code', form.daemon_type)
             ? `  check_install_exit_code: ${form.wings_check_install_exit_code === 'true'}\n`
             : '';
+        const allocationFirewallBlock = supportsDaemonFeature(nodeCaps, 'allocation_firewall', form.daemon_type)
+            ? `  allocation_firewall:\n    enabled: ${form.allocation_firewall_enabled === 'true'}\n    backend: ${form.allocation_firewall_backend === 'iptables' ? 'iptables' : 'auto'}\n`
+            : '';
         const dockerBlock = supportsDaemonFeature(nodeCaps, 'cpu_shares', form.daemon_type)
             ? `docker:\n  cpu_shares: ${Math.max(0, Number(form.wings_cpu_shares) || 0)}\n`
             : '';
@@ -433,7 +442,7 @@ system:
   data: ${form.daemonBase || defaultDaemonBase(form.daemon_type)}
   sftp:
     bind_port: ${form.daemonSFTP || 2022}
-${fastdlBlock}${installExitBlock}${dockerBlock}allowed_mounts: []
+${fastdlBlock}${installExitBlock}${allocationFirewallBlock}${dockerBlock}allowed_mounts: []
 remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://panel.example.com'}'`;
         return yaml;
     }, [nodeData, form]);
@@ -519,6 +528,8 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                 fastdl_port: Number(form.fastdl_port) || 80,
                 wings_check_install_exit_code: form.wings_check_install_exit_code === 'true' ? 1 : 0,
                 wings_cpu_shares: Math.max(0, Number(form.wings_cpu_shares) || 0),
+                allocation_firewall_enabled: form.allocation_firewall_enabled === 'true' ? 1 : 0,
+                allocation_firewall_backend: form.allocation_firewall_backend === 'iptables' ? 'iptables' : 'auto',
                 public_ip_v4: trimmedIPv4 === '' ? null : trimmedIPv4,
                 public_ip_v6: trimmedIPv6 === '' ? null : trimmedIPv6,
                 sftp_subdomain: trimmedSftpSubdomain === '' ? null : trimmedSftpSubdomain,
@@ -526,8 +537,21 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
             // Daemon type is immutable after create - never send changes on edit.
             delete (submitData as { daemon_type?: string }).daemon_type;
 
-            await axios.patch(`/api/admin/nodes/${nodeId}`, submitData);
+            const { data: updateRes } = await axios.patch(`/api/admin/nodes/${nodeId}`, submitData);
             toast.success(t('admin.node.messages.update_success'));
+            const firewallSync = updateRes?.data?.allocation_firewall_sync as
+                { applied: boolean; code?: string; error?: string } | undefined;
+            if (firewallSync && !firewallSync.applied) {
+                toast.warning(
+                    t('admin.node.allocation_firewall.push_failed', {
+                        error: getApiErrorMessageFromPayload(
+                            { message: firewallSync.error, error_code: firewallSync.code },
+                            t,
+                            'common.error',
+                        ),
+                    }),
+                );
+            }
             fetchInitialData();
         } catch (error: unknown) {
             console.error('Error updating node:', error);
@@ -700,7 +724,13 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                         </TabsContent>
 
                         <TabsContent value='advanced' className='mt-0 focus-visible:ring-0 focus-visible:outline-none'>
-                            <AdvancedTab form={form} setForm={setForm} errors={errors} capabilities={caps} />
+                            <AdvancedTab
+                                nodeId={String(nodeId)}
+                                form={form}
+                                setForm={setForm}
+                                errors={errors}
+                                capabilities={caps}
+                            />
                         </TabsContent>
 
                         <TabsContent value='wings' className='mt-0 focus-visible:ring-0 focus-visible:outline-none'>
