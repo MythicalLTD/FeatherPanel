@@ -926,9 +926,15 @@ class ServerUserController
             || in_array(Permissions::ADMIN_SERVERS_VIEW, $permissionNodes, true)
             || in_array(Permissions::ADMIN_SERVERS_EDIT, $permissionNodes, true)
             || in_array(Permissions::ADMIN_SERVERS_DELETE, $permissionNodes, true);
-        $canReadStartup = !$subuser
-            || $isServerAdmin
-            || in_array(SubuserPermissions::STARTUP_READ, $server['subuser_permissions'], true);
+        // Ownership takes precedence over a stale subuser membership left behind
+        // by a server transfer. The new owner must never inherit the old subuser ACL.
+        $isServerOwner = (int) ($server['owner_id'] ?? 0) === (int) $user['id'];
+        $canReadStartup = self::canReadStartupConfiguration(
+            $isServerOwner,
+            (bool) $subuser,
+            $isServerAdmin,
+            $server['subuser_permissions']
+        );
 
         if (!$canReadStartup) {
             if (is_array($server['spell'])) {
@@ -2673,6 +2679,18 @@ class ServerUserController
     public static function isStartupChangeAllowed(mixed $value): bool
     {
         return $value === 'true' || $value === true || $value === '1' || $value === 1;
+    }
+
+    /**
+     * Whether the current user may receive startup configuration in server details.
+     * A server owner always takes precedence over any stale subuser membership.
+     */
+    public static function canReadStartupConfiguration(bool $isOwner, bool $isSubuser, bool $isAdmin, array $subuserPermissions): bool
+    {
+        return $isOwner
+            || !$isSubuser
+            || $isAdmin
+            || in_array(SubuserPermissions::STARTUP_READ, $subuserPermissions, true);
     }
 
     /**
