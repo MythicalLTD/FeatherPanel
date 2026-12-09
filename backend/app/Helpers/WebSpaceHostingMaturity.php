@@ -40,16 +40,38 @@ class WebSpaceHostingMaturity
      *   sample_node_id: ?int
      * }
      */
-    public static function assess(?int $preferredWebNodeId = null): array
+    public static function assess(?int $preferredWebNodeId = null, ?array $allowedWebNodeIds = null): array
     {
-        $webNodeCount = WebNode::count([]);
+        $visibleNodeIds = $allowedWebNodeIds === null ? null : array_values(array_unique(array_filter(array_map('intval', $allowedWebNodeIds), static fn (int $id): bool => $id > 0)));
+        $webNodeCount = $visibleNodeIds === null
+            ? WebNode::count([])
+            : array_sum(array_map(static fn (int $nodeId): int => WebNode::count(['id' => $nodeId]), $visibleNodeIds));
         $webPlateCount = WebPlate::countAll();
-        $webSpaceCount = WebSpace::countAll();
-        $databaseHostCount = DatabaseInstance::count();
-        $mailHostCount = count(MailHost::listAll());
-        $dnsHostCount = count(DnsHost::listAll());
+        $webSpaceCount = $visibleNodeIds === null
+            ? WebSpace::countAll()
+            : array_sum(array_map(static fn (int $nodeId): int => WebSpace::countAll(null, $nodeId), $visibleNodeIds));
+        $databaseHostCount = $visibleNodeIds === null
+            ? DatabaseInstance::count()
+            : array_sum(array_map(static fn (int $nodeId): int => DatabaseInstance::count(['web_node_id' => $nodeId]), $visibleNodeIds));
+        if ($visibleNodeIds === null) {
+            $mailHostCount = count(MailHost::listAll());
+            $dnsHostCount = count(DnsHost::listAll());
+        } else {
+            $mailHosts = [];
+            foreach ($visibleNodeIds as $nodeId) {
+                foreach (MailHost::listForWebNode($nodeId) as $host) {
+                    $mailHosts[(int) ($host['id'] ?? 0)] = $host;
+                }
+            }
+            $mailHostCount = count($mailHosts);
+            $allowedLookup = array_fill_keys($visibleNodeIds, true);
+            $dnsHostCount = count(array_filter(
+                DnsHost::listAll(),
+                static fn (array $host): bool => isset($allowedLookup[(int) ($host['web_node_id'] ?? 0)])
+            ));
+        }
 
-        $sampleNode = self::resolveSampleNode($preferredWebNodeId);
+        $sampleNode = self::resolveSampleNode($preferredWebNodeId, $visibleNodeIds);
         $sampleNodeId = $sampleNode ? (int) ($sampleNode['id'] ?? 0) : null;
         $daemonHealthy = false;
         $proxyReady = false;
@@ -101,7 +123,7 @@ class WebSpaceHostingMaturity
             self::item('custom_ssl_upload', 'ready'),
             self::item('dns_hosting', 'ready'),
             self::item('builtin_mail', $mailServerReady ? 'ready' : 'needs_mailserver'),
-            self::item('webmail', self::assessWebmailStatus()),
+            self::item('webmail', self::assessWebmailStatus($visibleNodeIds)),
             self::item('cpu_memory_limits', 'ready'),
             self::item('wordpress_manager', 'ready'),
             self::item('analytics', 'ready'),
@@ -240,9 +262,9 @@ class WebSpaceHostingMaturity
      *   }>
      * }
      */
-    public static function wizardSteps(?int $preferredWebNodeId = null): array
+    public static function wizardSteps(?int $preferredWebNodeId = null, ?array $allowedWebNodeIds = null): array
     {
-        $assess = self::assess($preferredWebNodeId);
+        $assess = self::assess($preferredWebNodeId, $allowedWebNodeIds);
         $docAnchors = [
             'web_nodes' => '1-create-a-web-node',
             'webplates' => '2-add-webplate-templates',
@@ -289,14 +311,26 @@ class WebSpaceHostingMaturity
      * partial: node webmail_url set but SSO secret missing.
      * needs_setup: neither path available.
      */
-    public static function assessWebmailStatus(): string
+    public static function assessWebmailStatus(?array $allowedWebNodeIds = null): string
     {
         if (Roundcube::isInstalled()) {
             return 'ready';
         }
 
         $hasUrlWithoutSecret = false;
-        foreach (MailHost::listAll() as $host) {
+        $hosts = $allowedWebNodeIds === null
+            ? MailHost::listAll()
+            : array_reduce(
+                $allowedWebNodeIds,
+                static function (array $all, int $nodeId): array {
+                    foreach (MailHost::listForWebNode($nodeId) as $host) {
+                        $all[(int) ($host['id'] ?? 0)] = $host;
+                    }
+                    return $all;
+                },
+                []
+            );
+        foreach ($hosts as $host) {
             $url = trim((string) ($host['webmail_url'] ?? ''));
             if ($url === '') {
                 continue;
@@ -314,15 +348,22 @@ class WebSpaceHostingMaturity
     /**
      * @return ?array<string, mixed>
      */
-    private static function resolveSampleNode(?int $preferredWebNodeId): ?array
+    private static function resolveSampleNode(?int $preferredWebNodeId, ?array $allowedWebNodeIds = null): ?array
     {
+        $allowedLookup = $allowedWebNodeIds === null ? null : array_fill_keys($allowedWebNodeIds, true);
         if ($preferredWebNodeId !== null && $preferredWebNodeId > 0) {
+            if ($allowedLookup !== null && !isset($allowedLookup[$preferredWebNodeId])) {
+                return null;
+            }
             $node = WebNode::getWebNodeById($preferredWebNodeId);
 
             return $node ?: null;
         }
 
         $nodes = WebNode::getAllWebNodes();
+        if ($allowedLookup !== null) {
+            $nodes = array_values(array_filter($nodes, static fn (array $node): bool => isset($allowedLookup[(int) ($node['id'] ?? 0)])));
+        }
         if ($nodes === []) {
             return null;
         }

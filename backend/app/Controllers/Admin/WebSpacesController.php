@@ -90,57 +90,23 @@ class WebSpacesController
     #[OA\Get(path: '/api/admin/webspaces/infrastructure-readiness', summary: 'WebSpace infrastructure readiness', tags: ['Admin - WebSpaces'])]
     public function infrastructureReadiness(Request $request): Response
     {
-        $webNodeId = (int) $request->query->get('web_node_id', 0);
-        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
-        if ($webNodeId > 0 && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $webNodeId)) {
-            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
-        }
-        if ($webNodeId <= 0 && $allowedWebNodeIds !== null) {
-            if ($allowedWebNodeIds === []) {
-                return ApiResponse::error('No web nodes are available in your visibility scope', 'NO_VISIBLE_WEB_NODES', 403);
-            }
-            if (count($allowedWebNodeIds) > 1) {
-                return ApiResponse::error('Select a web node within your visibility scope', 'WEB_NODE_REQUIRED', 400);
-            }
-            $webNodeId = $allowedWebNodeIds[0];
+        $webNodeId = $this->resolveVisibleWebNodeId($request);
+        if ($webNodeId instanceof Response) {
+            return $webNodeId;
         }
         $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
-        if ($webNodeId > 0 && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $webNodeId)) {
-            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
-        }
-        if ($webNodeId <= 0 && $allowedWebNodeIds !== null) {
-            if ($allowedWebNodeIds === []) {
-                return ApiResponse::error('No web nodes are available in your visibility scope', 'NO_VISIBLE_WEB_NODES', 403);
-            }
-            if (count($allowedWebNodeIds) > 1) {
-                return ApiResponse::error('Select a web node within your visibility scope', 'WEB_NODE_REQUIRED', 400);
-            }
-            $webNodeId = $allowedWebNodeIds[0];
-        }
-        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
-        if ($webNodeId > 0 && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $webNodeId)) {
-            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
-        }
-        if ($webNodeId <= 0 && $allowedWebNodeIds !== null) {
-            if ($allowedWebNodeIds === []) {
-                return ApiResponse::error('No web nodes are available in your visibility scope', 'NO_VISIBLE_WEB_NODES', 403);
-            }
-            if (count($allowedWebNodeIds) > 1) {
-                return ApiResponse::error('Select a web node within your visibility scope', 'WEB_NODE_REQUIRED', 400);
-            }
-            $webNodeId = $allowedWebNodeIds[0];
-        }
         $ssl = filter_var($request->query->get('ssl', false), FILTER_VALIDATE_BOOLEAN);
         $databaseLimit = max(0, (int) $request->query->get('database_limit', 0));
         $mailboxLimit = max(0, (int) $request->query->get('mailbox_limit', 0));
         $hasDomains = filter_var($request->query->get('has_domains', false), FILTER_VALIDATE_BOOLEAN);
 
         $payload = WebSpaceInfrastructureReadiness::inspect(
-            $webNodeId > 0 ? $webNodeId : null,
+            $webNodeId,
             $ssl,
             $databaseLimit,
             $mailboxLimit,
             $hasDomains,
+            $allowedWebNodeIds,
         );
 
         return ApiResponse::success($payload, 'OK', 200);
@@ -149,19 +115,33 @@ class WebSpacesController
     #[OA\Get(path: '/api/admin/webspaces/hosting-maturity', summary: 'Web hosting platform maturity', tags: ['Admin - WebSpaces'])]
     public function hostingMaturity(Request $request): Response
     {
-        $webNodeId = (int) $request->query->get('web_node_id', 0);
-        $payload = WebSpaceHostingMaturity::assess($webNodeId > 0 ? $webNodeId : null);
+        $webNodeId = $this->resolveVisibleWebNodeId($request);
+        if ($webNodeId instanceof Response) {
+            return $webNodeId;
+        }
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
 
-        return ApiResponse::success($payload, 'OK', 200);
+        return ApiResponse::success(
+            WebSpaceHostingMaturity::assess($webNodeId, $allowedWebNodeIds),
+            'OK',
+            200
+        );
     }
 
     #[OA\Get(path: '/api/admin/webspaces/hosting-setup/wizard', summary: 'Admin first-node setup wizard steps', tags: ['Admin - WebSpaces'])]
     public function hostingSetupWizard(Request $request): Response
     {
-        $webNodeId = (int) $request->query->get('web_node_id', 0);
-        $payload = WebSpaceHostingMaturity::wizardSteps($webNodeId > 0 ? $webNodeId : null);
+        $webNodeId = $this->resolveVisibleWebNodeId($request);
+        if ($webNodeId instanceof Response) {
+            return $webNodeId;
+        }
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
 
-        return ApiResponse::success($payload, 'OK', 200);
+        return ApiResponse::success(
+            WebSpaceHostingMaturity::wizardSteps($webNodeId, $allowedWebNodeIds),
+            'OK',
+            200
+        );
     }
 
     public function installPanelWebmail(Request $request): Response
@@ -2083,4 +2063,33 @@ class WebSpacesController
 
         return [\App\WebSpaceSubuserPermissions::CONSOLE_OUTPUT];
     }
+
+    /**
+     * Resolve the optional node selected in a global Web Hosting helper.
+     * Restricted actors get a visible node by default, never an unscoped sample.
+     */
+    private function resolveVisibleWebNodeId(Request $request): int|null|Response
+    {
+        $requestedNodeId = (int) $request->query->get('web_node_id', 0);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
+
+        if ($requestedNodeId > 0) {
+            if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $requestedNodeId)) {
+                return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
+            }
+
+            return $requestedNodeId;
+        }
+
+        if ($allowedNodeIds === null) {
+            return null;
+        }
+        if ($allowedNodeIds === []) {
+            return ApiResponse::error('No web nodes are available in your visibility scope', 'NO_VISIBLE_WEB_NODES', 403);
+        }
+
+        return (int) $allowedNodeIds[0];
+    }
+
+
 }

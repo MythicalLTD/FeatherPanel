@@ -73,9 +73,12 @@ class WebSpaceInfrastructureReadiness
         int $databaseLimit = 0,
         int $mailboxLimit = 0,
         bool $hasDomains = false,
+        ?array $allowedWebNodeIds = null,
     ): array {
         $checks = [];
-        $webNodeCount = WebNode::count([]);
+        $webNodeCount = $allowedWebNodeIds === null
+            ? WebNode::count([])
+            : array_sum(array_map(static fn (int $nodeId): int => WebNode::count(['id' => $nodeId]), $allowedWebNodeIds));
         $webPlateCount = WebPlate::countAll();
 
         $checks[] = self::check(
