@@ -34,7 +34,7 @@ jobs:
       - name: Lint
         run: composer lint
       - name: PHPStan
-        run: storage/packages/bin/phpstan analyse --memory-limit=2G --no-progress --error-format=github
+        run: storage/packages/bin/phpstan analyse --memory-limit=2G --no-progress --error-format=table
   tests:
     name: Backend Tests
     runs-on: ubuntu-latest
