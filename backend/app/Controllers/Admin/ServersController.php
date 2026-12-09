@@ -1530,7 +1530,7 @@ class ServersController
         );
         if ($allowedNodeIds !== null) {
             $allowedLookup = array_fill_keys($allowedNodeIds, true);
-            $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($allowedLookup[(int) ($row['node_id'] ?? 0)])));
+            $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($allowedLookup[(int) $row['node_id']])));
             $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($allowedLookup[(int) ($row['node_id'] ?? 0)])));
         }
 
@@ -3736,7 +3736,7 @@ class ServersController
             $visibleNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
             if ($visibleNodeIds !== null) {
                 $visibleLookup = array_fill_keys($visibleNodeIds, true);
-                $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($visibleLookup[(int) ($row['node_id'] ?? 0)])));
+                $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($visibleLookup[(int) $row['node_id']])));
                 $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($visibleLookup[(int) ($row['node_id'] ?? 0)])));
             }
             if ($result['node'] === null) {

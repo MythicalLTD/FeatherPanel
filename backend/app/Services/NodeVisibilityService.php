@@ -205,11 +205,12 @@ final class NodeVisibilityService
             'wings' => Node::getAllNodes(),
             'vm' => VmNode::getAllVmNodes(),
             'web' => WebNode::getAllWebNodes(),
+            default => throw new \\InvalidArgumentException('Invalid node type.'),
         };
 
         return array_values(array_map(
             static fn (array $node): array => [
-                'id' => (int) ($node['id'] ?? 0),
+                'id' => (int) $node['id'],
                 'name' => (string) ($node['name'] ?? ''),
                 'fqdn' => (string) ($node['fqdn'] ?? ''),
                 'location_id' => (int) ($node['location_id'] ?? 0),

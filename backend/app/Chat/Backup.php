@@ -556,7 +556,7 @@ class Backup
     /**
      * Backups across all servers for the admin backup browser, including kept ones.
      *
-     * @param array{scope?: string, search?: string, node_id?: int, owner_id?: int} $filters
+     * @param array{scope?: string, search?: string, node_id?: int, owner_id?: int, allowed_node_ids?: list<int>|null} $filters
      *
      * @return array{data: list<array<string, mixed>>, total: int}
      */
