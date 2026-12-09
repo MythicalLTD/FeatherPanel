@@ -35,32 +35,32 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
     {
         $path = $request->getPathInfo();
 
-        if (preg_match('#^/api/admin/servers/([^/]+)(?:/|$)#', $path, $matches) === 1 && is_numeric($matches[1])) {
-            $server = Server::getServerById((int) $matches[1]);
+        if (preg_match('#^/api/admin/servers/([0-9]+)(?:/|$)#', $path) === 1 && is_numeric($request->attributes->get('id'))) {
+            $server = Server::getServerById((int) $request->attributes->get('id'));
             if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
                 return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
             }
 
             return $next($request);
         }
-        if (preg_match('#^/api/admin/servers/external/([^/]+)(?:/|$)#', $path, $matches) === 1) {
-            $server = Server::getServerByExternalId(rawurldecode($matches[1]));
+        if (str_starts_with($path, '/api/admin/servers/external/') && is_string($request->attributes->get('externalId'))) {
+            $server = Server::getServerByExternalId((string) $request->attributes->get('externalId'));
             if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
                 return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
             }
 
             return $next($request);
         }
-        if (preg_match('#^/api/admin/webspaces/external/([^/]+)(?:/|$)#', $path, $matches) === 1) {
-            $space = WebSpace::getByExternalId(rawurldecode($matches[1]));
+        if (str_starts_with($path, '/api/admin/webspaces/external/') && is_string($request->attributes->get('externalId'))) {
+            $space = WebSpace::getByExternalId((string) $request->attributes->get('externalId'));
             if (!$space || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($space['web_node_id'] ?? 0))) {
                 return ApiResponse::error('WebSpace not found', 'WEBSPACE_NOT_FOUND', 404);
             }
 
             return $next($request);
         }
-        if (preg_match('#^/api/admin/webspaces/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:/|$)#i', $path, $matches) === 1) {
-            $space = WebSpace::getByUuid($matches[1]);
+        if (str_starts_with($path, '/api/admin/webspaces/') && is_string($request->attributes->get('uuid'))) {
+            $space = WebSpace::getByUuid((string) $request->attributes->get('uuid'));
             if (!$space || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($space['web_node_id'] ?? 0))) {
                 return ApiResponse::error('WebSpace not found', 'WEBSPACE_NOT_FOUND', 404);
             }
@@ -73,10 +73,10 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
         $vmInstanceId = null;
 
         if (
-            (preg_match('#^/api/admin/vm-instances/([^/]+)(?:/|$)#', $path, $matches) === 1 && is_numeric($matches[1]))
-            || (preg_match('#^/api/admin/vm-capacity/([^/]+)/migrate(?:/|$)#', $path, $matches) === 1 && is_numeric($matches[1]))
+            (str_starts_with($path, '/api/admin/vm-instances/') && is_numeric($request->attributes->get('id')))
+            || (preg_match('#^/api/admin/vm-capacity/[^/]+/migrate(?:/|$)#', $path) === 1 && is_numeric($request->attributes->get('id')))
         ) {
-            $vmInstanceId = (int) $matches[1];
+            $vmInstanceId = (int) $request->attributes->get('id');
         }
 
         if ($vmInstanceId !== null) {
@@ -95,9 +95,9 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
                 'web' => '#^/api/admin/web-nodes/([^/]+)(?:/|$)#',
             ] as $type => $pattern
         ) {
-            if (preg_match($pattern, $path, $matches) === 1 && is_numeric($matches[1])) {
+            if (preg_match($pattern, $path) === 1 && is_numeric($request->attributes->get('id'))) {
                 $nodeType = $type;
-                $id = (int) $matches[1];
+                $id = (int) $request->attributes->get('id');
                 break;
             }
         }

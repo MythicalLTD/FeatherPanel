@@ -167,7 +167,16 @@ class WingsBackupsController
         $result = NodeBackupPolicy::searchPolicies($page, $limit, $search, allowedNodeIds: $allowedNodeIds);
         $policies = [];
         foreach ($result['policies'] ?? [] as $policy) {
-            $policies[] = $this->enrichPolicy($policy);
+            // Use one target snapshot for both authorization and serialization.
+            $policyNodeIds = NodeBackupPolicy::getNodeIdsForPolicy((int) ($policy['id'] ?? 0));
+            if ($allowedNodeIds !== null && (
+                ($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
+                || $policyNodeIds === []
+                || array_diff($policyNodeIds, $allowedNodeIds) !== []
+            )) {
+                continue;
+            }
+            $policies[] = $this->enrichPolicy($policy, false, $policyNodeIds);
         }
 
         return ApiResponse::success([
@@ -180,11 +189,22 @@ class WingsBackupsController
     public function policiesShow(Request $request, int $id): Response
     {
         $policy = NodeBackupPolicy::getPolicyById($id);
-        if (!$policy || !$this->isPolicyVisibleToActor($request, $policy)) {
+        if (!$policy) {
+            return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
+        }
+        // Read the target set once. The exact set authorized below is also the
+        // one serialized into node_ids/nodes, avoiding a check-then-reread race.
+        $policyNodeIds = NodeBackupPolicy::getNodeIdsForPolicy($id);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null && (
+            ($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
+            || $policyNodeIds === []
+            || array_diff($policyNodeIds, $allowedNodeIds) !== []
+        )) {
             return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
         }
 
-        return ApiResponse::success(['policy' => $this->enrichPolicy($policy, true)], 'Policy fetched', 200);
+        return ApiResponse::success(['policy' => $this->enrichPolicy($policy, true, $policyNodeIds)], 'Policy fetched', 200);
     }
 
     #[OA\Put(path: '/api/admin/wings-backups/policies', summary: 'Create Wings backup policy', tags: ['Admin - Wings Backups'])]
@@ -340,13 +360,13 @@ class WingsBackupsController
      *
      * @return array<string, mixed>
      */
-    private function enrichPolicy(array $policy, bool $detail = false): array
+    private function enrichPolicy(array $policy, bool $detail = false, ?array $nodeIds = null): array
     {
         if ($policy === []) {
             return $policy;
         }
         $id = (int) ($policy['id'] ?? 0);
-        $policy['node_ids'] = NodeBackupPolicy::getNodeIdsForPolicy($id);
+        $policy['node_ids'] = $nodeIds ?? NodeBackupPolicy::getNodeIdsForPolicy($id);
         $policy['mirror_destination_ids'] = NodeBackupPolicy::getMirrorDestinationIds($id);
         if ($detail) {
             $policy['nodes'] = NodeBackupPolicy::resolveTargetNodes($policy);

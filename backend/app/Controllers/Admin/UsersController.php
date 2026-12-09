@@ -926,20 +926,23 @@ class UsersController
             }
             $data['role_id'] = $roleId;
 
-            // A restricted administrator must not grant any account a role that
-            // widens that account's effective scope beyond the administrator's.
-            $actor = $request->attributes->get('user');
-            if (is_array($actor)) {
-                $proposedTarget = $user;
-                $proposedTarget['role_id'] = $roleId;
-                foreach (['wings', 'vm', 'web'] as $nodeType) {
-                    $actorScope = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, $nodeType);
-                    if ($actorScope === null) {
-                        continue;
-                    }
-                    $targetScope = NodeVisibilityService::getEffectiveAllowedNodeIds($proposedTarget, $nodeType);
-                    if ($targetScope === null || array_diff($targetScope, $actorScope) !== []) {
-                        return ApiResponse::error('You cannot grant a role with broader node visibility than your own', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+            // A restricted administrator must not grant a changed role that widens
+            // the target account's effective scope beyond the administrator's.
+            // Profile edits that resubmit the existing role are not new grants.
+            if ((int) ($user['role_id'] ?? 0) !== $roleId) {
+                $actor = $request->attributes->get('user');
+                if (is_array($actor)) {
+                    $proposedTarget = $user;
+                    $proposedTarget['role_id'] = $roleId;
+                    foreach (['wings', 'vm', 'web'] as $nodeType) {
+                        $actorScope = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, $nodeType);
+                        if ($actorScope === null) {
+                            continue;
+                        }
+                        $targetScope = NodeVisibilityService::getEffectiveAllowedNodeIds($proposedTarget, $nodeType);
+                        if ($targetScope === null || array_diff($targetScope, $actorScope) !== []) {
+                            return ApiResponse::error('You cannot grant a role with broader node visibility than your own', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+                        }
                     }
                 }
             }

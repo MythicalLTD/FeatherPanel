@@ -190,7 +190,7 @@ function globToRegexSource(pattern) {
       }
       if (close > index + 1) {
         let characterClass = pattern.slice(index + 1, close);
-        if (characterClass.startsWith("!")) characterClass = "^" + characterClass.slice(1);
+        if (characterClass.startsWith("!")) characterClass = "^/" + characterClass.slice(1);
         regexPattern += "[" + characterClass + "]";
         index = close;
       } else {

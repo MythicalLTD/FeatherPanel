@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { Shield, RefreshCw, Save } from 'lucide-react';
 import { toast } from 'sonner';
@@ -100,6 +100,14 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
         vm: emptyState(),
         web: emptyState(),
     });
+    const mountedRef = useRef(false);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+        };
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -158,6 +166,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
     }, [availableKinds, subjectType, subjectId]);
 
     const retryKind = async (kind: NodeKind) => {
+        if (!mountedRef.current) return;
         setPolicies((previous) => ({
             ...previous,
             [kind]: { ...previous[kind], loading: true, loadFailed: false },
@@ -171,6 +180,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
             encodeURIComponent(String(subjectId));
         try {
             const { data } = await axios.get(url);
+            if (!mountedRef.current) return;
             const policy = data?.data?.policy;
             const nodes = Array.isArray(data?.data?.nodes) ? data.data.nodes : [];
             setPolicies((previous) => ({
@@ -188,6 +198,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                 },
             }));
         } catch {
+            if (!mountedRef.current) return;
             setPolicies((previous) => ({
                 ...previous,
                 [kind]: { ...previous[kind], loading: false, loadFailed: true },
