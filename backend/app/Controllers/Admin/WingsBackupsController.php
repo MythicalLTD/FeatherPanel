@@ -272,7 +272,8 @@ class WingsBackupsController
         }
         $page = max(1, (int) $request->query->get('page', 1));
         $limit = min(100, max(1, (int) $request->query->get('limit', 20)));
-        $result = NodeBackupRun::getRunsForPolicy($id, $page, $limit);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        $result = NodeBackupRun::getRunsForPolicy($id, $page, $limit, $allowedNodeIds);
 
         return ApiResponse::success([
             'runs' => $result['runs'] ?? [],
@@ -292,9 +293,16 @@ class WingsBackupsController
             return ApiResponse::error('Run not found', 'RUN_NOT_FOUND', 404);
         }
 
+        $items = NodeBackupRun::getItemsForRun($runId);
+        foreach ($items as $item) {
+            if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($item['node_id'] ?? 0))) {
+                return ApiResponse::error('Run not found', 'RUN_NOT_FOUND', 404);
+            }
+        }
+
         return ApiResponse::success([
             'run' => $run,
-            'items' => NodeBackupRun::getItemsForRun($runId),
+            'items' => $items,
         ], 'Run fetched', 200);
     }
 
