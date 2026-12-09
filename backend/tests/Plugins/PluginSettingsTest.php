@@ -16,6 +16,7 @@
  */
 
 use App\App;
+use App\Chat\Database;
 use App\Plugins\PluginSettings;
 use PHPUnit\Framework\TestCase;
 
@@ -125,5 +126,77 @@ class PluginSettingsTest extends TestCase
     public function testApplyDefaultsHandlesEmptySchema()
     {
         $this->assertSame([], PluginSettings::applyDefaults($this->testIdentifier, []));
+    }
+
+    public function testSetSettingPreservesCallerTransaction(): void
+    {
+        $conn = Database::getPdoConnection();
+        $key = 'transaction_set_test';
+
+        $conn->beginTransaction();
+
+        try {
+            PluginSettings::setSetting(
+                $this->testIdentifier,
+                $key,
+                'temporary_value'
+            );
+
+            $this->assertTrue(
+                $conn->inTransaction(),
+                'setSetting must not commit the caller transaction'
+            );
+
+            $conn->rollBack();
+
+            $this->assertNull(
+                PluginSettings::getSetting($this->testIdentifier, $key),
+                'Rolling back the caller transaction must undo the setting'
+            );
+        } finally {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+        }
+    }
+
+    public function testDeleteSettingsPreservesCallerTransaction(): void
+    {
+        $conn = Database::getPdoConnection();
+        $key = 'transaction_delete_test';
+
+        PluginSettings::setSetting(
+            $this->testIdentifier,
+            $key,
+            'original_value'
+        );
+
+        $conn->beginTransaction();
+
+        try {
+            PluginSettings::deleteSettings($this->testIdentifier, $key);
+
+            $this->assertTrue(
+                $conn->inTransaction(),
+                'deleteSettings must not commit the caller transaction'
+            );
+
+            $this->assertNull(
+                PluginSettings::getSetting($this->testIdentifier, $key),
+                'The setting should be soft-deleted inside the transaction'
+            );
+
+            $conn->rollBack();
+
+            $this->assertSame(
+                'original_value',
+                PluginSettings::getSetting($this->testIdentifier, $key),
+                'Rolling back the caller transaction must restore the setting'
+            );
+        } finally {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+        }
     }
 }

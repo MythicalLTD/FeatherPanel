@@ -160,26 +160,45 @@ class PluginSettings extends PluginDB
         self::validateInput($identifier, $key);
 
         $conn = Database::getPdoConnection();
-        $conn->beginTransaction();
+        $joinedTransaction = $conn->inTransaction();
 
         try {
+            if (!$joinedTransaction) {
+                $conn->beginTransaction();
+            }
+
             $stmt = $conn->prepare("
-					UPDATE featherpanel_addons_settings 
-					SET deleted = 'true',
-						date = CURRENT_TIMESTAMP
-					WHERE identifier = :identifier 
-					AND `key` = :key
-				");
+                UPDATE featherpanel_addons_settings
+                SET deleted = 'true',
+                    date = CURRENT_TIMESTAMP
+                WHERE identifier = :identifier
+                AND `key` = :key
+            ");
 
             $stmt->execute([
                 ':identifier' => self::sanitizeInput($identifier),
                 ':key' => self::sanitizeInput($key),
             ]);
 
-            $conn->commit();
+            if (!$joinedTransaction) {
+                $conn->commit();
+            }
         } catch (\PDOException $e) {
-            $conn->rollBack();
-            throw new \PDOException('Failed to delete setting: ' . $e->getMessage());
+            if (!$joinedTransaction && $conn->inTransaction()) {
+                $conn->rollBack();
+            }
+
+            throw new \PDOException(
+                'Failed to delete setting: ' . $e->getMessage(),
+                (int) $e->getCode(),
+                $e
+            );
+        } catch (\Throwable $e) {
+            if (!$joinedTransaction && $conn->inTransaction()) {
+                $conn->rollBack();
+            }
+
+            throw $e;
         }
     }
 
