@@ -45,8 +45,14 @@ class PluginSettings extends PluginDB
         $maxAttempts = 3;
 
         for ($attempt = 1; $attempt <= $maxAttempts; ++$attempt) {
+            // Join a transaction the caller already opened instead of failing on it, and never
+            // roll it back or commit it here: that belongs to the caller.
+            $joinedTransaction = $conn->inTransaction();
+
             try {
-                $conn->beginTransaction();
+                if (!$joinedTransaction) {
+                    $conn->beginTransaction();
+                }
 
                 // Check if setting already exists. A concurrent transaction may update
                 // the row after this snapshot read, so MariaDB can reject the later UPDATE
@@ -73,7 +79,9 @@ class PluginSettings extends PluginDB
                     $value = (string) $value;
                 }
                 if ($value === PluginSettingCrypto::MASK && PluginSettingCrypto::isSensitiveType(PluginSettingCrypto::fieldType($identifier, $key))) {
-                    $conn->rollBack();
+                    if (!$joinedTransaction) {
+                        $conn->rollBack();
+                    }
 
                     return;
                 }
@@ -103,15 +111,19 @@ class PluginSettings extends PluginDB
                     ':value' => $value,
                 ]);
 
-                $conn->commit();
+                if (!$joinedTransaction) {
+                    $conn->commit();
+                }
 
                 return;
             } catch (\PDOException $e) {
-                if ($conn->inTransaction()) {
+                if (!$joinedTransaction && $conn->inTransaction()) {
                     $conn->rollBack();
                 }
 
-                if ($attempt < $maxAttempts && self::isRecordChangedError($e)) {
+                // MariaDB already rolled back the whole transaction on 1020, so inside a
+                // caller's transaction the error is passed on for the caller to retry.
+                if (!$joinedTransaction && $attempt < $maxAttempts && self::isRecordChangedError($e)) {
                     // Start a fresh transaction so the next SELECT sees the latest committed row.
                     usleep(10000 * $attempt);
 
@@ -120,7 +132,7 @@ class PluginSettings extends PluginDB
 
                 throw new \PDOException('Failed to set setting: ' . $e->getMessage(), (int) $e->getCode(), $e);
             } catch (\Throwable $e) {
-                if ($conn->inTransaction()) {
+                if (!$joinedTransaction && $conn->inTransaction()) {
                     $conn->rollBack();
                 }
 
