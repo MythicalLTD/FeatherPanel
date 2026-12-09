@@ -192,13 +192,12 @@ function globToRegexSource(pattern) {
         let characterClass = pattern.slice(index + 1, close);
         if (characterClass.startsWith("!")) {
           const members = characterClass.slice(1);
-          // Keep a leading hyphen first in the class so it remains literal
-          // when the slash exclusion is added (rather than forming a range).
-          characterClass = members.startsWith("-")
-            ? "^-/" + members.slice(1)
-            : "^/" + members;
+          // Preserve the original class members and exclude path separators
+          // separately so adding "/" cannot alter a valid character range.
+          regexPattern += "(?!/)[^" + members + "]";
+        } else {
+          regexPattern += "[" + characterClass + "]";
         }
-        regexPattern += "[" + characterClass + "]";
         index = close;
       } else {
         regexPattern += "\\[";
