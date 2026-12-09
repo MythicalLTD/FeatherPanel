@@ -186,6 +186,8 @@ class NodeBackupRun
     }
 
     /**
+     * @param list<int>|null $allowedNodeIds
+     *
      * @return array{runs: list<array<string, mixed>>, total: int}
      */
     public static function getRunsForPolicy(int $policyId, int $page = 1, int $limit = 20, ?array $allowedNodeIds = null): array

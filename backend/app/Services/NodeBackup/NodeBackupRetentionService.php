@@ -28,6 +28,7 @@ class NodeBackupRetentionService
 {
     /**
      * @param array<string, mixed> $policy
+     * @param list<string>|null $allowedNodeUuids
      *
      * @return array{deleted: int, errors: list<string>}
      */
