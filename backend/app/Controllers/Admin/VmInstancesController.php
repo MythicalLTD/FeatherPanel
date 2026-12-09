@@ -273,9 +273,10 @@ class VmInstancesController
         }
 
         $template = VmTemplate::getById($templateId);
+        $templateNodeId = (int) ($template['vm_node_id'] ?? 0);
         if (
             !$template
-            || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($template['vm_node_id'] ?? 0))
+            || ($templateNodeId > 0 && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', $templateNodeId))
         ) {
             return ApiResponse::error('Template not found', 'TEMPLATE_NOT_FOUND', 404);
         }
