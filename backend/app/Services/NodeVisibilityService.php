@@ -111,12 +111,20 @@ final class NodeVisibilityService
         self::assertSubjectType($subjectType);
         self::assertNodeType($nodeType);
 
+        return self::withLock('policy|' . $subjectType . '|' . $subjectId . '|' . $nodeType, $callback);
+    }
+
+    /**
+     * Run a callback while holding a named database lock.
+     */
+    public static function withLock(string $key, callable $callback): mixed
+    {
         $pdo = Database::getPdoConnection();
-        $name = 'fp_nv_' . md5($subjectType . '|' . $subjectId . '|' . $nodeType);
+        $name = 'fp_nv_' . md5($key);
         $acquire = $pdo->prepare('SELECT GET_LOCK(:name, 10)');
         $acquire->execute(['name' => $name]);
         if ((int) $acquire->fetchColumn() !== 1) {
-            throw new \RuntimeException('Could not lock the node visibility policy for update.');
+            throw new \RuntimeException('Could not obtain the node visibility lock.');
         }
 
         try {

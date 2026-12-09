@@ -269,6 +269,50 @@ class MountsController
      */
     public function setNodesAndSpells(Request $request, int $id): Response
     {
+        return NodeVisibilityService::withLock(
+            'mount_links|' . $id,
+            fn (): Response => $this->setNodesAndSpellsLocked($request, $id)
+        );
+    }
+
+    public function setServers(Request $request, int $id): Response
+    {
+        $user = $request->attributes->get('user');
+        if (!PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_EDIT)) {
+            return ApiResponse::error('Insufficient permissions to modify server mount links', 'FORBIDDEN', 403);
+        }
+
+        return $this->replaceLinks($request, $id, Mount::MOUNTABLE_SERVER, 'server_ids');
+    }
+
+    #[OA\Get(path: '/api/admin/servers/{id}/mounts/assignable', summary: 'Mounts that can be toggled for this server', tags: ['Admin - Mounts'])]
+    public function assignableForServer(Request $request, int $serverId): Response
+    {
+        if (!self::serverVisible($request->attributes->get('user'), $serverId)) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+        $spellOverride = null;
+        $q = $request->query->get('spell_id');
+        if ($q !== null && $q !== '') {
+            if (!is_numeric($q)) {
+                return ApiResponse::error('spell_id must be numeric', 'VALIDATION_ERROR', 400);
+            }
+            $spellOverride = (int) $q;
+            if ($spellOverride <= 0 || !Spell::getSpellById($spellOverride)) {
+                return ApiResponse::error('Invalid spell_id', 'INVALID_SPELL_ID', 400);
+            }
+        }
+        $rows = Mount::getAssignableMountsForServer($serverId, $spellOverride);
+        foreach ($rows as &$r) {
+            $r = self::enrichMount($r, $request->attributes->get('user'));
+        }
+        unset($r);
+
+        return ApiResponse::success(['mounts' => $rows], 'Assignable mounts fetched', 200);
+    }
+
+    private function setNodesAndSpellsLocked(Request $request, int $id): Response
+    {
         $user = $request->attributes->get('user');
         if (!PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SPELLS_EDIT)) {
             return ApiResponse::error('Insufficient permissions to modify spell mount links', 'FORBIDDEN', 403);
@@ -326,42 +370,6 @@ class MountsController
         ]);
 
         return ApiResponse::success(['mount' => self::enrichMount(Mount::getMountById($id) ?? [], $request->attributes->get('user'))], 'Mount links updated', 200);
-    }
-
-    public function setServers(Request $request, int $id): Response
-    {
-        $user = $request->attributes->get('user');
-        if (!PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_EDIT)) {
-            return ApiResponse::error('Insufficient permissions to modify server mount links', 'FORBIDDEN', 403);
-        }
-
-        return $this->replaceLinks($request, $id, Mount::MOUNTABLE_SERVER, 'server_ids');
-    }
-
-    #[OA\Get(path: '/api/admin/servers/{id}/mounts/assignable', summary: 'Mounts that can be toggled for this server', tags: ['Admin - Mounts'])]
-    public function assignableForServer(Request $request, int $serverId): Response
-    {
-        if (!self::serverVisible($request->attributes->get('user'), $serverId)) {
-            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
-        }
-        $spellOverride = null;
-        $q = $request->query->get('spell_id');
-        if ($q !== null && $q !== '') {
-            if (!is_numeric($q)) {
-                return ApiResponse::error('spell_id must be numeric', 'VALIDATION_ERROR', 400);
-            }
-            $spellOverride = (int) $q;
-            if ($spellOverride <= 0 || !Spell::getSpellById($spellOverride)) {
-                return ApiResponse::error('Invalid spell_id', 'INVALID_SPELL_ID', 400);
-            }
-        }
-        $rows = Mount::getAssignableMountsForServer($serverId, $spellOverride);
-        foreach ($rows as &$r) {
-            $r = self::enrichMount($r, $request->attributes->get('user'));
-        }
-        unset($r);
-
-        return ApiResponse::success(['mounts' => $rows], 'Assignable mounts fetched', 200);
     }
 
     /**
@@ -441,6 +449,18 @@ class MountsController
      * @param 'node'|'spell'|'server' $type
      */
     private function replaceLinks(Request $request, int $mountId, string $type, string $bodyKey): Response
+    {
+        // Read, merge and write the links as one unit so concurrent edits cannot restore stale links.
+        return NodeVisibilityService::withLock(
+            'mount_links|' . $mountId,
+            fn (): Response => $this->replaceLinksLocked($request, $mountId, $type, $bodyKey)
+        );
+    }
+
+    /**
+     * @param 'node'|'spell'|'server' $type
+     */
+    private function replaceLinksLocked(Request $request, int $mountId, string $type, string $bodyKey): Response
     {
         $m = Mount::getMountById($mountId);
         if (!$m) {
