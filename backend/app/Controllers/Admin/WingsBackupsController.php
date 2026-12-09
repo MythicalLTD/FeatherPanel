@@ -294,6 +294,10 @@ class WingsBackupsController
         }
 
         $items = NodeBackupRun::getItemsForRun($runId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null && count($items) !== (int) ($run['nodes_total'] ?? 0)) {
+            return ApiResponse::error('Run not found', 'RUN_NOT_FOUND', 404);
+        }
         foreach ($items as $item) {
             if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($item['node_id'] ?? 0))) {
                 return ApiResponse::error('Run not found', 'RUN_NOT_FOUND', 404);

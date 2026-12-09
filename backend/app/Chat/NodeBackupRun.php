@@ -217,7 +217,9 @@ class NodeBackupRun
                 $holders[] = ':' . $key;
                 $params[$key] = $nodeId;
             }
-            $visibilitySql = ' AND NOT EXISTS (SELECT 1 FROM ' . self::$itemsTable . ' hidden_items'
+            $visibilitySql = ' AND (SELECT COUNT(*) FROM ' . self::$itemsTable . ' recorded_items'
+                . ' WHERE recorded_items.run_id = ' . self::$runsTable . '.id) = ' . self::$runsTable . '.nodes_total'
+                . ' AND NOT EXISTS (SELECT 1 FROM ' . self::$itemsTable . ' hidden_items'
                 . ' WHERE hidden_items.run_id = ' . self::$runsTable . '.id'
                 . ' AND hidden_items.node_id NOT IN (' . implode(',', $holders) . '))';
         }
