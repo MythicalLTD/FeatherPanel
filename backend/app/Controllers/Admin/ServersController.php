@@ -1531,7 +1531,7 @@ class ServersController
         if ($allowedNodeIds !== null) {
             $allowedLookup = array_fill_keys($allowedNodeIds, true);
             $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($allowedLookup[(int) $row['node_id']])));
-            $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($allowedLookup[(int) ($row['node_id'] ?? 0)])));
+            $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($allowedLookup[(int) $row['node_id']])));
         }
 
         $allocation = null;

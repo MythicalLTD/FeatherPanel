@@ -43,7 +43,7 @@ final class NodeVisibilityController
             $allowedLookup = array_fill_keys($actorAllowedNodeIds, true);
             $nodes = array_values(array_filter(
                 $nodes,
-                static fn (array $node): bool => isset($allowedLookup[(int) ($node['id'] ?? 0)])
+                static fn (array $node): bool => isset($allowedLookup[(int) $node['id']])
             ));
             // Do not disclose IDs in the target policy that this actor is not allowed to see.
             $policy['node_ids'] = array_values(array_intersect($policy['node_ids'], $actorAllowedNodeIds));

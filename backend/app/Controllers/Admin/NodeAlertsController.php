@@ -190,7 +190,10 @@ class NodeAlertsController
         $lookup->execute(['id' => $id]);
         $nodeId = $lookup->fetchColumn();
         $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
-        if ($nodeId === false || ($allowedNodeIds !== null && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) $nodeId))) {
+        if ($nodeId === false) {
+            return ApiResponse::error('Alert not found', 'NODE_ALERT_NOT_FOUND', 404);
+        }
+        if ($allowedNodeIds !== null && !in_array((int) $nodeId, $allowedNodeIds, true)) {
             return ApiResponse::error('Alert not found', 'NODE_ALERT_NOT_FOUND', 404);
         }
         $stmt = $pdo->prepare("UPDATE featherpanel_node_alerts SET status = 'resolved', resolved_at = NOW() WHERE id = :id AND status = 'open'");
