@@ -1274,7 +1274,8 @@ class UsersController
             $limit = 100;
         }
 
-        $total = Server::getCount($search, (int) $user['id']);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        $total = Server::getCount($search, (int) $user['id'], allowedNodeIds: $allowedNodeIds);
         $servers = Server::searchServers(
             page: $page,
             limit: $limit,
@@ -1283,6 +1284,7 @@ class UsersController
             sortBy: 'id',
             sortOrder: 'DESC',
             ownerId: (int) $user['id'],
+            allowedNodeIds: $allowedNodeIds,
         );
 
         $nodes = Node::getNodesByIds(array_column($servers, 'node_id'));

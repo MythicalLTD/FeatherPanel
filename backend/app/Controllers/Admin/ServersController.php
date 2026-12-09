@@ -977,7 +977,7 @@ class ServersController
             if ($nodeIsAuto && !NodePlacementService::isEnabled()) {
                 return ApiResponse::error('Automatic node selection is turned off in the panel settings', 'AUTO_NODE_DISABLED', 400);
             }
-            $autoError = $this->resolveAutoPlacement($data, $nodeIsAuto, $allocationIsAuto, $placement, $placementLock);
+            $autoError = $this->resolveAutoPlacement($request, $data, $nodeIsAuto, $allocationIsAuto, $placement, $placementLock);
             if ($autoError instanceof Response) {
                 return $autoError;
             }
@@ -1526,6 +1526,11 @@ class ServersController
             $nodeIds === [] ? null : $nodeIds,
             $mountIds
         );
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($allowedLookup[(int) ($row['node_id'] ?? 0)])));
+            $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($allowedLookup[(int) ($row['node_id'] ?? 0)])));
+        }
 
         $allocation = null;
         if ($result['node'] !== null) {
@@ -3689,7 +3694,7 @@ class ServersController
      * @param array<string, mixed> $data request body, updated in place
      * @param array<string, mixed>|null $placement filled with a summary of what was chosen
      */
-    private function resolveAutoPlacement(array &$data, bool $nodeIsAuto, bool $allocationIsAuto, ?array &$placement, ?\App\Services\Placement\PlacementLock &$lock): ?Response
+    private function resolveAutoPlacement(Request $request, array &$data, bool $nodeIsAuto, bool $allocationIsAuto, ?array &$placement, ?\App\Services\Placement\PlacementLock &$lock): ?Response
     {
         foreach (['memory', 'disk'] as $field) {
             if (!isset($data[$field]) || !is_numeric($data[$field]) || (int) $data[$field] < 0) {
@@ -3700,6 +3705,9 @@ class ServersController
             // A billing system retry gets its answer before any node is probed.
             $existing = Server::getServerByExternalId(trim((string) $data['external_id']));
             if ($existing) {
+                if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($existing['node_id'] ?? 0))) {
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
+                }
                 return ApiResponse::error('A server with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
                     'server_id' => (int) $existing['id'],
                 ]);
@@ -3722,6 +3730,12 @@ class ServersController
                 return ApiResponse::error('mount_ids must contain only positive integers', 'INVALID_MOUNTS', 400);
             }
             $result = NodePlacementService::place((int) $data['memory'], (int) $data['disk'], $locationId, $nodeIds === [] ? null : $nodeIds, $mountIds);
+            $visibleNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+            if ($visibleNodeIds !== null) {
+                $visibleLookup = array_fill_keys($visibleNodeIds, true);
+                $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($visibleLookup[(int) ($row['node_id'] ?? 0)])));
+                $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($visibleLookup[(int) ($row['node_id'] ?? 0)])));
+            }
             if ($result['node'] === null) {
                 return ApiResponse::error('No node can take this server right now', 'NO_NODE_AVAILABLE', 422, ['excluded' => $result['excluded']]);
             }
