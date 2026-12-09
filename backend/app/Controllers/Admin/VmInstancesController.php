@@ -912,7 +912,7 @@ class VmInstancesController
         }
 
         if ($hasExternalId) {
-            $claim = $this->claimExternalId($id, $newExternalId);
+            $claim = $this->claimExternalId($id, $newExternalId, $request->attributes->get('user'));
             if ($claim !== null) {
                 return $claim;
             }

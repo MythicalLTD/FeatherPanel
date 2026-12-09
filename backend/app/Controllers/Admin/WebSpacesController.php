@@ -201,7 +201,8 @@ class WebSpacesController
         // written just before the regular fields; if the regular write fails they are put
         // back, so a rejected request never leaves half of its changes behind.
         $panelOnly = [];
-        $savePanelOnly = static function () use (&$panelOnly, $uuid): ?Response {
+        $actor = $request->attributes->get('user');
+        $savePanelOnly = static function () use (&$panelOnly, $uuid, $actor): ?Response {
             if (array_key_exists('external_id', $panelOnly) && $panelOnly['external_id'] !== null) {
                 $externalId = (string) $panelOnly['external_id'];
                 $lock = ExternalIdLock::acquire('ws', $externalId);
@@ -210,9 +211,11 @@ class WebSpacesController
                 }
                 $holder = WebSpace::getByExternalId($externalId);
                 if ($holder && (string) $holder['uuid'] !== $uuid) {
-                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                        'uuid' => (string) $holder['uuid'],
-                    ]);
+                    $details = NodeVisibilityService::canViewNode($actor, 'web', (int) ($holder['web_node_id'] ?? 0))
+                        ? ['uuid' => (string) $holder['uuid']]
+                        : [];
+
+                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
                 }
                 try {
                     $ok = WebSpace::setExternalId($uuid, $externalId);
@@ -222,9 +225,11 @@ class WebSpacesController
                     }
                     $holder = WebSpace::getByExternalId($externalId);
 
-                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                        'uuid' => $holder ? (string) $holder['uuid'] : null,
-                    ]);
+                    $details = $holder && NodeVisibilityService::canViewNode($actor, 'web', (int) ($holder['web_node_id'] ?? 0))
+                        ? ['uuid' => (string) $holder['uuid']]
+                        : [];
+
+                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
                 }
                 $lock->release();
                 if (!$ok) {
@@ -258,9 +263,11 @@ class WebSpacesController
             if ($newExternalId !== null) {
                 $holder = WebSpace::getByExternalId($newExternalId);
                 if ($holder && (string) $holder['uuid'] !== (string) $space['uuid']) {
-                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                        'uuid' => (string) $holder['uuid'],
-                    ]);
+                    $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($holder['web_node_id'] ?? 0))
+                        ? ['uuid' => (string) $holder['uuid']]
+                        : [];
+
+                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
                 }
             }
             $panelOnly['external_id'] = $newExternalId;
@@ -521,9 +528,11 @@ class WebSpacesController
             }
             $existing = WebSpace::getByExternalId($externalId);
             if ($existing) {
-                return ApiResponse::error('A WebSpace with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
-                    'uuid' => (string) $existing['uuid'],
-                ]);
+                $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($existing['web_node_id'] ?? 0))
+                    ? ['uuid' => (string) $existing['uuid']]
+                    : [];
+
+                return ApiResponse::error('A WebSpace with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, $details);
             }
         }
 
