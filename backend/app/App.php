@@ -42,6 +42,7 @@ use App\Observability\LokiShipper;
 use App\Telemetry\SentryTelemetry;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\NodeVisibilityMiddleware;
+use App\Middleware\NodeVisibilityMiddleware;
 use App\Middleware\WingsMiddleware;
 use App\Middleware\ServerMiddleware;
 use App\Observability\StructuredLog;
@@ -510,6 +511,8 @@ class App
             || str_starts_with($path, '/api/admin/web-nodes/') || $path === '/api/admin/web-nodes'
             || str_starts_with($path, '/api/admin/vm-instances/')
             || str_starts_with($path, '/api/admin/vm-capacity/')
+            || str_starts_with($path, '/api/admin/servers/')
+            || str_starts_with($path, '/api/admin/webspaces/')
         ) {
             $middleware[] = NodeVisibilityMiddleware::class;
         }

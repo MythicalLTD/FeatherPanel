@@ -19,6 +19,8 @@ namespace App\Middleware;
 
 use App\Helpers\ApiResponse;
 use App\Chat\VmInstance;
+use App\Chat\Server;
+use App\Chat\WebSpace;
 use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,6 +34,36 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
     public function handle(Request $request, callable $next): Response
     {
         $path = $request->getPathInfo();
+
+        if (preg_match('#^/api/admin/servers/([0-9]+)(?:/|$)#', $path, $matches) === 1) {
+            $server = Server::getServerById((int) $matches[1]);
+            if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
+            return $next($request);
+        }
+        if (preg_match('#^/api/admin/servers/external/([^/]+)(?:/|$)#', $path, $matches) === 1) {
+            $server = Server::getServerByExternalId(rawurldecode($matches[1]));
+            if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
+            return $next($request);
+        }
+        if (preg_match('#^/api/admin/webspaces/external/([^/]+)(?:/|$)#', $path, $matches) === 1) {
+            $space = WebSpace::getByExternalId(rawurldecode($matches[1]));
+            if (!$space || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($space['web_node_id'] ?? 0))) {
+                return ApiResponse::error('WebSpace not found', 'WEBSPACE_NOT_FOUND', 404);
+            }
+            return $next($request);
+        }
+        if (preg_match('#^/api/admin/webspaces/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:/|$)#i', $path, $matches) === 1) {
+            $space = WebSpace::getByUuid($matches[1]);
+            if (!$space || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($space['web_node_id'] ?? 0))) {
+                return ApiResponse::error('WebSpace not found', 'WEBSPACE_NOT_FOUND', 404);
+            }
+            return $next($request);
+        }
+
         $nodeType = null;
         $id = null;
         $vmInstanceId = null;
