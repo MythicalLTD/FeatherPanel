@@ -33,6 +33,7 @@ class NodeBackupAgentRunner
 
     /**
      * @param array<string, mixed> $policy
+     * @param list<array<string, mixed>>|null $resolvedNodes
      *
      * @return array{run_id: int, status: string, items: list<array<string, mixed>>}
      */
