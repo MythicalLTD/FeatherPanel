@@ -20,6 +20,7 @@ namespace App\Controllers\Admin;
 use App\App;
 use App\Chat\Activity;
 use App\Chat\NodeBackupRun;
+use App\Chat\Node;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Chat\NodeBackupPolicy;
@@ -401,7 +402,21 @@ class WingsBackupsController
         $policy['node_ids'] = $nodeIds ?? NodeBackupPolicy::getNodeIdsForPolicy($id);
         $policy['mirror_destination_ids'] = NodeBackupPolicy::getMirrorDestinationIds($id);
         if ($detail) {
-            $policy['nodes'] = NodeBackupPolicy::resolveTargetNodes($policy);
+            if (($policy['scope_type'] ?? null) === NodeBackupPolicy::SCOPE_NODES) {
+                // Node-scoped policies must serialize only the exact target
+                // snapshot that was checked by the caller.
+                $targetNodeIds = $policy['node_ids'];
+                $nodesById = $targetNodeIds === [] ? [] : Node::getNodesByIds($targetNodeIds);
+                $policy['nodes'] = [];
+                foreach ($targetNodeIds as $nodeId) {
+                    if (isset($nodesById[$nodeId])) {
+                        $policy['nodes'][] = $nodesById[$nodeId];
+                    }
+                }
+            } else {
+                // All-node scope is intentionally dynamic.
+                $policy['nodes'] = NodeBackupPolicy::resolveTargetNodes($policy);
+            }
             $primaryId = (int) ($policy['primary_destination_id'] ?? 0);
             $primary = $primaryId > 0 ? NodeBackupDestination::getById($primaryId) : null;
             $policy['primary_destination'] = $primary ? $this->sanitizeDestination($primary) : null;

@@ -190,7 +190,14 @@ function globToRegexSource(pattern) {
       }
       if (close > index + 1) {
         let characterClass = pattern.slice(index + 1, close);
-        if (characterClass.startsWith("!")) characterClass = "^/" + characterClass.slice(1);
+        if (characterClass.startsWith("!")) {
+          const members = characterClass.slice(1);
+          // Keep a leading hyphen first in the class so it remains literal
+          // when the slash exclusion is added (rather than forming a range).
+          characterClass = members.startsWith("-")
+            ? "^-/" + members.slice(1)
+            : "^/" + members;
+        }
         regexPattern += "[" + characterClass + "]";
         index = close;
       } else {

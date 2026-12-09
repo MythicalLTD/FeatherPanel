@@ -945,6 +945,10 @@ class UsersController
                         }
                     }
                 }
+            } else {
+                // Do not persist a stale unchanged role: another administrator
+                // may have narrowed it after this user record was read.
+                unset($data['role_id']);
             }
         }
 
