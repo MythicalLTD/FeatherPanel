@@ -18,6 +18,7 @@
 namespace App\Controllers\Admin;
 
 use App\Chat\Node;
+use App\Services\NodeVisibilityService;
 use App\Chat\WebNode;
 use App\Chat\Activity;
 use App\Helpers\ApiResponse;
@@ -202,7 +203,16 @@ class NodeDaemonMetricsController
             }
         }
 
+        $nodeType = $kind === NodeMetricsSetting::KIND_WINGS ? 'wings' : 'web';
         $all = $kind === NodeMetricsSetting::KIND_WINGS ? Node::getAllNodes() : WebNode::getAllWebNodes();
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), $nodeType);
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $all = array_values(array_filter(
+                $all,
+                static fn (array $node): bool => isset($allowedLookup[(int) ($node['id'] ?? 0)])
+            ));
+        }
         $nodes = [];
         foreach ($all as $node) {
             $id = (int) ($node['id'] ?? 0);

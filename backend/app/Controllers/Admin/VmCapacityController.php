@@ -19,6 +19,7 @@ namespace App\Controllers\Admin;
 
 use App\App;
 use App\Chat\VmNode;
+use App\Services\NodeVisibilityService;
 use App\Chat\Database;
 use App\Chat\VmInstance;
 use App\Helpers\ApiResponse;
@@ -54,8 +55,18 @@ class VmCapacityController
             $alloc[(int) $row['vm_node_id']] = $row;
         }
 
+        $visibleNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
+        $allVmNodes = VmNode::getAllVmNodes();
+        if ($visibleNodeIds !== null) {
+            $visibleLookup = array_fill_keys($visibleNodeIds, true);
+            $allVmNodes = array_values(array_filter(
+                $allVmNodes,
+                static fn (array $node): bool => isset($visibleLookup[(int) ($node['id'] ?? 0)])
+            ));
+        }
+
         $nodes = [];
-        foreach (VmNode::getAllVmNodes() as $node) {
+        foreach ($allVmNodes as $node) {
             $id = (int) $node['id'];
             $a = $alloc[$id] ?? ['instances' => 0, 'memory_mb' => 0, 'vcpus' => 0, 'disk_gb' => 0, 'suspended' => 0];
             $entry = [

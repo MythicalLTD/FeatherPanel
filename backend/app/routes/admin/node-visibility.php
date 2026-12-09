@@ -22,42 +22,56 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouteCollection;
 
 return function (RouteCollection $routes): void {
-    $app = App::getInstance(true);
     $controller = new NodeVisibilityController();
 
-    foreach ([
-        'wings' => Permissions::ADMIN_NODES_RESTRICT,
-        'vm' => Permissions::ADMIN_VM_NODES_RESTRICT,
-        'web' => Permissions::ADMIN_WEB_NODES_RESTRICT,
-    ] as $nodeType => $permission) {
-        $basePath = '/api/admin/node-visibility/' . $nodeType . '/{subjectType}/{subjectId}';
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-node-visibility-wings-show',
+        '/api/admin/node-visibility/wings/{subjectType}/{subjectId}',
+        static fn (Request $request, array $args) => $controller->show($request, 'wings', (string) ($args['subjectType'] ?? ''), (string) ($args['subjectId'] ?? '')),
+        Permissions::ADMIN_NODES_RESTRICT,
+        ['GET']
+    );
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-node-visibility-wings-update',
+        '/api/admin/node-visibility/wings/{subjectType}/{subjectId}',
+        static fn (Request $request, array $args) => $controller->update($request, 'wings', (string) ($args['subjectType'] ?? ''), (string) ($args['subjectId'] ?? '')),
+        Permissions::ADMIN_NODES_RESTRICT,
+        ['PUT']
+    );
 
-        $app->registerAdminRoute(
-            $routes,
-            'admin-node-visibility-' . $nodeType . '-show',
-            $basePath,
-            static fn (Request $request, array $args) => $controller->show(
-                $request,
-                $nodeType,
-                (string) ($args['subjectType'] ?? ''),
-                (string) ($args['subjectId'] ?? '')
-            ),
-            $permission,
-            ['GET']
-        );
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-node-visibility-vm-show',
+        '/api/admin/node-visibility/vm/{subjectType}/{subjectId}',
+        static fn (Request $request, array $args) => $controller->show($request, 'vm', (string) ($args['subjectType'] ?? ''), (string) ($args['subjectId'] ?? '')),
+        Permissions::ADMIN_VM_NODES_RESTRICT,
+        ['GET']
+    );
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-node-visibility-vm-update',
+        '/api/admin/node-visibility/vm/{subjectType}/{subjectId}',
+        static fn (Request $request, array $args) => $controller->update($request, 'vm', (string) ($args['subjectType'] ?? ''), (string) ($args['subjectId'] ?? '')),
+        Permissions::ADMIN_VM_NODES_RESTRICT,
+        ['PUT']
+    );
 
-        $app->registerAdminRoute(
-            $routes,
-            'admin-node-visibility-' . $nodeType . '-update',
-            $basePath,
-            static fn (Request $request, array $args) => $controller->update(
-                $request,
-                $nodeType,
-                (string) ($args['subjectType'] ?? ''),
-                (string) ($args['subjectId'] ?? '')
-            ),
-            $permission,
-            ['PUT']
-        );
-    }
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-node-visibility-web-show',
+        '/api/admin/node-visibility/web/{subjectType}/{subjectId}',
+        static fn (Request $request, array $args) => $controller->show($request, 'web', (string) ($args['subjectType'] ?? ''), (string) ($args['subjectId'] ?? '')),
+        Permissions::ADMIN_WEB_NODES_RESTRICT,
+        ['GET']
+    );
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-node-visibility-web-update',
+        '/api/admin/node-visibility/web/{subjectType}/{subjectId}',
+        static fn (Request $request, array $args) => $controller->update($request, 'web', (string) ($args['subjectType'] ?? ''), (string) ($args['subjectId'] ?? '')),
+        Permissions::ADMIN_WEB_NODES_RESTRICT,
+        ['PUT']
+    );
 };

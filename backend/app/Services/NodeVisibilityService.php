@@ -58,10 +58,11 @@ final class NodeVisibilityService
 
         // admin.root is a wildcard for normal RBAC only. Visibility bypass is
         // enabled only when both nodes are explicitly attached to the role.
+        $permissionUser = $roleId > 0 ? array_merge($user, ['role_id' => $roleId]) : $user;
         if (
             $roleId > 0
-            && PermissionHelper::hasExplicitPermission($uuid, Permissions::ADMIN_ROOT, $user)
-            && PermissionHelper::hasExplicitPermission($uuid, Permissions::ADMIN_ROOT_BYPASS_NODE_VISIBILITY, $user)
+            && PermissionHelper::hasExplicitPermission($uuid, Permissions::ADMIN_ROOT, $permissionUser)
+            && PermissionHelper::hasExplicitPermission($uuid, Permissions::ADMIN_ROOT_BYPASS_NODE_VISIBILITY, $permissionUser)
         ) {
             return null;
         }
