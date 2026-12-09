@@ -39,6 +39,8 @@ import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
 import { useQuilldWebSocket } from '@/hooks/useQuilldWebSocket';
 import { copyToClipboard, cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
+import { useWebSpacePermissions } from '@/hooks/useWebSpacePermissions';
+import { WebSpaceSubuserPermissions } from '@/lib/webspace-permissions';
 
 type LogTab = 'access' | 'error' | 'runtime' | 'install';
 
@@ -54,6 +56,9 @@ export default function WebSpaceLogsPage() {
     const { t } = useTranslation();
     const params = useParams();
     const uuidShort = String(params.uuidShort || '');
+    // Rotating proxy logs needs settings.update on the backend.
+    const { hasPermission } = useWebSpacePermissions(uuidShort);
+    const canRotate = hasPermission(WebSpaceSubuserPermissions['settings.update']);
     const [tab, setTab] = useState<LogTab>('access');
     const [lines, setLines] = useState('500');
     const [autoRefresh, setAutoRefresh] = useState(true);
@@ -281,7 +286,7 @@ export default function WebSpaceLogsPage() {
                                     )}
                                 </Button>
                             )}
-                            {(tab === 'access' || tab === 'error') && (
+                            {canRotate && (tab === 'access' || tab === 'error') && (
                                 <Button variant='outline' size='sm' onClick={() => setRotateOpen(true)}>
                                     <RotateCcw className='mr-2 h-4 w-4' />
                                     {t('webSpaces.logs.rotate')}
