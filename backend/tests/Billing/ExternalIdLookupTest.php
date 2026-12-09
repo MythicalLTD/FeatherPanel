@@ -37,6 +37,8 @@ use App\Controllers\Admin\VmInstancesController;
 class ExternalIdLookupTest extends TestCase
 {
     private \PDO $pdo;
+    /** @var array{uuid: string, id: int, username: string} */
+    private array $testUser;
     /** @var array<string, list<int>> */
     private array $created = ['featherpanel_vm_instances' => [], 'featherpanel_webspaces' => [], 'featherpanel_vm_tasks' => [], 'featherpanel_servers' => []];
 
@@ -45,6 +47,7 @@ class ExternalIdLookupTest extends TestCase
         $app = new App(false, false, true);
         $app->getDatabase();
         $this->pdo = Database::getPdoConnection();
+        $this->testUser = ['uuid' => UUIDUtils::generateV4(), 'id' => 0, 'username' => 'billing-test'];
     }
 
     protected function tearDown(): void
@@ -73,16 +76,16 @@ class ExternalIdLookupTest extends TestCase
     public function testVmInstanceLookupAndDuplicateCreateIsRefused(): void
     {
         $externalId = 'test-vm-' . bin2hex(random_bytes(4));
-        $vm = $this->insertRow('featherpanel_vm_instances', ['external_id' => $externalId, 'vmid' => random_int(100000, 999999)]);
+        $vm = $this->insertRow('featherpanel_vm_instances', ['external_id' => $externalId, 'vm_node_id' => 1, 'vmid' => random_int(100000, 999999)]);
         $controller = new VmInstancesController();
 
-        $found = $controller->showByExternalId(new Request(), $externalId);
+        $found = $controller->showByExternalId($this->authenticatedRequest(), $externalId);
         $this->assertSame(200, $found->getStatusCode());
         $this->assertSame((int) $vm['id'], (int) $this->json($found)['data']['instance']['id']);
         $this->assertSame((int) $vm['id'], (int) VmInstance::getByExternalId($externalId)['id']);
 
-        $this->assertSame(404, $controller->showByExternalId(new Request(), $externalId . '-missing')->getStatusCode());
-        $this->assertSame(400, $controller->showByExternalId(new Request(), 'bad id')->getStatusCode());
+        $this->assertSame(404, $controller->showByExternalId($this->authenticatedRequest(), $externalId . '-missing')->getStatusCode());
+        $this->assertSame(400, $controller->showByExternalId($this->authenticatedRequest(), 'bad id')->getStatusCode());
 
         $dup = $controller->create($this->jsonRequest(['external_id' => $externalId, 'vm_node_id' => 1, 'template_id' => 1]));
         $this->assertSame(409, $dup->getStatusCode());
@@ -102,11 +105,12 @@ class ExternalIdLookupTest extends TestCase
             'task_id' => $taskId,
             'task_type' => 'create',
             'status' => 'pending',
+            'vm_node_id' => 1,
             'data' => json_encode(['external_id' => $externalId, 'hostname' => 'x']),
         ]);
         $controller = new VmInstancesController();
 
-        $lookup = $controller->showByExternalId(new Request(), $externalId);
+        $lookup = $controller->showByExternalId($this->authenticatedRequest(), $externalId);
         $this->assertSame(404, $lookup->getStatusCode());
         $body = $this->json($lookup);
         $this->assertSame('CREATION_IN_PROGRESS', $body['error_code']);
@@ -144,10 +148,10 @@ class ExternalIdLookupTest extends TestCase
         $other = $this->insertRow('featherpanel_webspaces', []);
         $controller = new WebSpacesController();
 
-        $found = $controller->showByExternalId(new Request(), $externalId);
+        $found = $controller->showByExternalId($this->authenticatedRequest(), $externalId);
         $this->assertSame(200, $found->getStatusCode());
         $this->assertSame($space['uuid'], $this->json($found)['data']['uuid']);
-        $this->assertSame(404, $controller->showByExternalId(new Request(), $externalId . '-x')->getStatusCode());
+        $this->assertSame(404, $controller->showByExternalId($this->authenticatedRequest(), $externalId . '-x')->getStatusCode());
 
         $dup = $controller->create($this->jsonRequest(['external_id' => $externalId, 'name' => 'x', 'web_node_id' => 1, 'webplate_id' => 1, 'owner_id' => 1]));
         $this->assertSame(409, $dup->getStatusCode());
@@ -302,10 +306,18 @@ class ExternalIdLookupTest extends TestCase
     }
 
     /** @param array<string, mixed> $body */
+    private function authenticatedRequest(): Request
+    {
+        $request = new Request();
+        $request->attributes->set('user', $this->testUser);
+
+        return $request;
+    }
+
     private function jsonRequest(array $body, string $method = 'PUT'): Request
     {
         $request = Request::create('/', $method, [], [], [], ['CONTENT_TYPE' => 'application/json'], (string) json_encode($body));
-        $request->attributes->set('user', ['uuid' => UUIDUtils::generateV4(), 'id' => 0, 'username' => 'billing-test']);
+        $request->attributes->set('user', $this->testUser);
 
         return $request;
     }

@@ -37,6 +37,8 @@ class NodePlacementServiceTest extends TestCase
     private const GB = 1073741824;
 
     private \PDO $pdo;
+    /** @var array{uuid: string, id: int, username: string} */
+    private array $testUser;
     private int $locationId;
     /** @var array<string, list<int>> */
     private array $created = ['featherpanel_servers' => [], 'featherpanel_allocations' => [], 'featherpanel_nodes' => [], 'featherpanel_locations' => [], 'featherpanel_mounts' => [], 'featherpanel_users' => []];
@@ -48,6 +50,7 @@ class NodePlacementServiceTest extends TestCase
         $app = new App(false, false, true);
         $app->getDatabase();
         $this->pdo = Database::getPdoConnection();
+        $this->testUser = ['uuid' => UUIDUtils::generateV4(), 'id' => 0, 'username' => 'placement-test'];
         $this->locationId = (int) $this->insertRow('featherpanel_locations', ['name' => 'placement-test-' . bin2hex(random_bytes(3))])['id'];
         foreach ([ConfigInterface::SERVER_AUTO_NODE_ENABLED, ConfigInterface::SERVER_AUTO_NODE_DEFAULT, ConfigInterface::SERVER_AUTO_NODE_METRICS_MAX_AGE] as $key) {
             $this->savedSettings[$key] = App::getInstance(true)->getConfig()->getSetting($key, null);
@@ -254,7 +257,7 @@ class NodePlacementServiceTest extends TestCase
         $this->health($loud, 70, 0.7, 0.7);
 
         $controller = new ServersController();
-        $response = $controller->placementPreview(Request::create('/', 'GET', ['memory' => 1024, 'disk' => 2048, 'location_id' => $this->locationId]));
+        $response = $controller->placementPreview($this->authenticatedRequest(Request::create('/', 'GET', ['memory' => 1024, 'disk' => 2048, 'location_id' => $this->locationId])));
         $this->assertSame(200, $response->getStatusCode());
         $body = json_decode((string) $response->getContent(), true);
         $this->assertSame($quiet, $body['data']['node']['node_id']);
@@ -262,13 +265,13 @@ class NodePlacementServiceTest extends TestCase
         $this->assertSame([$quiet, $loud], array_column($body['data']['ranked'], 'node_id'));
         $this->assertArrayNotHasKey('daemon_token', $body['data']['node']);
 
-        $bad = $controller->placementPreview(Request::create('/', 'GET', ['memory' => 'lots']));
+        $bad = $controller->placementPreview($this->authenticatedRequest(Request::create('/', 'GET', ['memory' => 'lots'])));
         $this->assertSame(400, $bad->getStatusCode());
-        $badIds = $controller->placementPreview(Request::create('/', 'GET', ['node_ids' => '1,abc']));
+        $badIds = $controller->placementPreview($this->authenticatedRequest(Request::create('/', 'GET', ['node_ids' => '1,abc'])));
         $this->assertSame(400, $badIds->getStatusCode());
 
         $config->setSetting(ConfigInterface::SERVER_AUTO_NODE_ENABLED, 'false');
-        $off = $controller->placementPreview(Request::create('/', 'GET', ['memory' => 1024]));
+        $off = $controller->placementPreview($this->authenticatedRequest(Request::create('/', 'GET', ['memory' => 1024])));
         $this->assertSame(400, $off->getStatusCode());
         $this->assertSame('AUTO_NODE_DISABLED', json_decode((string) $off->getContent(), true)['error_code']);
     }
@@ -283,7 +286,7 @@ class NodePlacementServiceTest extends TestCase
             'disk' => 2048, 'io' => 500, 'cpu' => 0, 'realms_id' => 1, 'spell_id' => 1, 'startup' => 'x', 'image' => 'x',
         ];
         $controller = new ServersController();
-        $request = static fn (array $b): Request => Request::create('/', 'PUT', [], [], [], ['CONTENT_TYPE' => 'application/json'], (string) json_encode($b));
+        $request = fn (array $b): Request => $this->authenticatedRequest(Request::create('/', 'PUT', [], [], [], ['CONTENT_TYPE' => 'application/json'], (string) json_encode($b)));
 
         $config->setSetting(ConfigInterface::SERVER_AUTO_NODE_ENABLED, 'false');
         $off = $controller->create($request($body));
@@ -297,6 +300,13 @@ class NodePlacementServiceTest extends TestCase
 
         $badPool = $controller->create($request($body + ['node_ids' => ['1', 'x']]));
         $this->assertSame(400, $badPool->getStatusCode());
+    }
+
+    private function authenticatedRequest(Request $request): Request
+    {
+        $request->attributes->set('user', $this->testUser);
+
+        return $request;
     }
 
     /**
