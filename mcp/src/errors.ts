@@ -105,7 +105,9 @@ function guidanceForMessage(
         "download.getbukkit.org often does not resolve. Prefer https://cdn.getbukkit.org/spigot/spigot-<version>.jar (pinned version), or better: Paper via fill.papermc.io / fill-data.papermc.io.",
       );
     }
-    if (url.includes("getbukkit.org") || ctx.tool === "pull_file") {
+    const isGetBukkitHost =
+      urlHostname === "getbukkit.org" || Boolean(urlHostname?.endsWith(".getbukkit.org"));
+    if (isGetBukkitHost || ctx.tool === "pull_file") {
       steps.push(
         'For Paper: resolve a jar URL from https://fill.papermc.io/v3/projects/paper/versions/<mc>/builds/latest (downloads["server:default"].url) then pull that URL. Do NOT use api.papermc.io/v2 (sunset).',
       );
