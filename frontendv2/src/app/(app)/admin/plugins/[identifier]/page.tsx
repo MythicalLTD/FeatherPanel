@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -160,6 +160,8 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
     const { identifier } = use(params);
     const decodedIdentifier = decodeURIComponent(identifier);
     const { t } = useTranslation();
+    const tRef = useRef(t);
+    tRef.current = t;
     const { fetchWidgets } = usePluginWidgets();
 
     const [loading, setLoading] = useState(true);
@@ -249,11 +251,11 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
             }
         } catch (error) {
             console.error(error);
-            toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.config_load_failed'));
+            toast.error(getApiErrorMessage(error, tRef.current, 'admin.plugins.messages.config_load_failed'));
         } finally {
             setLoading(false);
         }
-    }, [decodedIdentifier, loadSelectedSpellsDetails, t, markSettingsClean]);
+    }, [decodedIdentifier, loadSelectedSpellsDetails, markSettingsClean]);
 
     const fetchSpells = useCallback(async () => {
         setSpellsLoading(true);
