@@ -241,20 +241,6 @@ class VmInstance
                 $where .= ' AND i.vm_node_id IN (' . implode(',', $holders) . ')';
             }
         }
-        if ($allowedVmNodeIds !== null) {
-            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
-            if ($allowedVmNodeIds === []) {
-                $where .= ' AND 1=0';
-            } else {
-                $holders = [];
-                foreach ($allowedVmNodeIds as $index => $nodeId) {
-                    $key = 'allowed_vm_node_' . $index;
-                    $holders[] = ':' . $key;
-                    $params[$key] = $nodeId;
-                }
-                $where .= ' AND i.vm_node_id IN (' . implode(',', $holders) . ')';
-            }
-        }
 
         if (!empty($search)) {
             $where .= ' AND (
@@ -304,6 +290,20 @@ class VmInstance
 
         $where = 'WHERE i.user_uuid = :user_uuid';
         $params = ['user_uuid' => $userUuid];
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $where .= ' AND 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'allowed_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where .= ' AND i.vm_node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
 
         if (!empty($search)) {
             $where .= ' AND (
