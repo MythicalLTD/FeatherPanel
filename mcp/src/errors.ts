@@ -93,7 +93,13 @@ function guidanceForMessage(
       "The Wings node could not resolve or reach the hostname in the URL - this is almost always a bad/dead download host, not a FeatherPanel outage.",
       "Retry pull_file with a different direct file URL (CDN object URL, fill-data.papermc.io object URL, GitHub release asset, etc.).",
     ];
-    if (url.includes("download.getbukkit.org")) {
+    let urlHostname: string | null = null;
+    try {
+      urlHostname = new URL(url).hostname.toLowerCase().replace(/\\.$/, "");
+    } catch {
+      // Ignore malformed or non-absolute URLs when tailoring download-host guidance.
+    }
+    if (urlHostname === "download.getbukkit.org") {
       steps.push(
         "download.getbukkit.org often does not resolve. Prefer https://cdn.getbukkit.org/spigot/spigot-<version>.jar (pinned version), or better: Paper via fill.papermc.io / fill-data.papermc.io.",
       );
