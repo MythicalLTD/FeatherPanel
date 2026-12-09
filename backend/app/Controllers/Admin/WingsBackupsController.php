@@ -24,6 +24,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Chat\NodeBackupPolicy;
 use App\Chat\NodeBackupDestination;
+use App\Services\NodeVisibilityService;
 use App\CloudFlare\CloudFlareRealIP;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -146,7 +147,8 @@ class WingsBackupsController
         $page = max(1, (int) $request->query->get('page', 1));
         $limit = min(100, max(1, (int) $request->query->get('limit', 10)));
         $search = trim((string) $request->query->get('search', ''));
-        $result = NodeBackupPolicy::searchPolicies($page, $limit, $search);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        $result = NodeBackupPolicy::searchPolicies($page, $limit, $search, allowedNodeIds: $allowedNodeIds);
         $policies = [];
         foreach ($result['policies'] ?? [] as $policy) {
             $policies[] = $this->enrichPolicy($policy);
@@ -162,7 +164,7 @@ class WingsBackupsController
     public function policiesShow(Request $request, int $id): Response
     {
         $policy = NodeBackupPolicy::getPolicyById($id);
-        if (!$policy) {
+        if (!$policy || !$this->isPolicyVisibleToActor($request, $policy)) {
             return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
         }
 
@@ -175,6 +177,10 @@ class WingsBackupsController
         $data = json_decode($request->getContent(), true) ?: [];
         $nodeIds = array_map('intval', $data['node_ids'] ?? []);
         $mirrorIds = array_map('intval', $data['mirror_destination_ids'] ?? []);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null && (($data['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES || array_diff($nodeIds, $allowedNodeIds) !== [])) {
+            return ApiResponse::error('A restricted administrator can create policies only for visible nodes', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
         $id = NodeBackupPolicy::createPolicy($data, $nodeIds, $mirrorIds);
         if ($id === false) {
             return ApiResponse::error('Failed to create policy', 'POLICY_CREATE_FAILED', 400);
@@ -187,11 +193,20 @@ class WingsBackupsController
     #[OA\Patch(path: '/api/admin/wings-backups/policies/{id}', summary: 'Update Wings backup policy', tags: ['Admin - Wings Backups'])]
     public function policiesUpdate(Request $request, int $id): Response
     {
-        if (!NodeBackupPolicy::getPolicyById($id)) {
+        $existing = NodeBackupPolicy::getPolicyById($id);
+        if (!$existing || !$this->isPolicyVisibleToActor($request, $existing)) {
             return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
         }
         $data = json_decode($request->getContent(), true) ?: [];
         $nodeIds = isset($data['node_ids']) ? array_map('intval', $data['node_ids']) : null;
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $targetScope = (string) ($data['scope_type'] ?? $existing['scope_type'] ?? '');
+            $targetNodeIds = $nodeIds ?? NodeBackupPolicy::getNodeIdsForPolicy($id);
+            if ($targetScope !== NodeBackupPolicy::SCOPE_NODES || array_diff($targetNodeIds, $allowedNodeIds) !== []) {
+                return ApiResponse::error('A restricted administrator cannot widen a Wings backup policy', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+            }
+        }
         $mirrorIds = isset($data['mirror_destination_ids']) ? array_map('intval', $data['mirror_destination_ids']) : null;
         if (!NodeBackupPolicy::updatePolicy($id, $data, $nodeIds, $mirrorIds)) {
             return ApiResponse::error('Failed to update policy', 'POLICY_UPDATE_FAILED', 400);
@@ -203,6 +218,10 @@ class WingsBackupsController
     #[OA\Delete(path: '/api/admin/wings-backups/policies/{id}', summary: 'Delete Wings backup policy', tags: ['Admin - Wings Backups'])]
     public function policiesDelete(Request $request, int $id): Response
     {
+        $policy = NodeBackupPolicy::getPolicyById($id);
+        if (!$policy || !$this->isPolicyVisibleToActor($request, $policy)) {
+            return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
+        }
         if (!NodeBackupPolicy::deletePolicy($id)) {
             return ApiResponse::error('Failed to delete policy', 'POLICY_DELETE_FAILED', 400);
         }
@@ -214,7 +233,7 @@ class WingsBackupsController
     public function policiesRun(Request $request, int $id): Response
     {
         $policy = NodeBackupPolicy::getPolicyById($id);
-        if (!$policy) {
+        if (!$policy || !$this->isPolicyVisibleToActor($request, $policy)) {
             return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
         }
         try {
@@ -231,7 +250,8 @@ class WingsBackupsController
     #[OA\Get(path: '/api/admin/wings-backups/policies/{id}/runs', summary: 'List Wings backup policy runs', tags: ['Admin - Wings Backups'])]
     public function policiesRuns(Request $request, int $id): Response
     {
-        if (!NodeBackupPolicy::getPolicyById($id)) {
+        $policy = NodeBackupPolicy::getPolicyById($id);
+        if (!$policy || !$this->isPolicyVisibleToActor($request, $policy)) {
             return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
         }
         $page = max(1, (int) $request->query->get('page', 1));
@@ -247,6 +267,10 @@ class WingsBackupsController
     #[OA\Get(path: '/api/admin/wings-backups/policies/{id}/runs/{runId}', summary: 'Show Wings backup run', tags: ['Admin - Wings Backups'])]
     public function policiesRunShow(Request $request, int $id, int $runId): Response
     {
+        $policy = NodeBackupPolicy::getPolicyById($id);
+        if (!$policy || !$this->isPolicyVisibleToActor($request, $policy)) {
+            return ApiResponse::error('Run not found', 'RUN_NOT_FOUND', 404);
+        }
         $run = NodeBackupRun::getRunById($runId);
         if (!$run || (int) ($run['policy_id'] ?? 0) !== $id) {
             return ApiResponse::error('Run not found', 'RUN_NOT_FOUND', 404);
@@ -317,4 +341,25 @@ class WingsBackupsController
             'to' => $to,
         ];
     }
+
+    /**
+     * A restricted administrator may only inspect or operate on a policy whose
+     * complete node target set is inside their Wings visibility scope.
+     */
+    private function isPolicyVisibleToActor(Request $request, array $policy): bool
+    {
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds === null) {
+            return true;
+        }
+        if (($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES) {
+            return false;
+        }
+
+        $policyNodeIds = NodeBackupPolicy::getNodeIdsForPolicy((int) ($policy['id'] ?? 0));
+
+        return $policyNodeIds !== [] && array_diff($policyNodeIds, $allowedNodeIds) === [];
+    }
+
+
 }
