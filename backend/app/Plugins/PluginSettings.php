@@ -158,15 +158,15 @@ class PluginSettings extends PluginDB
     public static function deleteSettings(string $identifier, string $key): void
     {
         self::validateInput($identifier, $key);
-    
+
         $conn = Database::getPdoConnection();
         $joinedTransaction = $conn->inTransaction();
-    
+
         try {
             if (!$joinedTransaction) {
                 $conn->beginTransaction();
             }
-    
+
             $stmt = $conn->prepare("
                 UPDATE featherpanel_addons_settings
                 SET deleted = 'true',
@@ -174,12 +174,12 @@ class PluginSettings extends PluginDB
                 WHERE identifier = :identifier
                 AND `key` = :key
             ");
-    
+
             $stmt->execute([
                 ':identifier' => self::sanitizeInput($identifier),
                 ':key' => self::sanitizeInput($key),
             ]);
-    
+
             if (!$joinedTransaction) {
                 $conn->commit();
             }
@@ -187,7 +187,7 @@ class PluginSettings extends PluginDB
             if (!$joinedTransaction && $conn->inTransaction()) {
                 $conn->rollBack();
             }
-    
+
             throw new \PDOException(
                 'Failed to delete setting: ' . $e->getMessage(),
                 (int) $e->getCode(),
@@ -197,7 +197,7 @@ class PluginSettings extends PluginDB
             if (!$joinedTransaction && $conn->inTransaction()) {
                 $conn->rollBack();
             }
-    
+
             throw $e;
         }
     }
