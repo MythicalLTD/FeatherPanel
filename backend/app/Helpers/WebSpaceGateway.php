@@ -83,17 +83,23 @@ class WebSpaceGateway
         if (PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_EDIT)) {
             return true;
         }
-        if (PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_VIEW)) {
-            return in_array($permission, self::VIEW_ONLY_PERMISSIONS, true);
-        }
 
         $user = User::getUserByUuid($userUuid);
-        if (!$user) {
-            return false;
+        if ($user && isset($space['owner_id']) && (int) $space['owner_id'] === (int) $user['id']) {
+            return true;
         }
 
-        if (isset($space['owner_id']) && (int) $space['owner_id'] === (int) $user['id']) {
+        // Staff holding only admin.webspaces.view keep the read-only subset, and an
+        // explicit subuser grant still counts for them.
+        if (
+            PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_VIEW)
+            && in_array($permission, self::VIEW_ONLY_PERMISSIONS, true)
+        ) {
             return true;
+        }
+
+        if (!$user) {
+            return false;
         }
 
         return WebSpaceSubuser::hasPermission((int) $user['id'], (int) ($space['id'] ?? 0), $permission);

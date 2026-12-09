@@ -266,6 +266,7 @@ interface ConfigInterface
     public const OIDC_ALLOWED_GROUP_CLAIM = 'oidc_allowed_group_claim';
     public const OIDC_ALLOWED_GROUP_VALUE = 'oidc_allowed_group_value';
     public const OIDC_DISABLE_LOCAL_LOGIN = 'oidc_disable_local_login';
+    public const OIDC_ALLOW_UNVERIFIED_ID_TOKEN = 'oidc_allow_unverified_id_token';
 
     /**
      * API clients: public-key Bearer auth switch.

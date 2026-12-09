@@ -36,6 +36,7 @@ class ApiClientPublicKeyAuthTest extends TestCase
 {
     private const MIGRATION = 'storage/migrations/2026-12-09.12.00-api-client-public-key-auth.sql';
     private const COPY_TABLE = 'featherpanel_apikeys_client_migration_test';
+    private const COPY_MIGRATIONS = 'featherpanel_migrations_migration_test';
 
     private ?array $user = null;
     private ?string $previousMode = null;
@@ -48,6 +49,7 @@ class ApiClientPublicKeyAuthTest extends TestCase
         }
         $pdo = Database::getPdoConnection();
         $pdo->exec('DROP TABLE IF EXISTS ' . self::COPY_TABLE);
+        $pdo->exec('DROP TABLE IF EXISTS ' . self::COPY_MIGRATIONS);
         if ($this->user !== null) {
             $pdo->prepare('DELETE FROM featherpanel_apikeys_client WHERE user_uuid = :u')->execute(['u' => $this->user['uuid']]);
             $pdo->prepare('DELETE FROM featherpanel_users WHERE id = :id')->execute(['id' => (int) $this->user['id']]);
@@ -125,6 +127,22 @@ class ApiClientPublicKeyAuthTest extends TestCase
         $this->assertSame(401, $this->call($legacy['public_key'])->getStatusCode());
     }
 
+    public function testScopeWildcardStaysInsideItsBucket(): void
+    {
+        $this->bootDatabase();
+        $check = new \ReflectionMethod(AuthMiddleware::class, 'apiClientScopeDenied');
+        $middleware = new AuthMiddleware();
+        $serverOnly = ['admin' => [], 'user' => [], 'server' => ['*']];
+
+        $admin = $check->invoke($middleware, Request::create('/api/admin/users', 'GET'), $serverOnly);
+        $this->assertNotNull($admin);
+        $this->assertSame(403, $admin->getStatusCode());
+        $this->assertNull($check->invoke($middleware, Request::create('/api/user/servers/abc/files', 'GET'), $serverOnly));
+
+        $adminAll = ['admin' => ['*'], 'user' => [], 'server' => []];
+        $this->assertNull($check->invoke($middleware, Request::create('/api/admin/users', 'GET'), $adminAll));
+    }
+
     public function testMigrationFlagsExistingKeysOnceAndIsIdempotent(): void
     {
         $this->bootDatabase();
@@ -132,6 +150,8 @@ class ApiClientPublicKeyAuthTest extends TestCase
         $pdo->exec('DROP TABLE IF EXISTS ' . self::COPY_TABLE);
         $pdo->exec('CREATE TABLE ' . self::COPY_TABLE . ' LIKE featherpanel_apikeys_client');
         $pdo->exec('ALTER TABLE ' . self::COPY_TABLE . ' DROP COLUMN public_key_auth_last_used_at, DROP COLUMN public_key_auth');
+        $pdo->exec('DROP TABLE IF EXISTS ' . self::COPY_MIGRATIONS);
+        $pdo->exec('CREATE TABLE ' . self::COPY_MIGRATIONS . ' LIKE featherpanel_migrations');
 
         $insert = fn (string $name) => $pdo->exec(
             'INSERT INTO ' . self::COPY_TABLE . " (user_uuid, name, public_key, private_key, private_key_hash) VALUES ('" . UUIDUtils::generateV4() . "', '" . $name . "', '" . bin2hex(random_bytes(16)) . "', 'x', '" . hash('sha256', $name . random_int(0, PHP_INT_MAX)) . "')"
@@ -146,6 +166,43 @@ class ApiClientPublicKeyAuthTest extends TestCase
         $this->runMigration();
         $this->runMigration();
         $this->assertSame(['after' => 0, 'before' => 1], $this->copyFlags());
+    }
+
+    public function testMigrationFinishesTheBackfillAfterAPartialRun(): void
+    {
+        $this->bootDatabase();
+        $pdo = Database::getPdoConnection();
+        $pdo->exec('DROP TABLE IF EXISTS ' . self::COPY_TABLE);
+        $pdo->exec('CREATE TABLE ' . self::COPY_TABLE . ' LIKE featherpanel_apikeys_client');
+        $pdo->exec('ALTER TABLE ' . self::COPY_TABLE . ' DROP COLUMN public_key_auth_last_used_at, DROP COLUMN public_key_auth');
+        $pdo->exec('DROP TABLE IF EXISTS ' . self::COPY_MIGRATIONS);
+        $pdo->exec('CREATE TABLE ' . self::COPY_MIGRATIONS . ' LIKE featherpanel_migrations');
+
+        $insert = fn (string $name) => $pdo->exec(
+            'INSERT INTO ' . self::COPY_TABLE . " (user_uuid, name, public_key, private_key, private_key_hash) VALUES ('" . UUIDUtils::generateV4() . "', '" . $name . "', '" . bin2hex(random_bytes(16)) . "', 'x', '" . hash('sha256', $name . random_int(0, PHP_INT_MAX)) . "')"
+        );
+        $insert('before');
+
+        // Stop right after the columns are added, before the backfill.
+        $sql = file_get_contents(dirname(__DIR__, 2) . '/' . self::MIGRATION);
+        $cut = strpos($sql, 'SET @fp_phase');
+        $this->assertNotFalse($cut);
+        $this->runSql(substr($sql, 0, $cut));
+        $insert('between');
+        $this->assertSame(['before' => 0, 'between' => 0], $this->copyFlags());
+
+        $this->runMigration();
+        $this->assertSame(['before' => 1, 'between' => 0], $this->copyFlags());
+
+        // An owner turns it off, and later runs keep it off.
+        $pdo->exec('UPDATE ' . self::COPY_TABLE . " SET public_key_auth = 0 WHERE name = 'before'");
+        $this->runMigration();
+        $this->assertSame(['before' => 0, 'between' => 0], $this->copyFlags());
+
+        // Columns from the earlier version of the file, without a phase marker.
+        $pdo->exec('DELETE FROM ' . self::COPY_MIGRATIONS . " WHERE script LIKE 'phase:api-client-public-key-auth:%'");
+        $this->runMigration();
+        $this->assertSame(['before' => 1, 'between' => 1], $this->copyFlags());
     }
 
     private function bootDatabase(): void
@@ -208,7 +265,13 @@ class ApiClientPublicKeyAuthTest extends TestCase
     {
         $sql = file_get_contents(dirname(__DIR__, 2) . '/' . self::MIGRATION);
         $this->assertIsString($sql);
+        $this->runSql($sql);
+    }
+
+    private function runSql(string $sql): void
+    {
         $sql = str_replace('featherpanel_apikeys_client', self::COPY_TABLE, $sql);
+        $sql = str_replace('featherpanel_migrations', self::COPY_MIGRATIONS, $sql);
         $stmt = Database::getPdoConnection()->query($sql);
         while ($stmt !== false && $stmt->nextRowset()) {
         }

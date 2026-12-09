@@ -269,7 +269,7 @@ class OidcController
                 'OIDC id_token signature was NOT verified: '
                 . $tokenVerification['reason'] . ' - provider: ' . $providerUuid
             );
-            if ($app->getConfig()->getSetting('oidc_allow_unverified_id_token', 'false') !== 'true') {
+            if ($app->getConfig()->getSetting(ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN, 'false') !== 'true') {
                 return $this->oidcErrorRedirect('oidc_unverified_id_token', $isLinkFlow);
             }
         }

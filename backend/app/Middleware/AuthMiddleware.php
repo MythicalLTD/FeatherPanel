@@ -329,12 +329,6 @@ class AuthMiddleware implements MiddlewareInterface
         if ($scopes === null || $scopes === []) {
             return null;
         }
-        foreach ($scopes as $bucket) {
-            if (is_array($bucket) && in_array('*', $bucket, true)) {
-                return null;
-            }
-        }
-
         $path = $request->getPathInfo();
         if (str_starts_with($path, '/api/client')) {
             // Calagopus compat API: scopes are enforced per endpoint inside the controller.
