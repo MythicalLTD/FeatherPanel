@@ -222,8 +222,17 @@ class WingsBackupsController
             return ApiResponse::error('Failed to create policy', 'POLICY_CREATE_FAILED', 400);
         }
         $policy = NodeBackupPolicy::getPolicyById($id);
+        $policyNodeIds = NodeBackupPolicy::getNodeIdsForPolicy($id);
+        if ($allowedNodeIds !== null && (
+            !$policy
+            || ($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
+            || $policyNodeIds === []
+            || array_diff($policyNodeIds, $allowedNodeIds) !== []
+        )) {
+            return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
+        }
 
-        return ApiResponse::success(['policy' => $this->enrichPolicy($policy ?: [], true)], 'Policy created', 201);
+        return ApiResponse::success(['policy' => $this->enrichPolicy($policy ?: [], true, $policyNodeIds)], 'Policy created', 201);
     }
 
     #[OA\Patch(path: '/api/admin/wings-backups/policies/{id}', summary: 'Update Wings backup policy', tags: ['Admin - Wings Backups'])]
@@ -248,7 +257,18 @@ class WingsBackupsController
             return ApiResponse::error('Failed to update policy', 'POLICY_UPDATE_FAILED', 400);
         }
 
-        return ApiResponse::success(['policy' => $this->enrichPolicy(NodeBackupPolicy::getPolicyById($id) ?: [], true)], 'Policy updated', 200);
+        $updatedPolicy = NodeBackupPolicy::getPolicyById($id);
+        $updatedNodeIds = NodeBackupPolicy::getNodeIdsForPolicy($id);
+        if ($allowedNodeIds !== null && (
+            !$updatedPolicy
+            || ($updatedPolicy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
+            || $updatedNodeIds === []
+            || array_diff($updatedNodeIds, $allowedNodeIds) !== []
+        )) {
+            return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
+        }
+
+        return ApiResponse::success(['policy' => $this->enrichPolicy($updatedPolicy ?: [], true, $updatedNodeIds)], 'Policy updated', 200);
     }
 
     #[OA\Delete(path: '/api/admin/wings-backups/policies/{id}', summary: 'Delete Wings backup policy', tags: ['Admin - Wings Backups'])]
