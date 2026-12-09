@@ -22,8 +22,6 @@ use App\Chat\Node;
 use App\Chat\User;
 use App\Chat\VmNode;
 use App\Chat\WebNode;
-use App\Helpers\PermissionHelper;
-use App\Permissions;
 
 /**
  * Central policy resolver for Wings, Proxmox and web-hosting node visibility.
@@ -56,17 +54,8 @@ final class NodeVisibilityService
             $roleId = isset($freshUser['role_id']) ? (int) $freshUser['role_id'] : 0;
         }
 
-        // admin.root is a wildcard for normal RBAC only. Visibility bypass is
-        // enabled only when both nodes are explicitly attached to the role.
-        $permissionUser = $roleId > 0 ? array_merge($user, ['role_id' => $roleId]) : $user;
-        if (
-            $roleId > 0
-            && PermissionHelper::hasExplicitPermission($uuid, Permissions::ADMIN_ROOT, $permissionUser)
-            && PermissionHelper::hasExplicitPermission($uuid, Permissions::ADMIN_ROOT_BYPASS_NODE_VISIBILITY, $permissionUser)
-        ) {
-            return null;
-        }
-
+        // admin.root is intentionally not a node-visibility wildcard. Every
+        // account, including root administrators, is subject to explicit policies.
         $rolePolicy = $roleId > 0 ? self::getPolicy('role', (string) $roleId, $nodeType) : null;
         $userPolicy = self::getPolicy('user', $uuid, $nodeType);
         if ($rolePolicy !== null && !$rolePolicy['enabled']) {

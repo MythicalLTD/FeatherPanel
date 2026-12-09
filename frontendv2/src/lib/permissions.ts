@@ -29,8 +29,6 @@ class Permissions {
     // Admin Root Permissions
     /** Full access to everything */
     public static ADMIN_ROOT = 'admin.root';
-    /** Bypass node visibility restrictions; requires admin.root */
-    public static ADMIN_ROOT_BYPASS_NODE_VISIBILITY = 'admin.root.bypass_visibility_restrictions';
 
     // Admin Dashboard View Permissions
     /** Access to view the admin dashboard */

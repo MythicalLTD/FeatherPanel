@@ -5,7 +5,6 @@
 
 # ROOT PERMISSIONS 
 ADMIN_ROOT=admin.root | Admin Root | Full access to everything
-ADMIN_ROOT_BYPASS_NODE_VISIBILITY=admin.root.bypass_visibility_restrictions | Admin Root | Bypass visibility restrictions
 
 # Dashboard Permissions
 ADMIN_DASHBOARD_VIEW=admin.dashboard.view | Admin Dashboard View | Access to view the admin dashboard

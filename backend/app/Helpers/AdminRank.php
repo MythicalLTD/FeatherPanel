@@ -33,14 +33,9 @@ use App\Permissions;
  */
 class AdminRank
 {
-    /**
-     * Permissions that make an account "root-level" for this guard. The
-     * explicit node-visibility bypass is also protected because it grants a
-     * security-sensitive exception to the normal visibility policy.
-     */
+    /** Permissions that make an account "root-level" for this guard. */
     private const ROOT_LEVEL_PERMISSIONS = [
         Permissions::ADMIN_ROOT,
-        Permissions::ADMIN_ROOT_BYPASS_NODE_VISIBILITY,
     ];
 
     /** Whether the given account holds `admin.root` (directly or via the role). */

@@ -101,7 +101,7 @@ class NodeVisibilityServiceTest extends TestCase
         self::assertNull(NodeVisibilityService::getEffectiveAllowedNodeIds($this->user, 'web'));
     }
 
-    public function testAdminRootDoesNotBypassVisibilityWithoutTheExplicitCapability(): void
+    public function testAdminRootDoesNotBypassVisibilityRestrictions(): void
     {
         NodeVisibilityService::savePolicy('role', (string) $this->roleId, 'wings', true, [51]);
         self::assertIsInt(Permission::createPermission([
@@ -113,13 +113,8 @@ class NodeVisibilityServiceTest extends TestCase
             [51],
             NodeVisibilityService::getEffectiveAllowedNodeIds($this->user, 'wings')
         );
-
-        self::assertIsInt(Permission::createPermission([
-            'role_id' => $this->roleId,
-            'permission' => 'admin.root.bypass_visibility_restrictions',
-        ]));
-
-        self::assertNull(NodeVisibilityService::getEffectiveAllowedNodeIds($this->user, 'wings'));
+        self::assertTrue(NodeVisibilityService::canViewNode($this->user, 'wings', 51));
+        self::assertFalse(NodeVisibilityService::canViewNode($this->user, 'wings', 52));
     }
 
     public function testEachNodeFamilyHasIndependentPolicies(): void

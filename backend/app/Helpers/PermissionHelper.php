@@ -67,20 +67,6 @@ class PermissionHelper
     }
 
     /**
-     * Check for a permission explicitly assigned to the user's role.
-     * Unlike hasPermission(), this deliberately does not treat admin.root as a wildcard.
-     */
-    public static function hasExplicitPermission(string $userUuid, string $permission, ?array $user = null): bool
-    {
-        $roleId = self::roleIdFor($userUuid, $user);
-        if ($roleId === null) {
-            return false;
-        }
-
-        return in_array($permission, self::getPermissionNodesForRole($roleId), true);
-    }
-
-    /**
      * Remember the authenticated user's role for this request (AuthMiddleware).
      */
     public static function rememberUser(array $user): void
