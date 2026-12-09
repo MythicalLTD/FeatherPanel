@@ -2077,8 +2077,8 @@ class WebSpacesController
     }
 
     /**
-     * Resolve the optional node selected in a global Web Hosting helper.
-     * Restricted actors get a visible node by default, never an unscoped sample.
+     * Resolve an explicitly selected node for a global Web Hosting helper.
+     * With no selection, pass the allowlist through so assessments can choose a healthy node within scope.
      */
     private function resolveVisibleWebNodeId(Request $request): int | Response | null
     {
