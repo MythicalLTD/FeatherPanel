@@ -28,8 +28,7 @@ use App\Chat\WebNode;
  *
  * A missing policy means unrestricted. An existing policy with no allowed-node
  * rows means deny all. When both role and user policies exist, their intersection
- * is the effective allow-list. The admin.root wildcard is intentionally not used
- * for the visibility bypass; that requires the explicit root bypass permission.
+ * is the effective allow-list. Node visibility is independent of admin.root.
  */
 final class NodeVisibilityService
 {

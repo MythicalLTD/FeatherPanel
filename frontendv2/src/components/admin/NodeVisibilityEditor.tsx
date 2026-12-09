@@ -233,7 +233,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                 </div>
                                 <div className='flex items-center gap-2'>
                                     <span className='text-muted-foreground text-xs'>
-                                        {state.enabled ? 'Restricted' : 'Unrestricted'}
+                                        {state.enabled ? 'Restricted' : subjectType === 'user' ? 'Inherits role policy' : 'No role-level limit'}
                                     </span>
                                     <Switch
                                         checked={state.enabled}
@@ -286,7 +286,11 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                     )}
                                     <div className='flex items-center justify-between gap-3'>
                                         <span className='text-muted-foreground text-xs'>
-                                            {state.enabled ? state.nodeIds.length + ' allowed node(s)' : 'All nodes remain visible'}
+                                            {state.enabled
+                                                ? state.nodeIds.length + ' allowed node(s)'
+                                                : subjectType === 'user'
+                                                  ? 'No user override; role policy applies'
+                                                  : 'No role-level limit; user policies may narrow further'}
                                         </span>
                                         <Button
                                             type='button'

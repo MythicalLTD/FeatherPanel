@@ -70,6 +70,11 @@ final class NodeVisibilityController
             return ApiResponse::error('enabled must be a boolean', 'INVALID_POLICY_STATE', 400);
         }
 
+        $actorAllowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), $nodeType);
+        if (!$data['enabled'] && $actorAllowedNodeIds !== null) {
+            return ApiResponse::error('A restricted administrator cannot disable a node visibility policy', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
+
         $nodeIds = $data['node_ids'] ?? [];
         if (!is_array($nodeIds)) {
             return ApiResponse::error('node_ids must be an array', 'INVALID_NODE_IDS', 400);
@@ -82,7 +87,6 @@ final class NodeVisibilityController
 
         if ($data['enabled']) {
             $validIds = NodeVisibilityService::validNodeIds($nodeType, $nodeIds);
-            $actorAllowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), $nodeType);
             if ($actorAllowedNodeIds !== null && array_diff($validIds, $actorAllowedNodeIds) !== []) {
                 return ApiResponse::error('You cannot assign nodes outside your own visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
             }
@@ -136,8 +140,7 @@ final class NodeVisibilityController
             }
 
             $permissions = Permission::getPermissionsByRoleId((int) $subjectId);
-            $isRootLevel = in_array('admin.root', array_column($permissions, 'permission'), true)
-                || in_array('admin.root.bypass_visibility_restrictions', array_column($permissions, 'permission'), true);
+            $isRootLevel = in_array('admin.root', array_column($permissions, 'permission'), true);
             if ($isRootLevel && !AdminRank::isRoot($actor)) {
                 return ApiResponse::error('Only a full administrator can modify restrictions for a root-level role', 'TARGET_OUTRANKS_ACTOR', 403);
             }
