@@ -220,13 +220,41 @@ class VmInstance
      *
      * @return array<int, mixed>
      */
-    public static function getByUserUuid(string $userUuid, int $page = 1, int $limit = 25, ?string $search = null): array
+    public static function getByUserUuid(string $userUuid, int $page = 1, int $limit = 25, ?string $search = null, ?array $allowedVmNodeIds = null): array
     {
         $pdo = Database::getPdoConnection();
         $offset = ($page - 1) * $limit;
 
         $where = 'WHERE i.user_uuid = :user_uuid';
         $params = ['user_uuid' => $userUuid];
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $where .= ' AND 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'allowed_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where .= ' AND i.vm_node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $where .= ' AND 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'allowed_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where .= ' AND i.vm_node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
 
         if (!empty($search)) {
             $where .= ' AND (
@@ -270,7 +298,7 @@ class VmInstance
         return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
     }
 
-    public static function countByUserUuid(string $userUuid, ?string $search = null): int
+    public static function countByUserUuid(string $userUuid, ?string $search = null, ?array $allowedVmNodeIds = null): int
     {
         $pdo = Database::getPdoConnection();
 

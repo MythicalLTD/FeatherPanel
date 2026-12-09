@@ -20,7 +20,6 @@ namespace App\Controllers\Admin;
 use App\App;
 use App\Chat\VmNode;
 use App\Services\NodeVisibilityService;
-use App\Services\NodeVisibilityService;
 use App\Chat\Database;
 use App\Chat\VmInstance;
 use App\Helpers\ApiResponse;

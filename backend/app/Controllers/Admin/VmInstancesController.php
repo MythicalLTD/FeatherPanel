@@ -233,12 +233,18 @@ class VmInstancesController
             }
             $existing = VmInstance::getByExternalId($externalId);
             if ($existing) {
+                if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($existing['vm_node_id'] ?? 0))) {
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
+                }
                 return ApiResponse::error('A VM instance with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
                     'instance_id' => (int) $existing['id'],
                 ]);
             }
             $pending = VmTask::getActiveCreateByExternalId($externalId);
             if ($pending) {
+                if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($pending['vm_node_id'] ?? 0))) {
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
+                }
                 return ApiResponse::error('A VM instance with this external_id is already being created', 'CREATION_IN_PROGRESS', 409, [
                     'creation_id' => (string) $pending['task_id'],
                 ]);
@@ -758,6 +764,9 @@ class VmInstancesController
 
         $pending = VmTask::getActiveCreateByExternalId($externalId);
         if ($pending) {
+            if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($pending['vm_node_id'] ?? 0))) {
+                return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
+            }
             return ApiResponse::error('VM instance is still being created', 'CREATION_IN_PROGRESS', 404, [
                 'creation_id' => (string) $pending['task_id'],
                 'status' => (string) $pending['status'],
@@ -2665,7 +2674,7 @@ class VmInstancesController
     public function restoreBackupStatus(Request $request, string $restoreId): Response
     {
         $task = VmTask::getByTaskId($restoreId);
-        if (!$task) {
+        if (!$task || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($task['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Restore task not found', 'NOT_FOUND', 404);
         }
         if (($task['task_type'] ?? '') !== 'restore_backup') {

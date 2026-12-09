@@ -37,10 +37,21 @@ final class NodeVisibilityController
         }
 
         $policy = NodeVisibilityService::getPolicy($subjectType, $subjectId, $nodeType);
+        $actorAllowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), $nodeType);
+        $nodes = NodeVisibilityService::getAvailableNodes($nodeType);
+        if ($actorAllowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($actorAllowedNodeIds, true);
+            $nodes = array_values(array_filter(
+                $nodes,
+                static fn (array $node): bool => isset($allowedLookup[(int) ($node['id'] ?? 0)])
+            ));
+            // Do not disclose IDs in the target policy that this actor is not allowed to see.
+            $policy['node_ids'] = array_values(array_intersect($policy['node_ids'], $actorAllowedNodeIds));
+        }
 
         return ApiResponse::success([
             'policy' => $policy,
-            'nodes' => NodeVisibilityService::getAvailableNodes($nodeType),
+            'nodes' => $nodes,
         ], 'Node visibility policy fetched successfully', 200);
     }
 
@@ -71,6 +82,10 @@ final class NodeVisibilityController
 
         if ($data['enabled']) {
             $validIds = NodeVisibilityService::validNodeIds($nodeType, $nodeIds);
+            $actorAllowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), $nodeType);
+            if ($actorAllowedNodeIds !== null && array_diff($validIds, $actorAllowedNodeIds) !== []) {
+                return ApiResponse::error('You cannot assign nodes outside your own visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+            }
             if (count($validIds) !== count($nodeIds)) {
                 return ApiResponse::error('One or more selected nodes do not exist in this node family', 'INVALID_NODE_IDS', 400);
             }

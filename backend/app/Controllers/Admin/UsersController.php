@@ -52,6 +52,7 @@ use App\Services\Webhooks\WebhookDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Servers\UserServerAccessRevoker;
+use App\Services\NodeVisibilityService;
 
 #[OA\Schema(
     schema: 'User',
@@ -1402,8 +1403,9 @@ class UsersController
         }
 
         $searchTerm = is_string($search) ? trim($search) : '';
-        $total = VmInstance::countByUserUuid($uuid, $searchTerm);
-        $instances = VmInstance::getByUserUuid($uuid, $page, $limit, $searchTerm);
+        $allowedVmNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
+        $total = VmInstance::countByUserUuid($uuid, $searchTerm, $allowedVmNodeIds);
+        $instances = VmInstance::getByUserUuid($uuid, $page, $limit, $searchTerm, $allowedVmNodeIds);
 
         $totalPages = max(1, (int) ceil($total / $limit));
         $from = $total > 0 ? (($page - 1) * $limit + 1) : 0;

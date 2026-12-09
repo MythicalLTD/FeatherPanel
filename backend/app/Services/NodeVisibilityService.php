@@ -46,7 +46,7 @@ final class NodeVisibilityService
         self::assertNodeType($nodeType);
 
         if (!is_array($user) || empty($user['uuid'])) {
-            return null;
+            return [];
         }
 
         $uuid = (string) $user['uuid'];
