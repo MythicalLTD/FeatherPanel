@@ -104,13 +104,13 @@ class VmIsosController
     #[OA\Post(path: '/api/admin/vm-isos', summary: 'Add a provider ISO to the library', tags: ['Admin - VDS ISO Library'], responses: [new OA\Response(response: 201, description: 'Created')])]
     public function create(Request $request): Response
     {
-        if (NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm') !== null
-            && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($data['vm_node_id'] ?? 0))) {
-            return ApiResponse::error('A restricted administrator must assign provider ISOs to a visible VDS node', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
-        }
         $data = $this->validate($request, true);
         if ($data instanceof Response) {
             return $data;
+        }
+        if (NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm') !== null
+            && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($data['vm_node_id'] ?? 0))) {
+            return ApiResponse::error('A restricted administrator must assign provider ISOs to a visible VDS node', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
         $id = VmIso::create($data + ['kind' => 'provider', 'source' => 'library', 'status' => 'ready', 'approval' => 'approved']);
         if ($id === null) {
@@ -202,7 +202,7 @@ class VmIsosController
     private function moderate(Request $request, int $id, string $approval): Response
     {
         $row = VmIso::getById($id);
-        if ($row === null || $row['kind'] !== 'user' || ($row['vm_node_id'] !== null && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) $row['vm_node_id']))) {
+        if ($row === null || $row['kind'] !== 'user' || ($row['vm_node_id'] === null && NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm') !== null) || ($row['vm_node_id'] !== null && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) $row['vm_node_id']))) {
             return ApiResponse::error('User ISO not found', 'ISO_NOT_FOUND', 404);
         }
         if ($approval === 'rejected' && $row['status'] !== 'failed' && !$this->deleteUserFile($row)) {
