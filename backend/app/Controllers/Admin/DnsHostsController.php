@@ -22,6 +22,7 @@ use App\Chat\WebNode;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\DnsProvisioner;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\DnsHostsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +32,11 @@ class DnsHostsController
     #[OA\Get(path: '/api/admin/dns-hosts', summary: 'List DNS hosts', tags: ['Admin - DNS Hosts'])]
     public function index(Request $request): Response
     {
-        $hosts = array_map(static fn (array $host): array => DnsHost::sanitizeForApi($host), DnsHost::listAll());
+        $visible = array_filter(
+            DnsHost::listAll(),
+            static fn (array $host): bool => NodeVisibilityService::canViewScoped($request->attributes->get('user'), 'web', $host['web_node_id'] ?? null)
+        );
+        $hosts = array_values(array_map(static fn (array $host): array => DnsHost::sanitizeForApi($host), $visible));
 
         return ApiResponse::success(['hosts' => $hosts], 'OK', 200);
     }
@@ -40,7 +45,7 @@ class DnsHostsController
     public function show(Request $request, int $id): Response
     {
         $host = DnsHost::getById($id);
-        if (!$host) {
+        if (!$host || !NodeVisibilityService::canViewScoped($request->attributes->get('user'), 'web', $host['web_node_id'] ?? null)) {
             return ApiResponse::error('DNS host not found', 'NOT_FOUND', 404);
         }
 
@@ -58,6 +63,9 @@ class DnsHostsController
         $error = $this->validate($body, true);
         if ($error !== null) {
             return $error;
+        }
+        if (!NodeVisibilityService::canManageScoped($request->attributes->get('user'), 'web', $body['web_node_id'] ?? null)) {
+            return ApiResponse::error('You cannot manage hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         $body['provider'] = 'node';
@@ -79,8 +87,11 @@ class DnsHostsController
     public function update(Request $request, int $id): Response
     {
         $existing = DnsHost::getById($id);
-        if (!$existing) {
+        if (!$existing || !NodeVisibilityService::canViewScoped($request->attributes->get('user'), 'web', $existing['web_node_id'] ?? null)) {
             return ApiResponse::error('DNS host not found', 'NOT_FOUND', 404);
+        }
+        if (!NodeVisibilityService::canManageScoped($request->attributes->get('user'), 'web', $existing['web_node_id'] ?? null)) {
+            return ApiResponse::error('You cannot manage hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         $body = json_decode($request->getContent(), true);
@@ -91,6 +102,9 @@ class DnsHostsController
         $error = $this->validate($body, false);
         if ($error !== null) {
             return $error;
+        }
+        if (!NodeVisibilityService::canManageScoped($request->attributes->get('user'), 'web', array_key_exists('web_node_id', $body) ? $body['web_node_id'] : ($existing['web_node_id'] ?? null))) {
+            return ApiResponse::error('You cannot manage hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         if (!DnsHost::update($id, $body)) {
@@ -111,8 +125,11 @@ class DnsHostsController
     public function delete(Request $request, int $id): Response
     {
         $existing = DnsHost::getById($id);
-        if (!$existing) {
+        if (!$existing || !NodeVisibilityService::canViewScoped($request->attributes->get('user'), 'web', $existing['web_node_id'] ?? null)) {
             return ApiResponse::error('DNS host not found', 'NOT_FOUND', 404);
+        }
+        if (!NodeVisibilityService::canManageScoped($request->attributes->get('user'), 'web', $existing['web_node_id'] ?? null)) {
+            return ApiResponse::error('You cannot manage hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         if (!DnsHost::delete($id)) {
@@ -131,7 +148,7 @@ class DnsHostsController
     public function test(Request $request, int $id): Response
     {
         $host = DnsHost::getById($id);
-        if (!$host) {
+        if (!$host || !NodeVisibilityService::canViewScoped($request->attributes->get('user'), 'web', $host['web_node_id'] ?? null)) {
             return ApiResponse::error('DNS host not found', 'NOT_FOUND', 404);
         }
 

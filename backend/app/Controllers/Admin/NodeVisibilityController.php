@@ -99,6 +99,19 @@ final class NodeVisibilityController
             $nodeIds = [];
         }
 
+        if ($data['enabled'] && $actorAllowedNodeIds !== null) {
+            // Keep the nodes of the target that lie outside the actor's own scope.
+            $current = NodeVisibilityService::getPolicy($subjectType, $subjectId, $nodeType);
+            if ($current['enabled']) {
+                $nodeIds = NodeVisibilityService::keepOutOfScopeIds(
+                    $request->attributes->get('user'),
+                    $nodeType,
+                    $current['node_ids'],
+                    $nodeIds
+                );
+            }
+        }
+
         NodeVisibilityService::savePolicy($subjectType, $subjectId, $nodeType, $data['enabled'], $nodeIds);
 
         $actor = $request->attributes->get('user');

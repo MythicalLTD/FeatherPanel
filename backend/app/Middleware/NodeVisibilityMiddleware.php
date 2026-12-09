@@ -38,9 +38,9 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
         if (
             str_starts_with($path, '/api/admin/servers/')
             && !str_starts_with($path, '/api/admin/servers/external/')
-            && is_numeric($request->attributes->get('id'))
+            && is_numeric($request->attributes->get('id') ?? $request->attributes->get('serverId'))
         ) {
-            $server = Server::getServerById((int) $request->attributes->get('id'));
+            $server = Server::getServerById((int) ($request->attributes->get('id') ?? $request->attributes->get('serverId')));
             if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
                 return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
             }

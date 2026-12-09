@@ -281,6 +281,8 @@ class DatabaseInstance
         string $sortBy = 'name',
         string $sortOrder = 'ASC',
         ?int $nodeId = null,
+        ?array $allowedNodeIds = null,
+        ?array $allowedWebNodeIds = null,
     ): array {
         $pdo = Database::getPdoConnection();
         $offset = ($page - 1) * $limit;
@@ -299,6 +301,7 @@ class DatabaseInstance
             $sql .= ' AND d.node_id = :node_id';
             $params['node_id'] = $nodeId;
         }
+        $sql .= self::nodeScopeSql('d', $allowedNodeIds, $allowedWebNodeIds);
 
         // Security: only known columns may reach the ORDER BY clause.
         if (!in_array($sortBy, ['id', 'name', 'node_id', 'database_type', 'database_port', 'database_username', 'database_host', 'database_subdomain', 'created_at', 'updated_at'], true)) {
@@ -331,21 +334,24 @@ class DatabaseInstance
     public static function getDatabasesCount(
         string $search = '',
         ?int $nodeId = null,
+        ?array $allowedNodeIds = null,
+        ?array $allowedWebNodeIds = null,
     ): int {
         $pdo = Database::getPdoConnection();
         $params = [];
 
-        $sql = 'SELECT COUNT(*) FROM ' . self::$table . ' WHERE 1=1';
+        $sql = 'SELECT COUNT(*) FROM ' . self::$table . ' d WHERE 1=1';
 
         if (!empty($search)) {
-            $sql .= ' AND (name LIKE :search OR database_host LIKE :search)';
+            $sql .= ' AND (d.name LIKE :search OR d.database_host LIKE :search)';
             $params['search'] = '%' . $search . '%';
         }
 
         if ($nodeId !== null) {
-            $sql .= ' AND node_id = :node_id';
+            $sql .= ' AND d.node_id = :node_id';
             $params['node_id'] = $nodeId;
         }
+        $sql .= self::nodeScopeSql('d', $allowedNodeIds, $allowedWebNodeIds);
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
@@ -628,6 +634,29 @@ class DatabaseInstance
 
         // Fallback to database_host
         return $database['database_host'] ?? 'localhost';
+    }
+
+    /**
+     * SQL fragment that hides hosts bound to a node outside the allowed lists.
+     * Hosts that are not bound to a node stay visible. A null list means no limit.
+     *
+     * @param list<int>|null $allowedNodeIds
+     * @param list<int>|null $allowedWebNodeIds
+     */
+    private static function nodeScopeSql(string $alias, ?array $allowedNodeIds, ?array $allowedWebNodeIds): string
+    {
+        $sql = '';
+        foreach ([['node_id', $allowedNodeIds], ['web_node_id', $allowedWebNodeIds]] as [$column, $allowed]) {
+            if ($allowed === null) {
+                continue;
+            }
+            $ids = array_values(array_unique(array_filter(array_map('intval', $allowed), static fn (int $id): bool => $id > 0)));
+            $sql .= ' AND (' . $alias . '.' . $column . ' IS NULL'
+                . ($ids === [] ? '' : ' OR ' . $alias . '.' . $column . ' IN (' . implode(',', $ids) . ')')
+                . ')';
+        }
+
+        return $sql;
     }
 
     /**

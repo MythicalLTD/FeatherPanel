@@ -26,6 +26,7 @@ use OpenApi\Attributes as OA;
 use App\Helpers\WingsUrlHelper;
 use App\Chat\FeatherZeroTrustCronLog;
 use App\Chat\FeatherZeroTrustScanLog;
+use App\Services\NodeVisibilityService;
 use App\Services\FeatherZeroTrust\Scanner;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -151,7 +152,7 @@ class FeatherZeroTrustController
             // Get server information
             $server = Server::getServerByUuid($serverUuid);
 
-            if (!$server) {
+            if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
                 return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
             }
 
@@ -283,6 +284,9 @@ class FeatherZeroTrustController
                 try {
                     // Get server information
                     $server = is_string($serverUuid) ? Server::getServerByUuid($serverUuid) : null;
+                    if ($server && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
+                        $server = null;
+                    }
 
                     if (!$server) {
                         $results[] = [

@@ -103,6 +103,77 @@ final class NodeVisibilityService
     }
 
     /**
+     * True when the user has an active policy for this node family.
+     */
+    public static function isRestricted(?array $user, string $nodeType): bool
+    {
+        return self::getEffectiveAllowedNodeIds($user, $nodeType) !== null;
+    }
+
+    /**
+     * Read access for a resource that may be tied to a node. A resource without a
+     * node (null or 0) is shared and stays readable; a node-bound one must be visible.
+     */
+    public static function canViewScoped(?array $user, string $nodeType, mixed $nodeId): bool
+    {
+        $id = is_numeric($nodeId) ? (int) $nodeId : 0;
+
+        return $id <= 0 || self::canViewNode($user, $nodeType, $id);
+    }
+
+    /**
+     * Write access for a resource that may be tied to a node. A restricted user may
+     * only change resources bound to a node they can see, never shared ones.
+     */
+    public static function canManageScoped(?array $user, string $nodeType, mixed $nodeId): bool
+    {
+        $allowed = self::getEffectiveAllowedNodeIds($user, $nodeType);
+        if ($allowed === null) {
+            return true;
+        }
+        $id = is_numeric($nodeId) ? (int) $nodeId : 0;
+
+        return $id > 0 && in_array($id, $allowed, true);
+    }
+
+    /**
+     * Keep only the ids the user is allowed to see.
+     *
+     * @param list<int> $ids
+     *
+     * @return list<int>
+     */
+    public static function filterVisibleIds(?array $user, string $nodeType, array $ids): array
+    {
+        $allowed = self::getEffectiveAllowedNodeIds($user, $nodeType);
+        if ($allowed === null) {
+            return array_values($ids);
+        }
+
+        return array_values(array_intersect($ids, $allowed));
+    }
+
+    /**
+     * Combine a submitted id list with the already stored ids that the user cannot
+     * see, so saving a partial view never drops entries outside the user's scope.
+     *
+     * @param list<int> $existing
+     * @param list<int> $submitted
+     *
+     * @return list<int>
+     */
+    public static function keepOutOfScopeIds(?array $user, string $nodeType, array $existing, array $submitted): array
+    {
+        $allowed = self::getEffectiveAllowedNodeIds($user, $nodeType);
+        if ($allowed === null) {
+            return array_values(array_unique($submitted));
+        }
+        $hidden = array_diff($existing, $allowed);
+
+        return array_values(array_unique(array_merge($submitted, $hidden)));
+    }
+
+    /**
      * @return array{enabled: bool, node_ids: list<int>}
      */
     public static function getPolicy(string $subjectType, string $subjectId, string $nodeType): array
