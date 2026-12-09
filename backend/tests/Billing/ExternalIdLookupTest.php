@@ -305,7 +305,6 @@ class ExternalIdLookupTest extends TestCase
         return $stored;
     }
 
-    /** @param array<string, mixed> $body */
     private function authenticatedRequest(): Request
     {
         $request = new Request();
