@@ -172,7 +172,7 @@ class NodeBackupAgentRunner
         try {
             (new NodeBackupRetentionService())->purgePolicyDestinations(
                 $policy,
-                array_values(array_filter(array_map(static fn (array $node): string => (string) ($node['uuid'] ?? ''), $nodes))),
+                array_values(array_filter(array_map(static fn (array $node): string => (string) ($node['uuid'] ?? $node['id'] ?? ''), $nodes))),
             );
         } catch (\Throwable $e) {
             App::getInstance(true)->getLogger()->error('Node backup retention purge failed: ' . $e->getMessage());

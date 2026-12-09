@@ -233,7 +233,7 @@ class NodeBackupRun
         $params['limit'] = $limit;
         $params['offset'] = $offset;
         foreach ($params as $key => $value) {
-            $stmt->bindValue($key, $value, \\PDO::PARAM_INT);
+            $stmt->bindValue($key, $value, \PDO::PARAM_INT);
         }
         $stmt->execute();
 
