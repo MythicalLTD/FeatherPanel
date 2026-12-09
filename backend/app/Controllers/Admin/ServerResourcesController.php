@@ -19,6 +19,7 @@ namespace App\Controllers\Admin;
 
 use App\Chat\Node;
 use App\Chat\Server;
+use App\Services\NodeVisibilityService;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\ServerResourcesHelper;
@@ -64,6 +65,11 @@ class ServerResourcesController
         }
 
         $servers = Server::getServersByIds($ids);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $servers = array_filter($servers, static fn (array $server): bool => isset($allowedLookup[(int) ($server['node_id'] ?? 0)]));
+        }
         $nodes = Node::getNodesByIds(array_map(static fn (array $s): int => (int) ($s['node_id'] ?? 0), $servers));
         $probes = ServerResourcesHelper::probeNodes(array_values($nodes), ServerResourcesHelper::PROBE_TIMEOUT, self::$fetcher);
 
