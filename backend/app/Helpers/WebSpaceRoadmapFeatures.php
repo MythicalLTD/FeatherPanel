@@ -25,9 +25,9 @@ class WebSpaceRoadmapFeatures
     /**
      * @return list<array{id: string, status: string, detail?: string}>
      */
-    public static function assess(): array
+    public static function assess(?array $allowedWebNodeIds = null): array
     {
-        $webmailReady = WebSpaceHostingMaturity::assessWebmailStatus() === 'ready';
+        $webmailReady = WebSpaceHostingMaturity::assessWebmailStatus($allowedWebNodeIds) === 'ready';
 
         return [
             [

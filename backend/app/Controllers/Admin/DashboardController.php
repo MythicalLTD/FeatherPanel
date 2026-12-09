@@ -29,6 +29,7 @@ use App\Chat\TimedTask;
 use App\Chat\VmInstance;
 use App\Routing\RouteCache;
 use App\Helpers\ApiResponse;
+use App\Services\NodeVisibilityService;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -338,13 +339,16 @@ class DashboardController
     public function index(Request $request): Response
     {
         try {
-            // Get counts for dashboard statistics
+            // Dashboard resource totals must respect the authenticated administrator's node scopes.
+            $actor = $request->attributes->get('user');
+            $allowedWingsNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, 'wings');
+            $allowedVmNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, 'vm');
             $userCount = User::getCount();
-            $nodeCount = Node::getNodesCount();
+            $nodeCount = Node::getNodesCount(allowedNodeIds: $allowedWingsNodeIds);
             $spellCount = Spell::getSpellsCount();
-            $serverCount = Server::getCount();
-            $vmNodeCount = VmNode::getVmNodesCount();
-            $vmInstanceCount = VmInstance::countAll();
+            $serverCount = Server::getCount(allowedNodeIds: $allowedWingsNodeIds);
+            $vmNodeCount = VmNode::getVmNodesCount(allowedNodeIds: $allowedVmNodeIds);
+            $vmInstanceCount = VmInstance::countAll(allowedVmNodeIds: $allowedVmNodeIds);
 
             $version = APP_VERSION;
             $upstream = APP_UPSTREAM;

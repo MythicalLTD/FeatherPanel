@@ -43,6 +43,7 @@ interface NodePolicyState {
     nodes: NodeOption[];
     search: string;
     loading: boolean;
+    loadFailed: boolean;
     saving: boolean;
     dirty: boolean;
 }
@@ -76,6 +77,7 @@ const emptyState = (): NodePolicyState => ({
     nodes: [],
     search: '',
     loading: true,
+    loadFailed: false,
     saving: false,
     dirty: false,
 });
@@ -93,6 +95,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
             ),
         [canManageWings, canManageVm, canManageWeb],
     );
+    const [reloadToken, setReloadToken] = useState(0);
     const [policies, setPolicies] = useState<Record<NodeKind, NodePolicyState>>({
         wings: emptyState(),
         vm: emptyState(),
@@ -105,7 +108,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
             if (availableKinds.length === 0) return;
             setPolicies((previous) => {
                 const next = { ...previous };
-                for (const kind of availableKinds) next[kind.id] = { ...next[kind.id], loading: true };
+                for (const kind of availableKinds) next[kind.id] = { ...next[kind.id], loading: true, loadFailed: false };
                 return next;
             });
 
@@ -133,6 +136,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                     : [],
                                 nodes,
                                 loading: false,
+                                loadFailed: false,
                                 dirty: false,
                             },
                         }));
@@ -140,7 +144,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                         if (cancelled) return;
                         setPolicies((previous) => ({
                             ...previous,
-                            [kind.id]: { ...previous[kind.id], loading: false },
+                            [kind.id]: { ...previous[kind.id], loading: false, loadFailed: true },
                         }));
                         toast.error(t('admin.node_visibility.load_failed', { nodeType: t(kind.titleKey).toLowerCase() }));
                     }
@@ -152,7 +156,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
         return () => {
             cancelled = true;
         };
-    }, [availableKinds, subjectType, subjectId]);
+    }, [availableKinds, subjectType, subjectId, reloadToken]);
 
     const updatePolicy = (kind: NodeKind, patch: Partial<NodePolicyState>) => {
         setPolicies((previous) => ({
@@ -236,12 +240,21 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                     </span>
                                     <Switch
                                         checked={state.enabled}
-                                        disabled={state.loading || state.saving}
+                                        disabled={state.loading || state.saving || state.loadFailed}
                                         onCheckedChange={(enabled) => updatePolicy(kind.id, { enabled })}
                                     />
                                 </div>
                             </div>
 
+                            {state.loadFailed && !state.loading && (
+                                <div className='flex items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm'>
+                                    <span className='text-muted-foreground'>{t('admin.node_visibility.load_failed', { nodeType: t(kind.titleKey).toLowerCase() })}</span>
+                                    <Button type='button' size='sm' variant='outline' onClick={() => setReloadToken((value) => value + 1)}>
+                                        <RefreshCw className='mr-2 h-4 w-4' />
+                                        {t('common.retry')}
+                                    </Button>
+                                </div>
+                            )}
                             {state.loading ? (
                                 <div className='text-muted-foreground flex items-center gap-2 py-3 text-sm'>
                                     <RefreshCw className='h-4 w-4 animate-spin' />
@@ -258,6 +271,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                             }))
                                         }
                                         placeholder={t('admin.node_visibility.search_placeholder')}
+                                        disabled={state.loadFailed}
                                         className='h-9'
                                     />
                                     <div className='max-h-64 space-y-3 overflow-y-auto rounded-lg border border-[var(--fp-surface-border)] p-3'>
@@ -272,7 +286,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                                 <CheckboxField
                                                     key={node.id}
                                                     checked={state.nodeIds.includes(node.id)}
-                                                    disabled={!state.enabled || state.saving}
+                                                    disabled={!state.enabled || state.saving || state.loadFailed}
                                                     onCheckedChange={(checked) => toggleNode(kind.id, node.id, checked)}
                                                     label={<span>{node.name}</span>}
                                                     description={node.fqdn}
@@ -296,7 +310,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                         <Button
                                             type='button'
                                             size='sm'
-                                            disabled={!state.dirty || state.saving}
+                                            disabled={!state.dirty || state.saving || state.loadFailed}
                                             onClick={() => void savePolicy(kind.id)}
                                         >
                                             {state.saving ? (
