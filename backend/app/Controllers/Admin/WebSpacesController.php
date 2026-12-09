@@ -44,6 +44,7 @@ use App\Services\Webhooks\WebhookDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Helpers\WebSpaceInfrastructureReadiness;
+use App\Services\NodeVisibilityService;
 
 /**
  * Admin CRUD for WebSpaces - persists on the panel, then tells FeatherQuilld to pull.
@@ -61,14 +62,18 @@ class WebSpacesController
         $searchFilter = is_string($search) && trim($search) !== '' ? trim($search) : null;
         $nodeFilter = $nodeId > 0 ? $nodeId : null;
         $ownerFilter = $ownerId > 0 ? $ownerId : null;
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
+        if ($nodeFilter !== null && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $nodeFilter)) {
+            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
+        }
 
-        $total = WebSpace::countAll($searchFilter, $nodeFilter, $ownerFilter);
+        $total = WebSpace::countAll($searchFilter, $nodeFilter, $ownerFilter, $allowedWebNodeIds);
         $totalPages = max(1, (int) ceil($total / $limit));
         $from = $total === 0 ? 0 : (($page - 1) * $limit) + 1;
         $to = min($page * $limit, $total);
 
         return ApiResponse::success([
-            'webspaces' => WebSpace::listAll($page, $limit, $searchFilter, $nodeFilter, $ownerFilter),
+            'webspaces' => WebSpace::listAll($page, $limit, $searchFilter, $nodeFilter, $ownerFilter, $allowedWebNodeIds),
             'pagination' => [
                 'current_page' => $page,
                 'per_page' => $limit,
@@ -86,6 +91,45 @@ class WebSpacesController
     public function infrastructureReadiness(Request $request): Response
     {
         $webNodeId = (int) $request->query->get('web_node_id', 0);
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
+        if ($webNodeId > 0 && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $webNodeId)) {
+            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
+        }
+        if ($webNodeId <= 0 && $allowedWebNodeIds !== null) {
+            if ($allowedWebNodeIds === []) {
+                return ApiResponse::error('No web nodes are available in your visibility scope', 'NO_VISIBLE_WEB_NODES', 403);
+            }
+            if (count($allowedWebNodeIds) > 1) {
+                return ApiResponse::error('Select a web node within your visibility scope', 'WEB_NODE_REQUIRED', 400);
+            }
+            $webNodeId = $allowedWebNodeIds[0];
+        }
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
+        if ($webNodeId > 0 && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $webNodeId)) {
+            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
+        }
+        if ($webNodeId <= 0 && $allowedWebNodeIds !== null) {
+            if ($allowedWebNodeIds === []) {
+                return ApiResponse::error('No web nodes are available in your visibility scope', 'NO_VISIBLE_WEB_NODES', 403);
+            }
+            if (count($allowedWebNodeIds) > 1) {
+                return ApiResponse::error('Select a web node within your visibility scope', 'WEB_NODE_REQUIRED', 400);
+            }
+            $webNodeId = $allowedWebNodeIds[0];
+        }
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
+        if ($webNodeId > 0 && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $webNodeId)) {
+            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
+        }
+        if ($webNodeId <= 0 && $allowedWebNodeIds !== null) {
+            if ($allowedWebNodeIds === []) {
+                return ApiResponse::error('No web nodes are available in your visibility scope', 'NO_VISIBLE_WEB_NODES', 403);
+            }
+            if (count($allowedWebNodeIds) > 1) {
+                return ApiResponse::error('Select a web node within your visibility scope', 'WEB_NODE_REQUIRED', 400);
+            }
+            $webNodeId = $allowedWebNodeIds[0];
+        }
         $ssl = filter_var($request->query->get('ssl', false), FILTER_VALIDATE_BOOLEAN);
         $databaseLimit = max(0, (int) $request->query->get('database_limit', 0));
         $mailboxLimit = max(0, (int) $request->query->get('mailbox_limit', 0));
@@ -537,6 +581,9 @@ class WebSpacesController
             return ApiResponse::error('Owner user not found', 'OWNER_NOT_FOUND', 400);
         }
 
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $webNodeId)) {
+            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
+        }
         $webNode = WebNode::getWebNodeById($webNodeId);
         if (!$webNode) {
             return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
