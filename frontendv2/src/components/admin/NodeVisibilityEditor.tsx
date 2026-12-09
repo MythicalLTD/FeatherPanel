@@ -20,6 +20,7 @@ import axios from 'axios';
 import { Shield, RefreshCw, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSession } from '@/contexts/SessionContext';
+import { useTranslation } from '@/contexts/TranslationContext';
 import Permissions from '@/lib/permissions';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
@@ -51,24 +52,21 @@ interface NodeVisibilityEditorProps {
     subjectId: string | number;
 }
 
-const NODE_KINDS: Array<{ id: NodeKind; title: string; description: string; permission: string }> = [
+const NODE_KINDS: Array<{ id: NodeKind; titleKey: string; descriptionKey: string }> = [
     {
         id: 'wings',
-        title: 'Game / Wings nodes',
-        description: 'Control which game-server nodes this subject can view and manage.',
-        permission: Permissions.ADMIN_NODES_RESTRICT,
+        titleKey: 'admin.node_visibility.kinds.wings.title',
+        descriptionKey: 'admin.node_visibility.kinds.wings.description',
     },
     {
         id: 'vm',
-        title: 'VDS / Proxmox nodes',
-        description: 'Control which Proxmox hosts this subject can view and manage.',
-        permission: Permissions.ADMIN_VM_NODES_RESTRICT,
+        titleKey: 'admin.node_visibility.kinds.vm.title',
+        descriptionKey: 'admin.node_visibility.kinds.vm.description',
     },
     {
         id: 'web',
-        title: 'Web Hosting nodes',
-        description: 'Control which FeatherQuilld web-hosting nodes this subject can view and manage.',
-        permission: Permissions.ADMIN_WEB_NODES_RESTRICT,
+        titleKey: 'admin.node_visibility.kinds.web.title',
+        descriptionKey: 'admin.node_visibility.kinds.web.description',
     },
 ];
 
@@ -84,6 +82,7 @@ const emptyState = (): NodePolicyState => ({
 
 export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityEditorProps) {
     const { hasPermission } = useSession();
+    const { t } = useTranslation();
     const canManageWings = hasPermission(Permissions.ADMIN_NODES_RESTRICT);
     const canManageVm = hasPermission(Permissions.ADMIN_VM_NODES_RESTRICT);
     const canManageWeb = hasPermission(Permissions.ADMIN_WEB_NODES_RESTRICT);
@@ -143,7 +142,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                             ...previous,
                             [kind.id]: { ...previous[kind.id], loading: false },
                         }));
-                        toast.error('Unable to load ' + kind.title.toLowerCase() + ' visibility policy.');
+                        toast.error(t('admin.node_visibility.load_failed', { nodeType: t(kind.titleKey).toLowerCase() }));
                     }
                 }),
             );
@@ -198,26 +197,22 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                     dirty: false,
                 },
             }));
-            toast.success('Node visibility policy saved.');
+            toast.success(t('admin.node_visibility.save_succeeded'));
         } catch {
             setPolicies((previous) => ({
                 ...previous,
                 [kind]: { ...previous[kind], saving: false },
             }));
-            toast.error('Unable to save node visibility policy.');
+            toast.error(t('admin.node_visibility.save_failed'));
         }
     };
 
     if (availableKinds.length === 0) return null;
 
     return (
-        <PageCard title='Node visibility restrictions' icon={Shield}>
+        <PageCard title={t('admin.node_visibility.title')} icon={Shield}>
             <div className='space-y-5'>
-                <p className='text-muted-foreground text-sm'>
-                    Restrictions are enforced by the API, not just hidden in the interface. A role defines the maximum
-                    node set; a user-level policy can narrow it further. When both are enabled, only their intersection
-                    is visible. An enabled policy with no selected nodes denies access to every node in that family.
-                </p>
+                <p className='text-muted-foreground text-sm'>{t('admin.node_visibility.description')}</p>
                 {availableKinds.map((kind) => {
                     const state = policies[kind.id];
                     const normalizedSearch = state.search.trim().toLowerCase();
@@ -228,12 +223,16 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                         <section key={kind.id} className='space-y-3 rounded-xl border border-[var(--fp-surface-border)] p-4'>
                             <div className='flex flex-wrap items-start justify-between gap-3'>
                                 <div className='min-w-0 flex-1'>
-                                    <h3 className='font-semibold'>{kind.title}</h3>
-                                    <p className='text-muted-foreground mt-1 text-xs'>{kind.description}</p>
+                                    <h3 className='font-semibold'>{t(kind.titleKey)}</h3>
+                                    <p className='text-muted-foreground mt-1 text-xs'>{t(kind.descriptionKey)}</p>
                                 </div>
                                 <div className='flex items-center gap-2'>
                                     <span className='text-muted-foreground text-xs'>
-                                        {state.enabled ? 'Restricted' : subjectType === 'user' ? 'Inherits role policy' : 'No role-level limit'}
+                                        {state.enabled
+                                            ? t('admin.node_visibility.restricted')
+                                            : subjectType === 'user'
+                                              ? t('admin.node_visibility.inherits_role_policy')
+                                              : t('admin.node_visibility.no_role_level_limit')}
                                     </span>
                                     <Switch
                                         checked={state.enabled}
@@ -246,7 +245,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                             {state.loading ? (
                                 <div className='text-muted-foreground flex items-center gap-2 py-3 text-sm'>
                                     <RefreshCw className='h-4 w-4 animate-spin' />
-                                    Loading nodes...
+                                    {t('admin.node_visibility.loading_nodes')}
                                 </div>
                             ) : (
                                 <>
@@ -258,13 +257,15 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                                 [kind.id]: { ...previous[kind.id], search: event.target.value },
                                             }))
                                         }
-                                        placeholder='Search nodes by name or FQDN'
+                                        placeholder={t('admin.node_visibility.search_placeholder')}
                                         className='h-9'
                                     />
                                     <div className='max-h-64 space-y-3 overflow-y-auto rounded-lg border border-[var(--fp-surface-border)] p-3'>
                                         {filteredNodes.length === 0 ? (
                                             <p className='text-muted-foreground py-3 text-center text-sm'>
-                                                {state.nodes.length === 0 ? 'No nodes are configured.' : 'No nodes match this search.'}
+                                                {state.nodes.length === 0
+                                                    ? t('admin.node_visibility.no_nodes_configured')
+                                                    : t('admin.node_visibility.no_search_results')}
                                             </p>
                                         ) : (
                                             filteredNodes.map((node) => (
@@ -281,16 +282,16 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                     </div>
                                     {state.enabled && state.nodeIds.length === 0 && (
                                         <p className='text-amber-600 text-xs'>
-                                            No nodes selected: this active restriction denies access to every node in this category.
+                                            {t('admin.node_visibility.empty_policy_warning')}
                                         </p>
                                     )}
                                     <div className='flex items-center justify-between gap-3'>
                                         <span className='text-muted-foreground text-xs'>
                                             {state.enabled
-                                                ? state.nodeIds.length + ' allowed node(s)'
+                                                ? t('admin.node_visibility.allowed_node_count', { count: String(state.nodeIds.length) })
                                                 : subjectType === 'user'
-                                                  ? 'No user override; role policy applies'
-                                                  : 'No role-level limit; user policies may narrow further'}
+                                                  ? t('admin.node_visibility.no_user_override')
+                                                  : t('admin.node_visibility.role_user_narrow')}
                                         </span>
                                         <Button
                                             type='button'
@@ -303,7 +304,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                             ) : (
                                                 <Save className='mr-2 h-4 w-4' />
                                             )}
-                                            Save policy
+                                            {t('admin.node_visibility.save_policy')}
                                         </Button>
                                     </div>
                                 </>
