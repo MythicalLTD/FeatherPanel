@@ -24,6 +24,7 @@ use App\Chat\Activity;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Backup\ServerFromBackupService;
@@ -62,10 +63,16 @@ class ServerBackupsController
         if (!in_array($scope, ['all', 'kept', 'live'], true)) {
             $scope = 'all';
         }
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        $requestedNodeId = (int) $request->query->get('node_id', 0);
+        if ($requestedNodeId > 0 && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $requestedNodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
         $result = Backup::searchForAdmin($page, $limit, [
             'scope' => $scope,
             'search' => (string) $request->query->get('search', ''),
-            'node_id' => (int) $request->query->get('node_id', 0),
+            'node_id' => $requestedNodeId,
+            'allowed_node_ids' => $allowedNodeIds,
         ]);
 
         $nodeIds = [];
@@ -162,6 +169,15 @@ class ServerBackupsController
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
         $presented = ServerFromBackupService::present($backup);
+        if (!$this->isBackupVisibleToActor($request, $presented)) {
+            return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
+        }
+        $actorAllowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($actorAllowedNodeIds !== null) {
+            $presented['allowed_node_ids'] = is_array($presented['allowed_node_ids'])
+                ? array_values(array_intersect($presented['allowed_node_ids'], $actorAllowedNodeIds))
+                : $actorAllowedNodeIds;
+        }
         $allowedNodes = null;
         if (is_array($presented['allowed_node_ids'])) {
             $allowedNodes = [];
@@ -210,6 +226,9 @@ class ServerBackupsController
         if (!$backup) {
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
+        if (!$this->isBackupVisibleToActor($request, ServerFromBackupService::present($backup))) {
+            return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
+        }
         try {
             $url = ServerFromBackupService::downloadUrl($backup, (array) $request->attributes->get('user'));
         } catch (ServerFromBackupException $e) {
@@ -238,6 +257,9 @@ class ServerBackupsController
     {
         $backup = Backup::getBackupByUuid(strtolower($uuid));
         if (!$backup) {
+            return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
+        }
+        if (!$this->isBackupVisibleToActor($request, ServerFromBackupService::present($backup))) {
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
         try {
@@ -275,5 +297,21 @@ class ServerBackupsController
         }
 
         return ApiResponse::success(ServerFromBackupService::keepInfo($server), 'Keep information fetched successfully', 200);
+    }
+
+    /**
+     * A backup is visible only when its source/kept node is in the caller's
+     * Wings scope. An unresolvable node is hidden for restricted actors.
+     */
+    private function isBackupVisibleToActor(Request $request, array $presented): bool
+    {
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds === null) {
+            return true;
+        }
+
+        $nodeId = isset($presented['node']['id']) ? (int) $presented['node']['id'] : 0;
+
+        return $nodeId > 0 && in_array($nodeId, $allowedNodeIds, true);
     }
 }

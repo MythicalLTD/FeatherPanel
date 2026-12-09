@@ -304,6 +304,7 @@ class WebSpace
         ?string $search = null,
         ?int $webNodeId = null,
         ?int $ownerId = null,
+        ?array $allowedWebNodeIds = null,
     ): array {
         $page = max(1, $page);
         $limit = max(1, min(200, $limit));
@@ -330,6 +331,20 @@ class WebSpace
             $where[] = 'w.owner_id = :owner_id';
             $params['owner_id'] = $ownerId;
         }
+        if ($allowedWebNodeIds !== null) {
+            $allowedWebNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedWebNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedWebNodeIds === []) {
+                $where[] = '1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedWebNodeIds as $index => $nodeId) {
+                    $key = 'allowed_web_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where[] = 'w.web_node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
         if ($where !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $where);
         }
@@ -347,7 +362,7 @@ class WebSpace
         return array_map([self::class, 'hydrate'], $rows);
     }
 
-    public static function countAll(?string $search = null, ?int $webNodeId = null, ?int $ownerId = null): int
+    public static function countAll(?string $search = null, ?int $webNodeId = null, ?int $ownerId = null, ?array $allowedWebNodeIds = null): int
     {
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT COUNT(*) FROM ' . self::$table . ' w
@@ -367,6 +382,20 @@ class WebSpace
         if ($ownerId !== null && $ownerId > 0) {
             $where[] = 'w.owner_id = :owner_id';
             $params['owner_id'] = $ownerId;
+        }
+        if ($allowedWebNodeIds !== null) {
+            $allowedWebNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedWebNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedWebNodeIds === []) {
+                $where[] = '1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedWebNodeIds as $index => $nodeId) {
+                    $key = 'allowed_web_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where[] = 'w.web_node_id IN (' . implode(',', $holders) . ')';
+            }
         }
         if ($where !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $where);

@@ -25,6 +25,7 @@ use App\Chat\Allocation;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use App\Services\Wings\AllocationFirewallSync;
 use Symfony\Component\HttpFoundation\Response;
@@ -149,8 +150,16 @@ class AllocationsController
         $serverId = $serverId ? (int) $serverId : null;
         $notUsed = $notUsed ? true : false;
 
-        $allocations = Allocation::getAll($search, $nodeId, $serverId, $limit, $offset, $notUsed);
-        $total = Allocation::getCount($search, $nodeId, $serverId, $notUsed);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($nodeId !== null && !$this->nodeVisible($request, $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
+        if ($serverId !== null && !$this->serverVisible($request, $serverId)) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+
+        $allocations = Allocation::getAll($search, $nodeId, $serverId, $limit, $offset, $notUsed, $allowedNodeIds);
+        $total = Allocation::getCount($search, $nodeId, $serverId, $notUsed, $allowedNodeIds);
         $totalPages = ceil($total / $limit);
 
         $from = ($page - 1) * $limit + 1;
@@ -208,7 +217,7 @@ class AllocationsController
     public function show(Request $request, int $id): Response
     {
         $allocation = Allocation::getWithNodeAndServer($id);
-        if (!$allocation) {
+        if (!$allocation || !$this->nodeVisible($request, (int) ($allocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
@@ -320,6 +329,9 @@ class AllocationsController
         if (!Node::getNodeById($nodeId)) {
             return ApiResponse::error('Node does not exist', 'NODE_NOT_FOUND', 400);
         }
+        if (!$this->nodeVisible($request, $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
 
         // Handle port range
         $portInput = $data['port'];
@@ -363,7 +375,9 @@ class AllocationsController
             if (!is_numeric($data['server_id']) || (int) $data['server_id'] <= 0) {
                 return ApiResponse::error('Server ID must be a positive number', 'INVALID_SERVER_ID', 400);
             }
-            // Note: Server validation would go here when Server model is available
+            if (!$this->serverVisible($request, (int) $data['server_id'])) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
         }
 
         if (isset($data['ip_alias']) && !is_string($data['ip_alias'])) {
@@ -526,7 +540,7 @@ class AllocationsController
 
         // Check if allocation exists
         $existingAllocation = Allocation::getById($id);
-        if (!$existingAllocation) {
+        if (!$existingAllocation || !$this->nodeVisible($request, (int) ($existingAllocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
@@ -554,6 +568,9 @@ class AllocationsController
             if (!Node::getNodeById((int) $data['node_id'])) {
                 return ApiResponse::error('Node does not exist', 'NODE_NOT_FOUND', 400);
             }
+            if (!$this->nodeVisible($request, (int) $data['node_id'])) {
+                return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+            }
         }
 
         if (isset($data['ip'])) {
@@ -572,7 +589,9 @@ class AllocationsController
             if (!is_numeric($data['server_id']) || (int) $data['server_id'] <= 0) {
                 return ApiResponse::error('Server ID must be a positive number', 'INVALID_SERVER_ID', 400);
             }
-            // Note: Server validation would go here when Server model is available
+            if (!$this->serverVisible($request, (int) $data['server_id'])) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
         }
 
         if (isset($data['ip_alias']) && !is_string($data['ip_alias'])) {
@@ -680,7 +699,7 @@ class AllocationsController
         $admin = $request->attributes->get('user');
 
         $allocation = Allocation::getById($id);
-        if (!$allocation) {
+        if (!$allocation || !$this->nodeVisible($request, (int) ($allocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
@@ -775,12 +794,14 @@ class AllocationsController
         }
 
         $allocation = Allocation::getById($id);
-        if (!$allocation) {
+        if (!$allocation || !$this->nodeVisible($request, (int) ($allocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
         $serverId = (int) $data['server_id'];
-        // Note: Server validation would go here when Server model is available
+        if (!$this->serverVisible($request, $serverId)) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
 
         $success = Allocation::assignToServer($id, $serverId);
         if (!$success) {
@@ -843,7 +864,7 @@ class AllocationsController
         $admin = $request->attributes->get('user');
 
         $allocation = Allocation::getById($id);
-        if (!$allocation) {
+        if (!$allocation || !$this->nodeVisible($request, (int) ($allocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
@@ -946,8 +967,13 @@ class AllocationsController
 
         $offset = ($page - 1) * $limit;
 
-        $allocations = Allocation::getAvailable($limit, $offset, $nodeId);
-        $total = Allocation::getAvailableCount($nodeId);
+        if ($nodeId !== null && !$this->nodeVisible($request, $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+
+        $allocations = Allocation::getAvailable($limit, $offset, $nodeId, $allowedNodeIds);
+        $total = Allocation::getAvailableCount($nodeId, $allowedNodeIds);
 
         return ApiResponse::success([
             'allocations' => $allocations,
@@ -1024,7 +1050,7 @@ class AllocationsController
         }
 
         $nodeId = (int) $data['node_id'];
-        if (!Node::getNodeById($nodeId)) {
+        if (!Node::getNodeById($nodeId) || !$this->nodeVisible($request, $nodeId)) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 
@@ -1176,6 +1202,12 @@ class AllocationsController
             }
         }
 
+        foreach (Allocation::getAllocationsByIds(array_map('intval', $data['ids'])) as $row) {
+            if (!$this->nodeVisible($request, (int) ($row['node_id'] ?? 0))) {
+                return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
+            }
+        }
+
         $result = Allocation::deleteBulk($data['ids']);
         $deletedCount = $result['deleted'];
         $skippedCount = $result['skipped'];
@@ -1268,7 +1300,7 @@ class AllocationsController
             $nodeId = (int) $data['node_id'];
 
             // Verify node exists
-            if (!Node::getNodeById($nodeId)) {
+            if (!Node::getNodeById($nodeId) || !$this->nodeVisible($request, $nodeId)) {
                 return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
             }
         }
@@ -1285,7 +1317,16 @@ class AllocationsController
             }
         }
 
-        $deletedCount = Allocation::deleteUnused($nodeId, $ip);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($admin, 'wings');
+        if ($nodeId === null && $allowedNodeIds !== null) {
+            // A restricted administrator only cleans up the nodes they can see.
+            $deletedCount = 0;
+            foreach ($allowedNodeIds as $allowedNodeId) {
+                $deletedCount += Allocation::deleteUnused((int) $allowedNodeId, $ip);
+            }
+        } else {
+            $deletedCount = Allocation::deleteUnused($nodeId, $ip);
+        }
 
         // Log activity
         $contextParts = [];
@@ -1326,6 +1367,22 @@ class AllocationsController
         return ApiResponse::success([
             'deleted_count' => $deletedCount,
         ], "Successfully deleted {$deletedCount} unused allocation(s)", 200);
+    }
+
+    private function nodeVisible(Request $request, int $nodeId): bool
+    {
+        return NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $nodeId);
+    }
+
+    /**
+     * A server that does not exist is left to the existing validation; one that
+     * exists on a hidden node is reported as missing.
+     */
+    private function serverVisible(Request $request, int $serverId): bool
+    {
+        $server = Server::getServerById($serverId);
+
+        return $server === null || $this->nodeVisible($request, (int) ($server['node_id'] ?? 0));
     }
 
     /**

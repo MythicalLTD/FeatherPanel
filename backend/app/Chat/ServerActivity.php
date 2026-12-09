@@ -361,10 +361,16 @@ class ServerActivity
         ?int $userId = null,
         ?array $serverIds = null,
         array $filters = [],
+        ?array $allowedNodeIds = null,
     ): array {
         $pdo = Database::getPdoConnection();
         $where = [];
         $params = [];
+
+        if ($allowedNodeIds !== null) {
+            $ids = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+            $where[] = $ids === [] ? '1 = 0' : 'sa.node_id IN (' . implode(',', $ids) . ')';
+        }
 
         // Optional filters: event_patterns (LIKE patterns, OR'ed), actor ('system' or user id), from/to (Y-m-d H:i:s).
         if (!empty($filters['event_patterns']) && is_array($filters['event_patterns'])) {

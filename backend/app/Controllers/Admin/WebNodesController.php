@@ -31,6 +31,7 @@ use App\Chat\NodeMetricsSetting;
 use App\Helpers\FeatherQuilldProbe;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Helpers\FeatherQuilldClient;
+use App\Services\NodeVisibilityService;
 use App\Helpers\FeatherQuilldCapabilities;
 use App\Helpers\FeatherQuilldConfigBuilder;
 use App\Plugins\Events\Events\WebNodeEvent;
@@ -242,8 +243,9 @@ class WebNodesController
             }
         }
 
-        $webNodes = WebNode::searchWebNodes(page: $page, limit: $limit, search: (string) $search, locationId: $locationId);
-        $total = WebNode::getWebNodesCount(search: (string) $search, locationId: $locationId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
+        $webNodes = WebNode::searchWebNodes(page: $page, limit: $limit, search: (string) $search, locationId: $locationId, allowedNodeIds: $allowedNodeIds);
+        $total = WebNode::getWebNodesCount(search: (string) $search, locationId: $locationId, allowedNodeIds: $allowedNodeIds);
 
         $totalPages = (int) ceil($total / $limit);
         $from = ($page - 1) * $limit + 1;
@@ -527,6 +529,7 @@ class WebNodesController
         if (!$success) {
             return ApiResponse::error('Failed to delete web node', 'WEB_NODE_DELETE_FAILED', 400);
         }
+        NodeVisibilityService::removeNodeFromPolicies('web', $id);
         NodeMetricsSetting::deleteForNode(NodeMetricsSetting::KIND_WEB, $id);
         NodeDaemonObservability::forget(NodeDaemonObservability::KIND_WEB, $id);
 

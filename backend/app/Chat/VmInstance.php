@@ -28,23 +28,33 @@ class VmInstance
      *
      * @return array<int, mixed>
      */
-    public static function getAll(int $page = 1, int $limit = 25, ?string $search = null): array
+    public static function getAll(int $page = 1, int $limit = 25, ?string $search = null, ?array $allowedVmNodeIds = null): array
     {
         $pdo = Database::getPdoConnection();
         $offset = ($page - 1) * $limit;
 
-        $where = '';
+        $whereParts = [];
         $params = [];
 
         if (!empty($search)) {
-            $where = 'WHERE i.hostname LIKE :search
-                   OR i.ip_address LIKE :search
-                   OR i.pve_node LIKE :search
-                   OR CAST(i.vmid AS CHAR) LIKE :search
-                   OR u.username LIKE :search
-                   OR u.email LIKE :search';
+            $whereParts[] = '(i.hostname LIKE :search OR i.ip_address LIKE :search OR i.pve_node LIKE :search OR CAST(i.vmid AS CHAR) LIKE :search OR u.username LIKE :search OR u.email LIKE :search)';
             $params['search'] = '%' . $search . '%';
         }
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $whereParts[] = '1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'allowed_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $whereParts[] = 'i.vm_node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
+        $where = $whereParts === [] ? '' : 'WHERE ' . implode(' AND ', $whereParts);
 
         $stmt = $pdo->prepare("
             SELECT
@@ -167,22 +177,32 @@ class VmInstance
         return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
     }
 
-    public static function countAll(?string $search = null): int
+    public static function countAll(?string $search = null, ?array $allowedVmNodeIds = null): int
     {
         $pdo = Database::getPdoConnection();
 
-        $where = '';
+        $whereParts = [];
         $params = [];
 
         if (!empty($search)) {
-            $where = 'WHERE i.hostname LIKE :search
-                   OR i.ip_address LIKE :search
-                   OR i.pve_node LIKE :search
-                   OR CAST(i.vmid AS CHAR) LIKE :search
-                   OR u.username LIKE :search
-                   OR u.email LIKE :search';
+            $whereParts[] = '(i.hostname LIKE :search OR i.ip_address LIKE :search OR i.pve_node LIKE :search OR CAST(i.vmid AS CHAR) LIKE :search OR u.username LIKE :search OR u.email LIKE :search)';
             $params['search'] = '%' . $search . '%';
         }
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $whereParts[] = '1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'allowed_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $whereParts[] = 'i.vm_node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
+        $where = $whereParts === [] ? '' : 'WHERE ' . implode(' AND ', $whereParts);
 
         $stmt = $pdo->prepare("
             SELECT COUNT(*)
@@ -200,13 +220,27 @@ class VmInstance
      *
      * @return array<int, mixed>
      */
-    public static function getByUserUuid(string $userUuid, int $page = 1, int $limit = 25, ?string $search = null): array
+    public static function getByUserUuid(string $userUuid, int $page = 1, int $limit = 25, ?string $search = null, ?array $allowedVmNodeIds = null): array
     {
         $pdo = Database::getPdoConnection();
         $offset = ($page - 1) * $limit;
 
         $where = 'WHERE i.user_uuid = :user_uuid';
         $params = ['user_uuid' => $userUuid];
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $where .= ' AND 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'allowed_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where .= ' AND i.vm_node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
 
         if (!empty($search)) {
             $where .= ' AND (
@@ -250,12 +284,26 @@ class VmInstance
         return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
     }
 
-    public static function countByUserUuid(string $userUuid, ?string $search = null): int
+    public static function countByUserUuid(string $userUuid, ?string $search = null, ?array $allowedVmNodeIds = null): int
     {
         $pdo = Database::getPdoConnection();
 
         $where = 'WHERE i.user_uuid = :user_uuid';
         $params = ['user_uuid' => $userUuid];
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $where .= ' AND 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'allowed_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where .= ' AND i.vm_node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
 
         if (!empty($search)) {
             $where .= ' AND (
@@ -278,11 +326,28 @@ class VmInstance
     }
 
     /** Returns ['running' => N, 'stopped' => N, ...] */
-    public static function countByStatus(): array
+    public static function countByStatus(?array $allowedVmNodeIds = null): array
     {
         $pdo = Database::getPdoConnection();
-        $stmt = $pdo->prepare('SELECT status, COUNT(*) AS cnt FROM featherpanel_vm_instances GROUP BY status');
-        $stmt->execute();
+        $sql = 'SELECT status, COUNT(*) AS cnt FROM featherpanel_vm_instances';
+        $params = [];
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $sql .= ' WHERE 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'allowed_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $sql .= ' WHERE vm_node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
+        $sql .= ' GROUP BY status';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
         $result = [];
         foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $result[$row['status']] = (int) $row['cnt'];

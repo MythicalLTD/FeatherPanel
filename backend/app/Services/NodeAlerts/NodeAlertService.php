@@ -25,6 +25,7 @@ use App\Chat\MailQueue;
 use App\Chat\UserNotification;
 use App\Config\ConfigInterface;
 use App\Helpers\NodeStatusHelper;
+use App\Services\NodeVisibilityService;
 
 /**
  * Evaluates node health and raises or resolves alerts: node down (N failed checks in a row),
@@ -145,7 +146,13 @@ class NodeAlertService
         $title = $prefix . ': ' . $alert['message'];
 
         if ($policy['channel_inbox'] || $policy['channel_email']) {
-            foreach ($this->recipients() as $user) {
+            $alertNodeId = (int) ($alert['node_id'] ?? 0);
+            $recipients = array_values(array_filter(
+                $this->recipients(),
+                static fn (array $user): bool => $alertNodeId <= 0
+                    || NodeVisibilityService::canViewNode($user, 'wings', $alertNodeId)
+            ));
+            foreach ($recipients as $user) {
                 if ($policy['channel_inbox']) {
                     $ok = UserNotification::notify((int) $user['id'], UserNotification::KIND_NODE_ALERT, [
                         'alert_type' => $alert['type'],
@@ -160,7 +167,7 @@ class NodeAlertService
                     $result['email'] = $this->email($user, $appName, $title, $alert, rtrim((string) $config->getSetting(ConfigInterface::APP_URL, ''), '/') . $link);
                 }
             }
-            if ($this->recipients() === []) {
+            if ($recipients === []) {
                 $result['inbox'] = $policy['channel_inbox'] ? 'no_recipients' : 'skipped';
                 $result['email'] = $policy['channel_email'] ? 'no_recipients' : 'skipped';
             }

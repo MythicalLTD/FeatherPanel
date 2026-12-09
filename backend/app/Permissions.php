@@ -98,6 +98,8 @@ class Permissions
     public const ADMIN_NODES_EDIT = 'admin.nodes.edit';
     /** Delete Wings/game nodes */
     public const ADMIN_NODES_DELETE = 'admin.nodes.delete';
+    /** Configure Wings/game node visibility restrictions for users and roles */
+    public const ADMIN_NODES_RESTRICT = 'admin.nodes.restrict';
 
     // Admin Web Nodes Permissions
     /** View web hosting nodes */
@@ -108,6 +110,8 @@ class Permissions
     public const ADMIN_WEB_NODES_EDIT = 'admin.web_nodes.edit';
     /** Delete web hosting nodes */
     public const ADMIN_WEB_NODES_DELETE = 'admin.web_nodes.delete';
+    /** Configure web hosting node visibility restrictions for users and roles */
+    public const ADMIN_WEB_NODES_RESTRICT = 'admin.web_nodes.restrict';
 
     // Admin Roles Permissions
     /** View roles */
@@ -374,6 +378,8 @@ class Permissions
     public const ADMIN_VM_NODES_EDIT = 'admin.vm_nodes.edit';
     /** Delete VDS/Proxmox nodes */
     public const ADMIN_VM_NODES_DELETE = 'admin.vm_nodes.delete';
+    /** Configure VDS/Proxmox node visibility restrictions for users and roles */
+    public const ADMIN_VM_NODES_RESTRICT = 'admin.vm_nodes.restrict';
 
     // Admin VM Instances Permissions
     /** View VM instances */
@@ -644,6 +650,24 @@ class Permissions
                 'value' => self::ADMIN_WEB_NODES_DELETE,
                 'category' => 'Admin Web Nodes',
                 'description' => 'Delete web hosting nodes',
+            ],
+            [
+                'constant' => 'ADMIN_NODES_RESTRICT',
+                'value' => self::ADMIN_NODES_RESTRICT,
+                'category' => 'Admin Nodes',
+                'description' => 'Configure Wings/game node visibility restrictions for users and roles',
+            ],
+            [
+                'constant' => 'ADMIN_WEB_NODES_RESTRICT',
+                'value' => self::ADMIN_WEB_NODES_RESTRICT,
+                'category' => 'Admin Web Nodes',
+                'description' => 'Configure web hosting node visibility restrictions for users and roles',
+            ],
+            [
+                'constant' => 'ADMIN_VM_NODES_RESTRICT',
+                'value' => self::ADMIN_VM_NODES_RESTRICT,
+                'category' => 'Admin VM Nodes',
+                'description' => 'Configure VDS/Proxmox node visibility restrictions for users and roles',
             ],
             [
                 'constant' => 'ADMIN_ROLES_VIEW',

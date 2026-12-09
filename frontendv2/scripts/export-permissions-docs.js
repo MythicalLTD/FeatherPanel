@@ -19,6 +19,7 @@ import { fileURLToPath } from 'url';
 import {
     DOCS_BASE,
     escapeHtml,
+    escapeMarkdownTableCell,
     ensureDir,
     hero,
     renderDocsPage,
@@ -190,7 +191,7 @@ if (PermissionHelper::hasPermission($userUuid, Permissions::${escapeHtml(example
 
 function categoryMarkdown(category, permissions) {
     const rows = permissions
-        .map((p) => `| \`${p.node}\` | \`${p.constant}\` | ${p.description.replace(/\|/g, '\\|')} |`)
+        .map((p) => `| \`${p.node}\` | \`${p.constant}\` | ${escapeMarkdownTableCell(p.description)} |`)
         .join('\n');
 
     return `# Permissions: ${category}

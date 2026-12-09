@@ -25,6 +25,7 @@ use OpenApi\Attributes as OA;
 use App\Chat\DatabaseInstance;
 use App\Helpers\ClickHouseHttp;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\DatabasesEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -182,6 +183,13 @@ class DatabasesController
         $search = is_scalar($query['search'] ?? null) ? (string) $query['search'] : '';
         $nodeId = is_scalar($query['node_id'] ?? null) ? $query['node_id'] : null;
 
+        $user = $request->attributes->get('user');
+        if ($nodeId && !NodeVisibilityService::canViewNode($user, 'wings', (int) $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($user, 'wings');
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($user, 'web');
+
         $databases = DatabaseInstance::searchDatabases(
             (int) $page,
             (int) $limit,
@@ -200,11 +208,13 @@ class DatabasesController
             ],
             'name',
             'ASC',
-            $nodeId ? (int) $nodeId : null
+            $nodeId ? (int) $nodeId : null,
+            $allowedNodeIds,
+            $allowedWebNodeIds
         );
 
         // Get total count for pagination
-        $total = DatabaseInstance::getDatabasesCount($search, $nodeId ? (int) $nodeId : null);
+        $total = DatabaseInstance::getDatabasesCount($search, $nodeId ? (int) $nodeId : null, $allowedNodeIds, $allowedWebNodeIds);
 
         // Calculate pagination metadata
         $totalPages = ceil($total / $limit);
@@ -266,7 +276,7 @@ class DatabasesController
     public function show(Request $request, int $id): Response
     {
         $database = DatabaseInstance::getDatabaseWithNode($id);
-        if (!$database) {
+        if (!$database || !$this->canReadHost($request, $database)) {
             return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);
         }
 
@@ -417,6 +427,10 @@ class DatabasesController
             }
         }
 
+        if (!$this->canWriteHost($request, ['node_id' => $data['node_id'] ?? null, 'web_node_id' => $data['web_node_id'] ?? null])) {
+            return ApiResponse::error('You cannot manage database hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
+
         // Health check is always skipped by default
         // Users can test the connection manually via /api/admin/databases/test-connection endpoint
 
@@ -504,8 +518,11 @@ class DatabasesController
     public function update(Request $request, int $id): Response
     {
         $database = DatabaseInstance::getDatabaseById($id);
-        if (!$database) {
+        if (!$database || !$this->canReadHost($request, $database)) {
             return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);
+        }
+        if (!$this->canWriteHost($request, $database)) {
+            return ApiResponse::error('You cannot manage database hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         $data = json_decode($request->getContent(), true);
@@ -587,6 +604,14 @@ class DatabasesController
             }
         }
 
+        $resulting = [
+            'node_id' => array_key_exists('node_id', $data) ? $data['node_id'] : ($database['node_id'] ?? null),
+            'web_node_id' => array_key_exists('web_node_id', $data) ? $data['web_node_id'] : ($database['web_node_id'] ?? null),
+        ];
+        if (!$this->canWriteHost($request, $resulting)) {
+            return ApiResponse::error('You cannot manage database hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
+
         // Validate database_port if updating
         if (isset($data['database_port'])) {
             if (!is_numeric($data['database_port']) || (int) $data['database_port'] < 1 || (int) $data['database_port'] > 65535) {
@@ -666,8 +691,11 @@ class DatabasesController
     public function delete(Request $request, int $id): Response
     {
         $database = DatabaseInstance::getDatabaseById($id);
-        if (!$database) {
+        if (!$database || !$this->canReadHost($request, $database)) {
             return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);
+        }
+        if (!$this->canWriteHost($request, $database)) {
+            return ApiResponse::error('You cannot manage database hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         // Ensure there are no server databases using this database host before deleting
@@ -772,10 +800,11 @@ class DatabasesController
     public function getByNode(Request $request, int $nodeId): Response
     {
         // Check if node exists
-        if (!Node::getNodeById($nodeId)) {
+        if (!Node::getNodeById($nodeId) || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $nodeId)) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
         $page = $request->query->get('page', 1);
         $limit = $request->query->get('limit', 10);
         $search = $request->query->get('search', '');
@@ -797,11 +826,13 @@ class DatabasesController
             ],
             'name',
             'ASC',
-            $nodeId
+            $nodeId,
+            null,
+            $allowedWebNodeIds
         );
 
         // Get total count for pagination
-        $total = DatabaseInstance::getDatabasesCount($search, $nodeId);
+        $total = DatabaseInstance::getDatabasesCount($search, $nodeId, null, $allowedWebNodeIds);
 
         // Calculate pagination metadata
         $totalPages = ceil($total / $limit);
@@ -866,7 +897,7 @@ class DatabasesController
     public function healthCheck(Request $request, int $id): Response
     {
         $database = DatabaseInstance::getDatabaseById($id);
-        if (!$database) {
+        if (!$database || !$this->canReadHost($request, $database)) {
             return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);
         }
 
@@ -1144,5 +1175,33 @@ class DatabasesController
             'clickhouse' => 8123,
             default => 3306,
         };
+    }
+
+    /**
+     * A host bound to a node the user cannot see is treated as missing.
+     * Hosts that are not bound to a node stay readable.
+     *
+     * @param array<string, mixed> $host
+     */
+    private function canReadHost(Request $request, array $host): bool
+    {
+        $user = $request->attributes->get('user');
+
+        return NodeVisibilityService::canViewScoped($user, 'wings', $host['node_id'] ?? null)
+            && NodeVisibilityService::canViewScoped($user, 'web', $host['web_node_id'] ?? null);
+    }
+
+    /**
+     * A restricted administrator may only create or change hosts bound to nodes
+     * inside their own scope, never shared ones.
+     *
+     * @param array<string, mixed> $host
+     */
+    private function canWriteHost(Request $request, array $host): bool
+    {
+        $user = $request->attributes->get('user');
+
+        return NodeVisibilityService::canManageScoped($user, 'wings', $host['node_id'] ?? null)
+            && NodeVisibilityService::canManageScoped($user, 'web', $host['web_node_id'] ?? null);
     }
 }

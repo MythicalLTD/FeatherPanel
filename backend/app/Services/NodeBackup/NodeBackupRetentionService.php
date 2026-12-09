@@ -28,10 +28,11 @@ class NodeBackupRetentionService
 {
     /**
      * @param array<string, mixed> $policy
+     * @param list<string>|null $allowedNodeUuids
      *
      * @return array{deleted: int, errors: list<string>}
      */
-    public function purgePolicyDestinations(array $policy): array
+    public function purgePolicyDestinations(array $policy, ?array $allowedNodeUuids = null): array
     {
         $days = (int) ($policy['retention_days'] ?? 90);
         if ($days <= 0) {
@@ -59,6 +60,18 @@ class NodeBackupRetentionService
                     $path = (string) ($obj['path'] ?? '');
                     if ($path === '' || !str_contains($path, 'wings/')) {
                         continue;
+                    }
+                    if ($allowedNodeUuids !== null) {
+                        $matchesAllowedNode = false;
+                        foreach ($allowedNodeUuids as $nodeUuid) {
+                            if (str_starts_with($path, 'wings/' . $nodeUuid . '/')) {
+                                $matchesAllowedNode = true;
+                                break;
+                            }
+                        }
+                        if (!$matchesAllowedNode) {
+                            continue;
+                        }
                     }
                     // Prefer embedded timestamp in filename YYYYMMDD_HHMMSS
                     if ($mtime <= 0 && preg_match('/(\d{8}_\d{6})/', $path, $m)) {

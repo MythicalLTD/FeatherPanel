@@ -58,16 +58,28 @@ export function safeImageSrc(url: string | null | undefined): string | null {
     const trimmed = url.trim();
     if (trimmed === '') return null;
 
-    // Same-origin path only - not protocol-relative "//evil.example".
-    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-        return trimmed;
-    }
+    try {
+        const parsed = new URL(trimmed, window.location.origin);
 
-    if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
-        return trimmed;
-    }
+        // Only allow HTTP(S) image resources. URL parsing canonicalizes the
+        // value while preserving valid percent-encoded path/query characters.
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+            return null;
+        }
 
-    return null;
+        // Relative paths must remain same-origin; reject protocol-relative URLs.
+        if (trimmed.startsWith('//') || (!/^https?:\/\//i.test(trimmed) && parsed.origin !== window.location.origin)) {
+            return null;
+        }
+
+        if (parsed.username || parsed.password) {
+            return null;
+        }
+
+        return parsed.href;
+    } catch {
+        return null;
+    }
 }
 
 /**

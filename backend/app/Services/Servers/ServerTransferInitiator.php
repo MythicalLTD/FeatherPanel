@@ -28,6 +28,7 @@ use App\Helpers\AppUrlHelper;
 use App\Services\Wings\Wings;
 use App\Helpers\WingsUrlHelper;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\ServerEvent;
 
 /**
@@ -60,6 +61,12 @@ class ServerTransferInitiator
         }
 
         $destinationNodeId = (int) $options['destination_node_id'];
+        if (!NodeVisibilityService::canViewNode($actingUser, 'wings', (int) ($server['node_id'] ?? 0))) {
+            return ['success' => false, 'error' => 'Server not found', 'code' => 'SERVER_NOT_FOUND', 'http_status' => 404];
+        }
+        if (!NodeVisibilityService::canViewNode($actingUser, 'wings', $destinationNodeId)) {
+            return ['success' => false, 'error' => 'Destination node not found', 'code' => 'DESTINATION_NODE_NOT_FOUND', 'http_status' => 404];
+        }
 
         if ((int) $server['node_id'] === $destinationNodeId) {
             return ['success' => false, 'error' => 'Cannot transfer server to the same node', 'code' => 'SAME_SOURCE_DESTINATION', 'http_status' => 400];
@@ -346,6 +353,19 @@ class ServerTransferInitiator
         $initiated = [];
         $failed = [];
         $skipped = [];
+
+        if (!NodeVisibilityService::canViewNode($actingUser, 'wings', $destinationNodeId)) {
+            return [
+                'initiated' => [],
+                'failed' => [[
+                    'server_id' => 0,
+                    'name' => '',
+                    'error' => 'Destination node not found',
+                    'code' => 'DESTINATION_NODE_NOT_FOUND',
+                ]],
+                'skipped' => [],
+            ];
+        }
 
         if ($sourceNodeId === $destinationNodeId) {
             return [

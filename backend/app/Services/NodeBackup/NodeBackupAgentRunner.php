@@ -33,17 +33,18 @@ class NodeBackupAgentRunner
 
     /**
      * @param array<string, mixed> $policy
+     * @param list<array<string, mixed>>|null $resolvedNodes
      *
      * @return array{run_id: int, status: string, items: list<array<string, mixed>>}
      */
-    public function run(array $policy): array
+    public function run(array $policy, ?array $resolvedNodes = null): array
     {
         $policyId = (int) ($policy['id'] ?? 0);
         if ($policyId <= 0) {
             throw new \InvalidArgumentException('Invalid node backup policy');
         }
 
-        $nodes = NodeBackupPolicy::resolveTargetNodes($policy);
+        $nodes = $resolvedNodes ?? NodeBackupPolicy::resolveTargetNodes($policy);
         $runId = NodeBackupRun::createRun($policyId, count($nodes));
         if ($runId === false) {
             throw new \RuntimeException('Failed to create node backup run');
@@ -170,7 +171,13 @@ class NodeBackupAgentRunner
 
         // Retention purge for this policy's destinations
         try {
-            (new NodeBackupRetentionService())->purgePolicyDestinations($policy);
+            // Scheduled runs must also expire objects belonging to nodes that
+            // have since been removed from the policy. Manual runs pass an
+            // explicit node snapshot and retain that scope restriction.
+            $allowedNodeUuids = $resolvedNodes === null
+                ? null
+                : array_values(array_filter(array_map(static fn (array $node): string => (string) ($node['uuid'] ?? $node['id'] ?? ''), $nodes)));
+            (new NodeBackupRetentionService())->purgePolicyDestinations($policy, $allowedNodeUuids);
         } catch (\Throwable $e) {
             App::getInstance(true)->getLogger()->error('Node backup retention purge failed: ' . $e->getMessage());
         }

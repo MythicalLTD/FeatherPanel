@@ -47,6 +47,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import Permissions from '@/lib/permissions';
+import { NodeVisibilityEditor } from '@/components/admin/NodeVisibilityEditor';
 import { cn } from '@/lib/utils';
 import { RoleBadge, RoleIconAvatar } from '@/components/RoleBadge';
 import { ROLE_COLOR_PRESETS, randomRoleColor, isDefaultRole, type RoleForm } from '@/lib/role-utils';
@@ -880,6 +881,12 @@ export function RoleEditor({
                     </PageCard>
                 </TabsContent>
             </Tabs>
+
+            {mode === 'edit' && roleId !== null && (
+                <div className='mt-6'>
+                    <NodeVisibilityEditor subjectType='role' subjectId={roleId} />
+                </div>
+            )}
 
             <UnsavedChangesBar
                 dirty={unsaved}

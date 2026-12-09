@@ -50,6 +50,7 @@ use App\Mail\templates\ServerCreated;
 use App\Mail\templates\ServerDeleted;
 use App\Mail\templates\ServerUnbanned;
 use App\Helpers\ModerationReasonHelper;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\ServerEvent;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Services\Backup\BackupFifoEviction;
@@ -407,6 +408,7 @@ class ServersController
             'uuid' => $uuid ?: null,
             'uuidShort' => $uuidShort ?: null,
             'externalId' => $externalId ?: null,
+            'allowedNodeIds' => NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings'),
         ];
         $statusCounts = Server::getStatusCounts(...$filters);
         $total = $statusCounts[$statusFilter];
@@ -531,7 +533,7 @@ class ServersController
     public function show(Request $request, int $id): Response
     {
         $server = Server::getServerById($id);
-        if (!$server) {
+        if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
@@ -799,7 +801,7 @@ class ServersController
         }
 
         $server = Server::getServerByExternalId($externalId);
-        if (!$server) {
+        if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
@@ -956,14 +958,36 @@ class ServersController
                 }
             }
         }
+        $visibleNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($nodeIsAuto && $visibleNodeIds !== null) {
+            $requestedNodeIds = self::parseIdList($data['node_ids'] ?? null);
+            if ($requestedNodeIds === null) {
+                return ApiResponse::error('node_ids must contain only positive integers', 'INVALID_DATA_TYPE', 400);
+            }
+            $nodePool = $requestedNodeIds === []
+                ? $visibleNodeIds
+                : array_values(array_intersect($requestedNodeIds, $visibleNodeIds));
+            if ($nodePool === []) {
+                return ApiResponse::error('No eligible nodes are available in your visibility scope', 'NO_VISIBLE_NODES', 422);
+            }
+            $data['node_ids'] = $nodePool;
+        }
+
         if ($nodeIsAuto || $allocationIsAuto) {
             if ($nodeIsAuto && !NodePlacementService::isEnabled()) {
                 return ApiResponse::error('Automatic node selection is turned off in the panel settings', 'AUTO_NODE_DISABLED', 400);
             }
-            $autoError = $this->resolveAutoPlacement($data, $nodeIsAuto, $allocationIsAuto, $placement, $placementLock);
+            $autoError = $this->resolveAutoPlacement($request, $data, $nodeIsAuto, $allocationIsAuto, $placement, $placementLock);
             if ($autoError instanceof Response) {
                 return $autoError;
             }
+        }
+
+        if (
+            isset($data['node_id']) && is_numeric($data['node_id'])
+            && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) $data['node_id'])
+        ) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 
         // Required fields for server creation
@@ -1129,7 +1153,23 @@ class ServersController
                 return ApiResponse::error('restore_backup_uuid must be a string', 'INVALID_DATA_TYPE', 400);
             }
             try {
-                $restoreBackup = \App\Services\Backup\ServerFromBackupService::validateForNode($data['restore_backup_uuid'], (int) $data['node_id']);
+                $backupUuid = strtolower(trim($data['restore_backup_uuid']));
+                if (!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/', $backupUuid)) {
+                    return ApiResponse::error('Invalid backup identifier', 'INVALID_BACKUP_UUID', 400);
+                }
+                $backupRow = \App\Chat\Backup::getBackupByUuid($backupUuid);
+                if (!$backupRow) {
+                    return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
+                }
+                $sourceServer = \App\Services\Backup\ServerFromBackupService::sourceServerFor($backupRow);
+                $sourceNodeId = (int) ($sourceServer['node_id'] ?? 0);
+                if (
+                    NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings') !== null
+                    && ($sourceNodeId <= 0 || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $sourceNodeId))
+                ) {
+                    return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
+                }
+                $restoreBackup = \App\Services\Backup\ServerFromBackupService::validateForNode($backupUuid, (int) $data['node_id']);
             } catch (\App\Services\Backup\ServerFromBackupException $e) {
                 return ApiResponse::error($e->getMessage(), $e->errorCode(), $e->status());
             }
@@ -1209,9 +1249,11 @@ class ServersController
                 // instead of a database error.
                 $existingServer = Server::getServerByExternalId($data['external_id']);
                 if ($existingServer) {
-                    return ApiResponse::error('A server with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
-                        'server_id' => (int) $existingServer['id'],
-                    ]);
+                    $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($existingServer['node_id'] ?? 0))
+                        ? ['server_id' => (int) $existingServer['id']]
+                        : [];
+
+                    return ApiResponse::error('A server with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, $details);
                 }
             }
         }
@@ -1489,6 +1531,14 @@ class ServersController
             return ApiResponse::error('node_ids and mount_ids must be comma separated positive integers', 'INVALID_DATA_TYPE', 400);
         }
 
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $nodeIds = $nodeIds === [] ? $allowedNodeIds : array_values(array_intersect($nodeIds, $allowedNodeIds));
+            if ($nodeIds === []) {
+                return ApiResponse::error('No eligible nodes are available in your visibility scope', 'NO_VISIBLE_NODES', 422);
+            }
+        }
+
         $result = NodePlacementService::place(
             (int) $memory,
             (int) $disk,
@@ -1496,6 +1546,11 @@ class ServersController
             $nodeIds === [] ? null : $nodeIds,
             $mountIds
         );
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($allowedLookup[(int) $row['node_id']])));
+            $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($allowedLookup[(int) $row['node_id']])));
+        }
 
         $allocation = null;
         if ($result['node'] !== null) {
@@ -1767,9 +1822,11 @@ class ServersController
             $data['external_id'] = trim($data['external_id']);
             $externalHolder = Server::getServerByExternalId($data['external_id']);
             if ($externalHolder && (int) $externalHolder['id'] !== $id) {
-                return ApiResponse::error('Another server already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                    'server_id' => (int) $externalHolder['id'],
-                ]);
+                $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($externalHolder['node_id'] ?? 0))
+                    ? ['server_id' => (int) $externalHolder['id']]
+                    : [];
+
+                return ApiResponse::error('Another server already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
             }
         }
 
@@ -2630,6 +2687,11 @@ class ServersController
     public function getByOwner(Request $request, int $ownerId): Response
     {
         $servers = Server::getServersByOwnerId($ownerId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $servers = array_values(array_filter($servers, static fn (array $server): bool => isset($allowedLookup[(int) ($server['node_id'] ?? 0)])));
+        }
 
         return ApiResponse::success(['servers' => $servers], 'Servers fetched successfully', 200);
     }
@@ -2665,6 +2727,9 @@ class ServersController
     )]
     public function getByNode(Request $request, int $nodeId): Response
     {
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
         $servers = Server::getServersByNodeId($nodeId);
 
         return ApiResponse::success(['servers' => $servers], 'Servers fetched successfully', 200);
@@ -2702,6 +2767,11 @@ class ServersController
     public function getByRealm(Request $request, int $realmId): Response
     {
         $servers = Server::getServersByRealmId($realmId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $servers = array_values(array_filter($servers, static fn (array $server): bool => isset($allowedLookup[(int) ($server['node_id'] ?? 0)])));
+        }
 
         return ApiResponse::success(['servers' => $servers], 'Servers fetched successfully', 200);
     }
@@ -2738,6 +2808,11 @@ class ServersController
     public function getBySpell(Request $request, int $spellId): Response
     {
         $servers = Server::getServersBySpellId($spellId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $servers = array_values(array_filter($servers, static fn (array $server): bool => isset($allowedLookup[(int) ($server['node_id'] ?? 0)])));
+        }
 
         return ApiResponse::success(['servers' => $servers], 'Servers fetched successfully', 200);
     }
@@ -2775,7 +2850,7 @@ class ServersController
     public function getWithRelations(Request $request, int $id): Response
     {
         $server = Server::getServerWithRelations($id);
-        if (!$server) {
+        if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
@@ -2804,6 +2879,11 @@ class ServersController
     public function getAllWithRelations(Request $request): Response
     {
         $servers = Server::getAllServersWithRelations();
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $servers = array_values(array_filter($servers, static fn (array $server): bool => isset($allowedLookup[(int) ($server['node_id'] ?? 0)])));
+        }
 
         return ApiResponse::success(['servers' => $servers], 'Servers with relations fetched successfully', 200);
     }
@@ -3636,7 +3716,7 @@ class ServersController
      * @param array<string, mixed> $data request body, updated in place
      * @param array<string, mixed>|null $placement filled with a summary of what was chosen
      */
-    private function resolveAutoPlacement(array &$data, bool $nodeIsAuto, bool $allocationIsAuto, ?array &$placement, ?\App\Services\Placement\PlacementLock &$lock): ?Response
+    private function resolveAutoPlacement(Request $request, array &$data, bool $nodeIsAuto, bool $allocationIsAuto, ?array &$placement, ?\App\Services\Placement\PlacementLock &$lock): ?Response
     {
         foreach (['memory', 'disk'] as $field) {
             if (!isset($data[$field]) || !is_numeric($data[$field]) || (int) $data[$field] < 0) {
@@ -3647,6 +3727,10 @@ class ServersController
             // A billing system retry gets its answer before any node is probed.
             $existing = Server::getServerByExternalId(trim((string) $data['external_id']));
             if ($existing) {
+                if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($existing['node_id'] ?? 0))) {
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
+                }
+
                 return ApiResponse::error('A server with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
                     'server_id' => (int) $existing['id'],
                 ]);
@@ -3669,6 +3753,12 @@ class ServersController
                 return ApiResponse::error('mount_ids must contain only positive integers', 'INVALID_MOUNTS', 400);
             }
             $result = NodePlacementService::place((int) $data['memory'], (int) $data['disk'], $locationId, $nodeIds === [] ? null : $nodeIds, $mountIds);
+            $visibleNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+            if ($visibleNodeIds !== null) {
+                $visibleLookup = array_fill_keys($visibleNodeIds, true);
+                $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($visibleLookup[(int) $row['node_id']])));
+                $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($visibleLookup[(int) $row['node_id']])));
+            }
             if ($result['node'] === null) {
                 return ApiResponse::error('No node can take this server right now', 'NO_NODE_AVAILABLE', 422, ['excluded' => $result['excluded']]);
             }

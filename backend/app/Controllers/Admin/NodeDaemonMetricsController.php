@@ -24,6 +24,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Chat\NodeMetricsSetting;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use App\Observability\NodeDaemonObservability;
 use Symfony\Component\HttpFoundation\Response;
@@ -202,7 +203,16 @@ class NodeDaemonMetricsController
             }
         }
 
+        $nodeType = $kind === NodeMetricsSetting::KIND_WINGS ? 'wings' : 'web';
         $all = $kind === NodeMetricsSetting::KIND_WINGS ? Node::getAllNodes() : WebNode::getAllWebNodes();
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), $nodeType);
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $all = array_values(array_filter(
+                $all,
+                static fn (array $node): bool => isset($allowedLookup[(int) ($node['id'] ?? 0)])
+            ));
+        }
         $nodes = [];
         foreach ($all as $node) {
             $id = (int) ($node['id'] ?? 0);

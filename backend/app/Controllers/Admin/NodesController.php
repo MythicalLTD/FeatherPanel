@@ -35,6 +35,7 @@ use App\Helpers\WingsUrlHelper;
 use App\Chat\NodeMetricsSetting;
 use App\Helpers\DaemonCapabilities;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\NodesEvent;
 use App\Helpers\FeatherWingsConfigBuilder;
 use Symfony\Component\HttpFoundation\Request;
@@ -261,8 +262,9 @@ class NodesController
         }
 
         $offset = ($page - 1) * $limit;
-        $nodes = Node::searchNodes(page: $page, limit: $limit, search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId);
-        $total = Node::getNodesCount(search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        $nodes = Node::searchNodes(page: $page, limit: $limit, search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId, allowedNodeIds: $allowedNodeIds);
+        $total = Node::getNodesCount(search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId, allowedNodeIds: $allowedNodeIds);
 
         // See enrichNode() for why the daemon token must not appear in list
         // responses (it grants full API access to the node).
@@ -709,6 +711,7 @@ class NodesController
         if (!$success) {
             return ApiResponse::error('Failed to delete node', 'NODE_DELETE_FAILED', 400);
         }
+        NodeVisibilityService::removeNodeFromPolicies('wings', $id);
         NodeMetricsSetting::deleteForNode(NodeMetricsSetting::KIND_WINGS, $id);
         NodeDaemonObservability::forget(NodeDaemonObservability::KIND_WINGS, $id);
         Activity::createActivity([
@@ -1987,6 +1990,9 @@ class NodesController
         if ($destinationNodeId <= 0) {
             return ApiResponse::error('Invalid or missing destination_node_id', 'INVALID_DESTINATION_NODE', 400);
         }
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $destinationNodeId)) {
+            return ApiResponse::error('Destination node not found', 'DESTINATION_NODE_NOT_FOUND', 404);
+        }
 
         if ($id === $destinationNodeId) {
             return ApiResponse::error('Cannot transfer to the same node', 'SAME_SOURCE_DESTINATION', 400);
@@ -2090,6 +2096,9 @@ class NodesController
         }
 
         $destinationNodeId = (int) $data['destination_node_id'];
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $destinationNodeId)) {
+            return ApiResponse::error('Destination node not found', 'DESTINATION_NODE_NOT_FOUND', 404);
+        }
         $moveAll = !empty($data['move_all']);
         $serverIds = isset($data['server_ids']) && is_array($data['server_ids'])
             ? array_map('intval', $data['server_ids'])

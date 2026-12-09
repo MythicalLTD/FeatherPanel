@@ -27,6 +27,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\PermissionHelper;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\MountsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,7 +46,7 @@ class MountsController
         $total = Mount::getMountsCount($search);
         $rows = Mount::searchMounts($page, $limit, $search, $sortBy, $sortOrder);
         foreach ($rows as &$r) {
-            $r = self::enrichMount($r);
+            $r = self::enrichMount($r, $request->attributes->get('user'));
         }
         unset($r);
         $totalPages = $limit > 0 ? (int) ceil($total / $limit) : 1;
@@ -73,7 +74,7 @@ class MountsController
             return ApiResponse::error('Mount not found', 'MOUNT_NOT_FOUND', 404);
         }
 
-        return ApiResponse::success(['mount' => self::enrichMount($m)], 'Mount fetched successfully', 200);
+        return ApiResponse::success(['mount' => self::enrichMount($m, $request->attributes->get('user'))], 'Mount fetched successfully', 200);
     }
 
     #[OA\Put(path: '/api/admin/mounts', summary: 'Create mount', tags: ['Admin - Mounts'])]
@@ -218,7 +219,7 @@ class MountsController
             'updated_by' => $request->attributes->get('user'),
         ]);
 
-        return ApiResponse::success(['mount' => self::enrichMount($mount)], 'Mount updated successfully', 200);
+        return ApiResponse::success(['mount' => self::enrichMount($mount, $request->attributes->get('user'))], 'Mount updated successfully', 200);
     }
 
     #[OA\Delete(path: '/api/admin/mounts/{id}', summary: 'Delete mount', tags: ['Admin - Mounts'])]
@@ -268,6 +269,50 @@ class MountsController
      */
     public function setNodesAndSpells(Request $request, int $id): Response
     {
+        return NodeVisibilityService::withLock(
+            'mount_links|' . $id,
+            fn (): Response => $this->setNodesAndSpellsLocked($request, $id)
+        );
+    }
+
+    public function setServers(Request $request, int $id): Response
+    {
+        $user = $request->attributes->get('user');
+        if (!PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_EDIT)) {
+            return ApiResponse::error('Insufficient permissions to modify server mount links', 'FORBIDDEN', 403);
+        }
+
+        return $this->replaceLinks($request, $id, Mount::MOUNTABLE_SERVER, 'server_ids');
+    }
+
+    #[OA\Get(path: '/api/admin/servers/{id}/mounts/assignable', summary: 'Mounts that can be toggled for this server', tags: ['Admin - Mounts'])]
+    public function assignableForServer(Request $request, int $serverId): Response
+    {
+        if (!self::serverVisible($request->attributes->get('user'), $serverId)) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+        $spellOverride = null;
+        $q = $request->query->get('spell_id');
+        if ($q !== null && $q !== '') {
+            if (!is_numeric($q)) {
+                return ApiResponse::error('spell_id must be numeric', 'VALIDATION_ERROR', 400);
+            }
+            $spellOverride = (int) $q;
+            if ($spellOverride <= 0 || !Spell::getSpellById($spellOverride)) {
+                return ApiResponse::error('Invalid spell_id', 'INVALID_SPELL_ID', 400);
+            }
+        }
+        $rows = Mount::getAssignableMountsForServer($serverId, $spellOverride);
+        foreach ($rows as &$r) {
+            $r = self::enrichMount($r, $request->attributes->get('user'));
+        }
+        unset($r);
+
+        return ApiResponse::success(['mounts' => $rows], 'Assignable mounts fetched', 200);
+    }
+
+    private function setNodesAndSpellsLocked(Request $request, int $id): Response
+    {
         $user = $request->attributes->get('user');
         if (!PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SPELLS_EDIT)) {
             return ApiResponse::error('Insufficient permissions to modify spell mount links', 'FORBIDDEN', 403);
@@ -305,6 +350,15 @@ class MountsController
                 return ApiResponse::error('Invalid spell_id: ' . $eid, 'INVALID_SPELL_ID', 400);
             }
         }
+        $actor = $request->attributes->get('user');
+        if (array_diff($nodeParsed, NodeVisibilityService::filterVisibleIds($actor, 'wings', $nodeParsed)) !== []) {
+            return ApiResponse::error('Invalid node_id', 'INVALID_NODE_ID', 400);
+        }
+        $currentNodeIds = Mount::getMountableIds($id, Mount::MOUNTABLE_NODE);
+        $nodeParsed = NodeVisibilityService::keepOutOfScopeIds($actor, 'wings', $currentNodeIds, $nodeParsed);
+        if (self::changesNodeApplicability($actor, $currentNodeIds, $nodeParsed)) {
+            return ApiResponse::error('A restricted administrator cannot change whether a mount applies to all nodes', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
         if (!Mount::replaceNodeAndSpellLinksForMount($id, $nodeParsed, $spellParsed)) {
             return ApiResponse::error('Failed to update mount links', 'UPDATE_FAILED', 500);
         }
@@ -315,43 +369,32 @@ class MountsController
             'ip_address' => CloudFlareRealIP::getRealIP(),
         ]);
 
-        return ApiResponse::success(['mount' => self::enrichMount(Mount::getMountById($id) ?? [])], 'Mount links updated', 200);
+        return ApiResponse::success(['mount' => self::enrichMount(Mount::getMountById($id) ?? [], $request->attributes->get('user'))], 'Mount links updated', 200);
     }
 
-    public function setServers(Request $request, int $id): Response
+    /**
+     * A mount without node links applies to every node. A restricted administrator
+     * may not switch that state, since it also changes it for nodes they cannot see.
+     *
+     * @param array<string, mixed>|null $user
+     * @param list<int> $current
+     * @param list<int> $next
+     */
+    private static function changesNodeApplicability(?array $user, array $current, array $next): bool
     {
-        $user = $request->attributes->get('user');
-        if (!PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_EDIT)) {
-            return ApiResponse::error('Insufficient permissions to modify server mount links', 'FORBIDDEN', 403);
-        }
-
-        return $this->replaceLinks($request, $id, Mount::MOUNTABLE_SERVER, 'server_ids');
+        return NodeVisibilityService::isRestricted($user, 'wings') && (($current === []) !== ($next === []));
     }
 
-    #[OA\Get(path: '/api/admin/servers/{id}/mounts/assignable', summary: 'Mounts that can be toggled for this server', tags: ['Admin - Mounts'])]
-    public function assignableForServer(Request $request, int $serverId): Response
+    /**
+     * A server on a node the user cannot see counts as missing.
+     *
+     * @param array<string, mixed>|null $user
+     */
+    private static function serverVisible(?array $user, int $serverId): bool
     {
-        if (!Server::getServerById($serverId)) {
-            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
-        }
-        $spellOverride = null;
-        $q = $request->query->get('spell_id');
-        if ($q !== null && $q !== '') {
-            if (!is_numeric($q)) {
-                return ApiResponse::error('spell_id must be numeric', 'VALIDATION_ERROR', 400);
-            }
-            $spellOverride = (int) $q;
-            if ($spellOverride <= 0 || !Spell::getSpellById($spellOverride)) {
-                return ApiResponse::error('Invalid spell_id', 'INVALID_SPELL_ID', 400);
-            }
-        }
-        $rows = Mount::getAssignableMountsForServer($serverId, $spellOverride);
-        foreach ($rows as &$r) {
-            $r = self::enrichMount($r);
-        }
-        unset($r);
+        $server = Server::getServerById($serverId);
 
-        return ApiResponse::success(['mounts' => $rows], 'Assignable mounts fetched', 200);
+        return $server !== null && NodeVisibilityService::canViewNode($user, 'wings', (int) ($server['node_id'] ?? 0));
     }
 
     /**
@@ -379,12 +422,23 @@ class MountsController
         ];
     }
 
-    private static function enrichMount(array $mount): array
+    /**
+     * Linked nodes and servers outside the user's node visibility scope are not listed.
+     *
+     * @param array<string, mixed>|null $user
+     */
+    private static function enrichMount(array $mount, ?array $user): array
     {
         $id = (int) $mount['id'];
-        $mount['node_ids'] = Mount::getMountableIds($id, Mount::MOUNTABLE_NODE);
+        $mount['node_ids'] = NodeVisibilityService::filterVisibleIds($user, 'wings', Mount::getMountableIds($id, Mount::MOUNTABLE_NODE));
         $mount['spell_ids'] = Mount::getMountableIds($id, Mount::MOUNTABLE_SPELL);
         $mount['server_ids'] = Mount::getMountableIds($id, Mount::MOUNTABLE_SERVER);
+        if (NodeVisibilityService::isRestricted($user, 'wings')) {
+            $mount['server_ids'] = array_values(array_filter(
+                $mount['server_ids'],
+                static fn (int $serverId): bool => self::serverVisible($user, $serverId)
+            ));
+        }
         $mount['read_only'] = (bool) (int) ($mount['read_only'] ?? 0);
         $mount['user_mountable'] = (bool) (int) ($mount['user_mountable'] ?? 0);
 
@@ -395,6 +449,18 @@ class MountsController
      * @param 'node'|'spell'|'server' $type
      */
     private function replaceLinks(Request $request, int $mountId, string $type, string $bodyKey): Response
+    {
+        // Read, merge and write the links as one unit so concurrent edits cannot restore stale links.
+        return NodeVisibilityService::withLock(
+            'mount_links|' . $mountId,
+            fn (): Response => $this->replaceLinksLocked($request, $mountId, $type, $bodyKey)
+        );
+    }
+
+    /**
+     * @param 'node'|'spell'|'server' $type
+     */
+    private function replaceLinksLocked(Request $request, int $mountId, string $type, string $bodyKey): Response
     {
         $m = Mount::getMountById($mountId);
         if (!$m) {
@@ -420,12 +486,36 @@ class MountsController
                 return ApiResponse::error('Invalid server_id: ' . $eid, 'INVALID_SERVER_ID', 400);
             }
         }
-        if ($type === Mount::MOUNTABLE_SERVER && $ids !== []) {
+        $user = $request->attributes->get('user');
+        if ($type === Mount::MOUNTABLE_NODE) {
+            if (array_diff($ids, NodeVisibilityService::filterVisibleIds($user, 'wings', $ids)) !== []) {
+                return ApiResponse::error('Invalid node_id', 'INVALID_NODE_ID', 400);
+            }
+            $currentNodeIds = Mount::getMountableIds($mountId, $type);
+            $ids = NodeVisibilityService::keepOutOfScopeIds($user, 'wings', $currentNodeIds, $ids);
+            if (self::changesNodeApplicability($user, $currentNodeIds, $ids)) {
+                return ApiResponse::error('A restricted administrator cannot change whether a mount applies to all nodes', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+            }
+        }
+        if ($type === Mount::MOUNTABLE_SERVER) {
+            foreach ($ids as $sid) {
+                if (!self::serverVisible($user, $sid)) {
+                    return ApiResponse::error('Invalid server_id: ' . $sid, 'INVALID_SERVER_ID', 400);
+                }
+            }
+            // Only the submitted servers are validated; links the user cannot see stay as they are.
             foreach ($ids as $sid) {
                 $err = Mount::validateMountsForServer($sid, [$mountId]);
                 if ($err !== null) {
                     return ApiResponse::error($err, 'MOUNT_NOT_ASSIGNABLE', 422);
                 }
+            }
+            if (NodeVisibilityService::isRestricted($user, 'wings')) {
+                $hiddenLinked = array_filter(
+                    Mount::getMountableIds($mountId, $type),
+                    static fn (int $serverId): bool => !self::serverVisible($user, $serverId)
+                );
+                $ids = array_values(array_unique(array_merge($ids, $hiddenLinked)));
             }
         }
         if (!Mount::replaceLinksFromMount($mountId, $type, $ids)) {
@@ -438,7 +528,7 @@ class MountsController
             'ip_address' => CloudFlareRealIP::getRealIP(),
         ]);
 
-        return ApiResponse::success(['mount' => self::enrichMount(Mount::getMountById($mountId) ?? [])], 'Mount links updated', 200);
+        return ApiResponse::success(['mount' => self::enrichMount(Mount::getMountById($mountId) ?? [], $user)], 'Mount links updated', 200);
     }
 
     /**
