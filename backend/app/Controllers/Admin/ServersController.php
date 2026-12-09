@@ -1153,6 +1153,15 @@ class ServersController
                 return ApiResponse::error('restore_backup_uuid must be a string', 'INVALID_DATA_TYPE', 400);
             }
             try {
+                $backupRow = \App\Chat\Backup::getBackupByUuid(strtolower(trim($data['restore_backup_uuid'])));
+                $sourceServer = $backupRow ? \App\Services\Backup\ServerFromBackupService::sourceServerFor($backupRow) : null;
+                $sourceNodeId = (int) ($sourceServer['node_id'] ?? 0);
+                if (
+                    NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings') !== null
+                    && ($sourceNodeId <= 0 || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $sourceNodeId))
+                ) {
+                    return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
+                }
                 $restoreBackup = \App\Services\Backup\ServerFromBackupService::validateForNode($data['restore_backup_uuid'], (int) $data['node_id']);
             } catch (\App\Services\Backup\ServerFromBackupException $e) {
                 return ApiResponse::error($e->getMessage(), $e->errorCode(), $e->status());
@@ -1233,9 +1242,11 @@ class ServersController
                 // instead of a database error.
                 $existingServer = Server::getServerByExternalId($data['external_id']);
                 if ($existingServer) {
-                    return ApiResponse::error('A server with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
-                        'server_id' => (int) $existingServer['id'],
-                    ]);
+                    $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($existingServer['node_id'] ?? 0))
+                        ? ['server_id' => (int) $existingServer['id']]
+                        : [];
+
+                    return ApiResponse::error('A server with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, $details);
                 }
             }
         }
@@ -1804,9 +1815,11 @@ class ServersController
             $data['external_id'] = trim($data['external_id']);
             $externalHolder = Server::getServerByExternalId($data['external_id']);
             if ($externalHolder && (int) $externalHolder['id'] !== $id) {
-                return ApiResponse::error('Another server already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                    'server_id' => (int) $externalHolder['id'],
-                ]);
+                $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($externalHolder['node_id'] ?? 0))
+                    ? ['server_id' => (int) $externalHolder['id']]
+                    : [];
+
+                return ApiResponse::error('Another server already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
             }
         }
 

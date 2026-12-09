@@ -908,6 +908,24 @@ class UsersController
                 return ApiResponse::error('Role ID must be a positive integer', 'INVALID_DATA_TYPE', 400);
             }
             $data['role_id'] = $roleId;
+
+            // A restricted administrator must not remove their own effective node scope
+            // by assigning themselves a role with broader visibility.
+            $actor = $request->attributes->get('user');
+            if (is_array($actor) && (string) ($actor['uuid'] ?? '') === (string) $user['uuid']) {
+                $proposedActor = $actor;
+                $proposedActor['role_id'] = $roleId;
+                foreach (['wings', 'vm', 'web'] as $nodeType) {
+                    $currentScope = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, $nodeType);
+                    if ($currentScope === null) {
+                        continue;
+                    }
+                    $proposedScope = NodeVisibilityService::getEffectiveAllowedNodeIds($proposedActor, $nodeType);
+                    if ($proposedScope === null || array_diff($proposedScope, $currentScope) !== []) {
+                        return ApiResponse::error('You cannot assign yourself a role that widens your node visibility', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+                    }
+                }
+            }
         }
 
         // Changing two-factor state or the session token of an account changes

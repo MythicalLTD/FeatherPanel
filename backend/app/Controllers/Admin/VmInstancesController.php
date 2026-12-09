@@ -273,7 +273,10 @@ class VmInstancesController
         }
 
         $template = VmTemplate::getById($templateId);
-        if (!$template) {
+        if (
+            !$template
+            || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($template['vm_node_id'] ?? 0))
+        ) {
             return ApiResponse::error('Template not found', 'TEMPLATE_NOT_FOUND', 404);
         }
 
@@ -834,14 +837,16 @@ class VmInstancesController
             if ($newExternalId !== null) {
                 $holder = VmInstance::getByExternalId($newExternalId);
                 if ($holder && (int) $holder['id'] !== $id) {
-                    return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                        'instance_id' => (int) $holder['id'],
-                    ]);
+                    $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($holder['vm_node_id'] ?? 0))
+                        ? ['instance_id' => (int) $holder['id']]
+                        : [];
+
+                    return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
                 }
             }
             unset($data['external_id']);
             if ($data === []) {
-                $claim = $this->claimExternalId($id, $newExternalId);
+                $claim = $this->claimExternalId($id, $newExternalId, $request->attributes->get('user'));
                 if ($claim !== null) {
                     return $claim;
                 }
@@ -3311,7 +3316,7 @@ class VmInstancesController
      * cannot collide with another instance or with a VDS still being created.
      * Returns an error response, or null on success.
      */
-    private function claimExternalId(int $id, ?string $externalId): ?Response
+    private function claimExternalId(int $id, ?string $externalId, ?array $actor): ?Response
     {
         if ($externalId === null) {
             return VmInstance::setExternalId($id, null) ? null : ApiResponse::error('Failed to update external_id', 'UPDATE_FAILED', 500);
@@ -3322,15 +3327,19 @@ class VmInstancesController
         }
         $holder = VmInstance::getByExternalId($externalId);
         if ($holder && (int) $holder['id'] !== $id) {
-            return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                'instance_id' => (int) $holder['id'],
-            ]);
+            $details = NodeVisibilityService::canViewNode($actor, 'vm', (int) ($holder['vm_node_id'] ?? 0))
+                ? ['instance_id' => (int) $holder['id']]
+                : [];
+
+            return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
         }
         $pending = VmTask::getActiveCreateByExternalId($externalId);
         if ($pending) {
-            return ApiResponse::error('A VM instance with this external_id is already being created', 'CREATION_IN_PROGRESS', 409, [
-                'creation_id' => (string) $pending['task_id'],
-            ]);
+            $details = NodeVisibilityService::canViewNode($actor, 'vm', (int) ($pending['vm_node_id'] ?? 0))
+                ? ['creation_id' => (string) $pending['task_id']]
+                : [];
+
+            return ApiResponse::error('A VM instance with this external_id is already being created', 'CREATION_IN_PROGRESS', 409, $details);
         }
         try {
             $ok = VmInstance::setExternalId($id, $externalId);
@@ -3340,9 +3349,11 @@ class VmInstancesController
             }
             $holder = VmInstance::getByExternalId($externalId);
 
-            return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                'instance_id' => $holder ? (int) $holder['id'] : null,
-            ]);
+            $details = $holder && NodeVisibilityService::canViewNode($actor, 'vm', (int) ($holder['vm_node_id'] ?? 0))
+                ? ['instance_id' => (int) $holder['id']]
+                : [];
+
+            return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
         }
         $lock->release();
 
