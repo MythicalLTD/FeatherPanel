@@ -103,6 +103,32 @@ final class NodeVisibilityService
     }
 
     /**
+     * Run a callback while holding a database lock for one policy, so a read-merge-write
+     * of that policy cannot interleave with another save of the same policy.
+     */
+    public static function withPolicyLock(string $subjectType, string $subjectId, string $nodeType, callable $callback): mixed
+    {
+        self::assertSubjectType($subjectType);
+        self::assertNodeType($nodeType);
+
+        $pdo = Database::getPdoConnection();
+        $name = 'fp_nv_' . md5($subjectType . '|' . $subjectId . '|' . $nodeType);
+        $acquire = $pdo->prepare('SELECT GET_LOCK(:name, 10)');
+        $acquire->execute(['name' => $name]);
+        if ((int) $acquire->fetchColumn() !== 1) {
+            throw new \RuntimeException('Could not lock the node visibility policy for update.');
+        }
+
+        try {
+            return $callback();
+        } finally {
+            $release = $pdo->prepare('SELECT RELEASE_LOCK(:name)');
+            $release->execute(['name' => $name]);
+            $release->fetchColumn();
+        }
+    }
+
+    /**
      * True when the user has an active policy for this node family.
      */
     public static function isRestricted(?array $user, string $nodeType): bool

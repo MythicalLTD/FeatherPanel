@@ -120,6 +120,7 @@ class NodeVisibilityRestrictedAdminTest extends TestCase
         }
         foreach ($this->roleIds as $roleId) {
             NodeVisibilityService::savePolicy('role', (string) $roleId, 'wings', false, []);
+            NodeVisibilityService::savePolicy('role', (string) $roleId, 'web', false, []);
             Role::deleteRole($roleId);
         }
         $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
@@ -147,6 +148,12 @@ class NodeVisibilityRestrictedAdminTest extends TestCase
         $request->attributes->set('user', $this->actor);
         $request->attributes->set('serverId', (string) $this->visibleServer);
         self::assertSame(200, $middleware->handle($request, $next)->getStatusCode());
+
+        // The router decodes the path before matching, so an encoded spelling must not skip the check.
+        $request = Request::create('/api/admin/%6eodes/' . $this->hiddenNode . '/setup-command', 'GET');
+        $request->attributes->set('user', $this->actor);
+        $request->attributes->set('id', (string) $this->hiddenNode);
+        self::assertSame(404, $middleware->handle($request, $next)->getStatusCode());
 
         $request = Request::create('/api/admin/servers/' . $this->hiddenServer . '/allocations', 'GET');
         $request->attributes->set('user', $this->actor);
@@ -244,6 +251,32 @@ class NodeVisibilityRestrictedAdminTest extends TestCase
         self::assertSame(403, $controller->create($this->request('PUT', '/x', $this->hostPayload('created-hidden') + ['node_id' => $this->hiddenNode]))->getStatusCode());
     }
 
+    public function testDatabaseHostsBoundToAHiddenWebNodeAreNotReachable(): void
+    {
+        NodeVisibilityService::savePolicy('role', (string) $this->roleId, 'web', true, [99992]);
+        $host = $this->insertDatabaseHost('webbound', $this->visibleNode);
+        $this->pdo->prepare('UPDATE featherpanel_databases SET web_node_id = 99991 WHERE id = :id')->execute(['id' => $host]);
+        $controller = new DatabasesController();
+
+        $response = $controller->getByNode($this->request('GET', '/x'), $this->visibleNode);
+        $ids = array_map('intval', array_column($this->json($response)['data']['databases'], 'id'));
+        self::assertNotContains($host, $ids);
+        self::assertSame(404, $controller->show($this->request('GET', '/x'), $host)->getStatusCode());
+        self::assertSame(404, $controller->update($this->request('PATCH', '/x', ['name' => 'renamed']), $host)->getStatusCode());
+    }
+
+    public function testWebRestrictedAdminCannotChangeSharedHosts(): void
+    {
+        NodeVisibilityService::savePolicy('role', (string) $this->roleId, 'wings', false, []);
+        NodeVisibilityService::savePolicy('role', (string) $this->roleId, 'web', true, [99992]);
+        $shared = $this->insertDatabaseHost('shared-web', null);
+        $controller = new DatabasesController();
+
+        self::assertSame(200, $controller->show($this->request('GET', '/x'), $shared)->getStatusCode());
+        self::assertSame(403, $controller->update($this->request('PATCH', '/x', ['name' => 'renamed']), $shared)->getStatusCode());
+        self::assertSame(403, $controller->delete($this->request('DELETE', '/x'), $shared)->getStatusCode());
+    }
+
     public function testServerActivitiesAreFilteredByNode(): void
     {
         $this->insertActivity($this->visibleServer, $this->visibleNode);
@@ -290,6 +323,12 @@ class NodeVisibilityRestrictedAdminTest extends TestCase
         self::assertSame(200, $replaceLinks->invoke($controller, $this->request('PUT', '/x', ['server_ids' => []]), $mountId, Mount::MOUNTABLE_SERVER, 'server_ids')->getStatusCode());
         self::assertSame([$this->hiddenServer], array_map('intval', Mount::getMountableIds($mountId, Mount::MOUNTABLE_SERVER)));
 
+        // Emptying the node links would make the mount apply to every node, including hidden ones.
+        Mount::replaceLinksFromMount($mountId, Mount::MOUNTABLE_NODE, [$this->visibleNode]);
+        self::assertSame(403, $controller->setNodes($this->request('PUT', '/x', ['node_ids' => []]), $mountId)->getStatusCode());
+        self::assertSame([$this->visibleNode], array_map('intval', Mount::getMountableIds($mountId, Mount::MOUNTABLE_NODE)));
+        Mount::replaceLinksFromMount($mountId, Mount::MOUNTABLE_NODE, [$this->visibleNode, $this->hiddenNode]);
+
         // Linking a hidden node or server is refused.
         self::assertSame(400, $controller->setNodes($this->request('PUT', '/x', ['node_ids' => [$this->hiddenNode]]), $mountId)->getStatusCode());
         self::assertSame(400, $replaceLinks->invoke($controller, $this->request('PUT', '/x', ['server_ids' => [$this->hiddenServer]]), $mountId, Mount::MOUNTABLE_SERVER, 'server_ids')->getStatusCode());
@@ -318,6 +357,8 @@ class NodeVisibilityRestrictedAdminTest extends TestCase
             $saved = NodeVisibilityService::getPolicy('role', (string) $target, 'wings');
             self::assertTrue($saved['enabled']);
             self::assertEqualsCanonicalizing([$this->visibleNode, $this->hiddenNode], $saved['node_ids']);
+            // The response does not disclose the node outside the actor's scope.
+            self::assertSame([$this->visibleNode], array_map('intval', $this->json($response)['data']['policy']['node_ids']));
 
             // Assigning a node outside the actor's own scope is still refused.
             $request = $this->request('PUT', '/x', ['enabled' => true, 'node_ids' => [$this->hiddenNode]]);

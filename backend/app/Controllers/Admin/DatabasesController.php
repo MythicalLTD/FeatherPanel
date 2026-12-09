@@ -804,6 +804,7 @@ class DatabasesController
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
         $page = $request->query->get('page', 1);
         $limit = $request->query->get('limit', 10);
         $search = $request->query->get('search', '');
@@ -825,11 +826,13 @@ class DatabasesController
             ],
             'name',
             'ASC',
-            $nodeId
+            $nodeId,
+            null,
+            $allowedWebNodeIds
         );
 
         // Get total count for pagination
-        $total = DatabaseInstance::getDatabasesCount($search, $nodeId);
+        $total = DatabaseInstance::getDatabasesCount($search, $nodeId, null, $allowedWebNodeIds);
 
         // Calculate pagination metadata
         $totalPages = ceil($total / $limit);
@@ -1199,6 +1202,6 @@ class DatabasesController
         $user = $request->attributes->get('user');
 
         return NodeVisibilityService::canManageScoped($user, 'wings', $host['node_id'] ?? null)
-            && NodeVisibilityService::canViewScoped($user, 'web', $host['web_node_id'] ?? null);
+            && NodeVisibilityService::canManageScoped($user, 'web', $host['web_node_id'] ?? null);
     }
 }

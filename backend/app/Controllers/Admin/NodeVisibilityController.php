@@ -99,22 +99,27 @@ final class NodeVisibilityController
             $nodeIds = [];
         }
 
-        if ($data['enabled'] && $actorAllowedNodeIds !== null) {
-            // Keep the nodes of the target that lie outside the actor's own scope.
-            $current = NodeVisibilityService::getPolicy($subjectType, $subjectId, $nodeType);
-            if ($current['enabled']) {
-                $nodeIds = NodeVisibilityService::keepOutOfScopeIds(
-                    $request->attributes->get('user'),
-                    $nodeType,
-                    $current['node_ids'],
-                    $nodeIds
-                );
-            }
-        }
-
-        NodeVisibilityService::savePolicy($subjectType, $subjectId, $nodeType, $data['enabled'], $nodeIds);
-
         $actor = $request->attributes->get('user');
+        $enabled = $data['enabled'];
+        // Read, merge and save as one unit so two saves of the same policy cannot interleave.
+        $nodeIds = NodeVisibilityService::withPolicyLock(
+            $subjectType,
+            $subjectId,
+            $nodeType,
+            static function () use ($subjectType, $subjectId, $nodeType, $enabled, $nodeIds, $actorAllowedNodeIds, $actor): array {
+                if ($enabled && $actorAllowedNodeIds !== null) {
+                    // Keep the nodes of the target that lie outside the actor's own scope.
+                    $current = NodeVisibilityService::getPolicy($subjectType, $subjectId, $nodeType);
+                    if ($current['enabled']) {
+                        $nodeIds = NodeVisibilityService::keepOutOfScopeIds($actor, $nodeType, $current['node_ids'], $nodeIds);
+                    }
+                }
+                NodeVisibilityService::savePolicy($subjectType, $subjectId, $nodeType, $enabled, $nodeIds);
+
+                return $nodeIds;
+            }
+        );
+
         Activity::createActivity([
             'user_uuid' => $actor['uuid'] ?? null,
             'name' => 'update_node_visibility_policy',
@@ -123,8 +128,14 @@ final class NodeVisibilityController
             'ip_address' => \App\CloudFlare\CloudFlareRealIP::getRealIP(),
         ]);
 
+        $policy = NodeVisibilityService::getPolicy($subjectType, $subjectId, $nodeType);
+        if ($actorAllowedNodeIds !== null) {
+            // Same rule as show(): do not disclose target nodes outside the actor's scope.
+            $policy['node_ids'] = array_values(array_intersect($policy['node_ids'], $actorAllowedNodeIds));
+        }
+
         return ApiResponse::success([
-            'policy' => NodeVisibilityService::getPolicy($subjectType, $subjectId, $nodeType),
+            'policy' => $policy,
         ], 'Node visibility policy updated successfully', 200);
     }
 

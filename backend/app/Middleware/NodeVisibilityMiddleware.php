@@ -33,7 +33,8 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
 {
     public function handle(Request $request, callable $next): Response
     {
-        $path = $request->getPathInfo();
+        // The router matches the decoded path, so classify the same form.
+        $path = rawurldecode($request->getPathInfo());
 
         if (
             str_starts_with($path, '/api/admin/servers/')

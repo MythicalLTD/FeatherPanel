@@ -310,7 +310,11 @@ class MountsController
         if (array_diff($nodeParsed, NodeVisibilityService::filterVisibleIds($actor, 'wings', $nodeParsed)) !== []) {
             return ApiResponse::error('Invalid node_id', 'INVALID_NODE_ID', 400);
         }
-        $nodeParsed = NodeVisibilityService::keepOutOfScopeIds($actor, 'wings', Mount::getMountableIds($id, Mount::MOUNTABLE_NODE), $nodeParsed);
+        $currentNodeIds = Mount::getMountableIds($id, Mount::MOUNTABLE_NODE);
+        $nodeParsed = NodeVisibilityService::keepOutOfScopeIds($actor, 'wings', $currentNodeIds, $nodeParsed);
+        if (self::changesNodeApplicability($actor, $currentNodeIds, $nodeParsed)) {
+            return ApiResponse::error('A restricted administrator cannot change whether a mount applies to all nodes', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
         if (!Mount::replaceNodeAndSpellLinksForMount($id, $nodeParsed, $spellParsed)) {
             return ApiResponse::error('Failed to update mount links', 'UPDATE_FAILED', 500);
         }
@@ -358,6 +362,19 @@ class MountsController
         unset($r);
 
         return ApiResponse::success(['mounts' => $rows], 'Assignable mounts fetched', 200);
+    }
+
+    /**
+     * A mount without node links applies to every node. A restricted administrator
+     * may not switch that state, since it also changes it for nodes they cannot see.
+     *
+     * @param array<string, mixed>|null $user
+     * @param list<int> $current
+     * @param list<int> $next
+     */
+    private static function changesNodeApplicability(?array $user, array $current, array $next): bool
+    {
+        return NodeVisibilityService::isRestricted($user, 'wings') && (($current === []) !== ($next === []));
     }
 
     /**
@@ -454,7 +471,11 @@ class MountsController
             if (array_diff($ids, NodeVisibilityService::filterVisibleIds($user, 'wings', $ids)) !== []) {
                 return ApiResponse::error('Invalid node_id', 'INVALID_NODE_ID', 400);
             }
-            $ids = NodeVisibilityService::keepOutOfScopeIds($user, 'wings', Mount::getMountableIds($mountId, $type), $ids);
+            $currentNodeIds = Mount::getMountableIds($mountId, $type);
+            $ids = NodeVisibilityService::keepOutOfScopeIds($user, 'wings', $currentNodeIds, $ids);
+            if (self::changesNodeApplicability($user, $currentNodeIds, $ids)) {
+                return ApiResponse::error('A restricted administrator cannot change whether a mount applies to all nodes', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+            }
         }
         if ($type === Mount::MOUNTABLE_SERVER) {
             foreach ($ids as $sid) {
@@ -462,21 +483,19 @@ class MountsController
                     return ApiResponse::error('Invalid server_id: ' . $sid, 'INVALID_SERVER_ID', 400);
                 }
             }
-            if (NodeVisibilityService::isRestricted($user, 'wings')) {
-                // Links to servers this user cannot see stay as they are.
-                $hiddenLinked = array_filter(
-                    Mount::getMountableIds($mountId, $type),
-                    static fn (int $serverId): bool => !self::serverVisible($user, $serverId)
-                );
-                $ids = array_values(array_unique(array_merge($ids, $hiddenLinked)));
-            }
-        }
-        if ($type === Mount::MOUNTABLE_SERVER && $ids !== []) {
+            // Only the submitted servers are validated; links the user cannot see stay as they are.
             foreach ($ids as $sid) {
                 $err = Mount::validateMountsForServer($sid, [$mountId]);
                 if ($err !== null) {
                     return ApiResponse::error($err, 'MOUNT_NOT_ASSIGNABLE', 422);
                 }
+            }
+            if (NodeVisibilityService::isRestricted($user, 'wings')) {
+                $hiddenLinked = array_filter(
+                    Mount::getMountableIds($mountId, $type),
+                    static fn (int $serverId): bool => !self::serverVisible($user, $serverId)
+                );
+                $ids = array_values(array_unique(array_merge($ids, $hiddenLinked)));
             }
         }
         if (!Mount::replaceLinksFromMount($mountId, $type, $ids)) {
