@@ -173,8 +173,10 @@ class ServerBackupsController
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
         $actorAllowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
-        if ($actorAllowedNodeIds !== null && is_array($presented['allowed_node_ids'])) {
-            $presented['allowed_node_ids'] = array_values(array_intersect($presented['allowed_node_ids'], $actorAllowedNodeIds));
+        if ($actorAllowedNodeIds !== null) {
+            $presented['allowed_node_ids'] = is_array($presented['allowed_node_ids'])
+                ? array_values(array_intersect($presented['allowed_node_ids'], $actorAllowedNodeIds))
+                : $actorAllowedNodeIds;
         }
         $allowedNodes = null;
         if (is_array($presented['allowed_node_ids'])) {

@@ -98,10 +98,10 @@ class NodeAlertsController
         if ($allowedNodeIds === null) {
             $open = $pdo->query("SELECT * FROM featherpanel_node_alerts WHERE status = 'open' ORDER BY FIELD(severity, 'critical', 'warning', 'info'), created_at DESC LIMIT 100")->fetchAll(\PDO::FETCH_ASSOC);
         } elseif ($allowedNodeIds === []) {
-            $open = $pdo->query("SELECT * FROM featherpanel_node_alerts WHERE status = 'open' AND node_id IS NULL ORDER BY FIELD(severity, 'critical', 'warning', 'info'), created_at DESC LIMIT 100")->fetchAll(\PDO::FETCH_ASSOC);
+            $open = [];
         } else {
             $placeholders = implode(',', array_fill(0, count($allowedNodeIds), '?'));
-            $openStmt = $pdo->prepare("SELECT * FROM featherpanel_node_alerts WHERE status = 'open' AND (node_id IS NULL OR node_id IN (" . $placeholders . ")) ORDER BY FIELD(severity, 'critical', 'warning', 'info'), created_at DESC LIMIT 100");
+            $openStmt = $pdo->prepare("SELECT * FROM featherpanel_node_alerts WHERE status = 'open' AND node_id IN (" . $placeholders . ") ORDER BY FIELD(severity, 'critical', 'warning', 'info'), created_at DESC LIMIT 100");
             $openStmt->execute($allowedNodeIds);
             $open = $openStmt->fetchAll(\PDO::FETCH_ASSOC);
         }
@@ -154,7 +154,7 @@ class NodeAlertsController
                     $holders[] = ':' . $key;
                     $params[$key] = $visibleNodeId;
                 }
-                $where[] = '(a.node_id IS NULL OR a.node_id IN (' . implode(',', $holders) . '))';
+                $where[] = 'a.node_id IN (' . implode(',', $holders) . ')';
             }
         }
         $search = trim((string) $request->query->get('search', ''));
@@ -189,7 +189,8 @@ class NodeAlertsController
         $lookup = $pdo->prepare('SELECT node_id FROM featherpanel_node_alerts WHERE id = :id LIMIT 1');
         $lookup->execute(['id' => $id]);
         $nodeId = $lookup->fetchColumn();
-        if ($nodeId === false || ($nodeId !== null && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) $nodeId))) {
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($nodeId === false || ($allowedNodeIds !== null && ($nodeId === null || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) $nodeId)))) {
             return ApiResponse::error('Alert not found', 'NODE_ALERT_NOT_FOUND', 404);
         }
         $stmt = $pdo->prepare("UPDATE featherpanel_node_alerts SET status = 'resolved', resolved_at = NOW() WHERE id = :id AND status = 'open'");

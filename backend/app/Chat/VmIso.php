@@ -117,7 +117,19 @@ class VmIso
         }
         if ($allowedVmNodeIds !== null) {
             $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
-            if ($allowedVmNodeIds === []) {
+            if ($kind === 'user') {
+                if ($allowedVmNodeIds === []) {
+                    $where[] = '1=0';
+                } else {
+                    $holders = [];
+                    foreach ($allowedVmNodeIds as $index => $nodeId) {
+                        $key = 'visible_vm_node_' . $index;
+                        $holders[] = ':' . $key;
+                        $params[$key] = $nodeId;
+                    }
+                    $where[] = 'i.vm_node_id IN (' . implode(',', $holders) . ')';
+                }
+            } elseif ($allowedVmNodeIds === []) {
                 $where[] = 'i.vm_node_id IS NULL';
             } else {
                 $holders = [];
@@ -151,7 +163,7 @@ class VmIso
         if ($allowedVmNodeIds !== null) {
             $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
             if ($allowedVmNodeIds === []) {
-                $sql .= ' AND vm_node_id IS NULL';
+                $sql .= ' AND 1=0';
             } else {
                 $holders = [];
                 foreach ($allowedVmNodeIds as $index => $nodeId) {
@@ -159,7 +171,7 @@ class VmIso
                     $holders[] = ':' . $key;
                     $params[$key] = $nodeId;
                 }
-                $sql .= ' AND (vm_node_id IS NULL OR vm_node_id IN (' . implode(',', $holders) . '))';
+                $sql .= ' AND vm_node_id IN (' . implode(',', $holders) . ')';
             }
         }
         $stmt = Database::getPdoConnection()->prepare($sql);

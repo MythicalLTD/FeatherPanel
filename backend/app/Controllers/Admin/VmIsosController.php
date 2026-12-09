@@ -77,7 +77,7 @@ class VmIsosController
         if (!$nodes['ok'] || !is_array($nodes['data'])) {
             return ApiResponse::error('Failed to list Proxmox nodes', 'PROXMOX_ERROR', 502);
         }
-        $registered = array_column(VmIso::listForAdmin('provider'), 'volid');
+        $registered = array_column(VmIso::listForAdmin('provider', null, '', [$vmNodeId]), 'volid');
         $files = [];
         foreach (array_slice($nodes['data'], 0, 16) as $pve) {
             $pveNode = is_array($pve) ? (string) ($pve['node'] ?? '') : '';
