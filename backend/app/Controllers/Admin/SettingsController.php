@@ -1555,13 +1555,13 @@ class SettingsController
                 'name' => ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH,
                 'value' => $this->app
                     ->getConfig()
-                    ->getSetting(ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH, 'true'),
-                'description' => 'Allow API clients to authenticate with their public key as a Bearer token (set to false to require the private key)',
+                    ->getSetting(ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH, 'legacy') === 'false' ? 'false' : 'legacy',
+                'description' => 'Public key sign-in for API clients (deprecated). legacy: keys created before v1.5.8 may still use their public key as a Bearer token. false: only the private key works.',
                 'type' => 'select',
                 'required' => true,
-                'placeholder' => 'true',
+                'placeholder' => 'legacy',
                 'validation' => 'required|string|max:255',
-                'options' => ['true', 'false'],
+                'options' => ['legacy', 'false'],
                 'category' => 'app',
             ],
             ConfigInterface::APP_TIMEZONE => [

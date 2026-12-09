@@ -11,6 +11,7 @@
 - Nodes get an optional **Allocation firewall** card that opens the host firewall for allocations assigned to a server (FeatherWings only).
 
 ### Fixed
+- API keys follow their stored scopes, and only keys created before v1.5.8 can still sign in with their public key (deprecated: shown on the API keys page, can be turned off per key or for the whole panel). (#558) by @redstonerthebest
 - Subusers without startup read no longer receive startup details, and owners keep access after a server transfer. (#556) by @Vider06
 - VM create and reinstall task results no longer include access credentials for anyone but the VM owner. (#556) by @Vider06
 - Plugin setting saves and deletes keep a transaction the caller already opened; a save that starts its own transaction is retried when MariaDB reports a changed row. (#553, #556) by @Vider06

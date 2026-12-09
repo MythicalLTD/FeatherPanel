@@ -786,6 +786,8 @@
             "INVALID_API_CLIENT": "Invalid API client",
             "INVALID_API_CLIENT_ID": "Invalid API client ID",
             "INVALID_API_KEY": "Invalid API key",
+            "API_KEY_ACTION_FORBIDDEN": "This action requires a signed-in browser session.",
+            "PUBLIC_KEY_AUTH_ENABLE_NOT_ALLOWED": "Public key sign-in can only be turned off",
             "INVALID_APP_LOGO_URL": "appLogo must be a valid URL",
             "INVALID_APP_NAME_LENGTH": "appName is too long",
             "INVALID_ARGS": "Missing uuidShort or accountId",
@@ -1356,7 +1358,7 @@
             "PROXY_LIMIT_REACHED": "You have reached the maximum number of proxies ({$maxAllowed}) for this server",
             "PROXY_NOT_FOUND": "Proxy not found",
             "PTERODACTYL_IMPORT_DEPRECATED": "Direct HTTP import is no longer supported. Please use the Pterodactyl Migration Agent (curl -sSL https://get.featherpanel.com/stable.sh | bash).",
-            "PUBLIC_API_KEY_NOT_ALLOWED": "Public API keys cannot be used as Bearer tokens. Use the private key, or set api_clients_allow_public_key_auth=true.",
+            "PUBLIC_API_KEY_NOT_ALLOWED": "The public key of this API client cannot be used as a Bearer token. Use the private key.",
             "PUBLIC_KEY_EMPTY": "Public key cannot be empty",
             "PUBLIC_KEY_REQUIRED": "Public key is required",
             "PURCHASE_FAILED": "Purchase failed",
@@ -2872,7 +2874,17 @@
             "notifyEnabledHint": "Email notifications are enabled for blocked (non-allowed) IP attempts.",
             "ipRestrictedLabel": "This key is restricted to specific IP addresses.",
             "badges": {
-                "ipLocked": "IP restricted"
+                "ipLocked": "IP restricted",
+                "publicKeyAuth": "Public key sign-in (legacy)"
+            },
+            "publicKeyAuth": {
+                "noticeTitle": "Some keys still accept their public key as a credential",
+                "noticeBody": "{count} key(s) created before v1.5.8 can still sign in with the public key. This is deprecated and will be removed. Switch your integrations to the private key, then turn public key sign-in off or regenerate the key.",
+                "detail": "This key was created before v1.5.8 and still accepts its public key as a Bearer token. Use the private key instead, then turn this off.",
+                "lastUsed": "Last public key sign-in: {date}",
+                "never": "never",
+                "disable": "Turn off public key sign-in",
+                "disabled": "Public key sign-in turned off for this key"
             },
             "oauth2": {
                 "consentButton": "OAuth2 Consent",

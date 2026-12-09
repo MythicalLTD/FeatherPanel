@@ -31,6 +31,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthMiddleware implements MiddlewareInterface
 {
+    public const PUBLIC_KEY_AUTH_LEGACY = 'legacy';
+    public const PUBLIC_KEY_AUTH_OFF = 'false';
+
     public function handle(Request $request, callable $next): Response
     {
         // First try remember token authentication (for web sessions)
@@ -98,37 +101,41 @@ class AuthMiddleware implements MiddlewareInterface
                 $bearerToken = $matches[1];
                 $apiClient = null;
 
-                // Prefer the private key (secret). Public-key Bearer auth remains
-                // enabled by default for compatibility with billing/SSO integrations
-                // that historically stored the always-visible public_key; operators
-                // can harden with `api_clients_allow_public_key_auth=false`.
+                // The private key is the credential. Signing in with the public key is only
+                // kept for keys created before v1.5.8 (public_key_auth = 1), so existing
+                // integrations keep working while they move to the private key.
                 $apiClient = ApiClient::getApiClientByPrivateKey($bearerToken);
 
-                if ($apiClient == null && self::publicKeyAuthAllowed()) {
-                    $apiClient = ApiClient::getApiClientByPublicKey($bearerToken);
-                    if ($apiClient !== null) {
-                        App::getInstance(true)->getLogger()->warning(
-                            'API client authenticated with its public_key - client: '
-                            . ($apiClient['uuid'] ?? $apiClient['id'] ?? 'unknown')
-                        );
+                if ($apiClient == null) {
+                    $publicKeyClient = ApiClient::getApiClientByPublicKey($bearerToken);
+                    if ($publicKeyClient !== null) {
+                        if (!self::publicKeyBearerAllowed($publicKeyClient, self::publicKeyAuthMode())) {
+                            return ApiResponse::error(
+                                'The public key of this API client cannot be used as a Bearer token. Use the private key.',
+                                'PUBLIC_API_KEY_NOT_ALLOWED',
+                                401,
+                                []
+                            );
+                        }
+
+                        $apiClient = $publicKeyClient;
+                        $request->attributes->set('api_client_public_key_auth', true);
+                        try {
+                            App::getInstance(true)->getLogger()->warning(
+                                'Deprecated: API client signed in with its public key, switch it to the private key - client: '
+                                . ($apiClient['id'] ?? 'unknown')
+                            );
+                            ApiClient::markPublicKeyAuthUsed(
+                                (int) ($apiClient['id'] ?? 0),
+                                isset($apiClient['public_key_auth_last_used_at']) ? (string) $apiClient['public_key_auth_last_used_at'] : null
+                            );
+                        } catch (\Throwable) {
+                            // Bookkeeping must never block the request.
+                        }
                     }
                 }
 
                 if ($apiClient == null) {
-                    // Helpful error when a real public_key was sent but public-key
-                    // Bearer auth has been explicitly disabled by the operator.
-                    if (
-                        !self::publicKeyAuthAllowed()
-                        && ApiClient::getApiClientByPublicKey($bearerToken) !== null
-                    ) {
-                        return ApiResponse::error(
-                            'Public API keys cannot be used as Bearer tokens. Use the private key, or set api_clients_allow_public_key_auth=true.',
-                            'PUBLIC_API_KEY_NOT_ALLOWED',
-                            401,
-                            []
-                        );
-                    }
-
                     return ApiResponse::error('Invalid API key', 'INVALID_API_KEY', 401, []);
                 }
 
@@ -203,6 +210,12 @@ class AuthMiddleware implements MiddlewareInterface
 
         $response = $next($request);
 
+        if ($request->attributes->get('api_client_public_key_auth') === true) {
+            // Tell clients that still send the public key to switch to the private key.
+            $response->headers->set('Deprecation', 'true');
+            $response->headers->set('X-FeatherPanel-Auth-Notice', 'public-key-bearer-deprecated; use the private key');
+        }
+
         // Audit every mutating request made while impersonating (admin X as user Y).
         if ($request->attributes->has('impersonator')) {
             try {
@@ -256,23 +269,48 @@ class AuthMiddleware implements MiddlewareInterface
     }
 
     /**
-     * Whether an API client may authenticate with its own public_key as Bearer.
-     * Off by default: the public_key is displayed to whoever is meant to *use* the
-     * integration, so treating it as a credential turns a shared identifier into a
-     * password. Operators that still have legacy integrations sending the public_key
-     * can opt back in with `api_clients_allow_public_key_auth=true`.
+     * Panel-wide switch for public-key Bearer sign-in (api_clients_allow_public_key_auth).
+     *
+     * "legacy" (default): only keys created before v1.5.8 may still sign in with their
+     * public key. "false": no key may. The old value "true" is read as "legacy", so new
+     * keys never accept their public key as a credential.
      */
-    private static function publicKeyAuthAllowed(): bool
+    public static function publicKeyAuthMode(): string
     {
         try {
-            return App::getInstance(true)->getConfig()->getSetting(
+            $value = App::getInstance(true)->getConfig()->getSetting(
                 ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH,
-                'false'
-            ) === 'true';
-        } catch (\Throwable $e) {
-            // Fail closed: without readable config only the private key authenticates.
+                self::PUBLIC_KEY_AUTH_LEGACY
+            );
+        } catch (\Throwable) {
+            return self::PUBLIC_KEY_AUTH_OFF;
+        }
+
+        return self::normalizePublicKeyAuthMode($value);
+    }
+
+    /**
+     * Map a stored setting value to "legacy" or "false".
+     */
+    public static function normalizePublicKeyAuthMode(?string $value): string
+    {
+        return strtolower(trim((string) $value)) === self::PUBLIC_KEY_AUTH_OFF
+            ? self::PUBLIC_KEY_AUTH_OFF
+            : self::PUBLIC_KEY_AUTH_LEGACY;
+    }
+
+    /**
+     * Whether this API client may sign in with its public key as Bearer token.
+     *
+     * @param array<string, mixed> $apiClient
+     */
+    public static function publicKeyBearerAllowed(array $apiClient, string $mode): bool
+    {
+        if ($mode !== self::PUBLIC_KEY_AUTH_LEGACY) {
             return false;
         }
+
+        return (int) ($apiClient['public_key_auth'] ?? 0) === 1;
     }
 
     /**

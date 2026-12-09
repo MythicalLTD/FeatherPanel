@@ -83,3 +83,7 @@ cli/dist/
 backend/tests/Helpers/*
 !backend/tests/Helpers/StepUpAuthTest.php
 !backend/tests/Helpers/SubuserPermissionCheckerTest.php
+!backend/tests/Middleware/
+backend/tests/Middleware/*
+!backend/tests/Middleware/AdminMiddlewareErrorPayloadTest.php
+!backend/tests/Middleware/ApiClientPublicKeyAuthTest.php

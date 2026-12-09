@@ -31,7 +31,21 @@ import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
 import { copyToClipboard, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import Permissions from '@/lib/permissions';
-import { Key, Plus, Trash2, Eye, Pencil, RefreshCw, Copy, Info, BookOpen, Search, ShieldCheck } from 'lucide-react';
+import {
+    Key,
+    Plus,
+    Trash2,
+    Eye,
+    Pencil,
+    RefreshCw,
+    Copy,
+    Info,
+    BookOpen,
+    Search,
+    ShieldCheck,
+    ShieldOff,
+    TriangleAlert,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
@@ -47,6 +61,8 @@ interface ApiClient {
     private_key?: string;
     allowed_ips?: string | null;
     notify_foreign_ip?: string;
+    public_key_auth?: number | string | boolean;
+    public_key_auth_last_used_at?: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -55,15 +71,28 @@ interface ApiKeysTabProps {
     slug?: string;
 }
 
-function ApiKeyStatus({ client }: { client: { allowed_ips?: unknown } }) {
+// Keys created before v1.5.8 may still sign in with their public key (deprecated).
+function usesLegacyPublicKeyAuth(client: { public_key_auth?: unknown } | null | undefined): boolean {
+    if (!client) return false;
+    const v = client.public_key_auth;
+    return v === true || v === 1 || v === '1';
+}
+
+function ApiKeyStatus({ client }: { client: { allowed_ips?: unknown; public_key_auth?: unknown } }) {
     const { t } = useTranslation();
     const locked = client.allowed_ips != null && String(client.allowed_ips).trim() !== '';
+    const legacy = usesLegacyPublicKeyAuth(client);
     return (
         <div className='flex flex-wrap items-center gap-2'>
             <StatusDot tone='success'>{t('account.apiKeys.statuses.active')}</StatusDot>
             {locked ? (
                 <span className='rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400'>
                     {t('account.apiKeys.badges.ipLocked')}
+                </span>
+            ) : null}
+            {legacy ? (
+                <span className='rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400'>
+                    {t('account.apiKeys.badges.publicKeyAuth')}
                 </span>
             ) : null}
         </div>
@@ -213,6 +242,21 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
         }
     };
 
+    const disablePublicKeyAuth = async (client: ApiClient) => {
+        try {
+            const { data } = await axios.put(`/api/user/api-clients/${client.id}`, { public_key_auth: false });
+            if (data.success) {
+                toast.success(t('account.apiKeys.publicKeyAuth.disabled'));
+                await fetchClients();
+            }
+        } catch (error) {
+            console.error('Error updating API client:', error);
+            toast.error(t('account.apiKeys.updateClientFailed'));
+        }
+    };
+
+    const legacyClients = clients.filter((client) => usesLegacyPublicKeyAuth(client));
+
     const regenerateKeys = async () => {
         if (!selectedClient) return;
         try {
@@ -309,6 +353,24 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                 </span>
             </div>
 
+            {legacyClients.length > 0 && (
+                <div className='rounded-xl border border-amber-500/25 bg-amber-500/5 p-4'>
+                    <div className='flex items-start gap-3'>
+                        <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
+                        <div className='min-w-0 space-y-1 text-sm'>
+                            <p className='text-foreground font-medium'>
+                                {t('account.apiKeys.publicKeyAuth.noticeTitle')}
+                            </p>
+                            <p className='text-muted-foreground'>
+                                {t('account.apiKeys.publicKeyAuth.noticeBody', {
+                                    count: String(legacyClients.length),
+                                })}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {filteredClients.length === 0 ? (
                 <ListEmptyState
                     icon={Key}
@@ -394,6 +456,15 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                                     onClick: () => viewClient(client),
                                 },
                                 { label: t('account.apiKeys.edit'), icon: Pencil, onClick: () => editClient(client) },
+                                ...(usesLegacyPublicKeyAuth(client)
+                                    ? [
+                                          {
+                                              label: t('account.apiKeys.publicKeyAuth.disable'),
+                                              icon: ShieldOff,
+                                              onClick: () => disablePublicKeyAuth(client),
+                                          },
+                                      ]
+                                    : []),
                                 {
                                     label: t('account.apiKeys.regenerateKeys'),
                                     icon: RefreshCw,
@@ -536,6 +607,25 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                                         {t('account.apiKeys.notifyEnabledHint')}
                                     </p>
                                 )}
+                            </div>
+                        )}
+                        {usesLegacyPublicKeyAuth(selectedClient) && (
+                            <div className='rounded-md border border-amber-500/25 bg-amber-500/5 p-3 text-xs'>
+                                <p className='font-medium text-amber-600 dark:text-amber-400'>
+                                    {t('account.apiKeys.badges.publicKeyAuth')}
+                                </p>
+                                <p className='text-muted-foreground mt-1'>
+                                    {t('account.apiKeys.publicKeyAuth.detail')}
+                                </p>
+                                <p className='text-muted-foreground mt-1'>
+                                    {t('account.apiKeys.publicKeyAuth.lastUsed', {
+                                        date: selectedClient.public_key_auth_last_used_at
+                                            ? new Date(
+                                                  selectedClient.public_key_auth_last_used_at.replace(' ', 'T') + 'Z',
+                                              ).toLocaleString()
+                                            : t('account.apiKeys.publicKeyAuth.never'),
+                                    })}
+                                </p>
                             </div>
                         )}
                         <div>
