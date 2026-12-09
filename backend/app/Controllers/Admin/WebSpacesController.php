@@ -1859,6 +1859,9 @@ class WebSpacesController
         if ($destId <= 0) {
             return ApiResponse::error('dest_web_node_id is required', 'MISSING_DEST', 400);
         }
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $destId)) {
+            return ApiResponse::error('Destination web node not found', 'WEB_NODE_NOT_FOUND', 404);
+        }
 
         $startOnCompletion = array_key_exists('start_on_completion', $content)
             ? (bool) $content['start_on_completion']

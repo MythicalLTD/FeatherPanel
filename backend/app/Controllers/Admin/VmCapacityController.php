@@ -193,7 +193,7 @@ class VmCapacityController
     /** Poll a migration task; once Proxmox reports the VM on a new node the panel record follows. */
     public function migrationStatus(Request $request, int $id): Response
     {
-        $ctx = $this->migrationContext($id);
+        $ctx = $this->migrationContext($id, $request);
         if ($ctx instanceof Response) {
             return $ctx;
         }

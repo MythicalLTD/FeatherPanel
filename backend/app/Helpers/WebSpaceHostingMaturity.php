@@ -50,9 +50,17 @@ class WebSpaceHostingMaturity
         $webSpaceCount = $visibleNodeIds === null
             ? WebSpace::countAll()
             : array_sum(array_map(static fn (int $nodeId): int => WebSpace::countAll(null, $nodeId), $visibleNodeIds));
-        $databaseHostCount = $visibleNodeIds === null
-            ? DatabaseInstance::count()
-            : array_sum(array_map(static fn (int $nodeId): int => DatabaseInstance::count(['web_node_id' => $nodeId]), $visibleNodeIds));
+        if ($visibleNodeIds === null) {
+            $databaseHostCount = DatabaseInstance::count();
+        } else {
+            $databaseHosts = [];
+            foreach ($visibleNodeIds as $nodeId) {
+                foreach (DatabaseInstance::getDatabasesForWebNode($nodeId) as $host) {
+                    $databaseHosts[(int) ($host['id'] ?? 0)] = $host;
+                }
+            }
+            $databaseHostCount = count($databaseHosts);
+        }
         if ($visibleNodeIds === null) {
             $mailHostCount = count(MailHost::listAll());
             $dnsHostCount = count(DnsHost::listAll());
