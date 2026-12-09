@@ -69,7 +69,7 @@ final class NodeVisibilityService
             if ($ownsTransaction) {
                 $pdo->commit();
             }
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             if ($ownsTransaction) {
                 $pdo->rollBack();
             }
