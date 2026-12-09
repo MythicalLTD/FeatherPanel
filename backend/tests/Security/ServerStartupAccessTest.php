@@ -5,6 +5,7 @@
  *
  * Copyright (C) 2025 MythicalSystems Studios
  * Copyright (C) 2025 FeatherPanel Contributors
+ * Copyright (C) 2025 Cassian Gherman (aka NaysKutzu)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published
@@ -14,8 +15,8 @@
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
 
-use App\Controllers\User\Server\ServerUserController;
 use PHPUnit\Framework\TestCase;
+use App\Controllers\User\Server\ServerUserController;
 
 class ServerStartupAccessTest extends TestCase
 {
