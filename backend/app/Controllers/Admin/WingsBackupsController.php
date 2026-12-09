@@ -169,11 +169,14 @@ class WingsBackupsController
         foreach ($result['policies'] ?? [] as $policy) {
             // Use one target snapshot for both authorization and serialization.
             $policyNodeIds = NodeBackupPolicy::getNodeIdsForPolicy((int) ($policy['id'] ?? 0));
-            if ($allowedNodeIds !== null && (
-                ($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
-                || $policyNodeIds === []
-                || array_diff($policyNodeIds, $allowedNodeIds) !== []
-            )) {
+            if (
+                $allowedNodeIds !== null
+                && (
+                    ($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
+                    || $policyNodeIds === []
+                    || array_diff($policyNodeIds, $allowedNodeIds) !== []
+                )
+            ) {
                 continue;
             }
             $policies[] = $this->enrichPolicy($policy, false, $policyNodeIds);
@@ -196,11 +199,14 @@ class WingsBackupsController
         // one serialized into node_ids/nodes, avoiding a check-then-reread race.
         $policyNodeIds = NodeBackupPolicy::getNodeIdsForPolicy($id);
         $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
-        if ($allowedNodeIds !== null && (
-            ($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
-            || $policyNodeIds === []
-            || array_diff($policyNodeIds, $allowedNodeIds) !== []
-        )) {
+        if (
+            $allowedNodeIds !== null
+            && (
+                ($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
+                || $policyNodeIds === []
+                || array_diff($policyNodeIds, $allowedNodeIds) !== []
+            )
+        ) {
             return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
         }
 
@@ -223,12 +229,15 @@ class WingsBackupsController
         }
         $policy = NodeBackupPolicy::getPolicyById($id);
         $policyNodeIds = NodeBackupPolicy::getNodeIdsForPolicy($id);
-        if ($allowedNodeIds !== null && (
-            !$policy
-            || ($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
-            || $policyNodeIds === []
-            || array_diff($policyNodeIds, $allowedNodeIds) !== []
-        )) {
+        if (
+            $allowedNodeIds !== null
+            && (
+                !$policy
+                || ($policy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
+                || $policyNodeIds === []
+                || array_diff($policyNodeIds, $allowedNodeIds) !== []
+            )
+        ) {
             return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
         }
 
@@ -259,12 +268,15 @@ class WingsBackupsController
 
         $updatedPolicy = NodeBackupPolicy::getPolicyById($id);
         $updatedNodeIds = NodeBackupPolicy::getNodeIdsForPolicy($id);
-        if ($allowedNodeIds !== null && (
-            !$updatedPolicy
-            || ($updatedPolicy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
-            || $updatedNodeIds === []
-            || array_diff($updatedNodeIds, $allowedNodeIds) !== []
-        )) {
+        if (
+            $allowedNodeIds !== null
+            && (
+                !$updatedPolicy
+                || ($updatedPolicy['scope_type'] ?? null) !== NodeBackupPolicy::SCOPE_NODES
+                || $updatedNodeIds === []
+                || array_diff($updatedNodeIds, $allowedNodeIds) !== []
+            )
+        ) {
             return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
         }
 
