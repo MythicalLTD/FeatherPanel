@@ -1153,8 +1153,8 @@ class ServersController
                 return ApiResponse::error('restore_backup_uuid must be a string', 'INVALID_DATA_TYPE', 400);
             }
             try {
-                $backupRow = \App\Chat\Backup::getBackupByUuid(strtolower(trim($data['restore_backup_uuid'])));
-                $sourceServer = $backupRow ? \App\Services\Backup\ServerFromBackupService::sourceServerFor($backupRow) : null;
+                $restoreBackup = \App\Services\Backup\ServerFromBackupService::validateForNode($data['restore_backup_uuid'], (int) $data['node_id']);
+                $sourceServer = \App\Services\Backup\ServerFromBackupService::sourceServerFor($restoreBackup);
                 $sourceNodeId = (int) ($sourceServer['node_id'] ?? 0);
                 if (
                     NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings') !== null
@@ -1162,7 +1162,6 @@ class ServersController
                 ) {
                     return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
                 }
-                $restoreBackup = \App\Services\Backup\ServerFromBackupService::validateForNode($data['restore_backup_uuid'], (int) $data['node_id']);
             } catch (\App\Services\Backup\ServerFromBackupException $e) {
                 return ApiResponse::error($e->getMessage(), $e->errorCode(), $e->status());
             }
