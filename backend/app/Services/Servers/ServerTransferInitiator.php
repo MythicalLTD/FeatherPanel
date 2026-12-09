@@ -354,6 +354,19 @@ class ServerTransferInitiator
         $failed = [];
         $skipped = [];
 
+        if (!NodeVisibilityService::canViewNode($actingUser, 'wings', $destinationNodeId)) {
+            return [
+                'initiated' => [],
+                'failed' => [[
+                    'server_id' => 0,
+                    'name' => '',
+                    'error' => 'Destination node not found',
+                    'code' => 'DESTINATION_NODE_NOT_FOUND',
+                ]],
+                'skipped' => [],
+            ];
+        }
+
         if ($sourceNodeId === $destinationNodeId) {
             return [
                 'initiated' => [],

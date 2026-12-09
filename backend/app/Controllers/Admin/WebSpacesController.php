@@ -2091,6 +2091,7 @@ class WebSpacesController
             return ApiResponse::error('No web nodes are available in your visibility scope', 'NO_VISIBLE_WEB_NODES', 403);
         }
 
-        return (int) $allowedNodeIds[0];
+        // Let maturity/wizard assessments choose the healthiest node within the allowlist.
+        return null;
     }
 }

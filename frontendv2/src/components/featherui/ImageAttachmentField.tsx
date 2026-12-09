@@ -61,15 +61,7 @@ export function ImageAttachmentField({
     const inputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const previewUrl = safeImageSrc(resolveAttachmentUrl(value) || value);
-    let encodedPreviewUrl: string | null = null;
-    if (previewUrl) {
-        try {
-            // Encode URL delimiters before assigning DOM-sourced text to the image URL attribute.
-            encodedPreviewUrl = encodeURI(previewUrl);
-        } catch {
-            // Ignore malformed URL strings instead of breaking the settings form.
-        }
-    }
+    const encodedPreviewUrl = previewUrl;
 
     const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];

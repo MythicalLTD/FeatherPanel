@@ -1990,6 +1990,9 @@ class NodesController
         if ($destinationNodeId <= 0) {
             return ApiResponse::error('Invalid or missing destination_node_id', 'INVALID_DESTINATION_NODE', 400);
         }
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $destinationNodeId)) {
+            return ApiResponse::error('Destination node not found', 'DESTINATION_NODE_NOT_FOUND', 404);
+        }
 
         if ($id === $destinationNodeId) {
             return ApiResponse::error('Cannot transfer to the same node', 'SAME_SOURCE_DESTINATION', 400);
@@ -2093,6 +2096,9 @@ class NodesController
         }
 
         $destinationNodeId = (int) $data['destination_node_id'];
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $destinationNodeId)) {
+            return ApiResponse::error('Destination node not found', 'DESTINATION_NODE_NOT_FOUND', 404);
+        }
         $moveAll = !empty($data['move_all']);
         $serverIds = isset($data['server_ids']) && is_array($data['server_ids'])
             ? array_map('intval', $data['server_ids'])
