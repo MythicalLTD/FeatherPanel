@@ -3737,7 +3737,7 @@ class ServersController
             if ($visibleNodeIds !== null) {
                 $visibleLookup = array_fill_keys($visibleNodeIds, true);
                 $result['ranked'] = array_values(array_filter($result['ranked'], static fn (array $row): bool => isset($visibleLookup[(int) $row['node_id']])));
-                $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($visibleLookup[(int) ($row['node_id'] ?? 0)])));
+                $result['excluded'] = array_values(array_filter($result['excluded'], static fn (array $row): bool => isset($visibleLookup[(int) $row['node_id']])));
             }
             if ($result['node'] === null) {
                 return ApiResponse::error('No node can take this server right now', 'NO_NODE_AVAILABLE', 422, ['excluded' => $result['excluded']]);

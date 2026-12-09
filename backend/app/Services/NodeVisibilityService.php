@@ -205,7 +205,7 @@ final class NodeVisibilityService
             'wings' => Node::getAllNodes(),
             'vm' => VmNode::getAllVmNodes(),
             'web' => WebNode::getAllWebNodes(),
-            default => throw new \\InvalidArgumentException('Invalid node type.'),
+            default => throw new \InvalidArgumentException('Invalid node type.'),
         };
 
         return array_values(array_map(
