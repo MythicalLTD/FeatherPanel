@@ -918,6 +918,29 @@ class ServerUserController
         $server['variables'] = SpellVariable::filterUserViewable($mergedVariables);
         $server['custom_variables'] = ServerCustomVariable::getCustomVariablesByServerId((int) $server['id']);
 
+        // Server details are also used by pages unrelated to startup. Keep the general
+        // response available, but never disclose startup configuration to subusers
+        // who do not have the dedicated startup.read permission.
+        $permissionNodes = PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0));
+        $isServerAdmin = in_array('admin.root', $permissionNodes, true)
+            || in_array(Permissions::ADMIN_SERVERS_VIEW, $permissionNodes, true)
+            || in_array(Permissions::ADMIN_SERVERS_EDIT, $permissionNodes, true)
+            || in_array(Permissions::ADMIN_SERVERS_DELETE, $permissionNodes, true);
+        $canReadStartup = !$subuser
+            || $isServerAdmin
+            || in_array(SubuserPermissions::STARTUP_READ, $server['subuser_permissions'], true);
+
+        if (!$canReadStartup) {
+            if (is_array($server['spell'])) {
+                $server['spell']['startup'] = null;
+                $server['spell']['docker_images'] = null;
+                $server['spell']['default_docker_image'] = null;
+                $server['spell']['config_startup'] = null;
+            }
+            $server['variables'] = [];
+            $server['custom_variables'] = [];
+        }
+
         // Start flatten specific fields if they are valid JSON, else leave as is (do not json_decode, just keep string if not)
         $spell = &$server['spell'];
         $fieldsToMaybeJsonDecode = [

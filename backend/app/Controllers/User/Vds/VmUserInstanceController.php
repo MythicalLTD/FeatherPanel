@@ -2057,7 +2057,25 @@ class VmUserInstanceController
             $data = ['status' => 'completed'];
             if ($type === 'reinstall' || $type === 'create') {
                 $data['status'] = 'active'; // Compatibility with existing frontend
-                $data['instance'] = VmInstance::getById($instanceId);
+                $instance = VmInstance::getById($instanceId);
+                if (is_array($instance)) {
+                    $isOwner = isset($instance['user_uuid'])
+                        && is_string($instance['user_uuid'])
+                        && hash_equals($instance['user_uuid'], (string) $user['uuid']);
+
+                    // Task polling must not bypass the redaction applied by the VM detail endpoint.
+                    $instance['access_password'] = $isOwner
+                        ? self::resolveAccessPassword($instance)
+                        : null;
+
+                    if (!$isOwner && isset($instance['notes'])) {
+                        $decodedNotes = json_decode((string) $instance['notes'], true);
+                        $instance['notes'] = is_array($decodedNotes)
+                            ? (string) ($decodedNotes['notes'] ?? '')
+                            : (string) $instance['notes'];
+                    }
+                }
+                $data['instance'] = $instance;
             }
 
             return ApiResponse::success($data, 'Task completed successfully', 200);
