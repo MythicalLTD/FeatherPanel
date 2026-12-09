@@ -19,7 +19,6 @@ namespace App\Controllers\Admin;
 
 use App\App;
 use App\Chat\WebNode;
-use App\Services\NodeVisibilityService;
 use App\Chat\Activity;
 use App\Chat\Location;
 use App\Chat\MailHost;
@@ -32,6 +31,7 @@ use App\Chat\NodeMetricsSetting;
 use App\Helpers\FeatherQuilldProbe;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Helpers\FeatherQuilldClient;
+use App\Services\NodeVisibilityService;
 use App\Helpers\FeatherQuilldCapabilities;
 use App\Helpers\FeatherQuilldConfigBuilder;
 use App\Plugins\Events\Events\WebNodeEvent;

@@ -17,10 +17,10 @@
 
 namespace App\Controllers\Admin;
 
-use App\Chat\Activity;
-use App\Chat\Permission;
 use App\Chat\Role;
 use App\Chat\User;
+use App\Chat\Activity;
+use App\Chat\Permission;
 use App\Helpers\AdminRank;
 use App\Helpers\ApiResponse;
 use App\Services\NodeVisibilityService;
@@ -113,7 +113,7 @@ final class NodeVisibilityController
         ], 'Node visibility policy updated successfully', 200);
     }
 
-    private function resolveSubject(Request $request, string $subjectType, string $subjectId): array|Response
+    private function resolveSubject(Request $request, string $subjectType, string $subjectId): array | Response
     {
         $actor = $request->attributes->get('user');
 

@@ -17,9 +17,9 @@
 
 use App\App;
 use App\Permissions;
-use App\Controllers\Admin\NodeVisibilityController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouteCollection;
+use App\Controllers\Admin\NodeVisibilityController;
 
 return function (RouteCollection $routes): void {
     $controller = new NodeVisibilityController();

@@ -37,6 +37,7 @@ use App\Helpers\FeatherQuilldClient;
 use App\Helpers\WebSpacePluginEvents;
 use App\Helpers\WebSpaceScheduleTasks;
 use App\Helpers\WebSpaceActivityLogger;
+use App\Services\NodeVisibilityService;
 use App\Helpers\WebSpaceHostingMaturity;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Plugins\Events\Events\WebSpaceEvent;
@@ -44,7 +45,6 @@ use App\Services\Webhooks\WebhookDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Helpers\WebSpaceInfrastructureReadiness;
-use App\Services\NodeVisibilityService;
 
 /**
  * Admin CRUD for WebSpaces - persists on the panel, then tells FeatherQuilld to pull.
@@ -2071,7 +2071,7 @@ class WebSpacesController
      * Resolve the optional node selected in a global Web Hosting helper.
      * Restricted actors get a visible node by default, never an unscoped sample.
      */
-    private function resolveVisibleWebNodeId(Request $request): int|null|Response
+    private function resolveVisibleWebNodeId(Request $request): int | Response | null
     {
         $requestedNodeId = (int) $request->query->get('web_node_id', 0);
         $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
@@ -2093,6 +2093,4 @@ class WebSpacesController
 
         return (int) $allowedNodeIds[0];
     }
-
-
 }

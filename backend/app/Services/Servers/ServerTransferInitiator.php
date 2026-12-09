@@ -19,7 +19,6 @@ namespace App\Services\Servers;
 
 use App\App;
 use App\Chat\Node;
-use App\Services\NodeVisibilityService;
 use App\Chat\Backup;
 use App\Chat\Server;
 use App\Chat\Activity;
@@ -29,6 +28,7 @@ use App\Helpers\AppUrlHelper;
 use App\Services\Wings\Wings;
 use App\Helpers\WingsUrlHelper;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\ServerEvent;
 
 /**

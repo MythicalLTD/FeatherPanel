@@ -334,6 +334,7 @@ class WebSpaceHostingMaturity
                     foreach (MailHost::listForWebNode($nodeId) as $host) {
                         $all[(int) ($host['id'] ?? 0)] = $host;
                     }
+
                     return $all;
                 },
                 []

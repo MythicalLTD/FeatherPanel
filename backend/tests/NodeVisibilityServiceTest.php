@@ -18,8 +18,8 @@
 use App\App;
 use App\Chat\Role;
 use App\Chat\Permission;
-use App\Services\NodeVisibilityService;
 use PHPUnit\Framework\TestCase;
+use App\Services\NodeVisibilityService;
 
 class NodeVisibilityServiceTest extends TestCase
 {

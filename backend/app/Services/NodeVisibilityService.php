@@ -17,11 +17,11 @@
 
 namespace App\Services;
 
-use App\Chat\Database;
 use App\Chat\Node;
 use App\Chat\User;
 use App\Chat\VmNode;
 use App\Chat\WebNode;
+use App\Chat\Database;
 
 /**
  * Central policy resolver for Wings, Proxmox and web-hosting node visibility.
@@ -231,7 +231,6 @@ final class NodeVisibilityService
         ));
     }
 
-
     /**
      * Remove a deleted node from every policy of its family. An enabled policy
      * that loses its final node remains enabled and therefore denies all nodes.
@@ -270,7 +269,6 @@ final class NodeVisibilityService
         );
         $stmt->execute(['subject_type' => $subjectType, 'subject_id' => $subjectId]);
     }
-
 
     private static function assertSubjectType(string $subjectType): void
     {

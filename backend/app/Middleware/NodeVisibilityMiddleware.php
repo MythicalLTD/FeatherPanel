@@ -17,10 +17,10 @@
 
 namespace App\Middleware;
 
-use App\Helpers\ApiResponse;
-use App\Chat\VmInstance;
 use App\Chat\Server;
 use App\Chat\WebSpace;
+use App\Chat\VmInstance;
+use App\Helpers\ApiResponse;
 use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,6 +40,7 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
             if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
                 return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
             }
+
             return $next($request);
         }
         if (preg_match('#^/api/admin/servers/external/([^/]+)(?:/|$)#', $path, $matches) === 1) {
@@ -47,6 +48,7 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
             if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
                 return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
             }
+
             return $next($request);
         }
         if (preg_match('#^/api/admin/webspaces/external/([^/]+)(?:/|$)#', $path, $matches) === 1) {
@@ -54,6 +56,7 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
             if (!$space || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($space['web_node_id'] ?? 0))) {
                 return ApiResponse::error('WebSpace not found', 'WEBSPACE_NOT_FOUND', 404);
             }
+
             return $next($request);
         }
         if (preg_match('#^/api/admin/webspaces/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:/|$)#i', $path, $matches) === 1) {
@@ -61,6 +64,7 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
             if (!$space || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($space['web_node_id'] ?? 0))) {
                 return ApiResponse::error('WebSpace not found', 'WEBSPACE_NOT_FOUND', 404);
             }
+
             return $next($request);
         }
 
@@ -80,6 +84,7 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
             if (!$instance || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($instance['vm_node_id'] ?? 0))) {
                 return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
             }
+
             return $next($request);
         }
 
