@@ -59,6 +59,7 @@ use Symfony\Component\HttpFoundation\Request;
 use App\Services\Notifications\WarningService;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Placement\NodePlacementService;
+use App\Services\NodeVisibilityService;
 use App\Services\Subdomain\SubdomainCleanupService;
 
 #[OA\Schema(
@@ -407,6 +408,7 @@ class ServersController
             'uuid' => $uuid ?: null,
             'uuidShort' => $uuidShort ?: null,
             'externalId' => $externalId ?: null,
+            'allowedNodeIds' => NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings'),
         ];
         $statusCounts = Server::getStatusCounts(...$filters);
         $total = $statusCounts[$statusFilter];
@@ -531,7 +533,7 @@ class ServersController
     public function show(Request $request, int $id): Response
     {
         $server = Server::getServerById($id);
-        if (!$server) {
+        if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
@@ -799,7 +801,7 @@ class ServersController
         }
 
         $server = Server::getServerByExternalId($externalId);
-        if (!$server) {
+        if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
@@ -956,6 +958,21 @@ class ServersController
                 }
             }
         }
+        $visibleNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($nodeIsAuto && $visibleNodeIds !== null) {
+            $requestedNodeIds = self::parseIdList($data['node_ids'] ?? null);
+            if ($requestedNodeIds === null) {
+                return ApiResponse::error('node_ids must contain only positive integers', 'INVALID_DATA_TYPE', 400);
+            }
+            $nodePool = $requestedNodeIds === []
+                ? $visibleNodeIds
+                : array_values(array_intersect($requestedNodeIds, $visibleNodeIds));
+            if ($nodePool === []) {
+                return ApiResponse::error('No eligible nodes are available in your visibility scope', 'NO_VISIBLE_NODES', 422);
+            }
+            $data['node_ids'] = $nodePool;
+        }
+
         if ($nodeIsAuto || $allocationIsAuto) {
             if ($nodeIsAuto && !NodePlacementService::isEnabled()) {
                 return ApiResponse::error('Automatic node selection is turned off in the panel settings', 'AUTO_NODE_DISABLED', 400);
@@ -964,6 +981,11 @@ class ServersController
             if ($autoError instanceof Response) {
                 return $autoError;
             }
+        }
+
+        if (isset($data['node_id']) && is_numeric($data['node_id'])
+            && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) $data['node_id'])) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 
         // Required fields for server creation
@@ -1487,6 +1509,14 @@ class ServersController
         $mountIds = self::parseIdList($request->query->get('mount_ids'));
         if ($nodeIds === null || $mountIds === null) {
             return ApiResponse::error('node_ids and mount_ids must be comma separated positive integers', 'INVALID_DATA_TYPE', 400);
+        }
+
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $nodeIds = $nodeIds === [] ? $allowedNodeIds : array_values(array_intersect($nodeIds, $allowedNodeIds));
+            if ($nodeIds === []) {
+                return ApiResponse::error('No eligible nodes are available in your visibility scope', 'NO_VISIBLE_NODES', 422);
+            }
         }
 
         $result = NodePlacementService::place(
@@ -2630,6 +2660,11 @@ class ServersController
     public function getByOwner(Request $request, int $ownerId): Response
     {
         $servers = Server::getServersByOwnerId($ownerId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $servers = array_values(array_filter($servers, static fn (array $server): bool => isset($allowedLookup[(int) ($server['node_id'] ?? 0)])));
+        }
 
         return ApiResponse::success(['servers' => $servers], 'Servers fetched successfully', 200);
     }
@@ -2665,6 +2700,9 @@ class ServersController
     )]
     public function getByNode(Request $request, int $nodeId): Response
     {
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
         $servers = Server::getServersByNodeId($nodeId);
 
         return ApiResponse::success(['servers' => $servers], 'Servers fetched successfully', 200);
@@ -2702,6 +2740,11 @@ class ServersController
     public function getByRealm(Request $request, int $realmId): Response
     {
         $servers = Server::getServersByRealmId($realmId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $servers = array_values(array_filter($servers, static fn (array $server): bool => isset($allowedLookup[(int) ($server['node_id'] ?? 0)])));
+        }
 
         return ApiResponse::success(['servers' => $servers], 'Servers fetched successfully', 200);
     }
@@ -2738,6 +2781,11 @@ class ServersController
     public function getBySpell(Request $request, int $spellId): Response
     {
         $servers = Server::getServersBySpellId($spellId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $servers = array_values(array_filter($servers, static fn (array $server): bool => isset($allowedLookup[(int) ($server['node_id'] ?? 0)])));
+        }
 
         return ApiResponse::success(['servers' => $servers], 'Servers fetched successfully', 200);
     }
@@ -2775,7 +2823,7 @@ class ServersController
     public function getWithRelations(Request $request, int $id): Response
     {
         $server = Server::getServerWithRelations($id);
-        if (!$server) {
+        if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
@@ -2804,6 +2852,11 @@ class ServersController
     public function getAllWithRelations(Request $request): Response
     {
         $servers = Server::getAllServersWithRelations();
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $servers = array_values(array_filter($servers, static fn (array $server): bool => isset($allowedLookup[(int) ($server['node_id'] ?? 0)])));
+        }
 
         return ApiResponse::success(['servers' => $servers], 'Servers with relations fetched successfully', 200);
     }
