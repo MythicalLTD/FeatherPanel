@@ -262,11 +262,16 @@ class OidcController
             return $this->oidcErrorRedirect('oidc_invalid_id_token', $isLinkFlow);
         }
         if ($tokenVerification['verdict'] === OidcIdTokenVerifier::VERDICT_UNVERIFIABLE) {
+            // A token whose signature cannot be checked is not an identity proof: the
+            // claims would rest on TLS of the token endpoint alone. Providers without a
+            // usable JWKS are an operator decision, not a silent default.
             $app->getLogger()->warning(
-                'OIDC id_token signature was NOT verified (unverified id_token signature!): '
+                'OIDC id_token signature was NOT verified: '
                 . $tokenVerification['reason'] . ' - provider: ' . $providerUuid
-                . ' - continuing with the previous behaviour for compatibility'
             );
+            if ($app->getConfig()->getSetting('oidc_allow_unverified_id_token', 'false') !== 'true') {
+                return $this->oidcErrorRedirect('oidc_unverified_id_token', $isLinkFlow);
+            }
         }
 
         if (!isset($claims['iss']) || !is_string($claims['iss']) || rtrim($claims['iss'], '/') !== $issuerUrl) {

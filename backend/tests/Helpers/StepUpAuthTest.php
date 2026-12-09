@@ -35,13 +35,30 @@ class StepUpAuthTest extends TestCase
         SecurityStore::$redisOverride = null;
     }
 
-    public function testApiKeyRequestsAreNotAskedToReauthenticate(): void
+    public function testApiKeyRequestsAreNotAskedToReauthenticateForNonCredentialActions(): void
     {
-        $request = Request::create('/api/user/api-clients', 'POST');
+        $request = Request::create('/api/user/servers/abc123/command', 'POST');
         $request->attributes->set('auth_type', 'api_key');
         $request->attributes->set('user', $this->user());
 
-        $this->assertNull(StepUpAuth::require($request, StepUpAuth::ACTION_API_KEY));
+        $this->assertNull(StepUpAuth::require($request, StepUpAuth::ACTION_IMPERSONATE));
+        $this->assertNull(StepUpAuth::require($request, StepUpAuth::ACTION_CUSTOM_JS));
+    }
+
+    public function testApiKeyRequestsCannotChangeCredentialsOrMintKeys(): void
+    {
+        foreach ([StepUpAuth::ACTION_ACCOUNT_SECURITY, StepUpAuth::ACTION_API_KEY] as $action) {
+            $request = Request::create('/api/user/session', 'PUT');
+            $request->attributes->set('auth_type', 'api_key');
+            $request->attributes->set('user', $this->user());
+
+            $response = StepUpAuth::require($request, $action);
+            $this->assertNotNull($response, $action . ' must not be reachable with an API key');
+            $this->assertSame(403, $response->getStatusCode());
+            $body = json_decode((string) $response->getContent(), true);
+            $this->assertSame('API_KEY_ACTION_FORBIDDEN', $body['error_code']);
+            $this->assertSame($action, $body['data']['action']);
+        }
     }
 
     public function testSessionWithoutConfirmationGetsReauthRequired(): void

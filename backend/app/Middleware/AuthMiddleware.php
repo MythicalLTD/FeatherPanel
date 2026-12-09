@@ -171,6 +171,14 @@ class AuthMiddleware implements MiddlewareInterface
                 }
                 $request->attributes->set('api_client_permissions', $decodedPermissions);
                 $request->attributes->set('auth_type', 'api_key');
+
+                // Scoped keys (the Calagopus/OAuth2 app flow stores admin/user/server
+                // buckets) must not reach an area they hold no scope for. Keys without
+                // any stored scopes keep full access, exactly as before.
+                $scopeDenied = self::apiClientScopeDenied($request, $decodedPermissions);
+                if ($scopeDenied !== null) {
+                    return $scopeDenied;
+                }
             } else {
                 return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
             }
@@ -249,20 +257,80 @@ class AuthMiddleware implements MiddlewareInterface
 
     /**
      * Whether an API client may authenticate with its own public_key as Bearer.
-     * Defaults to true for compatibility with existing integrations; set
-     * `api_clients_allow_public_key_auth=false` to require private keys only.
+     * Off by default: the public_key is displayed to whoever is meant to *use* the
+     * integration, so treating it as a credential turns a shared identifier into a
+     * password. Operators that still have legacy integrations sending the public_key
+     * can opt back in with `api_clients_allow_public_key_auth=true`.
      */
     private static function publicKeyAuthAllowed(): bool
     {
         try {
             return App::getInstance(true)->getConfig()->getSetting(
                 ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH,
-                'true'
-            ) !== 'false';
+                'false'
+            ) === 'true';
         } catch (\Throwable $e) {
-            // Fail open: matching pre-1.5.0 behaviour if config is unavailable.
-            return true;
+            // Fail closed: without readable config only the private key authenticates.
+            return false;
         }
+    }
+
+    /**
+     * Reject an API key on a panel area it has no scope for.
+     *
+     * Scopes are stored as {admin: [...], user: [...], server: [...]} by the Calagopus
+     * and OAuth2 API flows. The Calagopus compat layer checks its own bucket per
+     * endpoint; every other route has to be gated here, otherwise a key issued for
+     * "servers only" could rewrite the account, read the admin API or mint new keys.
+     * Keys without stored scopes are legacy full-access keys and stay unchanged.
+     *
+     * @param array<string, mixed>|null $scopes
+     */
+    private static function apiClientScopeDenied(Request $request, ?array $scopes): ?Response
+    {
+        if ($scopes === null || $scopes === []) {
+            return null;
+        }
+        foreach ($scopes as $bucket) {
+            if (is_array($bucket) && in_array('*', $bucket, true)) {
+                return null;
+            }
+        }
+
+        $path = $request->getPathInfo();
+        if (str_starts_with($path, '/api/client')) {
+            // Calagopus compat API: scopes are enforced per endpoint inside the controller.
+            return null;
+        }
+
+        if (str_starts_with($path, '/api/admin')) {
+            $bucket = 'admin';
+        } elseif (preg_match('#^/api/user/(servers|vm-instances)(/|$)#', $path) === 1) {
+            $bucket = 'server';
+        } elseif (str_starts_with($path, '/api/user')) {
+            $bucket = 'user';
+        } else {
+            return null;
+        }
+
+        $allowed = $scopes[$bucket] ?? [];
+        if (is_array($allowed) && $allowed !== []) {
+            return null;
+        }
+
+        try {
+            App::getInstance(true)->getLogger()->warning(
+                'API client denied: no "' . $bucket . '" scope for ' . $request->getMethod() . ' ' . $path
+            );
+        } catch (\Throwable) {
+        }
+
+        return ApiResponse::error(
+            'This API key has no "' . $bucket . '" scope for this endpoint.',
+            'API_KEY_SCOPE_DENIED',
+            403,
+            ['required_scope' => $bucket]
+        );
     }
 
     /**

@@ -952,8 +952,13 @@ class ServerBackupController
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
 
-        // Check backup.read permission
-        $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::BACKUP_READ);
+        // Locking protects a backup from deletion/restore, so it needs the same
+        // permissions as unlocking - a read-only subuser must not be able to pin
+        // backups and block the retention cleanup.
+        $permissionCheck = $this->checkAnyPermission($request, $server, [
+            SubuserPermissions::BACKUP_DELETE,
+            SubuserPermissions::BACKUP_RESTORE,
+        ]);
         if ($permissionCheck !== null) {
             return $permissionCheck;
         }

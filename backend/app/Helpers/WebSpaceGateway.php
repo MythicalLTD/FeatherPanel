@@ -55,17 +55,36 @@ class WebSpaceGateway
     }
 
     /**
-     * Owner and admin always true; otherwise subuser must hold the permission.
+     * WebSpace permissions that stay available to staff holding only
+     * admin.webspaces.view. Everything else needs admin.webspaces.edit (or ownership).
+     */
+    private const VIEW_ONLY_PERMISSIONS = [
+        WebSpaceSubuserPermissions::FILE_READ,
+        WebSpaceSubuserPermissions::FILE_READ_CONTENT,
+        WebSpaceSubuserPermissions::CONSOLE_OUTPUT,
+        WebSpaceSubuserPermissions::BACKUP_READ,
+        WebSpaceSubuserPermissions::ACTIVITY_READ,
+        WebSpaceSubuserPermissions::SETTINGS_READ,
+        WebSpaceSubuserPermissions::SCHEDULE_READ,
+        WebSpaceSubuserPermissions::USER_READ,
+        WebSpaceSubuserPermissions::DATABASE_READ,
+        WebSpaceSubuserPermissions::MAIL_READ,
+        WebSpaceSubuserPermissions::DNS_READ,
+    ];
+
+    /**
+     * Owner and edit-capable admin always true; view-only staff keep the read-only
+     * subset; otherwise the subuser must hold the permission itself.
      *
      * @param array<string, mixed> $space
      */
     public static function hasPermission(string $userUuid, array $space, string $permission): bool
     {
-        if (
-            PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_VIEW)
-            || PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_EDIT)
-        ) {
+        if (PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_EDIT)) {
             return true;
+        }
+        if (PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_VIEW)) {
+            return in_array($permission, self::VIEW_ONLY_PERMISSIONS, true);
         }
 
         $user = User::getUserByUuid($userUuid);

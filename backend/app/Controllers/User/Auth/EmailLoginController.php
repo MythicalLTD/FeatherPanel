@@ -159,14 +159,25 @@ class EmailLoginController
                 );
             }
 
-            return ApiResponse::error('User is banned', 'USER_BANNED', 401);
+            // Same generic answer as for an unknown address: the public endpoint must
+            // not confirm that this account exists in a banned state.
+            return ApiResponse::success([
+                'email' => $email,
+            ], 'If this email exists, a login code has been sent.');
         }
 
         // Check if email verification is required
         $requiresEmailVerification = $config->getSetting(ConfigInterface::REGISTRATION_REQUIRE_EMAIL_VERIFICATION, 'false') === 'true';
         $isEmailVerified = PasswordResetTokenHelper::isEmailVerified($userInfo['mail_verify'] ?? null);
         if ($requiresEmailVerification && !$isEmailVerified) {
-            return ApiResponse::error('Email verification is required before login. Please verify your email first.', 'EMAIL_NOT_VERIFIED', 403);
+            // Same reason: no separate answer for "exists but unverified".
+            \App\App::getInstance(true)->getLogger()->info(
+                'Email login requested for an unverified account: ' . $email
+            );
+
+            return ApiResponse::success([
+                'email' => $email,
+            ], 'If this email exists, a login code has been sent.');
         }
 
         // Generate 6-digit code

@@ -79,3 +79,7 @@ cli/bin/
 cli/obj/
 cli/publish/
 cli/dist/
+!backend/tests/Helpers/
+backend/tests/Helpers/*
+!backend/tests/Helpers/StepUpAuthTest.php
+!backend/tests/Helpers/SubuserPermissionCheckerTest.php
