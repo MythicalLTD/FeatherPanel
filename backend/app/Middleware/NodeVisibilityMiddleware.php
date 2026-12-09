@@ -90,14 +90,14 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
 
         foreach (
             [
-                'wings' => '#^/api/admin/nodes/([0-9]+)(?:/|$)#',
-                'vm' => '#^/api/admin/vm-nodes/([0-9]+)(?:/|$)#',
-                'web' => '#^/api/admin/web-nodes/([0-9]+)(?:/|$)#',
+                'wings' => '#^/api/admin/nodes/([^/]+)(?:/|$)#',
+                'vm' => '#^/api/admin/vm-nodes/([^/]+)(?:/|$)#',
+                'web' => '#^/api/admin/web-nodes/([^/]+)(?:/|$)#',
             ] as $type => $pattern
         ) {
             if (preg_match($pattern, $path, $matches) === 1) {
                 $nodeType = $type;
-                $id = (int) $matches[1];
+                $id = is_numeric($matches[1]) ? (int) $matches[1] : 0;
                 break;
             }
         }

@@ -646,6 +646,24 @@ class Permissions {
                 description: 'Delete web hosting nodes',
             },
             {
+                constant: 'ADMIN_NODES_RESTRICT',
+                value: Permissions.ADMIN_NODES_RESTRICT,
+                category: 'Admin Nodes',
+                description: 'Configure Wings/game node visibility restrictions for users and roles',
+            },
+            {
+                constant: 'ADMIN_WEB_NODES_RESTRICT',
+                value: Permissions.ADMIN_WEB_NODES_RESTRICT,
+                category: 'Admin Web Nodes',
+                description: 'Configure web hosting node visibility restrictions for users and roles',
+            },
+            {
+                constant: 'ADMIN_VM_NODES_RESTRICT',
+                value: Permissions.ADMIN_VM_NODES_RESTRICT,
+                category: 'Admin VM Nodes',
+                description: 'Configure VDS/Proxmox node visibility restrictions for users and roles',
+            },
+            {
                 constant: 'ADMIN_ROLES_VIEW',
                 value: Permissions.ADMIN_ROLES_VIEW,
                 category: 'Admin Roles',

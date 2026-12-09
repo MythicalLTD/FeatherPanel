@@ -53,10 +53,27 @@ final class NodeVisibilityService
             $roleId = isset($freshUser['role_id']) ? (int) $freshUser['role_id'] : 0;
         }
 
-        // admin.root is intentionally not a node-visibility wildcard. Every
-        // account, including root administrators, is subject to explicit policies.
-        $rolePolicy = $roleId > 0 ? self::getPolicy('role', (string) $roleId, $nodeType) : null;
-        $userPolicy = self::getPolicy('user', $uuid, $nodeType);
+        // Read both policy subjects from one repeatable-read snapshot. Otherwise a
+        // concurrent role/user policy edit could combine states that never coexisted.
+        $pdo = Database::getPdoConnection();
+        $ownsTransaction = !$pdo->inTransaction();
+        if ($ownsTransaction) {
+            $pdo->beginTransaction();
+        }
+        try {
+            // admin.root is intentionally not a node-visibility wildcard. Every
+            // account, including root administrators, is subject to explicit policies.
+            $rolePolicy = $roleId > 0 ? self::getPolicy('role', (string) $roleId, $nodeType) : null;
+            $userPolicy = self::getPolicy('user', $uuid, $nodeType);
+            if ($ownsTransaction) {
+                $pdo->commit();
+            }
+        } catch (\\Throwable $e) {
+            if ($ownsTransaction) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
         if ($rolePolicy !== null && !$rolePolicy['enabled']) {
             $rolePolicy = null;
         }

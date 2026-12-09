@@ -36,6 +36,7 @@ final class NodeVisibilityController
             return $subject;
         }
 
+        $subjectId = $subjectType === 'role' ? (string) (int) $subject['id'] : (string) $subject['uuid'];
         $policy = NodeVisibilityService::getPolicy($subjectType, $subjectId, $nodeType);
         $actorAllowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), $nodeType);
         $nodes = NodeVisibilityService::getAvailableNodes($nodeType);
@@ -62,6 +63,7 @@ final class NodeVisibilityController
             return $subject;
         }
 
+        $subjectId = $subjectType === 'role' ? (string) (int) $subject['id'] : (string) $subject['uuid'];
         $data = json_decode($request->getContent(), true);
         if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
             return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
