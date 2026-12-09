@@ -186,7 +186,7 @@ final class NodeVisibilityService
                 $pdo->commit();
             }
         } catch (\Throwable $e) {
-            if ($ownsTransaction && $pdo->inTransaction()) {
+            if ($ownsTransaction) {
                 $pdo->rollBack();
             }
             throw $e;
