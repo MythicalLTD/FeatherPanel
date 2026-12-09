@@ -220,7 +220,7 @@ class WebSpaceHostingMaturity
         $roadmap = array_values(array_map(
             static fn (array $row): array => ['id' => $row['id'], 'status' => $row['status'] ?? 'planned'],
             array_filter(
-                WebSpaceRoadmapFeatures::assess(),
+                WebSpaceRoadmapFeatures::assess($visibleNodeIds),
                 static fn (array $row): bool => ($row['status'] ?? 'planned') !== 'ready',
             ),
         ));

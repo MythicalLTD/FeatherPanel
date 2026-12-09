@@ -58,6 +58,7 @@ final class NodeVisibilityService
         $pdo = Database::getPdoConnection();
         $ownsTransaction = !$pdo->inTransaction();
         if ($ownsTransaction) {
+            $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
             $pdo->beginTransaction();
         }
         try {
