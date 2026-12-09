@@ -34,10 +34,9 @@ use App\Permissions;
 class AdminRank
 {
     /**
-     * Permissions that make an account "root-level" for this guard. Only
-     * `admin.root` qualifies: it short-circuits every permission check, so it is
-     * the single superuser node. Narrower staff permissions stay manageable by
-     * staff with the matching route permission.
+     * Permissions that make an account "root-level" for this guard. The
+     * explicit node-visibility bypass is also protected because it grants a
+     * security-sensitive exception to the normal visibility policy.
      */
     private const ROOT_LEVEL_PERMISSIONS = [
         Permissions::ADMIN_ROOT,

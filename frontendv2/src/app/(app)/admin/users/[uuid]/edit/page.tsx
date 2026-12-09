@@ -92,6 +92,7 @@ import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
 import { FormGroup } from '@/components/featherui/FormSection';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
 import { Sensitive } from '@/components/common/Sensitive';
+import { NodeVisibilityEditor } from '@/components/admin/NodeVisibilityEditor';
 
 interface UserRole {
     name: string;
@@ -1911,6 +1912,12 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            {user && (
+                <div className='mt-6'>
+                    <NodeVisibilityEditor subjectType='user' subjectId={user.uuid} />
+                </div>
+            )}
 
             <WidgetRenderer widgets={getWidgets('admin-users-edit', 'bottom-of-page')} context={widgetContext} />
 

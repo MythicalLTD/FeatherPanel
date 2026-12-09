@@ -68,6 +68,12 @@ final class NodeVisibilityService
 
         $rolePolicy = $roleId > 0 ? self::getPolicy('role', (string) $roleId, $nodeType) : null;
         $userPolicy = self::getPolicy('user', $uuid, $nodeType);
+        if ($rolePolicy !== null && !$rolePolicy['enabled']) {
+            $rolePolicy = null;
+        }
+        if (!$userPolicy['enabled']) {
+            $userPolicy = null;
+        }
 
         if ($rolePolicy === null) {
             return $userPolicy['node_ids'] ?? null;

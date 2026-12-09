@@ -47,6 +47,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import Permissions from '@/lib/permissions';
+import { NodeVisibilityEditor } from '@/components/admin/NodeVisibilityEditor';
 import { cn } from '@/lib/utils';
 import { RoleBadge, RoleIconAvatar } from '@/components/RoleBadge';
 import { ROLE_COLOR_PRESETS, randomRoleColor, isDefaultRole, type RoleForm } from '@/lib/role-utils';
@@ -822,6 +823,8 @@ export function RoleEditor({
 
                                                         <div className='space-y-1'>
                                                             {perms.map((perm) => {
+                                                                const isRootBypass = perm.value === Permissions.ADMIN_ROOT_BYPASS_NODE_VISIBILITY;
+                                                                if (isRootBypass && !hasAdminRoot) return null;
                                                                 const isAssigned = assignedPermissionMap.has(
                                                                     perm.value,
                                                                 );
@@ -834,6 +837,7 @@ export function RoleEditor({
                                                                         key={perm.value}
                                                                         className={cn(
                                                                             'flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors',
+                                                                            isRootBypass && 'ml-8 border-l border-[var(--fp-surface-border)] pl-5',
                                                                             isAssigned && 'bg-primary/5',
                                                                             locked && 'bg-amber-500/5',
                                                                             !isToggling && 'hover:bg-muted/30',
@@ -850,7 +854,7 @@ export function RoleEditor({
                                                                         <div className='min-w-0 flex-1'>
                                                                             <div className='flex flex-wrap items-center gap-2'>
                                                                                 <code className='text-xs font-semibold'>
-                                                                                    {perm.value}
+                                                                                    {isRootBypass ? 'Bypass visibility restrictions' : perm.value}
                                                                                 </code>
                                                                                 {locked && (
                                                                                     <span className='inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200'>
@@ -880,6 +884,12 @@ export function RoleEditor({
                     </PageCard>
                 </TabsContent>
             </Tabs>
+
+            {mode === 'edit' && roleId !== null && (
+                <div className='mt-6'>
+                    <NodeVisibilityEditor subjectType='role' subjectId={roleId} />
+                </div>
+            )}
 
             <UnsavedChangesBar
                 dirty={unsaved}
