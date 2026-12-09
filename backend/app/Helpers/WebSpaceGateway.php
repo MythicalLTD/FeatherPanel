@@ -29,6 +29,24 @@ use App\WebSpaceSubuserPermissions;
 class WebSpaceGateway
 {
     /**
+     * WebSpace permissions that stay available to staff holding only
+     * admin.webspaces.view. Everything else needs admin.webspaces.edit (or ownership).
+     */
+    private const VIEW_ONLY_PERMISSIONS = [
+        WebSpaceSubuserPermissions::FILE_READ,
+        WebSpaceSubuserPermissions::FILE_READ_CONTENT,
+        WebSpaceSubuserPermissions::CONSOLE_OUTPUT,
+        WebSpaceSubuserPermissions::BACKUP_READ,
+        WebSpaceSubuserPermissions::ACTIVITY_READ,
+        WebSpaceSubuserPermissions::SETTINGS_READ,
+        WebSpaceSubuserPermissions::SCHEDULE_READ,
+        WebSpaceSubuserPermissions::USER_READ,
+        WebSpaceSubuserPermissions::DATABASE_READ,
+        WebSpaceSubuserPermissions::MAIL_READ,
+        WebSpaceSubuserPermissions::DNS_READ,
+    ];
+
+    /**
      * Check if a user can access a WebSpace by full UUID or uuidShort.
      */
     public static function canUserAccessWebSpace(string $userUuid, string $webspaceUuidOrShort): bool
@@ -55,26 +73,33 @@ class WebSpaceGateway
     }
 
     /**
-     * Owner and admin always true; otherwise subuser must hold the permission.
+     * Owner and edit-capable admin always true; view-only staff keep the read-only
+     * subset; otherwise the subuser must hold the permission itself.
      *
      * @param array<string, mixed> $space
      */
     public static function hasPermission(string $userUuid, array $space, string $permission): bool
     {
-        if (
-            PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_VIEW)
-            || PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_EDIT)
-        ) {
+        if (PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_EDIT)) {
             return true;
         }
 
         $user = User::getUserByUuid($userUuid);
-        if (!$user) {
-            return false;
+        if ($user && isset($space['owner_id']) && (int) $space['owner_id'] === (int) $user['id']) {
+            return true;
         }
 
-        if (isset($space['owner_id']) && (int) $space['owner_id'] === (int) $user['id']) {
+        // Staff holding only admin.webspaces.view keep the read-only subset, and an
+        // explicit subuser grant still counts for them.
+        if (
+            PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_VIEW)
+            && in_array($permission, self::VIEW_ONLY_PERMISSIONS, true)
+        ) {
             return true;
+        }
+
+        if (!$user) {
+            return false;
         }
 
         return WebSpaceSubuser::hasPermission((int) $user['id'], (int) ($space['id'] ?? 0), $permission);

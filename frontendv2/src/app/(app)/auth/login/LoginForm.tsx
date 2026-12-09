@@ -79,6 +79,7 @@ const ssoLoginErrorKeys: Record<string, string> = {
     oidc_invalid_state: 'auth.ssoErrors.invalidState',
     oidc_token_failed: 'auth.ssoErrors.tokenFailed',
     oidc_invalid_id_token: 'auth.ssoErrors.invalidIdToken',
+    oidc_unverified_id_token: 'auth.ssoErrors.unverifiedIdToken',
     oidc_access_denied: 'auth.ssoErrors.accessDenied',
     oidc_discovery_failed: 'auth.ssoErrors.discoveryFailed',
 };

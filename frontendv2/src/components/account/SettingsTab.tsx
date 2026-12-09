@@ -116,6 +116,7 @@ const oidcLinkErrorKeys: Record<string, string> = {
     oidc_email_not_verified: 'account.oidcEmailNotVerified',
     oidc_invalid_audience: 'account.oidcInvalidAudience',
     oidc_invalid_id_token: 'account.oidcInvalidIdToken',
+    oidc_unverified_id_token: 'account.oidcUnverifiedIdToken',
     oidc_invalid_issuer: 'account.oidcInvalidIssuer',
     oidc_invalid_state: 'account.oidcInvalidState',
     oidc_missing_code: 'account.oidcMissingCode',

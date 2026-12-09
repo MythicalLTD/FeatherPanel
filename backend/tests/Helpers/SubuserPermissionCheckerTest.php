@@ -35,6 +35,7 @@ final class SubuserPermissionCheckerTest extends TestCase
     private const ADMIN = 4;
     private const ROOT = 5;
     private const SUPPORT = 6;
+    private const VIEWER = 7;
 
     protected function setUp(): void
     {
@@ -45,6 +46,7 @@ final class SubuserPermissionCheckerTest extends TestCase
             self::ADMIN => [Permissions::ADMIN_SERVERS_EDIT],
             self::ROOT => ['admin.root'],
             self::SUPPORT => ['admin.users.list'],
+            self::VIEWER => [Permissions::ADMIN_SERVERS_VIEW],
             default => [],
         };
     }
@@ -72,6 +74,20 @@ final class SubuserPermissionCheckerTest extends TestCase
     {
         $this->assertTrue(C::hasPermission(self::SUB, self::SERVER, SubuserPermissions::FILE_READ));
         $this->assertFalse(C::hasPermission(self::SUB, self::SERVER, SubuserPermissions::DATABASE_VIEW_PASSWORD));
+    }
+
+    public function testViewOnlyStaffReadButDoNotAct(): void
+    {
+        // admin.servers.view opens every server in the UI, but it must not hand out
+        // console, file-write or reinstall rights (that is admin.servers.edit/.delete).
+        $this->assertFalse(C::hasFullAccess(self::VIEWER, self::SERVER));
+        $this->assertTrue(C::hasPermission(self::VIEWER, self::SERVER, SubuserPermissions::FILE_READ));
+        $this->assertTrue(C::hasPermission(self::VIEWER, self::SERVER, SubuserPermissions::BACKUP_READ));
+        $this->assertFalse(C::hasPermission(self::VIEWER, self::SERVER, SubuserPermissions::FILE_DELETE));
+        $this->assertFalse(C::hasPermission(self::VIEWER, self::SERVER, SubuserPermissions::CONTROL_CONSOLE));
+        $this->assertFalse(C::hasPermission(self::VIEWER, self::SERVER, SubuserPermissions::DATABASE_VIEW_PASSWORD));
+        $this->assertFalse(C::hasPermission(self::VIEWER, self::SERVER, SubuserPermissions::SETTINGS_REINSTALL));
+        $this->assertIsArray(C::getPermissions(self::VIEWER, self::SERVER));
     }
 
     public function testStrangersAndOtherStaffGetNothing(): void

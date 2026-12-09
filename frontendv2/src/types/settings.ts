@@ -210,6 +210,7 @@ export interface AppSettings {
     login_methods_order?: string;
     /** Comma-separated login method ids to hide on the login page */
     login_hidden_methods?: string;
+    oidc_allow_unverified_id_token?: string;
     /** Auth marketing tagline (auth-only; never falls back to SEO) */
     auth_shell_tagline?: string;
     /** Optional heading under brand on the marketing panel */
