@@ -108,8 +108,10 @@ class VmIsosController
         if ($data instanceof Response) {
             return $data;
         }
-        if (NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm') !== null
-            && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($data['vm_node_id'] ?? 0))) {
+        if (
+            NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm') !== null
+            && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($data['vm_node_id'] ?? 0))
+        ) {
             return ApiResponse::error('A restricted administrator must assign provider ISOs to a visible VDS node', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
         $id = VmIso::create($data + ['kind' => 'provider', 'source' => 'library', 'status' => 'ready', 'approval' => 'approved']);

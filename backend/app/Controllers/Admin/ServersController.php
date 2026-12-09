@@ -983,8 +983,10 @@ class ServersController
             }
         }
 
-        if (isset($data['node_id']) && is_numeric($data['node_id'])
-            && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) $data['node_id'])) {
+        if (
+            isset($data['node_id']) && is_numeric($data['node_id'])
+            && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) $data['node_id'])
+        ) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 

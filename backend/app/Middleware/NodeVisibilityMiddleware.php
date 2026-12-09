@@ -88,11 +88,13 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
             return $next($request);
         }
 
-        foreach ([
-            'wings' => '#^/api/admin/nodes/([0-9]+)(?:/|$)#',
-            'vm' => '#^/api/admin/vm-nodes/([0-9]+)(?:/|$)#',
-            'web' => '#^/api/admin/web-nodes/([0-9]+)(?:/|$)#',
-        ] as $type => $pattern) {
+        foreach (
+            [
+                'wings' => '#^/api/admin/nodes/([0-9]+)(?:/|$)#',
+                'vm' => '#^/api/admin/vm-nodes/([0-9]+)(?:/|$)#',
+                'web' => '#^/api/admin/web-nodes/([0-9]+)(?:/|$)#',
+            ] as $type => $pattern
+        ) {
             if (preg_match($pattern, $path, $matches) === 1) {
                 $nodeType = $type;
                 $id = (int) $matches[1];
