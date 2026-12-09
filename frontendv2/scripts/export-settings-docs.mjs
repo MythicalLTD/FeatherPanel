@@ -19,6 +19,7 @@ import { fileURLToPath } from 'url';
 import {
     DOCS_BASE,
     escapeHtml,
+    escapeMarkdownTableCell,
     ensureDir,
     hero,
     renderDocsPage,
@@ -232,7 +233,7 @@ function categoryMarkdown(category, settingsByKey) {
             const s = settingsByKey[key];
             if (!s) return `| \`${key}\` | - | - | - |`;
             const opts = s.options.length ? s.options.map((o) => `\`${o}\``).join(', ') : '-';
-            return `| \`${key}\` | ${s.type} | ${s.description.replace(/\|/g, '\\|')} | ${opts} |`;
+            return `| \`${key}\` | ${s.type} | ${escapeMarkdownTableCell(s.description)} | ${opts} |`;
         })
         .join('\n');
 
