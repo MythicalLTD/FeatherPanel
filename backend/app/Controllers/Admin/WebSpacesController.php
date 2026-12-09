@@ -211,11 +211,13 @@ class WebSpacesController
                 }
                 $holder = WebSpace::getByExternalId($externalId);
                 if ($holder && (string) $holder['uuid'] !== $uuid) {
-                    $details = NodeVisibilityService::canViewNode($actor, 'web', (int) ($holder['web_node_id'] ?? 0))
-                        ? ['uuid' => (string) $holder['uuid']]
-                        : [];
+                    if (NodeVisibilityService::canViewNode($actor, 'web', (int) ($holder['web_node_id'] ?? 0))) {
+                        return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
+                            'uuid' => (string) $holder['uuid'],
+                        ]);
+                    }
 
-                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
                 }
                 try {
                     $ok = WebSpace::setExternalId($uuid, $externalId);
@@ -225,11 +227,13 @@ class WebSpacesController
                     }
                     $holder = WebSpace::getByExternalId($externalId);
 
-                    $details = $holder && NodeVisibilityService::canViewNode($actor, 'web', (int) ($holder['web_node_id'] ?? 0))
-                        ? ['uuid' => (string) $holder['uuid']]
-                        : [];
+                    if ($holder && NodeVisibilityService::canViewNode($actor, 'web', (int) ($holder['web_node_id'] ?? 0))) {
+                        return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
+                            'uuid' => (string) $holder['uuid'],
+                        ]);
+                    }
 
-                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
                 }
                 $lock->release();
                 if (!$ok) {
@@ -263,11 +267,13 @@ class WebSpacesController
             if ($newExternalId !== null) {
                 $holder = WebSpace::getByExternalId($newExternalId);
                 if ($holder && (string) $holder['uuid'] !== (string) $space['uuid']) {
-                    $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($holder['web_node_id'] ?? 0))
-                        ? ['uuid' => (string) $holder['uuid']]
-                        : [];
+                    if (NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($holder['web_node_id'] ?? 0))) {
+                        return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
+                            'uuid' => (string) $holder['uuid'],
+                        ]);
+                    }
 
-                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
                 }
             }
             $panelOnly['external_id'] = $newExternalId;
@@ -528,11 +534,13 @@ class WebSpacesController
             }
             $existing = WebSpace::getByExternalId($externalId);
             if ($existing) {
-                $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($existing['web_node_id'] ?? 0))
-                    ? ['uuid' => (string) $existing['uuid']]
-                    : [];
+                if (NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($existing['web_node_id'] ?? 0))) {
+                    return ApiResponse::error('A WebSpace with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
+                        'uuid' => (string) $existing['uuid'],
+                    ]);
+                }
 
-                return ApiResponse::error('A WebSpace with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, $details);
+                return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
             }
         }
 
