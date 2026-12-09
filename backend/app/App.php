@@ -41,6 +41,7 @@ use App\Observability\HttpMetrics;
 use App\Observability\LokiShipper;
 use App\Telemetry\SentryTelemetry;
 use App\Middleware\AdminMiddleware;
+use App\Middleware\NodeVisibilityMiddleware;
 use App\Middleware\WingsMiddleware;
 use App\Middleware\ServerMiddleware;
 use App\Observability\StructuredLog;
@@ -500,6 +501,16 @@ class App
             AuthMiddleware::class,
             AdminMiddleware::class,
         ];
+
+        // Node visibility is enforced centrally for every per-node admin route.
+        // List endpoints are filtered by their controllers before pagination.
+        if (
+            str_starts_with($path, '/api/admin/nodes/') || $path === '/api/admin/nodes'
+            || str_starts_with($path, '/api/admin/vm-nodes/') || $path === '/api/admin/vm-nodes'
+            || str_starts_with($path, '/api/admin/web-nodes/') || $path === '/api/admin/web-nodes'
+        ) {
+            $middleware[] = NodeVisibilityMiddleware::class;
+        }
 
         $routeAttributes = [
             '_controller' => $controller,

@@ -1,0 +1,252 @@
+<?php
+
+/*
+ * This file is part of FeatherPanel.
+ *
+ * Copyright (C) 2025 MythicalSystems Studios
+ * Copyright (C) 2025 FeatherPanel Contributors
+ * Copyright (C) 2025 Cassian Gherman (aka NaysKutzu)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * See the LICENSE file or <https://www.gnu.org/licenses/>.
+ */
+
+namespace App\Services;
+
+use App\Chat\Database;
+use App\Chat\Node;
+use App\Chat\User;
+use App\Chat\VmNode;
+use App\Chat\WebNode;
+use App\Helpers\PermissionHelper;
+use App\Permissions;
+
+/**
+ * Central policy resolver for Wings, Proxmox and web-hosting node visibility.
+ *
+ * A missing policy means unrestricted. An existing policy with no allowed-node
+ * rows means deny all. When both role and user policies exist, their intersection
+ * is the effective allow-list. The admin.root wildcard is intentionally not used
+ * for the visibility bypass; that requires the explicit root bypass permission.
+ */
+final class NodeVisibilityService
+{
+    private const NODE_TABLES = [
+        'wings' => 'featherpanel_nodes',
+        'vm' => 'featherpanel_vm_nodes',
+        'web' => 'featherpanel_web_nodes',
+    ];
+
+    public static function getEffectiveAllowedNodeIds(?array $user, string $nodeType): ?array
+    {
+        self::assertNodeType($nodeType);
+
+        if (!is_array($user) || empty($user['uuid'])) {
+            return null;
+        }
+
+        $uuid = (string) $user['uuid'];
+        $roleId = isset($user['role_id']) && is_numeric($user['role_id']) ? (int) $user['role_id'] : 0;
+        if ($roleId <= 0) {
+            $freshUser = User::getUserByUuid($uuid);
+            $roleId = isset($freshUser['role_id']) ? (int) $freshUser['role_id'] : 0;
+        }
+
+        // admin.root is a wildcard for normal RBAC only. Visibility bypass is
+        // enabled only when both nodes are explicitly attached to the role.
+        if (
+            $roleId > 0
+            && PermissionHelper::hasExplicitPermission($uuid, Permissions::ADMIN_ROOT, $user)
+            && PermissionHelper::hasExplicitPermission($uuid, Permissions::ADMIN_ROOT_BYPASS_NODE_VISIBILITY, $user)
+        ) {
+            return null;
+        }
+
+        $rolePolicy = $roleId > 0 ? self::getPolicy('role', (string) $roleId, $nodeType) : null;
+        $userPolicy = self::getPolicy('user', $uuid, $nodeType);
+
+        if ($rolePolicy === null) {
+            return $userPolicy['node_ids'] ?? null;
+        }
+        if ($userPolicy === null) {
+            return $rolePolicy['node_ids'];
+        }
+
+        return array_values(array_intersect($rolePolicy['node_ids'], $userPolicy['node_ids']));
+    }
+
+    public static function canViewNode(?array $user, string $nodeType, int $nodeId): bool
+    {
+        if ($nodeId <= 0) {
+            return false;
+        }
+        $allowed = self::getEffectiveAllowedNodeIds($user, $nodeType);
+
+        return $allowed === null || in_array($nodeId, $allowed, true);
+    }
+
+    /**
+     * @return array{enabled: bool, node_ids: list<int>}
+     */
+    public static function getPolicy(string $subjectType, string $subjectId, string $nodeType): array
+    {
+        self::assertSubjectType($subjectType);
+        self::assertNodeType($nodeType);
+        $pdo = Database::getPdoConnection();
+        $stmt = $pdo->prepare(
+            'SELECT id FROM featherpanel_node_visibility_policies WHERE subject_type = :subject_type AND subject_id = :subject_id AND node_type = :node_type LIMIT 1'
+        );
+        $stmt->execute([
+            'subject_type' => $subjectType,
+            'subject_id' => $subjectId,
+            'node_type' => $nodeType,
+        ]);
+        $policyId = $stmt->fetchColumn();
+        if ($policyId === false) {
+            return ['enabled' => false, 'node_ids' => []];
+        }
+
+        $nodes = $pdo->prepare(
+            'SELECT node_id FROM featherpanel_node_visibility_allowed_nodes WHERE policy_id = :policy_id ORDER BY node_id ASC'
+        );
+        $nodes->execute(['policy_id' => (int) $policyId]);
+
+        return [
+            'enabled' => true,
+            'node_ids' => array_values(array_map('intval', $nodes->fetchAll(\PDO::FETCH_COLUMN))),
+        ];
+    }
+
+    /**
+     * @param array<int, int> $nodeIds
+     */
+    public static function savePolicy(string $subjectType, string $subjectId, string $nodeType, bool $enabled, array $nodeIds): void
+    {
+        self::assertSubjectType($subjectType);
+        self::assertNodeType($nodeType);
+        if ($subjectId === '') {
+            throw new \InvalidArgumentException('A policy subject is required.');
+        }
+
+        $nodeIds = array_values(array_unique(array_filter(array_map('intval', $nodeIds), static fn (int $id): bool => $id > 0)));
+        $pdo = Database::getPdoConnection();
+        $ownsTransaction = !$pdo->inTransaction();
+        if ($ownsTransaction) {
+            $pdo->beginTransaction();
+        }
+
+        try {
+            $lookup = $pdo->prepare(
+                'SELECT id FROM featherpanel_node_visibility_policies WHERE subject_type = :subject_type AND subject_id = :subject_id AND node_type = :node_type LIMIT 1'
+            );
+            $lookup->execute([
+                'subject_type' => $subjectType,
+                'subject_id' => $subjectId,
+                'node_type' => $nodeType,
+            ]);
+            $policyId = $lookup->fetchColumn();
+
+            if (!$enabled) {
+                if ($policyId !== false) {
+                    $delete = $pdo->prepare('DELETE FROM featherpanel_node_visibility_policies WHERE id = :id');
+                    $delete->execute(['id' => (int) $policyId]);
+                }
+                if ($ownsTransaction) {
+                    $pdo->commit();
+                }
+
+                return;
+            }
+
+            if ($policyId === false) {
+                $insert = $pdo->prepare(
+                    'INSERT INTO featherpanel_node_visibility_policies (subject_type, subject_id, node_type) VALUES (:subject_type, :subject_id, :node_type)'
+                );
+                $insert->execute([
+                    'subject_type' => $subjectType,
+                    'subject_id' => $subjectId,
+                    'node_type' => $nodeType,
+                ]);
+                $policyId = (int) $pdo->lastInsertId();
+            } else {
+                $policyId = (int) $policyId;
+                $deleteNodes = $pdo->prepare('DELETE FROM featherpanel_node_visibility_allowed_nodes WHERE policy_id = :policy_id');
+                $deleteNodes->execute(['policy_id' => $policyId]);
+            }
+
+            if ($nodeIds !== []) {
+                $insertNode = $pdo->prepare(
+                    'INSERT INTO featherpanel_node_visibility_allowed_nodes (policy_id, node_id) VALUES (:policy_id, :node_id)'
+                );
+                foreach ($nodeIds as $nodeId) {
+                    $insertNode->execute(['policy_id' => $policyId, 'node_id' => $nodeId]);
+                }
+            }
+
+            if ($ownsTransaction) {
+                $pdo->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($ownsTransaction && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Return non-sensitive node fields for the restriction editor.
+     *
+     * @return list<array{id: int, name: string, fqdn: string, location_id: int}>
+     */
+    public static function getAvailableNodes(string $nodeType): array
+    {
+        self::assertNodeType($nodeType);
+        $rows = match ($nodeType) {
+            'wings' => Node::getAllNodes(),
+            'vm' => VmNode::getAllVmNodes(),
+            'web' => WebNode::getAllWebNodes(),
+        };
+
+        return array_values(array_map(
+            static fn (array $node): array => [
+                'id' => (int) ($node['id'] ?? 0),
+                'name' => (string) ($node['name'] ?? ''),
+                'fqdn' => (string) ($node['fqdn'] ?? ''),
+                'location_id' => (int) ($node['location_id'] ?? 0),
+            ],
+            $rows
+        ));
+    }
+
+    public static function validNodeIds(string $nodeType, array $nodeIds): array
+    {
+        $available = array_fill_keys(
+            array_column(self::getAvailableNodes($nodeType), 'id'),
+            true
+        );
+
+        return array_values(array_filter(
+            array_unique(array_map('intval', $nodeIds)),
+            static fn (int $id): bool => isset($available[$id])
+        ));
+    }
+
+    private static function assertSubjectType(string $subjectType): void
+    {
+        if (!in_array($subjectType, ['user', 'role'], true)) {
+            throw new \InvalidArgumentException('Invalid policy subject type.');
+        }
+    }
+
+    private static function assertNodeType(string $nodeType): void
+    {
+        if (!isset(self::NODE_TABLES[$nodeType])) {
+            throw new \InvalidArgumentException('Invalid node type.');
+        }
+    }
+}

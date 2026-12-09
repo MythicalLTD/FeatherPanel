@@ -41,6 +41,7 @@ class AdminRank
      */
     private const ROOT_LEVEL_PERMISSIONS = [
         Permissions::ADMIN_ROOT,
+        Permissions::ADMIN_ROOT_BYPASS_NODE_VISIBILITY,
     ];
 
     /** Whether the given account holds `admin.root` (directly or via the role). */

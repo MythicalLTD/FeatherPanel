@@ -20,6 +20,7 @@ namespace App\Controllers\Admin;
 use App\App;
 use App\Chat\VmIp;
 use App\Chat\VmNode;
+use App\Services\NodeVisibilityService;
 use App\Chat\Activity;
 use App\Chat\Location;
 use App\Chat\VmInstance;
@@ -222,9 +223,10 @@ class VmNodesController
             }
         }
 
-        $vmNodes = VmNode::searchVmNodes(page: $page, limit: $limit, search: (string) $search, locationId: $locationId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
+        $vmNodes = VmNode::searchVmNodes(page: $page, limit: $limit, search: (string) $search, locationId: $locationId, allowedNodeIds: $allowedNodeIds);
         $vmNodes = array_map(static fn (array $row): array => VmNode::sanitizeForAdminResponse($row), $vmNodes);
-        $total = VmNode::getVmNodesCount(search: (string) $search, locationId: $locationId);
+        $total = VmNode::getVmNodesCount(search: (string) $search, locationId: $locationId, allowedNodeIds: $allowedNodeIds);
 
         $totalPages = (int) ceil($total / $limit);
         $from = ($page - 1) * $limit + 1;

@@ -19,6 +19,7 @@ namespace App\Controllers\Admin;
 
 use App\App;
 use App\Chat\WebNode;
+use App\Services\NodeVisibilityService;
 use App\Chat\Activity;
 use App\Chat\Location;
 use App\Chat\MailHost;
@@ -242,8 +243,9 @@ class WebNodesController
             }
         }
 
-        $webNodes = WebNode::searchWebNodes(page: $page, limit: $limit, search: (string) $search, locationId: $locationId);
-        $total = WebNode::getWebNodesCount(search: (string) $search, locationId: $locationId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
+        $webNodes = WebNode::searchWebNodes(page: $page, limit: $limit, search: (string) $search, locationId: $locationId, allowedNodeIds: $allowedNodeIds);
+        $total = WebNode::getWebNodesCount(search: (string) $search, locationId: $locationId, allowedNodeIds: $allowedNodeIds);
 
         $totalPages = (int) ceil($total / $limit);
         $from = ($page - 1) * $limit + 1;

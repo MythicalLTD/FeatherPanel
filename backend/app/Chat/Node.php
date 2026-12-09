@@ -441,6 +441,7 @@ class Node
         string $sortOrder = 'ASC',
         ?int $locationId = null,
         ?int $excludeNodeId = null,
+        ?array $allowedNodeIds = null,
     ): array {
         $pdo = Database::getPdoConnection();
         $offset = ($page - 1) * $limit;
@@ -463,6 +464,21 @@ class Node
         if ($excludeNodeId !== null) {
             $sql .= ' AND n.id != :exclude_node_id';
             $params['exclude_node_id'] = $excludeNodeId;
+        }
+
+        if ($allowedNodeIds !== null) {
+            $allowedNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedNodeIds === []) {
+                $sql .= ' AND 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedNodeIds as $index => $nodeId) {
+                    $key = 'allowed_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $sql .= ' AND n.id IN (' . implode(',', $holders) . ')';
+            }
         }
 
         $sql .= ' ORDER BY n.' . self::sanitizeSortColumn($sortBy) . ' ' . (strtoupper($sortOrder) === 'DESC' ? 'DESC' : 'ASC');
@@ -491,6 +507,7 @@ class Node
         string $search = '',
         ?int $locationId = null,
         ?int $excludeNodeId = null,
+        ?array $allowedNodeIds = null,
     ): int {
         $pdo = Database::getPdoConnection();
         $params = [];
@@ -510,6 +527,21 @@ class Node
         if ($excludeNodeId !== null) {
             $sql .= ' AND id != :exclude_node_id';
             $params['exclude_node_id'] = $excludeNodeId;
+        }
+
+        if ($allowedNodeIds !== null) {
+            $allowedNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedNodeIds === []) {
+                $sql .= ' AND 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedNodeIds as $index => $nodeId) {
+                    $key = 'allowed_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $sql .= ' AND id IN (' . implode(',', $holders) . ')';
+            }
         }
 
         $stmt = $pdo->prepare($sql);

@@ -259,6 +259,7 @@ class VmNode
         int $limit = 10,
         string $search = '',
         ?int $locationId = null,
+        ?array $allowedNodeIds = null,
     ): array {
         $pdo = Database::getPdoConnection();
         $offset = ($page - 1) * $limit;
@@ -279,6 +280,21 @@ class VmNode
         }
 
         $sql .= " AND (l.type = 'vps')";
+
+        if ($allowedNodeIds !== null) {
+            $allowedNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedNodeIds === []) {
+                $sql .= ' AND 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedNodeIds as $index => $nodeId) {
+                    $key = 'allowed_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $sql .= ' AND n.id IN (' . implode(',', $holders) . ')';
+            }
+        }
 
         $sql .= ' ORDER BY n.name ASC';
         $sql .= ' LIMIT :limit OFFSET :offset';
@@ -305,6 +321,7 @@ class VmNode
     public static function getVmNodesCount(
         string $search = '',
         ?int $locationId = null,
+        ?array $allowedNodeIds = null,
     ): int {
         $pdo = Database::getPdoConnection();
         $params = [];
@@ -321,6 +338,21 @@ class VmNode
         if ($locationId !== null) {
             $sql .= ' AND n.location_id = :location_id';
             $params['location_id'] = $locationId;
+        }
+
+        if ($allowedNodeIds !== null) {
+            $allowedNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedNodeIds === []) {
+                $sql .= ' AND 1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedNodeIds as $index => $nodeId) {
+                    $key = 'allowed_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $sql .= ' AND n.id IN (' . implode(',', $holders) . ')';
+            }
         }
 
         $stmt = $pdo->prepare($sql);

@@ -19,6 +19,7 @@ namespace App\Controllers\Admin;
 
 use App\App;
 use App\Chat\Node;
+use App\Services\NodeVisibilityService;
 use App\Cache\Cache;
 use App\Chat\Server;
 use App\Chat\Activity;
@@ -261,8 +262,9 @@ class NodesController
         }
 
         $offset = ($page - 1) * $limit;
-        $nodes = Node::searchNodes(page: $page, limit: $limit, search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId);
-        $total = Node::getNodesCount(search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        $nodes = Node::searchNodes(page: $page, limit: $limit, search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId, allowedNodeIds: $allowedNodeIds);
+        $total = Node::getNodesCount(search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId, allowedNodeIds: $allowedNodeIds);
 
         // See enrichNode() for why the daemon token must not appear in list
         // responses (it grants full API access to the node).

@@ -1,0 +1,135 @@
+<?php
+
+/*
+ * This file is part of FeatherPanel.
+ *
+ * Copyright (C) 2025 MythicalSystems Studios
+ * Copyright (C) 2025 FeatherPanel Contributors
+ * Copyright (C) 2025 Cassian Gherman (aka NaysKutzu)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * See the LICENSE file or <https://www.gnu.org/licenses/>.
+ */
+
+namespace App\Controllers\Admin;
+
+use App\Chat\Activity;
+use App\Chat\Permission;
+use App\Chat\Role;
+use App\Chat\User;
+use App\Helpers\AdminRank;
+use App\Helpers\ApiResponse;
+use App\Services\NodeVisibilityService;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+final class NodeVisibilityController
+{
+    public function show(Request $request, string $nodeType, string $subjectType, string $subjectId): Response
+    {
+        $subject = $this->resolveSubject($request, $subjectType, $subjectId);
+        if ($subject instanceof Response) {
+            return $subject;
+        }
+
+        $policy = NodeVisibilityService::getPolicy($subjectType, $subjectId, $nodeType);
+
+        return ApiResponse::success([
+            'policy' => $policy,
+            'nodes' => NodeVisibilityService::getAvailableNodes($nodeType),
+        ], 'Node visibility policy fetched successfully', 200);
+    }
+
+    public function update(Request $request, string $nodeType, string $subjectType, string $subjectId): Response
+    {
+        $subject = $this->resolveSubject($request, $subjectType, $subjectId);
+        if ($subject instanceof Response) {
+            return $subject;
+        }
+
+        $data = json_decode($request->getContent(), true);
+        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
+            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        }
+        if (!array_key_exists('enabled', $data) || !is_bool($data['enabled'])) {
+            return ApiResponse::error('enabled must be a boolean', 'INVALID_POLICY_STATE', 400);
+        }
+
+        $nodeIds = $data['node_ids'] ?? [];
+        if (!is_array($nodeIds)) {
+            return ApiResponse::error('node_ids must be an array', 'INVALID_NODE_IDS', 400);
+        }
+
+        $nodeIds = array_values(array_unique(array_filter(
+            array_map(static fn ($id): int => is_numeric($id) ? (int) $id : 0, $nodeIds),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        if ($data['enabled']) {
+            $validIds = NodeVisibilityService::validNodeIds($nodeType, $nodeIds);
+            if (count($validIds) !== count($nodeIds)) {
+                return ApiResponse::error('One or more selected nodes do not exist in this node family', 'INVALID_NODE_IDS', 400);
+            }
+        } else {
+            $nodeIds = [];
+        }
+
+        NodeVisibilityService::savePolicy($subjectType, $subjectId, $nodeType, $data['enabled'], $nodeIds);
+
+        $actor = $request->attributes->get('user');
+        Activity::createActivity([
+            'user_uuid' => $actor['uuid'] ?? null,
+            'name' => 'update_node_visibility_policy',
+            'context' => 'Updated ' . $nodeType . ' node visibility for ' . $subjectType . ' ' . $subjectId
+                . ': ' . ($data['enabled'] ? count($nodeIds) . ' allowed nodes' : 'restriction disabled'),
+            'ip_address' => \App\CloudFlare\CloudFlareRealIP::getRealIP(),
+        ]);
+
+        return ApiResponse::success([
+            'policy' => NodeVisibilityService::getPolicy($subjectType, $subjectId, $nodeType),
+        ], 'Node visibility policy updated successfully', 200);
+    }
+
+    private function resolveSubject(Request $request, string $subjectType, string $subjectId): array|Response
+    {
+        $actor = $request->attributes->get('user');
+
+        if ($subjectType === 'user') {
+            $target = User::getUserByUuid($subjectId);
+            if (!$target) {
+                return ApiResponse::error('User not found', 'USER_NOT_FOUND', 404);
+            }
+            $rankError = AdminRank::check($actor, $target);
+            if ($rankError !== null) {
+                return ApiResponse::error($rankError, 'TARGET_OUTRANKS_ACTOR', 403);
+            }
+
+            return $target;
+        }
+
+        if ($subjectType === 'role') {
+            if (!ctype_digit($subjectId) || (int) $subjectId <= 0) {
+                return ApiResponse::error('Invalid role ID', 'INVALID_ROLE_ID', 400);
+            }
+            $role = Role::getById((int) $subjectId);
+            if (!$role) {
+                return ApiResponse::error('Role not found', 'ROLE_NOT_FOUND', 404);
+            }
+
+            $permissions = Permission::getPermissionsByRoleId((int) $subjectId);
+            $isRootLevel = in_array('admin.root', array_column($permissions, 'permission'), true)
+                || in_array('admin.root.bypass_visibility_restrictions', array_column($permissions, 'permission'), true);
+            if ($isRootLevel && !AdminRank::isRoot($actor)) {
+                return ApiResponse::error('Only a full administrator can modify restrictions for a root-level role', 'TARGET_OUTRANKS_ACTOR', 403);
+            }
+
+            return $role;
+        }
+
+        return ApiResponse::error('Invalid policy subject type', 'INVALID_SUBJECT_TYPE', 400);
+    }
+}
