@@ -22,6 +22,7 @@ const ADMIN_SETTING_DISPLAY_NAMES: Record<string, string> = {
     server_require_subdomain: 'Require subdomain before server start',
     server_lifecycle_hooks_enabled: 'Lifecycle hooks (pre-start / pre-stop / post-start / crash)',
     server_lifecycle_hooks_container_shell_enabled: 'Container Shell (docker exec) for lifecycle hooks & schedules',
+    oidc_allow_unverified_id_token: 'Allow OIDC id_tokens without a checkable signature',
 };
 
 export function formatAdminSettingName(name: string, key: string): string {

@@ -26,6 +26,26 @@ use App\SubuserPermissions;
 
 class SubuserPermissionChecker
 {
+    /**
+     * Permissions that stay available to staff holding only `admin.servers.view`.
+     * Everything else on a server needs admin.servers.edit/.delete (or the owner).
+     */
+    private const VIEW_ONLY_PERMISSIONS = [
+        SubuserPermissions::WEBSOCKET_CONNECT,
+        SubuserPermissions::USER_READ,
+        SubuserPermissions::FILE_READ,
+        SubuserPermissions::FILE_READ_CONTENT,
+        SubuserPermissions::BACKUP_READ,
+        SubuserPermissions::ALLOCATION_READ,
+        SubuserPermissions::STARTUP_READ,
+        SubuserPermissions::TEMPLATES_READ,
+        SubuserPermissions::DATABASE_READ,
+        SubuserPermissions::SCHEDULE_READ,
+        SubuserPermissions::ACTIVITY_READ,
+        SubuserPermissions::FIREWALL_READ,
+        SubuserPermissions::PROXY_READ,
+        SubuserPermissions::IMPORT_READ,
+    ];
     /** @var (\Closure(int, int): ?array)|null test hook: subuser row lookup */
     public static ?\Closure $subuserResolver = null;
     /** @var (\Closure(int): ?int)|null test hook: server id to owner id */
@@ -35,7 +55,11 @@ class SubuserPermissionChecker
 
     /**
      * Full access without a subuser row: the server owner, or staff whose role can manage
-     * servers (the same admin rule as ServerGateway::canUserAccessServer).
+     * servers (admin.servers.edit/.delete/root - the same admin rule as canUserAccessServer).
+     *
+     * `admin.servers.view` alone is deliberately NOT full access: it opens the server in
+     * the UI for support/overview, while actions stay with hasPermission() and its
+     * read-only subset.
      */
     public static function hasFullAccess(int $userId, int $serverId): bool
     {
@@ -51,15 +75,9 @@ class SubuserPermissionChecker
         if ($ownerId === $userId) {
             return true;
         }
-        if (self::$roleNodesResolver !== null) {
-            $nodes = (self::$roleNodesResolver)($userId);
-        } else {
-            $user = User::getUserById($userId);
-            $nodes = $user ? PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0)) : [];
-        }
+        $nodes = self::roleNodes($userId);
 
         return in_array('admin.root', $nodes, true)
-            || in_array(Permissions::ADMIN_SERVERS_VIEW, $nodes, true)
             || in_array(Permissions::ADMIN_SERVERS_EDIT, $nodes, true)
             || in_array(Permissions::ADMIN_SERVERS_DELETE, $nodes, true);
     }
@@ -70,6 +88,30 @@ class SubuserPermissionChecker
     public static function isSubuser(int $userId, int $serverId): bool
     {
         return self::subuserRow($userId, $serverId) !== null;
+    }
+
+    /**
+     * Whether the user is staff on this server (any admin.servers.* node incl. view).
+     */
+    public static function hasStaffServerAccess(int $userId, int $serverId): bool
+    {
+        if ($userId <= 0 || $serverId <= 0) {
+            return false;
+        }
+        $nodes = self::roleNodes($userId);
+        $staffNodes = [
+            'admin.root',
+            Permissions::ADMIN_SERVERS_VIEW,
+            Permissions::ADMIN_SERVERS_EDIT,
+            Permissions::ADMIN_SERVERS_DELETE,
+        ];
+        foreach ($staffNodes as $node) {
+            if (in_array($node, $nodes, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -85,9 +127,15 @@ class SubuserPermissionChecker
     {
         $subuser = self::subuserRow($userId, $serverId);
 
-        // No subuser row: only the owner or staff with server admin rights get everything.
+        // No subuser row: the owner or edit-capable staff get everything, staff holding
+        // only admin.servers.view keep the read-only subset (see VIEW_ONLY_PERMISSIONS).
         if (!$subuser) {
-            return self::hasFullAccess($userId, $serverId);
+            if (self::hasFullAccess($userId, $serverId)) {
+                return true;
+            }
+
+            return self::hasStaffServerAccess($userId, $serverId)
+                && in_array($permission, self::VIEW_ONLY_PERMISSIONS, true);
         }
 
         // Parse permissions from JSON
@@ -164,8 +212,13 @@ class SubuserPermissionChecker
         $subuser = self::subuserRow($userId, $serverId);
 
         if (!$subuser) {
-            // Owner or server admin: full permission set. Anyone else: nothing.
-            return self::hasFullAccess($userId, $serverId) ? null : [];
+            // Owner or edit-capable server admin: full permission set. Staff with view
+            // only: the read-only subset so the overview still renders. Anyone else: nothing.
+            if (self::hasFullAccess($userId, $serverId)) {
+                return null;
+            }
+
+            return self::hasStaffServerAccess($userId, $serverId) ? self::VIEW_ONLY_PERMISSIONS : [];
         }
 
         $permissions = [];
@@ -286,6 +339,19 @@ class SubuserPermissionChecker
         ];
 
         return $permissionMap[$controller][$action] ?? null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function roleNodes(int $userId): array
+    {
+        if (self::$roleNodesResolver !== null) {
+            return (self::$roleNodesResolver)($userId);
+        }
+        $user = User::getUserById($userId);
+
+        return $user ? PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0)) : [];
     }
 
     private static function subuserRow(int $userId, int $serverId): ?array

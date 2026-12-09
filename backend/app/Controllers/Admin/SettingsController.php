@@ -370,6 +370,7 @@ class SettingsController
                 ConfigInterface::LOGIN_DEFAULT_METHOD,
                 ConfigInterface::LOGIN_METHODS_ORDER,
                 ConfigInterface::LOGIN_HIDDEN_METHODS,
+                ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN,
             ],
         ],
         'telemetry' => [
@@ -1553,15 +1554,15 @@ class SettingsController
             ],
             ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH => [
                 'name' => ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH,
-                'value' => $this->app
+                'value' => \App\Middleware\AuthMiddleware::normalizePublicKeyAuthMode($this->app
                     ->getConfig()
-                    ->getSetting(ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH, 'true'),
-                'description' => 'Allow API clients to authenticate with their public key as a Bearer token (set to false to require the private key)',
+                    ->getSetting(ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH, 'legacy')),
+                'description' => 'Public key sign-in for API clients (deprecated). legacy: keys created before v1.5.8 may still use their public key as a Bearer token. false: only the private key works.',
                 'type' => 'select',
                 'required' => true,
-                'placeholder' => 'true',
+                'placeholder' => 'legacy',
                 'validation' => 'required|string|max:255',
-                'options' => ['true', 'false'],
+                'options' => ['legacy', 'false'],
                 'category' => 'app',
             ],
             ConfigInterface::APP_TIMEZONE => [
@@ -2361,6 +2362,19 @@ class SettingsController
                 'validation' => 'required|string|max:255',
                 'options' => ['true', 'false'],
                 'category' => 'security',
+            ],
+            ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN => [
+                'name' => ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN, 'false') === 'true' ? 'true' : 'false',
+                'description' => 'Accept an OIDC id_token whose signature cannot be checked (provider without a usable JWKS). Off by default; invalid tokens are always rejected.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'false',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'auth_page',
             ],
             ConfigInterface::LOGIN_DEFAULT_METHOD => [
                 'name' => ConfigInterface::LOGIN_DEFAULT_METHOD,

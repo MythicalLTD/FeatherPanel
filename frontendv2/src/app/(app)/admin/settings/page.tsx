@@ -102,6 +102,7 @@ const ADMIN_SETTING_DISPLAY_NAMES: Record<string, string> = {
     login_default_method: 'Default login method',
     login_methods_order: 'Login methods order',
     login_hidden_methods: 'Hidden login methods',
+    oidc_allow_unverified_id_token: 'Allow OIDC id_tokens without a checkable signature',
     vnc_proxy_via_panel: 'Proxy VNC via panel',
     vnc_use_pve_redirect: 'Open Proxmox noVNC in new tab',
 };

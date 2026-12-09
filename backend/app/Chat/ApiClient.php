@@ -85,6 +85,10 @@ class ApiClient
         // index - it does not let anyone recover or forge the private key.
         $data = array_merge($data, self::preparePrivateKeyForStorage($data['private_key']));
 
+        // New keys keep the public and the private key apart: only keys that existed
+        // before v1.5.8 may still sign in with their public key.
+        unset($data['public_key_auth'], $data['public_key_auth_last_used_at']);
+
         $pdo = Database::getPdoConnection();
         $data = Database::filterColumns(self::$table, $data);
         if ($data === []) {
@@ -305,6 +309,26 @@ class ApiClient
 
             return false;
         }
+    }
+
+    /**
+     * Record that a key signed in with its public key. Written at most once per
+     * hour per key, so busy integrations do not turn every request into a write.
+     */
+    public static function markPublicKeyAuthUsed(int $id, ?string $lastUsedAt): void
+    {
+        if ($id <= 0) {
+            return;
+        }
+        if ($lastUsedAt !== null && $lastUsedAt !== '') {
+            $last = strtotime($lastUsedAt . ' UTC');
+            if ($last !== false && time() - $last < 3600) {
+                return;
+            }
+        }
+        $pdo = Database::getPdoConnection();
+        $stmt = $pdo->prepare('UPDATE ' . self::$table . ' SET public_key_auth_last_used_at = UTC_TIMESTAMP() WHERE id = :id');
+        $stmt->execute(['id' => $id]);
     }
 
     /**

@@ -280,6 +280,7 @@
             "tokenFailed": "Could not complete sign-in with the provider.",
             "discoveryFailed": "Could not reach the sign-in provider.",
             "invalidIdToken": "The identity token from the provider could not be verified.",
+            "unverifiedIdToken": "The signature of the identity token from the provider could not be checked. Ask an administrator to check the OIDC provider settings.",
             "missingSubject": "The provider did not return an account identifier.",
             "userFailed": "Could not read your profile from the provider.",
             "emailDomainNotAllowed": "Your email domain is not allowed to sign in here.",
@@ -786,6 +787,8 @@
             "INVALID_API_CLIENT": "Invalid API client",
             "INVALID_API_CLIENT_ID": "Invalid API client ID",
             "INVALID_API_KEY": "Invalid API key",
+            "API_KEY_ACTION_FORBIDDEN": "This action requires a signed-in browser session.",
+            "PUBLIC_KEY_AUTH_ENABLE_NOT_ALLOWED": "Public key sign-in can only be turned off",
             "INVALID_APP_LOGO_URL": "appLogo must be a valid URL",
             "INVALID_APP_NAME_LENGTH": "appName is too long",
             "INVALID_ARGS": "Missing uuidShort or accountId",
@@ -1356,7 +1359,7 @@
             "PROXY_LIMIT_REACHED": "You have reached the maximum number of proxies ({$maxAllowed}) for this server",
             "PROXY_NOT_FOUND": "Proxy not found",
             "PTERODACTYL_IMPORT_DEPRECATED": "Direct HTTP import is no longer supported. Please use the Pterodactyl Migration Agent (curl -sSL https://get.featherpanel.com/stable.sh | bash).",
-            "PUBLIC_API_KEY_NOT_ALLOWED": "Public API keys cannot be used as Bearer tokens. Use the private key, or set api_clients_allow_public_key_auth=true.",
+            "PUBLIC_API_KEY_NOT_ALLOWED": "The public key of this API client cannot be used as a Bearer token. Use the private key.",
             "PUBLIC_KEY_EMPTY": "Public key cannot be empty",
             "PUBLIC_KEY_REQUIRED": "Public key is required",
             "PURCHASE_FAILED": "Purchase failed",
@@ -2684,6 +2687,7 @@
         "oidcEmailNotVerified": "Your OIDC email address is not verified. Verify your email with the identity provider, then try again.",
         "oidcInvalidAudience": "The OIDC token audience does not match this client.",
         "oidcInvalidIdToken": "The identity provider returned an invalid OIDC ID token.",
+        "oidcUnverifiedIdToken": "The signature of the OIDC ID token from the identity provider could not be checked. Ask an administrator to check the OIDC provider settings.",
         "oidcInvalidIssuer": "The OIDC token issuer does not match the configured provider.",
         "oidcInvalidState": "The OIDC login session expired or is invalid. Please try again.",
         "oidcMissingCode": "The identity provider did not return an authorization code.",
@@ -2877,7 +2881,17 @@
             "notifyEnabledHint": "Email notifications are enabled for blocked (non-allowed) IP attempts.",
             "ipRestrictedLabel": "This key is restricted to specific IP addresses.",
             "badges": {
-                "ipLocked": "IP restricted"
+                "ipLocked": "IP restricted",
+                "publicKeyAuth": "Public key sign-in (legacy)"
+            },
+            "publicKeyAuth": {
+                "noticeTitle": "Some keys still accept their public key as a credential",
+                "noticeBody": "{count} key(s) created before v1.5.8 can still sign in with the public key. This is deprecated and will be removed. Switch your integrations to the private key, then turn public key sign-in off or regenerate the key.",
+                "detail": "This key was created before v1.5.8 and still accepts its public key as a Bearer token. Use the private key instead, then turn this off.",
+                "lastUsed": "Last public key sign-in: {date}",
+                "never": "never",
+                "disable": "Turn off public key sign-in",
+                "disabled": "Public key sign-in turned off for this key"
             },
             "oauth2": {
                 "consentButton": "OAuth2 Consent",

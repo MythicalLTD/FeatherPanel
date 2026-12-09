@@ -650,7 +650,7 @@ class ApiClientController
             return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
         }
 
-        $allowedFields = ['name', 'allowed_ips', 'notify_foreign_ip'];
+        $allowedFields = ['name', 'allowed_ips', 'notify_foreign_ip', 'public_key_auth'];
         $validData = [];
         foreach ($data as $key => $value) {
             if (in_array($key, $allowedFields, true)) {
@@ -660,6 +660,14 @@ class ApiClientController
 
         if (empty($validData)) {
             return ApiResponse::error('No valid fields to update', 'NO_VALID_FIELDS', 400);
+        }
+
+        // Public-key sign-in can only be turned off here; new keys never get it.
+        if (array_key_exists('public_key_auth', $validData)) {
+            if (!in_array($validData['public_key_auth'], [false, 0, '0', 'false'], true)) {
+                return ApiResponse::error('Public key sign-in can only be turned off', 'PUBLIC_KEY_AUTH_ENABLE_NOT_ALLOWED', 400);
+            }
+            $validData['public_key_auth'] = 0;
         }
 
         if (isset($validData['name']) && !is_string($validData['name'])) {
@@ -878,9 +886,11 @@ class ApiClientController
         $newPrivateKey = $this->generateApiKey();
 
         // Update the API client with new keys
+        // New key material only signs in with the private key.
         $success = ApiClient::updateApiClient($id, [
             'public_key' => $newPublicKey,
             'private_key' => $newPrivateKey,
+            'public_key_auth' => 0,
         ]);
 
         if (!$success) {
