@@ -18,6 +18,7 @@
 namespace App\Controllers\Admin;
 
 use App\Chat\VmIso;
+use App\Services\NodeVisibilityService;
 use App\Chat\VmNode;
 use App\Chat\Activity;
 use App\Helpers\ApiResponse;
@@ -44,12 +45,13 @@ class VmIsosController
     {
         $kind = (string) $request->query->get('kind', 'provider');
         $approval = $request->query->get('approval');
+        $allowedVmNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
 
         return ApiResponse::success([
-            'isos' => array_map([self::class, 'serialize'], VmIso::listForAdmin($kind, is_string($approval) && $approval !== '' ? $approval : null, trim((string) $request->query->get('search', '')))),
-            'pending_count' => VmIso::countPendingApproval(),
+            'isos' => array_map([self::class, 'serialize'], VmIso::listForAdmin($kind, is_string($approval) && $approval !== '' ? $approval : null, trim((string) $request->query->get('search', '')), $allowedVmNodeIds)),
+            'pending_count' => VmIso::countPendingApproval($allowedVmNodeIds),
             'categories' => VmIso::CATEGORIES,
-            'user_storage' => self::aggregateUserIsoStorages(),
+            'user_storage' => self::aggregateUserIsoStorages($allowedVmNodeIds),
         ], 'ISOs fetched', 200);
     }
 
@@ -58,7 +60,11 @@ class VmIsosController
     ], responses: [new OA\Response(response: 200, description: 'ISO files')])]
     public function scan(Request $request): Response
     {
-        $vmNode = VmNode::getVmNodeById((int) $request->query->get('vm_node_id', 0));
+        $vmNodeId = (int) $request->query->get('vm_node_id', 0);
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', $vmNodeId)) {
+            return ApiResponse::error('VM node not found', 'VM_NODE_NOT_FOUND', 404);
+        }
+        $vmNode = VmNode::getVmNodeById($vmNodeId);
         if (!$vmNode) {
             return ApiResponse::error('VM node not found', 'VM_NODE_NOT_FOUND', 404);
         }
@@ -115,7 +121,7 @@ class VmIsosController
     public function update(Request $request, int $id): Response
     {
         $row = VmIso::getById($id);
-        if ($row === null) {
+        if ($row === null || ($row['vm_node_id'] !== null && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) $row['vm_node_id']))) {
             return ApiResponse::error('ISO not found', 'ISO_NOT_FOUND', 404);
         }
         $data = $this->validate($request, false);
@@ -136,7 +142,7 @@ class VmIsosController
     public function delete(Request $request, int $id): Response
     {
         $row = VmIso::getById($id);
-        if ($row === null) {
+        if ($row === null || ($row['vm_node_id'] !== null && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) $row['vm_node_id']))) {
             return ApiResponse::error('ISO not found', 'ISO_NOT_FOUND', 404);
         }
         if ($row['kind'] === 'user' && $row['status'] !== 'failed' && !$this->deleteUserFile($row)) {
@@ -192,7 +198,7 @@ class VmIsosController
     private function moderate(Request $request, int $id, string $approval): Response
     {
         $row = VmIso::getById($id);
-        if ($row === null || $row['kind'] !== 'user') {
+        if ($row === null || $row['kind'] !== 'user' || ($row['vm_node_id'] !== null && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) $row['vm_node_id']))) {
             return ApiResponse::error('User ISO not found', 'ISO_NOT_FOUND', 404);
         }
         if ($approval === 'rejected' && $row['status'] !== 'failed' && !$this->deleteUserFile($row)) {
@@ -223,10 +229,18 @@ class VmIsosController
     /**
      * Human-readable summary of per-node user ISO storages (plus legacy global fallback).
      */
-    private static function aggregateUserIsoStorages(): string
+    private static function aggregateUserIsoStorages(?array $allowedVmNodeIds = null): string
     {
+        if ($allowedVmNodeIds !== null && $allowedVmNodeIds === []) {
+            return '';
+        }
         $storages = [];
-        foreach (VmNode::getAllVmNodes() as $node) {
+        $nodes = VmNode::getAllVmNodes();
+        if ($allowedVmNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedVmNodeIds, true);
+            $nodes = array_values(array_filter($nodes, static fn (array $node): bool => isset($allowedLookup[(int) ($node['id'] ?? 0)])));
+        }
+        foreach ($nodes as $node) {
             $value = IsoLibrary::userStorage($node);
             if ($value !== '') {
                 $storages[$value] = true;
@@ -274,7 +288,7 @@ class VmIsosController
         }
         if (array_key_exists('vm_node_id', $body)) {
             $nodeId = $body['vm_node_id'] === null || $body['vm_node_id'] === '' ? null : (int) $body['vm_node_id'];
-            if ($nodeId !== null && !VmNode::getVmNodeById($nodeId)) {
+            if ($nodeId !== null && (!VmNode::getVmNodeById($nodeId) || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', $nodeId))) {
                 return ApiResponse::error('VM node not found', 'VM_NODE_NOT_FOUND', 404);
             }
             $out['vm_node_id'] = $nodeId;

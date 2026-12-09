@@ -103,7 +103,7 @@ class VmIso
     }
 
     /** Admin listing with owner and node names. */
-    public static function listForAdmin(string $kind, ?string $approval = null, string $search = ''): array
+    public static function listForAdmin(string $kind, ?string $approval = null, string $search = '', ?array $allowedVmNodeIds = null): array
     {
         $where = ['i.kind = :kind'];
         $params = ['kind' => $kind === 'user' ? 'user' : 'provider'];
@@ -114,6 +114,20 @@ class VmIso
         if ($search !== '') {
             $where[] = '(i.name LIKE :q OR i.volid LIKE :q OR u.username LIKE :q)';
             $params['q'] = '%' . $search . '%';
+        }
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $where[] = 'i.vm_node_id IS NULL';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'visible_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where[] = '(i.vm_node_id IS NULL OR i.vm_node_id IN (' . implode(',', $holders) . '))';
+            }
         }
         $stmt = Database::getPdoConnection()->prepare(
             'SELECT i.*, u.username AS owner_username, u.uuid AS owner_uuid, n.name AS node_name, vi.hostname AS vm_hostname
@@ -130,8 +144,27 @@ class VmIso
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    public static function countPendingApproval(): int
+    public static function countPendingApproval(?array $allowedVmNodeIds = null): int
     {
-        return (int) Database::getPdoConnection()->query('SELECT COUNT(*) FROM ' . self::$table . " WHERE kind = 'user' AND approval = 'pending'")->fetchColumn();
+        $sql = 'SELECT COUNT(*) FROM ' . self::$table . " WHERE kind = 'user' AND approval = 'pending'";
+        $params = [];
+        if ($allowedVmNodeIds !== null) {
+            $allowedVmNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedVmNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedVmNodeIds === []) {
+                $sql .= ' AND vm_node_id IS NULL';
+            } else {
+                $holders = [];
+                foreach ($allowedVmNodeIds as $index => $nodeId) {
+                    $key = 'visible_vm_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $sql .= ' AND (vm_node_id IS NULL OR vm_node_id IN (' . implode(',', $holders) . '))';
+            }
+        }
+        $stmt = Database::getPdoConnection()->prepare($sql);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
     }
 }

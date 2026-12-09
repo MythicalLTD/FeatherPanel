@@ -576,6 +576,20 @@ class Backup
             $where[] = 'COALESCE(s.node_id, b.node_id) = :node_id';
             $params['node_id'] = (int) $filters['node_id'];
         }
+        if (array_key_exists('allowed_node_ids', $filters) && $filters['allowed_node_ids'] !== null) {
+            $allowedNodeIds = array_values(array_unique(array_filter(array_map('intval', (array) $filters['allowed_node_ids']), static fn (int $id): bool => $id > 0)));
+            if ($allowedNodeIds === []) {
+                $where[] = '1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedNodeIds as $index => $nodeId) {
+                    $key = 'allowed_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where[] = 'COALESCE(s.node_id, b.node_id) IN (' . implode(',', $holders) . ')';
+            }
+        }
         if (!empty($filters['owner_id'])) {
             $where[] = 'COALESCE(s.owner_id, b.owner_id) = :owner_id';
             $params['owner_id'] = (int) $filters['owner_id'];
