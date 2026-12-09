@@ -232,6 +232,47 @@ final class NodeVisibilityService
         ));
     }
 
+
+    /**
+     * Remove a deleted node from every policy of its family. An enabled policy
+     * that loses its final node remains enabled and therefore denies all nodes.
+     */
+    public static function removeNodeFromPolicies(string $nodeType, int $nodeId): void
+    {
+        self::assertNodeType($nodeType);
+        if ($nodeId <= 0) {
+            return;
+        }
+
+        $pdo = Database::getPdoConnection();
+        $stmt = $pdo->prepare(
+            'DELETE FROM featherpanel_node_visibility_allowed_nodes
+             WHERE node_id = :node_id
+               AND policy_id IN (
+                   SELECT id FROM featherpanel_node_visibility_policies WHERE node_type = :node_type
+               )'
+        );
+        $stmt->execute(['node_id' => $nodeId, 'node_type' => $nodeType]);
+    }
+
+    /**
+     * Delete a subject's policies and their allowed-node rows.
+     */
+    public static function deletePoliciesForSubject(string $subjectType, string $subjectId): void
+    {
+        self::assertSubjectType($subjectType);
+        if ($subjectId === '') {
+            return;
+        }
+
+        $pdo = Database::getPdoConnection();
+        $stmt = $pdo->prepare(
+            'DELETE FROM featherpanel_node_visibility_policies WHERE subject_type = :subject_type AND subject_id = :subject_id'
+        );
+        $stmt->execute(['subject_type' => $subjectType, 'subject_id' => $subjectId]);
+    }
+
+
     private static function assertSubjectType(string $subjectType): void
     {
         if (!in_array($subjectType, ['user', 'role'], true)) {

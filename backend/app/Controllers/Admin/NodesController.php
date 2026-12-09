@@ -711,6 +711,7 @@ class NodesController
         if (!$success) {
             return ApiResponse::error('Failed to delete node', 'NODE_DELETE_FAILED', 400);
         }
+        NodeVisibilityService::removeNodeFromPolicies('wings', $id);
         NodeMetricsSetting::deleteForNode(NodeMetricsSetting::KIND_WINGS, $id);
         NodeDaemonObservability::forget(NodeDaemonObservability::KIND_WINGS, $id);
         Activity::createActivity([

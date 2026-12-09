@@ -596,6 +596,7 @@ class VmNodesController
             return ApiResponse::error('Failed to delete VM node', 'VM_NODE_DELETE_FAILED', 400);
         }
 
+        NodeVisibilityService::removeNodeFromPolicies('vm', $id);
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
             'name' => 'delete_vm_node',

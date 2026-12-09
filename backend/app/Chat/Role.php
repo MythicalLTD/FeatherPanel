@@ -147,6 +147,8 @@ class Role
 
         $success = $stmt->execute(['id' => $id]);
         if ($success) {
+            $policyDelete = $pdo->prepare("DELETE FROM featherpanel_node_visibility_policies WHERE subject_type = 'role' AND subject_id = :subject_id");
+            $policyDelete->execute(['subject_id' => (string) $id]);
             PermissionHelper::clearRolePermissionCache($id);
         }
 

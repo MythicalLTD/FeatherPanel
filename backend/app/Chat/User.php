@@ -450,10 +450,18 @@ class User
             return false;
         }
         $pdo = Database::getPdoConnection();
+        $uuidStmt = $pdo->prepare('SELECT uuid FROM ' . self::$table . ' WHERE id = :id LIMIT 1');
+        $uuidStmt->execute(['id' => $id]);
+        $uuid = $uuidStmt->fetchColumn();
         $sql = 'DELETE FROM ' . self::$table . ' WHERE id = :id';
         $stmt = $pdo->prepare($sql);
+        $success = $stmt->execute(['id' => $id]);
+        if ($success && is_string($uuid) && $uuid !== '') {
+            $policyDelete = $pdo->prepare("DELETE FROM featherpanel_node_visibility_policies WHERE subject_type = 'user' AND subject_id = :subject_id");
+            $policyDelete->execute(['subject_id' => $uuid]);
+        }
 
-        return $stmt->execute(['id' => $id]);
+        return $success;
     }
 
     /**
