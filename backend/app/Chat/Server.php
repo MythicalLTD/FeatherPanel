@@ -532,6 +532,7 @@ class Server
         ?string $status = null,
         ?int $locationId = null,
         ?string $statusFilter = null,
+        ?array $allowedNodeIds = null,
     ): array {
         $pdo = Database::getPdoConnection();
 
@@ -555,6 +556,7 @@ class Server
             $externalId,
             $status,
             $locationId,
+            $allowedNodeIds,
         );
         if ($statusFilter !== null && isset(self::STATUS_FILTERS[$statusFilter])) {
             $where[] = '(' . self::STATUS_FILTERS[$statusFilter] . ')';
@@ -809,6 +811,7 @@ class Server
         ?string $externalId = null,
         ?string $status = null,
         ?int $locationId = null,
+        ?array $allowedNodeIds = null,
     ): int {
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT COUNT(*) FROM ' . self::$table;
@@ -825,6 +828,7 @@ class Server
             $externalId,
             $status,
             $locationId,
+            $allowedNodeIds,
         );
         if (!empty($where)) {
             $sql .= ' WHERE ' . implode(' AND ', $where);
@@ -856,6 +860,7 @@ class Server
         ?string $uuidShort = null,
         ?string $externalId = null,
         ?int $locationId = null,
+        ?array $allowedNodeIds = null,
     ): array {
         [$where, $params] = self::serverListConditions(
             $search,
@@ -870,6 +875,7 @@ class Server
             $externalId,
             null,
             $locationId,
+            $allowedNodeIds,
         );
         $columns = [];
         foreach (self::STATUS_FILTERS as $key => $condition) {
@@ -1078,6 +1084,7 @@ class Server
         ?string $externalId,
         ?string $status,
         ?int $locationId,
+        ?array $allowedNodeIds = null,
     ): array {
         $where = [];
         $params = [];
@@ -1140,6 +1147,21 @@ class Server
         if ($locationId !== null) {
             $where[] = 'node_id IN (SELECT id FROM featherpanel_nodes WHERE location_id = :location_id)';
             $params['location_id'] = $locationId;
+        }
+
+        if ($allowedNodeIds !== null) {
+            $allowedNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedNodeIds === []) {
+                $where[] = '1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedNodeIds as $index => $nodeId) {
+                    $key = 'allowed_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where[] = 'node_id IN (' . implode(',', $holders) . ')';
+            }
         }
 
         return [$where, $params];
