@@ -56,7 +56,7 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
             }
             return $next($request);
         }
-        if (preg_match('#^/api/admin/webspaces/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:/|$)#i', $path, $matches) === 1) {
+        if (preg_match('#^/api/admin/webspaces/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:/|$)#i', $path, $matches) === 1) {
             $space = WebSpace::getByUuid($matches[1]);
             if (!$space || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($space['web_node_id'] ?? 0))) {
                 return ApiResponse::error('WebSpace not found', 'WEBSPACE_NOT_FOUND', 404);
