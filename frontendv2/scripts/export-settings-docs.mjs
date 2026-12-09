@@ -315,7 +315,7 @@ ${Object.values(settings)
     .sort((a, b) => a.key.localeCompare(b.key))
     .map(
         (s) =>
-            `| [\`${s.key}\`](./${s.key}.md) | \`${s.category}\` | \`${s.type}\` | ${s.description.replace(/\|/g, '\\|')} |`,
+            `| [\`${s.key}\`](./${s.key}.md) | \`${s.category}\` | \`${s.type}\` | ${escapeMarkdownTableCell(s.description)} |`,
     )
     .join('\n')}
 `;
