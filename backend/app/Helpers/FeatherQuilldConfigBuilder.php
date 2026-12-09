@@ -434,7 +434,7 @@ class FeatherQuilldConfigBuilder
     private static function resolvePanelAppName(): string
     {
         try {
-            $name = App::getInstance(true)->getConfig()->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel');
+            $name = App::getInstance(true)->getConfig()->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames');
             $name = is_string($name) ? trim($name) : '';
 
             return $name !== '' ? $name : 'FeatherPanel';

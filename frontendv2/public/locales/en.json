@@ -1331,8 +1331,8 @@
             "PLUGIN_ROUTE_FAILED": "This plugin route could not be completed",
             "PLUGIN_UNAVAILABLE": "This plugin is unavailable",
             "PORT_RANGE_TOO_LARGE": "Port range too large. Maximum 1000 ports allowed per request",
-            "INVALID_FREE_CLAIM_METHOD": "Choose how you supported FeatherPanel: star or share.",
-            "PREMIUM_REQUIRED": "This extra is part of FeatherPanel Premium, an optional donation. You can also get it for free by starring the repo or spreading the word.",
+            "INVALID_FREE_CLAIM_METHOD": "Choose how you supported WorkBestGames: star or share.",
+            "PREMIUM_REQUIRED": "This extra is part of WorkBestGames Premium, an optional donation. You can also get it for free by starring the repo or spreading the word.",
             "PRIMARY_ALLOCATION_CLEANUP_FAILED": "Failed to unassign previous primary allocation",
             "PRIMARY_ALLOCATION_DELETE": "Cannot delete primary allocation",
             "PRIMARY_ALLOCATION_NOT_FOUND": "Server primary allocation not found",
@@ -2058,7 +2058,7 @@
     "branding": {
         "running_on": "Running on {name} {version}",
         "copyright": "{company}",
-        "powered_by": "Powered by FeatherPanel"
+        "powered_by": "Source code (AGPL-3.0)"
     },
     "links": {
         "aria_label": "Panel links",
@@ -3192,9 +3192,9 @@
             "connect": "Connect {provider}",
             "connectTitle": "Connect {provider}",
             "connectDescription": {
-                "gdrive": "You will sign in with Google and allow access. The panel can only see the files it creates, in a \"FeatherPanel Backups\" folder.",
-                "dropbox": "You will sign in with Dropbox and allow access. The panel only gets its own app folder (Apps/FeatherPanel), where backups go to \"FeatherPanel Backups\".",
-                "onedrive": "You will sign in with Microsoft and allow access. The panel only gets its own app folder in your OneDrive (Apps/FeatherPanel)."
+                "gdrive": "You will sign in with Google and allow access. The panel can only see the files it creates, in a \"WorkBestGames Backups\" folder.",
+                "dropbox": "You will sign in with Dropbox and allow access. The panel only gets its own app folder (Apps/WorkBestGames), where backups go to \"WorkBestGames Backups\".",
+                "onedrive": "You will sign in with Microsoft and allow access. The panel only gets its own app folder in your OneDrive (Apps/WorkBestGames)."
             },
             "connectNote": {
                 "gdrive": "You can disconnect at any time here or in your Google account settings. Backups use your own storage quota.",
@@ -4113,7 +4113,7 @@
             "security": "Security",
             "settings": "Settings",
             "system": "System",
-            "myfeatherpanel": "MyFeatherPanel",
+            "myfeatherpanel": "MyWorkBestGames",
             "developer": "Developer",
             "feathercloud": "FeatherCloud",
             "tickets": "Tickets",
@@ -4173,8 +4173,8 @@
             "panelMarketplace": "Panel Marketplace",
             "cloudManagement": "Cloud Management",
             "cloudConnections": "Cloud Connections",
-            "featherpanelPremium": "FeatherPanel Premium",
-            "myFeatherPanel": "MyFeatherPanel",
+            "featherpanelPremium": "WorkBestGames Premium",
+            "myFeatherPanel": "MyWorkBestGames",
             "reportIssue": "Report an Issue",
             "suggestFeature": "Suggest a New Thing",
             "knowledgebase": "Knowledge Base",
@@ -4415,7 +4415,7 @@
             "node_needs_updates_one": "{count} node needs updates"
         },
         "panel": {
-            "title": "FeatherPanel",
+            "title": "WorkBestGames",
             "current": "Current Version",
             "latest": "Latest Version",
             "up_to_date": "Panel is up to date",
@@ -4482,7 +4482,7 @@
         },
         "integrity": {
             "title": "System Integrity & Infrastructure Health",
-            "description": "FeatherPanel checks Wings nodes and marketplace plugins for newer versions so you can keep them current.",
+            "description": "WorkBestGames checks Wings nodes and marketplace plugins for newer versions so you can keep them current.",
             "note": "Updates are non-destructive and preserve all your configurations.",
             "view_docs": "View Documentation"
         },
@@ -4499,8 +4499,8 @@
         "column_version": "Version",
         "column_status": "Status",
         "hero": {
-            "available_title": "FeatherPanel {version} is available",
-            "latest_title": "FeatherPanel is up to date",
+            "available_title": "WorkBestGames {version} is available",
+            "latest_title": "WorkBestGames is up to date",
             "channel": "Channel",
             "php": "PHP",
             "running": "running {version}",
@@ -4610,7 +4610,7 @@
         "copyEmail": "Copy email",
         "showEmail": "Show email",
         "hideEmail": "Hide email",
-        "poweredBy": "powered by featherpanel",
+        "poweredBy": "source code",
         "localStorageMenu": "Browser storage",
         "localStorageDefaultAppName": "Hosting panel",
         "localStorageTitle": "{appName} browser storage",
@@ -7787,7 +7787,7 @@
             "title": "Recommended Partners",
             "description": "Affiliate hosting partners for game and VDS infrastructure.",
             "banner_title": "Sponsors & Affiliates",
-            "banner_description": "These partners help us keep FeatherPanel free and actively maintained.",
+            "banner_description": "These partners help us keep WorkBestGames free and actively maintained.",
             "hide_this": "Hide this",
             "hide_confirm": "Hide this section permanently on this browser?",
             "hide_cancel_title": "Okay :(((",
@@ -7812,8 +7812,8 @@
             "port_speeds": "Port Speeds",
             "ddos_protection": "DDoS Protection",
             "features": "Features",
-            "support_title": "Support FeatherPanel",
-            "support_description": "Affiliate purchases and sponsorships help us keep FeatherPanel free. You can support us with partner purchases, addons at my.mythicalsystems.org, or direct donations.",
+            "support_title": "Support WorkBestGames",
+            "support_description": "Affiliate purchases and sponsorships help us keep WorkBestGames free. You can support us with partner purchases, addons at my.mythicalsystems.org, or direct donations.",
             "support_cloud": "Buy Addons",
             "support_github": "GitHub Sponsors",
             "support_paypal": "PayPal",
@@ -8242,8 +8242,8 @@
                 "flag_none": "None",
                 "type": "Location Type",
                 "type_description": "Each location serves one infrastructure type only. The type is permanent and cannot be changed after creation.",
-                "webhosting_alpha_title": "FeatherPanel WebHosting is still in ALPHA",
-                "webhosting_alpha_description": "Bugs, outages, or data loss may occur. To the extent permitted by applicable law, FeatherPanel and its developers are not liable for damages, losses, or issues arising from use of this alpha feature. Please report problems so we can fix them. Thank you for supporting FeatherPanel!",
+                "webhosting_alpha_title": "WorkBestGames WebHosting is still in ALPHA",
+                "webhosting_alpha_description": "Bugs, outages, or data loss may occur. To the extent permitted by applicable law, WorkBestGames and its developers are not liable for damages, losses, or issues arising from use of this alpha feature. Please report problems so we can fix them. Thank you for supporting WorkBestGames!",
                 "webhosting_alpha_consent": "I understand the alpha risks and agree to the notice above.",
                 "webhosting_alpha_required": "Please agree to the WebHosting alpha notice before creating this location.",
                 "type_immutable_notice": "Location type is permanent and was set when this location was created.",
@@ -8345,7 +8345,7 @@
                 "field_description": "Description (optional)",
                 "field_lxc_root_password": "Default LXC root password",
                 "field_lxc_root_password_placeholder": "e.g. P@ssw0rd (shown to users after deploy)",
-                "field_lxc_root_password_help": "Informational only. FeatherPanel does not change the root password on the container; this value is just displayed to users as the default root password for LXC instances created from this template.",
+                "field_lxc_root_password_help": "Informational only. WorkBestGames does not change the root password on the container; this value is just displayed to users as the default root password for LXC instances created from this template.",
                 "security_recommendation": "Security Recommendation",
                 "lxc_security_warning": "LXC is not recommended for public hosting due to security risks.",
                 "create_success": "Template added successfully.",
@@ -8353,7 +8353,7 @@
                 "delete_success": "Template deleted.",
                 "delete_failed": "Failed to delete template.",
                 "delete_confirm_title": "Delete template?",
-                "delete_confirm_desc": "This only removes the template from FeatherPanel. The VM on Proxmox is not affected."
+                "delete_confirm_desc": "This only removes the template from WorkBestGames. The VM on Proxmox is not affected."
             },
             "info": {
                 "version_title": "Proxmox VE Version",
@@ -8382,7 +8382,7 @@
             },
             "form": {
                 "create_title": "Create VDS Node",
-                "create_description": "Connect a new Proxmox hypervisor to FeatherPanel using a PVE API token.",
+                "create_description": "Connect a new Proxmox hypervisor to WorkBestGames using a PVE API token.",
                 "create_short": "Create VDS Node",
                 "edit_title": "Edit VDS Node",
                 "edit_description": "Update Proxmox connection details, location and network settings.",
@@ -8488,7 +8488,7 @@
                 "success": "Connected {count} node(s) returned in {ms}ms.",
                 "failed": "Connection failed.",
                 "token_setup_reminder_title": "Token setup reminder",
-                "token_setup_reminder_description": "Use a Proxmox API token created for the intended account, and verify the permissions match the actions FeatherPanel will perform on this node.",
+                "token_setup_reminder_description": "Use a Proxmox API token created for the intended account, and verify the permissions match the actions WorkBestGames will perform on this node.",
                 "vnc_upstream_title": "VNC console upstream",
                 "vnc_upstream_description": "Where async-runner opens the Proxmox VNC WebSocket when “Proxy VNC via panel” is enabled. Leave empty to reuse the API hostname above.",
                 "vnc_upstream_hint_title": "Needed behind Cloudflare / Access",
@@ -8642,11 +8642,11 @@
             "help": {
                 "what": {
                     "title": "What are VDS Nodes?",
-                    "description": "VDS nodes in FeatherPanel map to your Proxmox hypervisors and allow you to provision and manage virtual machines."
+                    "description": "VDS nodes in WorkBestGames map to your Proxmox hypervisors and allow you to provision and manage virtual machines."
                 },
                 "utility": {
                     "title": "How are they used?",
-                    "connect": "Connect Proxmox clusters to FeatherPanel using API tokens.",
+                    "connect": "Connect Proxmox clusters to WorkBestGames using API tokens.",
                     "monitor": "Monitor basic connectivity to each hypervisor from the panel.",
                     "mapLocations": "Bind each VDS node to a VPS location so customers know where their VMs live."
                 },
@@ -8656,7 +8656,7 @@
                 },
                 "proxmox": {
                     "title": "Proxmox Integration",
-                    "p1": "FeatherPanel talks to Proxmox using PVE API tokens over HTTPS, so your credentials never need to be entered directly on each node.",
+                    "p1": "WorkBestGames talks to Proxmox using PVE API tokens over HTTPS, so your credentials never need to be entered directly on each node.",
                     "p2": "Use the connection test action to quickly verify that your token, host, and SSL configuration are valid."
                 }
             },
@@ -8742,7 +8742,7 @@
                     "step1": "1. Download latest cloud images on your Proxmox node",
                     "step2": "2. Create a Debian 13 cloud-init template (example VMID 9000)",
                     "step3": "3. Create an Ubuntu 24.04 cloud-init template (example VMID 9001)",
-                    "step4": "4. Hook into FeatherPanel",
+                    "step4": "4. Hook into WorkBestGames",
                     "step5": "5. Avoid disk resize timeouts (recommended)",
                     "best_practice_title": "Best Practice: Why use VMs?"
                 },
@@ -8751,9 +8751,9 @@
                     "security_warning": "Security Warning",
                     "step1": "1. Download a Container Template",
                     "step2": "2. Create the Container",
-                    "step3": "3. Prepare for FeatherPanel (before converting to template)",
+                    "step3": "3. Prepare for WorkBestGames (before converting to template)",
                     "step4": "4. Convert to Template",
-                    "step5": "5. Hook into FeatherPanel"
+                    "step5": "5. Hook into WorkBestGames"
                 }
             }
         },
@@ -8854,7 +8854,7 @@
                     "description": "Templates are pre-built VM images (e.g. Ubuntu 22.04, Debian 12) that Proxmox clones when creating a new VM. For QEMU/KVM plans, creating an instance always uses a template the panel clones that VM and applies the plan's CPU, RAM and disk. LXC can use different flows.",
                     "how_to_setup": "How to set up templates",
                     "step1": "On your Proxmox host: create a VM, install the OS, clean it (e.g. remove machine-id, cloud-init if needed), then in the Proxmox UI right‑click the VM → Convert to template.",
-                    "step2": "In FeatherPanel: go to VM Nodes (VDS Nodes), open the node that runs that Proxmox host, and open the Templates tab. Add a template: give it a name and the Template VMID (the VMID of the template VM in Proxmox). Once registered, that template appears when creating a VM instance from a plan on this node."
+                    "step2": "In WorkBestGames: go to VM Nodes (VDS Nodes), open the node that runs that Proxmox host, and open the Templates tab. Add a template: give it a name and the Template VMID (the VMID of the template VM in Proxmox). Once registered, that template appears when creating a VM instance from a plan on this node."
                 }
             }
         },
@@ -8910,7 +8910,7 @@
             "create_ip_and_assign": "Create IP and assign",
             "initiating_creation": "Initiating VM creation…",
             "network_multi_hint": "Add or remove IPs (Proxmox net0, net1, …). Select IP from pool for each interface.",
-            "network_multi_qemu_hint": "Add or remove IPs for this VM. FeatherPanel will keep virtual NICs and cloud-init ipconfig entries aligned automatically.",
+            "network_multi_qemu_hint": "Add or remove IPs for this VM. WorkBestGames will keep virtual NICs and cloud-init ipconfig entries aligned automatically.",
             "add_ip": "Add IP",
             "primary_ip": "Primary",
             "secondary_ip": "Secondary",
@@ -8950,7 +8950,7 @@
             "reinstall_lxc_help": "Enter a new root password for the reinstalled LXC container.",
             "reinstall_lxc_password": "Root password",
             "lxc_root_password_label": "Default LXC root password",
-            "lxc_root_password_help": "This is the informational root password stored on the LXC template. FeatherPanel does not change the password on the container; this is for you to show the default credentials to users.",
+            "lxc_root_password_help": "This is the informational root password stored on the LXC template. WorkBestGames does not change the password on the container; this is for you to show the default credentials to users.",
             "lxc_root_password_show": "Show password",
             "lxc_root_password_hide": "Hide password",
             "lxc_root_password_copied": "Root password copied to clipboard.",
@@ -9248,13 +9248,13 @@
                 "daemon_type": "Daemon type",
                 "daemon_type_featherwings": "FeatherWings (recommended)",
                 "daemon_type_wings_rs": "Calagopus / wings-rs (performance)",
-                "daemon_type_recommended_title": "FeatherWings is recommended for FeatherPanel",
+                "daemon_type_recommended_title": "FeatherWings is recommended for WorkBestGames",
                 "daemon_type_recommended_body": "Choose FeatherWings if you want panel features such as trash, firewall, FastDL, proxy, import, share, modules, and self-update.",
                 "daemon_type_performance_title": "Calagopus is for peak performance only",
-                "daemon_type_performance_body": "Calagopus (wings-rs) is generally recommended only when raw performance is the priority. It has fewer features and does not support the full FeatherPanel feature set.",
+                "daemon_type_performance_body": "Calagopus (wings-rs) is generally recommended only when raw performance is the priority. It has fewer features and does not support the full WorkBestGames feature set.",
                 "daemon_type_last_warning_title": "Last warning",
-                "daemon_type_last_warning_body": "If you choose Calagopus, you will not have all FeatherPanel features. You also cannot change the daemon type for this node later.",
-                "daemon_type_confirm_checkbox": "I hereby confirm by clicking this checkbox that my choice of daemon is not changeable and I will not be able to change my daemon or use all FeatherPanel features with my choice.",
+                "daemon_type_last_warning_body": "If you choose Calagopus, you will not have all WorkBestGames features. You also cannot change the daemon type for this node later.",
+                "daemon_type_confirm_checkbox": "I hereby confirm by clicking this checkbox that my choice of daemon is not changeable and I will not be able to change my daemon or use all WorkBestGames features with my choice.",
                 "daemon_type_confirm_required": "You must confirm the Calagopus daemon choice before creating this node.",
                 "daemon_type_immutable_help": "Daemon type is set when the node is created and cannot be changed.",
                 "daemon_type_immutable": "Daemon type cannot be changed after the node is created.",
@@ -9386,7 +9386,7 @@
                 },
                 "wings": {
                     "title": "About Wings (the daemon)",
-                    "p1": "Wings is the daemon FeatherPanel uses to talk to your Docker host. It schedules and runs containers so game servers start and stop where you put them.",
+                    "p1": "Wings is the daemon WorkBestGames uses to talk to your Docker host. It schedules and runs containers so game servers start and stop where you put them.",
                     "p2": "Locations group regions; nodes are the machines Wings runs on. Together they give you health checks, resource limits, and a clear place to deploy each server."
                 }
             },
@@ -10602,16 +10602,16 @@
             },
             "update_banner": {
                 "title": "Update {version} available",
-                "message": "A newer FeatherPanel build is ready. Review release notes and update when convenient.",
+                "message": "A newer WorkBestGames build is ready. Review release notes and update when convenient.",
                 "action": "View updates"
             },
             "eula": {
                 "title": "End User License Agreement",
-                "subtitle": "Terms and conditions for using FeatherPanel"
+                "subtitle": "Terms and conditions for using WorkBestGames"
             }
         },
         "welcome": {
-            "running_version": "Running FeatherPanel {version}",
+            "running_version": "Running WorkBestGames {version}",
             "welcome_back": "Welcome back, ",
             "subtitle": "Here’s what’s happening across your panel.",
             "subtitle_update": "Update {version} is available • Review release notes when ready",
@@ -10697,16 +10697,16 @@
             "unknown_user": "Unknown user"
         },
         "donation_nudge": {
-            "title": "Enjoying FeatherPanel?",
-            "body": "FeatherPanel is free, non-profit and fiscally hosted by Hack Club HCB. If it helps you, a small donation keeps it going. You don't lose anything by skipping this.",
-            "donate": "Support FeatherPanel",
+            "title": "Enjoying WorkBestGames?",
+            "body": "WorkBestGames is free, non-profit and fiscally hosted by Hack Club HCB. If it helps you, a small donation keeps it going. You don't lose anything by skipping this.",
+            "donate": "Support WorkBestGames",
             "free": "Can't donate? Get Premium free",
             "dismiss": "Hide for 30 days"
         },
         "cloud_hub": {
-            "title": "MyFeatherPanel",
+            "title": "MyWorkBestGames",
             "description": "Cloud services, marketplace, and community",
-            "premium": "FeatherPanel Premium",
+            "premium": "WorkBestGames Premium",
             "premium_desc": "Optional donation to support the project",
             "marketplace": "Marketplace",
             "marketplace_desc": "Browse spells, plugins, and products",
@@ -10795,8 +10795,8 @@
                 "removed": "Removed"
             },
             "update_instructions": {
-                "title": "Update FeatherPanel",
-                "description": "To update your FeatherPanel installation, please log in to your server via SSH and run one of the following commands:",
+                "title": "Update WorkBestGames",
+                "description": "To update your WorkBestGames installation, please log in to your server via SSH and run one of the following commands:",
                 "ssh_method": "Using SSH:",
                 "curl_method": "Using cURL:",
                 "follow_process": "Follow the update process on your server after running the command.",
@@ -11309,7 +11309,7 @@
         },
         "marketplace": {
             "title": "FeatherCloud Marketplace",
-            "subtitle": "Browse and install extensions, spells, and translations to enhance your FeatherPanel experience",
+            "subtitle": "Browse and install extensions, spells, and translations to enhance your WorkBestGames experience",
             "index": {
                 "plugins": {
                     "title": "Plugins",
@@ -11318,7 +11318,7 @@
                 },
                 "spells": {
                     "title": "Spells",
-                    "description": "Server templates to run specific games and applications on FeatherPanel",
+                    "description": "Server templates to run specific games and applications on WorkBestGames",
                     "available": "Available"
                 },
                 "translations": {
@@ -11339,7 +11339,7 @@
                 },
                 "about": {
                     "title": "About the Marketplace",
-                    "description": "Browse official and community plugins and spells for FeatherPanel. Install what you need from here."
+                    "description": "Browse official and community plugins and spells for WorkBestGames. Install what you need from here."
                 },
                 "browse": "Browse",
                 "tips": {
@@ -11357,12 +11357,12 @@
             "plugins": {
                 "title": "Plugins",
                 "installed": "Installed",
-                "subtitle": "FeatherPanel plugins from Mythic marketplace browse, review, and install.",
+                "subtitle": "WorkBestGames plugins from Mythic marketplace browse, review, and install.",
                 "back": "Back to Marketplace",
                 "marketplace": "Marketplace",
                 "refresh": "Refresh",
                 "loading_error": "Failed to load Mythic store",
-                "credentials_error": "Mythic Cloud is not linked. Connect under MyFeatherPanel → Cloud Connections.",
+                "credentials_error": "Mythic Cloud is not linked. Connect under MyWorkBestGames → Cloud Connections.",
                 "not_linked": {
                     "title": "Not linked",
                     "action": "Open Cloud Connections"
@@ -11383,9 +11383,9 @@
                     "free": "Free",
                     "paid": "Paid"
                 },
-                "search_placeholder": "Search FeatherPanel plugins…",
-                "catalog_count": "{shown} of {total} in FeatherPanel Plugins",
-                "catalog_suffix": "in FeatherPanel Plugins",
+                "search_placeholder": "Search WorkBestGames plugins…",
+                "catalog_count": "{shown} of {total} in WorkBestGames Plugins",
+                "catalog_suffix": "in WorkBestGames Plugins",
                 "updates_available_one": "{count} update available",
                 "updates_available_other": "{count} updates available",
                 "select_actionable": "Select actionable",
@@ -11394,7 +11394,7 @@
                 "loading_catalog": "Loading catalog…",
                 "empty": {
                     "title": "No plugins found",
-                    "no_products": "Mythic returned no FeatherPanel plugins for this cloud. Re-link Cloud Connections if curl shows products.",
+                    "no_products": "Mythic returned no WorkBestGames plugins for this cloud. Re-link Cloud Connections if curl shows products.",
                     "no_match": "No plugins match your search or price filter."
                 },
                 "labels": {
@@ -11578,10 +11578,10 @@
                 },
                 "repo": {
                     "title": "Plugin Repositories",
-                    "description": "Manage where plugins are downloaded from. This is currently locked to the official FeatherPanel repository.",
-                    "official_name": "FeatherPanel Official Repository",
+                    "description": "Manage where plugins are downloaded from. This is currently locked to the official WorkBestGames repository.",
+                    "official_name": "WorkBestGames Official Repository",
                     "official_badge": "Official",
-                    "locked_notice": "This repository is managed by FeatherPanel. Adding more repositories will be available soon."
+                    "locked_notice": "This repository is managed by WorkBestGames. Adding more repositories will be available soon."
                 },
                 "count_of": "{shown} of {total} plugins",
                 "selected_count": "{count} selected",
@@ -11604,7 +11604,7 @@
                 "install_success": "Successfully installed {identifier}",
                 "pterodactyl_banner": {
                     "title": "Pterodactyl Game Eggs Store",
-                    "description": "FeatherPanel uses the official Pterodactyl eggs repository. Browse and install game server configurations that are verified and maintained by the Pterodactyl community.",
+                    "description": "WorkBestGames uses the official Pterodactyl eggs repository. Browse and install game server configurations that are verified and maintained by the Pterodactyl community.",
                     "powered_by": "Powered by Pterodactyl Official Eggs",
                     "view_github": "Browse Eggs",
                     "learn_more": "Learn More"
@@ -11629,7 +11629,7 @@
                     "verified": "Verified",
                     "pterodactyl_verified": "Pterodactyl Verified",
                     "unverified_warning": "Unverified spell. Review source before installing",
-                    "external_source": "This spell is from an external source and may not be verified by FeatherPanel",
+                    "external_source": "This spell is from an external source and may not be verified by WorkBestGames",
                     "install": "Install",
                     "no_description": "No description available",
                     "download_egg": "Download egg JSON",
@@ -11685,7 +11685,7 @@
                     "install_title": "Install Spells",
                     "install_desc": "Select a realm and install spells with one click. Verified spells are marked with a checkmark for your safety.",
                     "security_title": "Security & Liability",
-                    "security_desc": "Installing third-party spells can be risky. FeatherPanel and its team are not liable for what you install."
+                    "security_desc": "Installing third-party spells can be risky. WorkBestGames and its team are not liable for what you install."
                 }
             }
         },
@@ -11695,7 +11695,7 @@
                 "open_cloud_connections": "Open Cloud Connections",
                 "checking_connection": "Checking connection",
                 "checking_link": "Checking Mythic Cloud link…",
-                "credentials_error": "Mythic Cloud is not linked. Connect under MyFeatherPanel → Cloud Connections first.",
+                "credentials_error": "Mythic Cloud is not linked. Connect under MyWorkBestGames → Cloud Connections first.",
                 "not_linked_short": "Mythic Cloud is not linked.",
                 "member_uuid_required": "Link your Mythic account or ask your team owner to invite a matching email."
             },
@@ -11796,35 +11796,35 @@
             }
         },
         "featherpanel_premium": {
-            "title": "FeatherPanel Premium",
-            "subtitle": "Premium is an optional monthly donation that helps keep FeatherPanel going. As a thank you, you can rename the AI assistant, customize the sidebar and hide the FeatherPanel credit and version. You do not get less of the panel without it.",
+            "title": "WorkBestGames Premium",
+            "subtitle": "Premium is an optional monthly donation that helps keep WorkBestGames going. As a thank you, you can rename the AI assistant, customize the sidebar and hide the WorkBestGames credit and version. You do not get less of the panel without it.",
             "refresh": "Refresh entitlement",
-            "load_failed": "Failed to load FeatherPanel Premium status",
+            "load_failed": "Failed to load WorkBestGames Premium status",
             "save_failed": "Failed to save Premium settings",
             "saved": "Premium settings saved",
-            "premium_required": "These extras are part of FeatherPanel Premium. Donate monthly, or get it for free by starring the repo or spreading the word.",
+            "premium_required": "These extras are part of WorkBestGames Premium. Donate monthly, or get it for free by starring the repo or spreading the word.",
             "open_cloud": "Open Cloud Connections",
-            "get_premium": "Support FeatherPanel",
+            "get_premium": "Support WorkBestGames",
             "manage_on_mythic": "Manage on Mythic",
             "free_path": {
                 "title": "Can't donate? Get Premium for free",
-                "description": "Money shouldn't stand in the way. Star FeatherPanel on GitHub or spread the word (post about it, share it with a friend, mention it in your community), then claim it below. Free Premium lasts 30 days; renew it any time by starring or sharing again.",
+                "description": "Money shouldn't stand in the way. Star WorkBestGames on GitHub or spread the word (post about it, share it with a friend, mention it in your community), then claim it below. Free Premium lasts 30 days; renew it any time by starring or sharing again.",
                 "renew_title": "Renew your free Premium",
                 "renew_description": "Free Premium lasts 30 days. When it runs out, the extras switch back to the defaults. Renew by starring the repo or spreading the word again.",
-                "active_desc": "Free community Premium is active. Thank you for starring or sharing FeatherPanel!",
+                "active_desc": "Free community Premium is active. Thank you for starring or sharing WorkBestGames!",
                 "expires": "Free Premium expires on {date}.",
                 "star": "Star on GitHub",
                 "claim_star": "I starred it",
                 "claim_share": "I spread the word",
                 "renew_star": "Renew: I starred it",
                 "renew_share": "Renew: I spread the word",
-                "honor_note": "No checks, we trust you. Thanks for helping more people find FeatherPanel.",
+                "honor_note": "No checks, we trust you. Thanks for helping more people find WorkBestGames.",
                 "claimed": "Free Premium is active for 30 days. Thank you!",
                 "claim_failed": "Could not claim free Premium"
             },
             "donate": {
-                "note": "FeatherPanel is a non-profit project, fiscally hosted by Hack Club HCB. Donations go straight to development and hosting.",
-                "link": "Support FeatherPanel"
+                "note": "WorkBestGames is a non-profit project, fiscally hosted by Hack Club HCB. Donations go straight to development and hosting.",
+                "link": "Support WorkBestGames"
             },
             "your_team": "your team",
             "status": {
@@ -11832,8 +11832,8 @@
                 "active": "Premium is active",
                 "inactive": "Premium is not active, and that is completely fine",
                 "not_linked": "Link Mythic Cloud first so this panel can read your team's Premium entitlement.",
-                "active_desc": "Premium is active for {team}. Thank you for helping keep FeatherPanel going! Customize your AI assistant and FeatherPanel branding below.",
-                "inactive_desc": "FeatherPanel is free and stays free, and every feature works without Premium. Premium is an optional monthly donation that helps pay for development, hosting and support. As a thank you, it lets you rename the AI assistant, customize the sidebar, and hide the powered-by footer and panel version.",
+                "active_desc": "Premium is active for {team}. Thank you for helping keep WorkBestGames going! Customize your AI assistant and WorkBestGames branding below.",
+                "inactive_desc": "WorkBestGames is free and stays free, and every feature works without Premium. Premium is an optional monthly donation that helps pay for development, hosting and support. As a thank you, it lets you rename the AI assistant, customize the sidebar, and hide the powered-by footer and panel version.",
                 "higher_limits": "Premium limits are active on Mythic (paste, temp files, and Panel API).",
                 "checked_at": "Last checked",
                 "expires_at": "Cache valid until",
@@ -11841,16 +11841,16 @@
             },
             "customize": {
                 "card_title": "Premium thank-you extras",
-                "description": "These settings apply across the panel for all users. Clearing a field restores the FeatherPanel default.",
+                "description": "These settings apply across the panel for all users. Clearing a field restores the WorkBestGames default.",
                 "ai_name": "AI assistant name",
-                "ai_name_placeholder": "FeatherPanel AI",
+                "ai_name_placeholder": "WorkBestGames AI",
                 "ai_name_help": "Shown in the chat header and assistant bubbles. Leave empty for the default name.",
                 "ai_avatar": "AI assistant picture",
                 "ai_avatar_help": "Upload an image or paste a URL. Leave empty to use your panel logo.",
-                "show_powered_by": "Show \"Powered by FeatherPanel\"",
-                "show_powered_by_help": "Turn off to hide FeatherPanel branding in the sidebar and related surfaces.",
+                "show_powered_by": "Show \"Powered by WorkBestGames\"",
+                "show_powered_by_help": "Turn off to hide WorkBestGames branding in the sidebar and related surfaces.",
                 "show_version": "Show panel version",
-                "show_version_help": "Turn off to hide the FeatherPanel version badge in the sidebar.",
+                "show_version_help": "Turn off to hide the WorkBestGames version badge in the sidebar.",
                 "save": "Save changes"
             },
             "sidebar": {
@@ -11895,9 +11895,9 @@
                 "active_badge": "Premium active",
                 "inactive_badge": "Premium inactive",
                 "manage": "Manage Premium",
-                "get": "Support FeatherPanel",
+                "get": "Support WorkBestGames",
                 "get_free": "Can't donate? Get it free",
-                "open_page": "FeatherPanel Premium",
+                "open_page": "WorkBestGames Premium",
                 "download_success": "Premium package {name} v{version} downloaded successfully",
                 "download_failed": "Failed to download premium package",
                 "fetch_summary_failed": "Failed to fetch cloud summary",
@@ -11944,7 +11944,7 @@
                 "title": "Cloud-Powered Features",
                 "feather_ai": {
                     "title": "FeatherAI",
-                    "description": "Access FeatherPanel's built-in AI model for intelligent automation and analysis without requiring external API keys.",
+                    "description": "Access WorkBestGames's built-in AI model for intelligent automation and analysis without requiring external API keys.",
                     "coming_soon": "Coming Soon"
                 },
                 "premium_plugins": {
@@ -11971,7 +11971,7 @@
                 "title": "Security & Benefits",
                 "identification": {
                     "title": "Instance Identification",
-                    "description": "Your credentials uniquely identify your FeatherPanel instance to its owner."
+                    "description": "Your credentials uniquely identify your WorkBestGames instance to its owner."
                 },
                 "privacy": {
                     "title": "Security & Privacy",
@@ -12029,7 +12029,7 @@
                 "missing_params": "Missing OAuth return parameters (public_identity_key, private_key, mythic_user_id, team_uuid). Try connecting again.",
                 "whats_next": "What's next?",
                 "next_step1": "Open Panel Marketplace for purchased products",
-                "next_step2": "Report issues or suggest features under MyFeatherPanel",
+                "next_step2": "Report issues or suggest features under MyWorkBestGames",
                 "next_step3": "Browse and import Mythic eggs",
                 "error_desc": "Try connecting again from Cloud Connections.",
                 "go_to_cloud": "Back to Cloud Connections",
@@ -12582,30 +12582,30 @@
             }
         },
         "support": {
-            "title": "FeatherPanel Support",
-            "description": "Remote access and resources when working with FeatherPanel developers on an active support ticket.",
+            "title": "WorkBestGames Support",
+            "description": "Remote access and resources when working with WorkBestGames developers on an active support ticket.",
             "tabs": {
                 "sshx": "Remote shell (sshx)",
                 "resources": "Logs & resources"
             },
             "sshx": {
-                "title": "Share shell access with FeatherPanel devs",
-                "description": "Use sshx only when you are actively in a support ticket with FeatherPanel developers and they explicitly ask for remote shell access on this server.",
+                "title": "Share shell access with WorkBestGames devs",
+                "description": "Use sshx only when you are actively in a support ticket with WorkBestGames developers and they explicitly ask for remote shell access on this server.",
                 "warning_title": "Ticket-only. Do not use unless a dev asked right now",
                 "warning_body": "An sshx link grants full SSH-level access to your server. Treat it like handing someone your root password.",
-                "warning_only_team": "Only use this when you are talking with FeatherPanel developers right now in an open support ticket and they requested shell access.",
+                "warning_only_team": "Only use this when you are talking with WorkBestGames developers right now in an open support ticket and they requested shell access.",
                 "warning_trusted": "Only paste the link in that ticket. Anyone with the link can access your system.",
                 "warning_self": "You can open the link yourself in a browser first to verify it works before sharing it in the ticket.",
                 "step_install": "Step 1: Install sshx",
-                "step_install_help": "Run this on your panel server (the machine hosting FeatherPanel):",
+                "step_install_help": "Run this on your panel server (the machine hosting WorkBestGames):",
                 "step_run": "Step 2: Start a session",
                 "step_run_help": "After installation, run sshx in the same shell. It prints a link you can share:",
                 "copy_command": "Copy command",
                 "output_title": "Example output",
                 "output_help": "Copy only the Link URL from the terminal output, not your shell history.",
-                "output_share": "Paste that link in your open support ticket only while FeatherPanel devs are actively helping you. Close the session with Ctrl+C when they are done.",
+                "output_share": "Paste that link in your open support ticket only while WorkBestGames devs are actively helping you. Close the session with Ctrl+C when they are done.",
                 "learn_more_title": "About sshx",
-                "learn_more_body": "sshx is a third-party tool that creates encrypted, browser-based shell sessions. FeatherPanel does not operate sshx.io. You install and run it on your own server.",
+                "learn_more_body": "sshx is a third-party tool that creates encrypted, browser-based shell sessions. WorkBestGames does not operate sshx.io. You install and run it on your own server.",
                 "learn_more_link": "Visit sshx.io"
             },
             "resources": {
@@ -12616,7 +12616,7 @@
                 "discord_description": "Ask questions and get help from the community and MythicalSystems team.",
                 "open_discord": "Join Discord",
                 "docs_title": "Documentation",
-                "docs_description": "Official FeatherPanel guides, API reference, and troubleshooting docs.",
+                "docs_description": "Official WorkBestGames guides, API reference, and troubleshooting docs.",
                 "open_docs": "Open docs"
             }
         },
@@ -12691,18 +12691,18 @@
                 "button": "Update Docker Deployment",
                 "in_progress_button": "System Update Ongoing",
                 "updating": "Updating Docker Deployment...",
-                "confirm": "This will pull the latest FeatherPanel Docker images and recreate containers. Continue?",
+                "confirm": "This will pull the latest WorkBestGames Docker images and recreate containers. Continue?",
                 "success": "Docker update has been triggered successfully.",
                 "failed": "Failed to trigger Docker update.",
                 "confirm_modal": {
-                    "title": "Update FeatherPanel",
-                    "description": "This will pull the latest FeatherPanel Docker images and recreate containers. Do you want to continue?",
+                    "title": "Update WorkBestGames",
+                    "description": "This will pull the latest WorkBestGames Docker images and recreate containers. Do you want to continue?",
                     "confirm": "Update to Latest",
                     "cancel": "Cancel"
                 },
                 "progress_modal": {
                     "title": "System update ongoing",
-                    "description": "Please wait for FeatherPanel to update. Do not close this tab. Containers are restarting, so your browser may show a connection error; that usually means the update has started. This page will refresh periodically until the panel responds again."
+                    "description": "Please wait for WorkBestGames to update. Do not close this tab. Containers are restarting, so your browser may show a connection error; that usually means the update has started. This page will refresh periodically until the panel responds again."
                 }
             },
             "fields": {
@@ -13476,7 +13476,7 @@
                 "telemetry": {
                     "telemetry": {
                         "title": "Telemetry",
-                        "description": "Installation reports and analytics sent to FeatherPanel."
+                        "description": "Installation reports and analytics sent to WorkBestGames."
                     },
                     "other": {
                         "title": "Other",
@@ -13804,7 +13804,7 @@
             "import_tab_preset": "Bundled preset",
             "import_tab_url": "From URL",
             "import_tab_paste": "Paste text",
-            "import_preset_body": "Import the FeatherPanel disposable-domain preset from the bundled file. Large lists run in batches; existing domains stay unchanged.",
+            "import_preset_body": "Import the WorkBestGames disposable-domain preset from the bundled file. Large lists run in batches; existing domains stay unchanged.",
             "import_preset": "Import preset list",
             "import_help": "Adds thousands of disposable / throwaway domains from the bundled file into the database. Existing domains are skipped. You can remove entries anytime.",
             "import_confirm": "Import the bundled disposable-domain preset ({file})? This may take a minute.",
@@ -13859,7 +13859,7 @@
         },
         "pterodactyl_importer": {
             "title": "Pterodactyl Importer",
-            "description": "Import servers, users, and nodes from Pterodactyl into FeatherPanel. Follow the steps below.",
+            "description": "Import servers, users, and nodes from Pterodactyl into WorkBestGames. Follow the steps below.",
             "toasts": {
                 "failed_load_key": "Failed to load API key details",
                 "failed_fetch_keys": "Failed to fetch API keys",
@@ -13947,7 +13947,7 @@
             },
             "create_key": {
                 "title": "Create New API Key",
-                "description": "Create a new API key for the Pterodactyl Migration Agent. This key will be used to authenticate the migration agent with your FeatherPanel instance.",
+                "description": "Create a new API key for the Pterodactyl Migration Agent. This key will be used to authenticate the migration agent with your WorkBestGames instance.",
                 "name_label": "API Key Name",
                 "placeholder": "e.g., Pterodactyl Migration Agent",
                 "help_text": "Choose a descriptive name to identify this API key.",
@@ -14050,11 +14050,11 @@
                 },
                 "migrations": {
                     "title": "Migrations",
-                    "description": "Execute database schema updates when upgrading FeatherPanel or installing plugins. Always verify output logs."
+                    "description": "Execute database schema updates when upgrading WorkBestGames or installing plugins. Always verify output logs."
                 },
                 "safety": {
                     "title": "Safety & Backups",
-                    "description": "Always backup your database before running migrations or major operations. FeatherPanel is not responsible for data loss due to unsafe operations."
+                    "description": "Always backup your database before running migrations or major operations. WorkBestGames is not responsible for data loss due to unsafe operations."
                 }
             }
         },
@@ -14191,7 +14191,7 @@
         "dev": {
             "plugins": {
                 "title": "Plugin Manager",
-                "description": "Create and manage FeatherPanel plugins",
+                "description": "Create and manage WorkBestGames plugins",
                 "search_placeholder": "Search plugins by name, identifier, description, or author...",
                 "loading": "Loading plugins...",
                 "no_results": "No plugins found matching your search",
@@ -14451,7 +14451,7 @@
                     "palette": "Nodes",
                     "palette_hint": "Drag “Listen to panel event” first, pick the event on the right, then connect actions.",
                     "board_help_title": "Logic board = when X happens, do Y",
-                    "board_help_body": "Start with an event listen graph, pick the FeatherPanel event on the start node, then wire logs, console commands, HTTP, server files (list/pull/write/delete), JSON responses, or call another graph. Fullscreen hides the app chrome so you can actually see what you’re doing.",
+                    "board_help_body": "Start with an event listen graph, pick the WorkBestGames event on the start node, then wire logs, console commands, HTTP, server files (list/pull/write/delete), JSON responses, or call another graph. Fullscreen hides the app chrome so you can actually see what you’re doing.",
                     "add_graph": "Blank API/route graph",
                     "quick_server_created": "Listen: server created",
                     "quick_power": "Listen: Start/Stop power",
@@ -14460,7 +14460,7 @@
                     "fullscreen": "Fullscreen",
                     "exit_fullscreen": "Exit fullscreen",
                     "fullscreen_hint": "Esc exits. Sidebar and navbar are hidden.",
-                    "panel_event_hint": "Choose which FeatherPanel event starts this graph. We also add it under Architecture → Events automatically.",
+                    "panel_event_hint": "Choose which WorkBestGames event starts this graph. We also add it under Architecture → Events automatically.",
                     "undo": "Undo",
                     "redo": "Redo",
                     "copy": "Copy",
@@ -14539,7 +14539,7 @@
                     "subuser_permissions": "Subuser permissions",
                     "routes": "Routes",
                     "events": "Events",
-                    "events_help_title": "React when FeatherPanel does something",
+                    "events_help_title": "React when WorkBestGames does something",
                     "events_help_body": "Pick a panel moment (like “server created”), then choose what your plugin should do. Most people: pick the event → run a logic graph. Want a finished example? Open Templates → Examples (JSON API hello, or Power on → console command).",
                     "quick_server_created": "When a server is created",
                     "quick_server_power": "When Start/Stop is pressed",
@@ -14547,7 +14547,7 @@
                     "quick_user_created": "When a user is created",
                     "custom_events": "My events",
                     "custom_events_advanced": "Advanced: create my own events",
-                    "custom_events_help": "Only needed if your plugin emits its own signals for other listeners. To watch FeatherPanel itself, use the listeners above.",
+                    "custom_events_help": "Only needed if your plugin emits its own signals for other listeners. To watch WorkBestGames itself, use the listeners above.",
                     "panel_events": "Panel events",
                     "event_listeners": "When something happens…",
                     "event_listeners_help": "Each row is: when X happens in the panel → do Y.",
@@ -14938,7 +14938,7 @@
                     "title": "Install From URL",
                     "url_label": "Plugin URL",
                     "url_placeholder": "https://example.com/plugin.fpa",
-                    "url_description": "Enter the direct URL to a FeatherPanel plugin file (.fpa).",
+                    "url_description": "Enter the direct URL to a WorkBestGames plugin file (.fpa).",
                     "security_warning_title": "Security Warning",
                     "warning": "Warning: It is unsafe to install plugins from URLs that are not from the official repository."
                 },
@@ -14982,7 +14982,7 @@
                 },
                 "security": {
                     "title": "Security & Liability",
-                    "description": "Installing third‑party plugins can be risky (panel corruption or system compromise). FeatherPanel and its team are not liable for what you install or develop."
+                    "description": "Installing third‑party plugins can be risky (panel corruption or system compromise). WorkBestGames and its team are not liable for what you install or develop."
                 },
                 "reminder": {}
             },
@@ -15446,7 +15446,7 @@
             "help": {
                 "cross_compatible": {
                     "title": "Cross-compatible spells",
-                    "description": "Realms and spells are fully cross-compatible. We maintain a spells repository that works with both FeatherPanel and Pterodactyl, so you can fetch and use the same spells in either panel. You can also bring your own spells - import them here or host them in your own repo."
+                    "description": "Realms and spells are fully cross-compatible. We maintain a spells repository that works with both WorkBestGames and Pterodactyl, so you can fetch and use the same spells in either panel. You can also bring your own spells - import them here or host them in your own repo."
                 },
                 "what_are_spells": {
                     "title": "What are Spells (eggs)?",
@@ -15462,13 +15462,13 @@
                 },
                 "sources": {
                     "title": "Sources & compatibility",
-                    "description": "Use our cross-compatible spells repo (FeatherPanel ↔ Pterodactyl) or bring your own JSON-defined spells. Import locally or host them in your own repository."
+                    "description": "Use our cross-compatible spells repo (WorkBestGames ↔ Pterodactyl) or bring your own JSON-defined spells. Import locally or host them in your own repository."
                 }
             }
         },
         "mail_templates": {
             "title": "Mail Templates",
-            "subtitle": "Edit the emails FeatherPanel sends, with a visual builder, reusable components, and a live preview of the filled-in message.",
+            "subtitle": "Edit the emails WorkBestGames sends, with a visual builder, reusable components, and a live preview of the filled-in message.",
             "create": "Template",
             "send_mass_email": "Send Mass Email",
             "send_test_email": "Send Test Email",
@@ -15650,7 +15650,7 @@
             "title": "Mail",
             "description": "Built-in mail is provisioned automatically when you install Mailserver on a web node. Customers get mailboxes, DNS records, and webmail from the WebSpace email page.",
             "autoTitle": "Most setups need zero configuration here",
-            "autoHint": "Install the Mailserver package on a web node (Admin → Web node → Package manager). FeatherPanel registers the mail host, MX/SPF/DKIM/DMARC hints, and optional node webmail automatically.",
+            "autoHint": "Install the Mailserver package on a web node (Admin → Web node → Package manager). WorkBestGames registers the mail host, MX/SPF/DKIM/DMARC hints, and optional node webmail automatically.",
             "builtinSection": "Active on your nodes",
             "builtinHint": "Mail hosts registered from FeatherQuilld Mailserver packages on your web nodes.",
             "setupSection": "Finish mail setup",
@@ -16398,7 +16398,7 @@
             "help": {
                 "what": {
                     "title": "What are Web Nodes?",
-                    "description": "Web nodes are machines that run FeatherQuilld, the daemon that manages web hosting accounts for FeatherPanel."
+                    "description": "Web nodes are machines that run FeatherQuilld, the daemon that manages web hosting accounts for WorkBestGames."
                 },
                 "utility": {
                     "title": "What can Web Nodes do?",
@@ -16955,7 +16955,7 @@
             },
             "pterodactyl_importer": {
                 "t1_title": "Moving from Pterodactyl",
-                "t1_body": "The importer copies users, nodes, nests and servers from a Pterodactyl database into FeatherPanel.",
+                "t1_body": "The importer copies users, nodes, nests and servers from a Pterodactyl database into WorkBestGames.",
                 "t2_title": "Before you start",
                 "t2_body": "Run it on a fresh panel and keep a backup of both databases. Server files stay on your nodes."
             },
@@ -17039,7 +17039,7 @@
             },
             "premium": {
                 "t1_title": "Why Premium exists",
-                "t1_body": "Premium is a donation, not a paywall: the panel is complete without it. It helps keep FeatherPanel maintained, and you can get it for free by starring the repo or sharing it.",
+                "t1_body": "Premium is a donation, not a paywall: the panel is complete without it. It helps keep WorkBestGames maintained, and you can get it for free by starring the repo or sharing it.",
                 "t2_title": "Custom sidebar",
                 "t2_body": "Reorder or hide items per area and add your own links. Use reset to go back to the defaults."
             },
@@ -17530,7 +17530,7 @@
             "form": {
                 "createTitle": "Add webhook",
                 "editTitle": "Edit webhook",
-                "hint": "FeatherPanel sends a POST request with a JSON body to this URL for every event you pick.",
+                "hint": "WorkBestGames sends a POST request with a JSON body to this URL for every event you pick.",
                 "url": "Payload URL",
                 "urlRequired": "Enter the payload URL",
                 "description": "Description",
@@ -17573,9 +17573,9 @@
             "verify": {
                 "title": "Verify requests",
                 "description": "Check the signature before you trust a request.",
-                "headerSignature": "X-FeatherPanel-Signature: \"sha256=\" + HMAC-SHA256 of \"<timestamp>.<raw body>\" with your secret.",
-                "headerTimestamp": "X-FeatherPanel-Timestamp: Unix time of the attempt. Reject requests older than a few minutes.",
-                "headerEvent": "X-FeatherPanel-Event and X-FeatherPanel-Delivery: event name and event ID (the same ID on retries, so you can skip duplicates).",
+                "headerSignature": "X-WorkBestGames-Signature: \"sha256=\" + HMAC-SHA256 of \"<timestamp>.<raw body>\" with your secret.",
+                "headerTimestamp": "X-WorkBestGames-Timestamp: Unix time of the attempt. Reject requests older than a few minutes.",
+                "headerEvent": "X-WorkBestGames-Event and X-WorkBestGames-Delivery: event name and event ID (the same ID on retries, so you can skip duplicates).",
                 "retries": "Answer with any 2xx status. Anything else, or no answer within 10 seconds, counts as a failure."
             },
             "deliveries": {
@@ -20100,7 +20100,7 @@
                 }
             },
             "featherpanelAiAgent": {
-                "youAreAHelpfulAssistantFor": "You are a helpful assistant for FeatherPanel...",
+                "youAreAHelpfulAssistantFor": "You are a helpful assistant for WorkBestGames...",
                 "userIsAnAdminWithFull": "User is an admin with full access...",
                 "reset": "Reset",
                 "tryAgain": "Try Again"
@@ -20252,14 +20252,14 @@
                         "network": "Network:",
                         "set": "Set",
                         "static": "Static",
-                        "featherPanelWillOverrideTheseSettingsDuring": "(FeatherPanel will override these settings during cloning).",
+                        "featherPanelWillOverrideTheseSettingsDuring": "(WorkBestGames will override these settings during cloning).",
                         "confirm": "Confirm:",
                         "reviewSettingsAndClick": "Review settings and click",
                         "finish": "Finish",
                         "beforeYouConvertThisCTTo": "Before you convert this CT to a template, start it once and configure SSH so deployed clients can actually connect. Open",
                         "passwordAuthenticationYes": "PasswordAuthentication yes",
                         "permitRootLoginYes": "PermitRootLogin yes",
-                        "onceSSHSettingsAreCorrectEnsure": "Once SSH settings are correct, ensure the container also has the needed tools for FeatherPanel. Run:",
+                        "onceSSHSettingsAreCorrectEnsure": "Once SSH settings are correct, ensure the container also has the needed tools for WorkBestGames. Run:",
                         "stopTheContainerRightClickIt": "Stop the container. Right-click it in the Proxmox tree and select",
                         "convertToTemplate": "Convert to template",
                         "inTheTemplatesTabOfYour": "In the Templates tab of your VDS Node, add a new template using the VMID of the LXC template you just created. Ensure you select"
@@ -20305,8 +20305,8 @@
                         "importantBeforeConvertingBootTheVM": "Important before converting: boot the VM once and verify",
                         "inYourPlansProductsUseTemplate": "In your plans / products, use template ID",
                         "ifCreatesFailWith": "If creates fail with",
-                        "thisIsACommonFixFor": "This is a common fix for intermittent resize timeouts under load and is safe for directory / NFS / qcow2-backed storages used by FeatherPanel provisioning.",
-                        "vMsQEMUKVMProvideTheStrongest": "VMs (QEMU/KVM) provide the strongest isolation and best compatibility with modern workloads like Docker and complex networking. FeatherPanel developers and security experts recommend VMs over LXC for all commercial hosting applications to prevent container escapes and resource abuse."
+                        "thisIsACommonFixFor": "This is a common fix for intermittent resize timeouts under load and is safe for directory / NFS / qcow2-backed storages used by WorkBestGames provisioning.",
+                        "vMsQEMUKVMProvideTheStrongest": "VMs (QEMU/KVM) provide the strongest isolation and best compatibility with modern workloads like Docker and complex networking. WorkBestGames developers and security experts recommend VMs over LXC for all commercial hosting applications to prevent container escapes and resource abuse."
                     }
                 },
                 "create": {
@@ -21017,13 +21017,13 @@
             "server_body": "Put a node to work with a real server.",
             "docs_title": "Read the docs",
             "docs_body": "Guides for Wings, spells, plugins and more.",
-            "support_note": "FeatherPanel is non-profit. If it helps you, you can",
+            "support_note": "WorkBestGames is non-profit. If it helps you, you can",
             "support_link": "support the project"
         },
         "progress_label": "Setup progress",
         "keyboard_hint": "Tip: press Enter to continue, Alt + ← to go back, Alt + → to continue.",
         "hero": {
-            "title": "Welcome to FeatherPanel",
+            "title": "Welcome to WorkBestGames",
             "body": "Let's get your panel ready. A few quick steps and you are good to go.",
             "chip_time": "About 5 minutes",
             "chip_later": "Change anything later",
@@ -22167,7 +22167,7 @@
             "webhookSecret": "Webhook signing secret",
             "secretKept": "Secret saved. Type a new one to replace it.",
             "secretPlaceholder": "Signing secret (optional)",
-            "signatureHint": "Requests carry X-FeatherPanel-Signature: sha256=HMAC(secret, timestamp + \".\" + body).",
+            "signatureHint": "Requests carry X-WorkBestGames-Signature: sha256=HMAC(secret, timestamp + \".\" + body).",
             "clearSecret": "Remove secret",
             "secretCleared": "Signing secret removed",
             "saved": "Alert settings saved",

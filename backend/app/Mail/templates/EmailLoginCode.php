@@ -44,7 +44,7 @@ class EmailLoginCode
      */
     public static function send(array $data): void
     {
-        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['login_code'], 'hide_in_panel' => !empty($data['hide_in_panel']), 'fallback_subject' => 'Your login code for ' . (string) ($data['app_name'] ?? 'FeatherPanel')]);
+        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['login_code'], 'hide_in_panel' => !empty($data['hide_in_panel']), 'fallback_subject' => 'Your login code for ' . (string) ($data['app_name'] ?? 'WorkBestGames')]);
     }
 
     /**

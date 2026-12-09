@@ -17,7 +17,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { FEATHERPANEL_MARKETING_URL, shouldShowPoweredBy } from '@/lib/branding';
+import { BRAND_NAME, FEATHERPANEL_MARKETING_URL, shouldShowPoweredBy } from '@/lib/branding';
 import { cn } from '@/lib/utils';
 import { PoweredByFeatherPanel } from '@/components/branding/PoweredByFeatherPanel';
 import { ConfiguredLinks } from '@/components/branding/ConfiguredLinks';
@@ -56,7 +56,7 @@ export function PanelBrandingFooter({ appName, className }: PanelBrandingFooterP
                         rel='noopener noreferrer'
                         className='text-primary hover:text-primary/80 inline-flex items-center gap-1.5 font-medium underline-offset-4 transition-all duration-200 hover:underline'
                     >
-                        {t('branding.copyright', { company: 'MythicalSystems' })}
+                        {t('branding.copyright', { company: BRAND_NAME })}
                         <svg className='h-3.5 w-3.5' fill='none' viewBox='0 0 24 24' stroke='currentColor' aria-hidden>
                             <path
                                 strokeLinecap='round'

@@ -715,17 +715,6 @@ const buildAdminNavigationItems = (
             group: 'myfeatherpanel',
         },
         {
-            id: 'admin-myfeatherpanel-premium',
-            name: t('navigation.items.featherpanelPremium'),
-            title: t('navigation.items.featherpanelPremium'),
-            url: '/admin/featherpanel-premium',
-            icon: Crown,
-            isActive: false,
-            category: 'admin',
-            permission: Permissions.ADMIN_SETTINGS_VIEW,
-            group: 'myfeatherpanel',
-        },
-        {
             id: 'admin-myfeatherpanel-marketplace',
             name: t('navigation.items.panelMarketplace'),
             title: t('navigation.items.panelMarketplace'),

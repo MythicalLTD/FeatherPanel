@@ -247,7 +247,10 @@ function SidebarContent({
         return translated;
     };
 
-    const logoUrl = theme === 'dark' ? settings?.app_logo_dark || '/logo.png' : settings?.app_logo_white || '/logo.png';
+    const logoUrl =
+        theme === 'dark'
+            ? settings?.app_logo_dark || '/images/workbestgames-logo.png'
+            : settings?.app_logo_white || '/images/workbestgames-logo.png';
 
     const isClassicChrome = chromeLayout === 'classic';
     const isCompact = sidebarDensity === 'compact';

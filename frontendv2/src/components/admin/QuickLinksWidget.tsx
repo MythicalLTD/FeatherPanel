@@ -20,7 +20,6 @@ import Link from 'next/link';
 import {
     ExternalLink,
     BookOpen,
-    MessageSquare,
     Settings,
     Trash2,
     LayoutDashboard,
@@ -178,16 +177,6 @@ export function QuickLinksWidget({ onClearCache, isClearingCache }: QuickLinksWi
             color: 'text-blue-500',
             bg: 'bg-blue-500/10',
             border: 'border-blue-500/20',
-            external: true,
-        },
-        {
-            name: t('admin.quick_links.support_discord'),
-            description: t('admin.quick_links.support_discord_desc'),
-            icon: MessageSquare,
-            href: 'https://discord.mythical.systems',
-            color: 'text-primary',
-            bg: 'bg-primary/10',
-            border: 'border-primary/20',
             external: true,
         },
     ];

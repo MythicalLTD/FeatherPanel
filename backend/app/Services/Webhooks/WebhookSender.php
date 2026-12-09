@@ -189,9 +189,9 @@ final class WebhookSender
     {
         $event = (string) ($payload['event'] ?? 'event');
         $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
-        $appName = 'FeatherPanel';
+        $appName = 'WorkBestGames';
         try {
-            $appName = (string) (App::getInstance(true)->getConfig()->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel') ?? 'FeatherPanel');
+            $appName = (string) (App::getInstance(true)->getConfig()->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames') ?? 'WorkBestGames');
         } catch (\Throwable) {
         }
 

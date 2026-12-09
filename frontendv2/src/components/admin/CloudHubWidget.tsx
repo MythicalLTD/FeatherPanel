@@ -42,15 +42,6 @@ export function CloudHubWidget() {
 
     const items: HubItem[] = [
         {
-            name: t('admin.cloud_hub.premium'),
-            description: t('admin.cloud_hub.premium_desc'),
-            href: '/admin/featherpanel-premium',
-            icon: Package,
-            color: 'text-primary',
-            bg: 'bg-primary/10',
-            border: 'border-primary/20',
-        },
-        {
             name: t('admin.cloud_hub.marketplace'),
             description: t('admin.cloud_hub.marketplace_desc'),
             href: '/admin/feathercloud/marketplace',

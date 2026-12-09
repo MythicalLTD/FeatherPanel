@@ -193,8 +193,8 @@ class WarningService
 
             UserWarning::send([
                 'email' => $user['email'],
-                'subject' => 'Warning from ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                'subject' => 'Warning from ' . $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
+                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
                 'app_url' => $appUrl,
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],

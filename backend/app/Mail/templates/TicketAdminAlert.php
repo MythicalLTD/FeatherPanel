@@ -44,7 +44,7 @@ class TicketAdminAlert
      */
     public static function send(array $data): void
     {
-        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['ticket_title', 'ticket_url'], 'fallback_subject' => (($data['event'] ?? '') === 'user_reply') ? '[' . (string) ($data['app_name'] ?? 'FeatherPanel') . '] New reply on support ticket' : '[' . (string) ($data['app_name'] ?? 'FeatherPanel') . '] New support ticket']);
+        MailTemplateSupport::queue(self::NAME, $data, self::extras($data), ['required' => ['ticket_title', 'ticket_url'], 'fallback_subject' => (($data['event'] ?? '') === 'user_reply') ? '[' . (string) ($data['app_name'] ?? 'WorkBestGames') . '] New reply on support ticket' : '[' . (string) ($data['app_name'] ?? 'WorkBestGames') . '] New support ticket']);
     }
 
     /**
