@@ -192,9 +192,14 @@ function globToRegexSource(pattern) {
         let characterClass = pattern.slice(index + 1, close);
         if (characterClass.startsWith("!")) {
           const members = characterClass.slice(1);
-          // Preserve the original class members and exclude path separators
-          // separately so adding "/" cannot alter a valid character range.
-          regexPattern += "(?!/)[^" + members + "]";
+          if (members.length === 0) {
+            // An empty negated class must not become a wildcard.
+            regexPattern += "\\[!\\]";
+          } else {
+            // Preserve the original class members and exclude path separators
+            // separately so adding "/" cannot alter a valid character range.
+            regexPattern += "(?!/)[^" + members + "]";
+          }
         } else {
           regexPattern += "[" + characterClass + "]";
         }
