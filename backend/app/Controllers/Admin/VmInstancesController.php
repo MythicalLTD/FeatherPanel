@@ -25,6 +25,7 @@ use App\Chat\VmTask;
 use App\Chat\Activity;
 use App\Chat\Database;
 use App\Chat\VmInstance;
+use App\Services\NodeVisibilityService;
 use App\Chat\VmTemplate;
 use App\Chat\VmInstanceIp;
 use App\Helpers\ExternalId;
@@ -163,10 +164,11 @@ class VmInstancesController
         $limit = min(100, max(1, (int) $request->query->get('limit', 25)));
         $search = $request->query->get('search', null);
 
-        $instances = VmInstance::getAll($page, $limit, $search);
-        $total = VmInstance::countAll($search);
+        $allowedVmNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
+        $instances = VmInstance::getAll($page, $limit, $search, $allowedVmNodeIds);
+        $total = VmInstance::countAll($search, $allowedVmNodeIds);
         $totalPages = (int) ceil($total / $limit);
-        $statusCounts = VmInstance::countByStatus();
+        $statusCounts = VmInstance::countByStatus($allowedVmNodeIds);
 
         return ApiResponse::success([
             'instances' => $instances,
@@ -246,6 +248,10 @@ class VmInstancesController
         $vmNodeId = isset($data['vm_node_id']) ? (int) $data['vm_node_id'] : 0;
         if ($vmNodeId <= 0) {
             return ApiResponse::error('vm_node_id is required and must be a positive integer', 'VALIDATION_FAILED', 400);
+        }
+
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', $vmNodeId)) {
+            return ApiResponse::error('VM node not found', 'VM_NODE_NOT_FOUND', 404);
         }
 
         $vmNode = VmNode::getVmNodeById($vmNodeId);
@@ -626,6 +632,9 @@ class VmInstancesController
         }
 
         $task = VmTask::getByTaskId($creationId);
+        if ($task && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($task['vm_node_id'] ?? 0))) {
+            return ApiResponse::error('Creation not found', 'NOT_FOUND', 404);
+        }
         if (!$task) {
             // Check if it was already deleted or move to permanent instance
             $idMatch = preg_match('/^[a-f0-9]{32}$/', $creationId);
@@ -696,7 +705,7 @@ class VmInstancesController
     public function show(Request $request, int $id): Response
     {
         $instance = VmInstance::getById($id);
-        if (!$instance) {
+        if (!$instance || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($instance['vm_node_id'] ?? 0))) {
             return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
         }
 
@@ -2383,7 +2392,7 @@ class VmInstancesController
     public function backupStatus(Request $request, string $backupId): Response
     {
         $task = VmTask::getByTaskId($backupId);
-        if (!$task) {
+        if (!$task || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($task['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Backup task not found', 'NOT_FOUND', 404);
         }
         if (($task['task_type'] ?? '') !== 'backup') {
@@ -3210,7 +3219,7 @@ class VmInstancesController
         }
 
         $task = VmTask::getByTaskId($taskId);
-        if (!$task) {
+        if (!$task || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($task['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Task not found', 'NOT_FOUND', 404);
         }
 

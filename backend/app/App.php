@@ -508,6 +508,8 @@ class App
             str_starts_with($path, '/api/admin/nodes/') || $path === '/api/admin/nodes'
             || str_starts_with($path, '/api/admin/vm-nodes/') || $path === '/api/admin/vm-nodes'
             || str_starts_with($path, '/api/admin/web-nodes/') || $path === '/api/admin/web-nodes'
+            || str_starts_with($path, '/api/admin/vm-instances/')
+            || str_starts_with($path, '/api/admin/vm-capacity/')
         ) {
             $middleware[] = NodeVisibilityMiddleware::class;
         }

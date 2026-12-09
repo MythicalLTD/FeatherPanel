@@ -20,6 +20,7 @@ namespace App\Controllers\Admin;
 use App\App;
 use App\Chat\VmNode;
 use App\Services\NodeVisibilityService;
+use App\Services\NodeVisibilityService;
 use App\Chat\Database;
 use App\Chat\VmInstance;
 use App\Helpers\ApiResponse;
@@ -150,7 +151,7 @@ class VmCapacityController
     /** Start a live (qemu) or restart (lxc) migration to another node in the same Proxmox cluster. */
     public function migrate(Request $request, int $id): Response
     {
-        $ctx = $this->migrationContext($id);
+        $ctx = $this->migrationContext($id, $request);
         if ($ctx instanceof Response) {
             return $ctx;
         }
@@ -232,13 +233,16 @@ class VmCapacityController
     }
 
     /** @return array{0: array, 1: array, 2: \App\Services\Proxmox\Proxmox}|Response */
-    private function migrationContext(int $id): array | Response
+    private function migrationContext(int $id, Request $request): array | Response
     {
         if (App::getInstance(true)->getConfig()->getSetting(ConfigInterface::VDS_MIGRATION_ENABLED, 'false') !== 'true') {
             return ApiResponse::error('Live migration is disabled in the VDS settings', 'FEATURE_DISABLED', 403);
         }
         $instance = VmInstance::getById($id);
         if (!$instance || empty($instance['pve_node'])) {
+            return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
+        }
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($instance['vm_node_id'] ?? 0))) {
             return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
         }
         $vmNode = VmNode::getVmNodeById((int) $instance['vm_node_id']);

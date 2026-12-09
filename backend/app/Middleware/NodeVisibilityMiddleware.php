@@ -18,6 +18,7 @@
 namespace App\Middleware;
 
 use App\Helpers\ApiResponse;
+use App\Chat\VmInstance;
 use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +34,22 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
         $path = $request->getPathInfo();
         $nodeType = null;
         $id = null;
+        $vmInstanceId = null;
+
+        if (
+            preg_match('#^/api/admin/vm-instances/([0-9]+)(?:/|$)#', $path, $matches) === 1
+            || preg_match('#^/api/admin/vm-capacity/([0-9]+)/migrate(?:/|$)#', $path, $matches) === 1
+        ) {
+            $vmInstanceId = (int) $matches[1];
+        }
+
+        if ($vmInstanceId !== null) {
+            $instance = VmInstance::getById($vmInstanceId);
+            if (!$instance || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($instance['vm_node_id'] ?? 0))) {
+                return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
+            }
+            return $next($request);
+        }
 
         foreach ([
             'wings' => '#^/api/admin/nodes/([0-9]+)(?:/|$)#',

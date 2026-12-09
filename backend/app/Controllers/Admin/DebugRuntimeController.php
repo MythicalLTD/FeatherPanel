@@ -23,6 +23,7 @@ use App\Realtime\Mercure;
 use App\Helpers\ApiResponse;
 use App\Config\ConfigInterface;
 use App\Helpers\DaemonCapabilities;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -38,7 +39,16 @@ class DebugRuntimeController
 
         $nodes = [];
         try {
-            foreach (Node::getAllNodes() as $node) {
+            $allNodes = Node::getAllNodes();
+            $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+            if ($allowedNodeIds !== null) {
+                $allowedLookup = array_fill_keys($allowedNodeIds, true);
+                $allNodes = array_values(array_filter(
+                    $allNodes,
+                    static fn (array $node): bool => isset($allowedLookup[(int) ($node['id'] ?? 0)])
+                ));
+            }
+            foreach ($allNodes as $node) {
                 $caps = DaemonCapabilities::fromNode($node);
                 $nodes[] = [
                     'id' => (int) $node['id'],
