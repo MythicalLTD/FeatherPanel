@@ -29,6 +29,24 @@ use App\WebSpaceSubuserPermissions;
 class WebSpaceGateway
 {
     /**
+     * WebSpace permissions that stay available to staff holding only
+     * admin.webspaces.view. Everything else needs admin.webspaces.edit (or ownership).
+     */
+    private const VIEW_ONLY_PERMISSIONS = [
+        WebSpaceSubuserPermissions::FILE_READ,
+        WebSpaceSubuserPermissions::FILE_READ_CONTENT,
+        WebSpaceSubuserPermissions::CONSOLE_OUTPUT,
+        WebSpaceSubuserPermissions::BACKUP_READ,
+        WebSpaceSubuserPermissions::ACTIVITY_READ,
+        WebSpaceSubuserPermissions::SETTINGS_READ,
+        WebSpaceSubuserPermissions::SCHEDULE_READ,
+        WebSpaceSubuserPermissions::USER_READ,
+        WebSpaceSubuserPermissions::DATABASE_READ,
+        WebSpaceSubuserPermissions::MAIL_READ,
+        WebSpaceSubuserPermissions::DNS_READ,
+    ];
+
+    /**
      * Check if a user can access a WebSpace by full UUID or uuidShort.
      */
     public static function canUserAccessWebSpace(string $userUuid, string $webspaceUuidOrShort): bool
@@ -53,24 +71,6 @@ class WebSpaceGateway
 
         return WebSpaceSubuser::getByUserAndWebSpace((int) $user['id'], (int) $space['id']) !== null;
     }
-
-    /**
-     * WebSpace permissions that stay available to staff holding only
-     * admin.webspaces.view. Everything else needs admin.webspaces.edit (or ownership).
-     */
-    private const VIEW_ONLY_PERMISSIONS = [
-        WebSpaceSubuserPermissions::FILE_READ,
-        WebSpaceSubuserPermissions::FILE_READ_CONTENT,
-        WebSpaceSubuserPermissions::CONSOLE_OUTPUT,
-        WebSpaceSubuserPermissions::BACKUP_READ,
-        WebSpaceSubuserPermissions::ACTIVITY_READ,
-        WebSpaceSubuserPermissions::SETTINGS_READ,
-        WebSpaceSubuserPermissions::SCHEDULE_READ,
-        WebSpaceSubuserPermissions::USER_READ,
-        WebSpaceSubuserPermissions::DATABASE_READ,
-        WebSpaceSubuserPermissions::MAIL_READ,
-        WebSpaceSubuserPermissions::DNS_READ,
-    ];
 
     /**
      * Owner and edit-capable admin always true; view-only staff keep the read-only

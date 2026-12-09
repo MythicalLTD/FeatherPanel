@@ -171,7 +171,7 @@ class EmailLoginController
         $isEmailVerified = PasswordResetTokenHelper::isEmailVerified($userInfo['mail_verify'] ?? null);
         if ($requiresEmailVerification && !$isEmailVerified) {
             // Same reason: no separate answer for "exists but unverified".
-            \App\App::getInstance(true)->getLogger()->info(
+            App::getInstance(true)->getLogger()->info(
                 'Email login requested for an unverified account: ' . $email
             );
 

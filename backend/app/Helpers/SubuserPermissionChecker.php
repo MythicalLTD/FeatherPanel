@@ -26,13 +26,6 @@ use App\SubuserPermissions;
 
 class SubuserPermissionChecker
 {
-    /** @var (\Closure(int, int): ?array)|null test hook: subuser row lookup */
-    public static ?\Closure $subuserResolver = null;
-    /** @var (\Closure(int): ?int)|null test hook: server id to owner id */
-    public static ?\Closure $ownerResolver = null;
-    /** @var (\Closure(int): list<string>)|null test hook: user id to role permission nodes */
-    public static ?\Closure $roleNodesResolver = null;
-
     /**
      * Permissions that stay available to staff holding only `admin.servers.view`.
      * Everything else on a server needs admin.servers.edit/.delete (or the owner).
@@ -53,6 +46,12 @@ class SubuserPermissionChecker
         SubuserPermissions::PROXY_READ,
         SubuserPermissions::IMPORT_READ,
     ];
+    /** @var (\Closure(int, int): ?array)|null test hook: subuser row lookup */
+    public static ?\Closure $subuserResolver = null;
+    /** @var (\Closure(int): ?int)|null test hook: server id to owner id */
+    public static ?\Closure $ownerResolver = null;
+    /** @var (\Closure(int): list<string>)|null test hook: user id to role permission nodes */
+    public static ?\Closure $roleNodesResolver = null;
 
     /**
      * Full access without a subuser row: the server owner, or staff whose role can manage
@@ -92,19 +91,6 @@ class SubuserPermissionChecker
     }
 
     /**
-     * @return list<string>
-     */
-    private static function roleNodes(int $userId): array
-    {
-        if (self::$roleNodesResolver !== null) {
-            return (self::$roleNodesResolver)($userId);
-        }
-        $user = User::getUserById($userId);
-
-        return $user ? PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0)) : [];
-    }
-
-    /**
      * Whether the user is staff on this server (any admin.servers.* node incl. view).
      */
     public static function hasStaffServerAccess(int $userId, int $serverId): bool
@@ -113,12 +99,13 @@ class SubuserPermissionChecker
             return false;
         }
         $nodes = self::roleNodes($userId);
-        foreach ([
+        $staffNodes = [
             'admin.root',
             Permissions::ADMIN_SERVERS_VIEW,
             Permissions::ADMIN_SERVERS_EDIT,
             Permissions::ADMIN_SERVERS_DELETE,
-        ] as $node) {
+        ];
+        foreach ($staffNodes as $node) {
             if (in_array($node, $nodes, true)) {
                 return true;
             }
@@ -352,6 +339,19 @@ class SubuserPermissionChecker
         ];
 
         return $permissionMap[$controller][$action] ?? null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function roleNodes(int $userId): array
+    {
+        if (self::$roleNodesResolver !== null) {
+            return (self::$roleNodesResolver)($userId);
+        }
+        $user = User::getUserById($userId);
+
+        return $user ? PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0)) : [];
     }
 
     private static function subuserRow(int $userId, int $serverId): ?array
