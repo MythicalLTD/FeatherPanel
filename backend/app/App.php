@@ -42,7 +42,6 @@ use App\Observability\LokiShipper;
 use App\Telemetry\SentryTelemetry;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\NodeVisibilityMiddleware;
-use App\Middleware\NodeVisibilityMiddleware;
 use App\Middleware\WingsMiddleware;
 use App\Middleware\ServerMiddleware;
 use App\Observability\StructuredLog;

@@ -252,7 +252,12 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                 <>
                                     <Input
                                         value={state.search}
-                                        onChange={(event) => updatePolicy(kind.id, { search: event.target.value })}
+                                        onChange={(event) =>
+                                            setPolicies((previous) => ({
+                                                ...previous,
+                                                [kind.id]: { ...previous[kind.id], search: event.target.value },
+                                            }))
+                                        }
                                         placeholder='Search nodes by name or FQDN'
                                         className='h-9'
                                     />
