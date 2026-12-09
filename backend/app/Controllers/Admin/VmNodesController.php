@@ -1466,7 +1466,7 @@ class VmNodesController
     {
         $admin = $request->attributes->get('user');
         $template = VmTemplate::getById($templateId);
-        if (!$template) {
+        if (!$template || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($template['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Template not found', 'TEMPLATE_NOT_FOUND', 404);
         }
         $content = $request->getContent();
@@ -1499,7 +1499,7 @@ class VmNodesController
     {
         $admin = $request->attributes->get('user');
         $template = VmTemplate::getById($templateId);
-        if (!$template) {
+        if (!$template || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($template['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Template not found', 'TEMPLATE_NOT_FOUND', 404);
         }
         $deleted = VmTemplate::delete($templateId);

@@ -78,6 +78,10 @@ class WingsBackupsController
     #[OA\Patch(path: '/api/admin/wings-backups/destinations/{id}', summary: 'Update Wings backup destination', tags: ['Admin - Wings Backups'])]
     public function destinationsUpdate(Request $request, int $id): Response
     {
+
+        if (NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings') !== null) {
+            return ApiResponse::error('This operation affects shared backup destinations and is unavailable to restricted administrators', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
         $existing = NodeBackupDestination::getById($id);
         if (!$existing) {
             return ApiResponse::error('Destination not found', 'DESTINATION_NOT_FOUND', 404);
@@ -94,6 +98,10 @@ class WingsBackupsController
     #[OA\Delete(path: '/api/admin/wings-backups/destinations/{id}', summary: 'Delete Wings backup destination', tags: ['Admin - Wings Backups'])]
     public function destinationsDelete(Request $request, int $id): Response
     {
+
+        if (NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings') !== null) {
+            return ApiResponse::error('This operation affects shared backup destinations and is unavailable to restricted administrators', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
         if (!NodeBackupDestination::getById($id)) {
             return ApiResponse::error('Destination not found', 'DESTINATION_NOT_FOUND', 404);
         }
@@ -107,6 +115,10 @@ class WingsBackupsController
     #[OA\Post(path: '/api/admin/wings-backups/destinations/{id}/test', summary: 'Test Wings backup destination', tags: ['Admin - Wings Backups'])]
     public function destinationsTest(Request $request, int $id): Response
     {
+
+        if (NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings') !== null) {
+            return ApiResponse::error('This operation affects shared backup destinations and is unavailable to restricted administrators', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
         $row = NodeBackupDestination::getById($id);
         if (!$row) {
             return ApiResponse::error('Destination not found', 'DESTINATION_NOT_FOUND', 404);
@@ -134,6 +146,10 @@ class WingsBackupsController
     #[OA\Post(path: '/api/admin/wings-backups/destinations/{id}/purge', summary: 'Purge old objects on destination', tags: ['Admin - Wings Backups'])]
     public function destinationsPurge(Request $request, int $id): Response
     {
+
+        if (NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings') !== null) {
+            return ApiResponse::error('This operation affects shared backup destinations and is unavailable to restricted administrators', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
         $data = json_decode($request->getContent(), true) ?: [];
         $days = (int) ($data['retention_days'] ?? 90);
         $result = (new NodeBackupRetentionService())->purgeDestination($id, $days);
