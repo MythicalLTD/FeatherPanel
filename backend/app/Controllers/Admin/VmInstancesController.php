@@ -25,7 +25,6 @@ use App\Chat\VmTask;
 use App\Chat\Activity;
 use App\Chat\Database;
 use App\Chat\VmInstance;
-use App\Services\NodeVisibilityService;
 use App\Chat\VmTemplate;
 use App\Chat\VmInstanceIp;
 use App\Helpers\ExternalId;
@@ -43,6 +42,7 @@ use App\CloudFlare\CloudFlareRealIP;
 use App\Mail\templates\VmUnsuspended;
 use App\Helpers\ModerationReasonHelper;
 use App\Plugins\Events\Events\VdsEvent;
+use App\Services\NodeVisibilityService;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Services\Backup\BackupFifoEviction;
 use App\Services\Webhooks\WebhookDispatcher;
@@ -236,6 +236,7 @@ class VmInstancesController
                 if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($existing['vm_node_id'] ?? 0))) {
                     return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
                 }
+
                 return ApiResponse::error('A VM instance with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
                     'instance_id' => (int) $existing['id'],
                 ]);
@@ -245,6 +246,7 @@ class VmInstancesController
                 if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($pending['vm_node_id'] ?? 0))) {
                     return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
                 }
+
                 return ApiResponse::error('A VM instance with this external_id is already being created', 'CREATION_IN_PROGRESS', 409, [
                     'creation_id' => (string) $pending['task_id'],
                 ]);
@@ -767,6 +769,7 @@ class VmInstancesController
             if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($pending['vm_node_id'] ?? 0))) {
                 return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
             }
+
             return ApiResponse::error('VM instance is still being created', 'CREATION_IN_PROGRESS', 404, [
                 'creation_id' => (string) $pending['task_id'],
                 'status' => (string) $pending['status'],

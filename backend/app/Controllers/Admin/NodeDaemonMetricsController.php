@@ -18,13 +18,13 @@
 namespace App\Controllers\Admin;
 
 use App\Chat\Node;
-use App\Services\NodeVisibilityService;
 use App\Chat\WebNode;
 use App\Chat\Activity;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Chat\NodeMetricsSetting;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use App\Observability\NodeDaemonObservability;
 use Symfony\Component\HttpFoundation\Response;

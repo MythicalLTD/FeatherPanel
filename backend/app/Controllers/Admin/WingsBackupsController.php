@@ -24,8 +24,8 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Chat\NodeBackupPolicy;
 use App\Chat\NodeBackupDestination;
-use App\Services\NodeVisibilityService;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\NodeBackup\DestinationFactory;
@@ -376,6 +376,4 @@ class WingsBackupsController
 
         return $policyNodeIds !== [] && array_diff($policyNodeIds, $allowedNodeIds) === [];
     }
-
-
 }

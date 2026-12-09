@@ -19,7 +19,6 @@ namespace App\Controllers\Admin;
 
 use App\App;
 use App\Chat\Node;
-use App\Services\NodeVisibilityService;
 use App\Cache\Cache;
 use App\Chat\Server;
 use App\Chat\Activity;
@@ -36,6 +35,7 @@ use App\Helpers\WingsUrlHelper;
 use App\Chat\NodeMetricsSetting;
 use App\Helpers\DaemonCapabilities;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\NodesEvent;
 use App\Helpers\FeatherWingsConfigBuilder;
 use Symfony\Component\HttpFoundation\Request;

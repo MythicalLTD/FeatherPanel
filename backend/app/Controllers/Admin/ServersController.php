@@ -50,6 +50,7 @@ use App\Mail\templates\ServerCreated;
 use App\Mail\templates\ServerDeleted;
 use App\Mail\templates\ServerUnbanned;
 use App\Helpers\ModerationReasonHelper;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\ServerEvent;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Services\Backup\BackupFifoEviction;
@@ -59,7 +60,6 @@ use Symfony\Component\HttpFoundation\Request;
 use App\Services\Notifications\WarningService;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Placement\NodePlacementService;
-use App\Services\NodeVisibilityService;
 use App\Services\Subdomain\SubdomainCleanupService;
 
 #[OA\Schema(
@@ -3708,6 +3708,7 @@ class ServersController
                 if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($existing['node_id'] ?? 0))) {
                     return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
                 }
+
                 return ApiResponse::error('A server with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
                     'server_id' => (int) $existing['id'],
                 ]);

@@ -19,10 +19,10 @@ namespace App\Controllers\Admin;
 
 use App\Chat\Activity;
 use App\Chat\Database;
-use App\Services\NodeVisibilityService;
 use App\Helpers\ApiResponse;
 use App\Middleware\AuthMiddleware;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Services\NodeAlerts\NodeAlertPolicy;
 use App\Services\NodeAlerts\NodeAlertService;
 use App\Services\NodeAlerts\NodeAlertWebhook;

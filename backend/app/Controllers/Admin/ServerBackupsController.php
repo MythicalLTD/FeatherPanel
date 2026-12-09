@@ -20,11 +20,11 @@ namespace App\Controllers\Admin;
 use App\Chat\Node;
 use App\Chat\User;
 use App\Chat\Backup;
-use App\Services\NodeVisibilityService;
 use App\Chat\Activity;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Backup\ServerFromBackupService;
@@ -311,7 +311,7 @@ class ServerBackupsController
         }
 
         $nodeId = isset($presented['node']['id']) ? (int) $presented['node']['id'] : 0;
+
         return $nodeId > 0 && in_array($nodeId, $allowedNodeIds, true);
     }
-
 }

@@ -46,13 +46,13 @@ use App\Helpers\EmailDomainValidator;
 use App\Mail\templates\AccountBanned;
 use App\Helpers\ModerationReasonHelper;
 use App\Mail\templates\AccountUnBanned;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\UserEvent;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Services\Webhooks\WebhookDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Servers\UserServerAccessRevoker;
-use App\Services\NodeVisibilityService;
 
 #[OA\Schema(
     schema: 'User',

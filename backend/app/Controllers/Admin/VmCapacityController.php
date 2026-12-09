@@ -19,7 +19,6 @@ namespace App\Controllers\Admin;
 
 use App\App;
 use App\Chat\VmNode;
-use App\Services\NodeVisibilityService;
 use App\Chat\Database;
 use App\Chat\VmInstance;
 use App\Helpers\ApiResponse;
@@ -27,6 +26,7 @@ use App\Config\ConfigInterface;
 use App\Chat\VmInstanceActivity;
 use App\Services\Vm\VmInstanceUtil;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 

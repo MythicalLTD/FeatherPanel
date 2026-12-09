@@ -18,7 +18,6 @@
 namespace App\Controllers\Admin;
 
 use App\Chat\VmIso;
-use App\Services\NodeVisibilityService;
 use App\Chat\VmNode;
 use App\Chat\Activity;
 use App\Helpers\ApiResponse;
@@ -27,6 +26,7 @@ use App\Services\Vm\IsoLibrary;
 use App\Services\Proxmox\Proxmox;
 use App\Services\Vm\VmInstanceUtil;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
