@@ -939,6 +939,12 @@ class ServerUserController
             }
             $server['variables'] = [];
             $server['custom_variables'] = [];
+            // The server row itself carries the startup command and Docker image in use.
+            foreach (['startup', 'image'] as $field) {
+                if (array_key_exists($field, $server)) {
+                    $server[$field] = null;
+                }
+            }
         }
 
         // Start flatten specific fields if they are valid JSON, else leave as is (do not json_decode, just keep string if not)
