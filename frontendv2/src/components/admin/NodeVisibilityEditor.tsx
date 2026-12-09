@@ -95,7 +95,6 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
             ),
         [canManageWings, canManageVm, canManageWeb],
     );
-    const [reloadToken, setReloadToken] = useState(0);
     const [policies, setPolicies] = useState<Record<NodeKind, NodePolicyState>>({
         wings: emptyState(),
         vm: emptyState(),
@@ -156,7 +155,49 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
         return () => {
             cancelled = true;
         };
-    }, [availableKinds, subjectType, subjectId, reloadToken]);
+    }, [availableKinds, subjectType, subjectId]);
+
+    const retryKind = async (kind: NodeKind) => {
+        setPolicies((previous) => ({
+            ...previous,
+            [kind]: { ...previous[kind], loading: true, loadFailed: false },
+        }));
+        const url =
+            '/api/admin/node-visibility/' +
+            kind +
+            '/' +
+            subjectType +
+            '/' +
+            encodeURIComponent(String(subjectId));
+        try {
+            const { data } = await axios.get(url);
+            const policy = data?.data?.policy;
+            const nodes = Array.isArray(data?.data?.nodes) ? data.data.nodes : [];
+            setPolicies((previous) => ({
+                ...previous,
+                [kind]: {
+                    ...previous[kind],
+                    enabled: policy?.enabled === true,
+                    nodeIds: Array.isArray(policy?.node_ids)
+                        ? policy.node_ids.map((id: number) => Number(id))
+                        : [],
+                    nodes,
+                    loading: false,
+                    loadFailed: false,
+                    dirty: false,
+                },
+            }));
+        } catch {
+            setPolicies((previous) => ({
+                ...previous,
+                [kind]: { ...previous[kind], loading: false, loadFailed: true },
+            }));
+            const kindConfig = NODE_KINDS.find((entry) => entry.id === kind);
+            if (kindConfig) {
+                toast.error(t('admin.node_visibility.load_failed', { nodeType: t(kindConfig.titleKey).toLowerCase() }));
+            }
+        }
+    };
 
     const updatePolicy = (kind: NodeKind, patch: Partial<NodePolicyState>) => {
         setPolicies((previous) => ({
@@ -249,7 +290,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                             {state.loadFailed && !state.loading && (
                                 <div className='flex items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm'>
                                     <span className='text-muted-foreground'>{t('admin.node_visibility.load_failed', { nodeType: t(kind.titleKey).toLowerCase() })}</span>
-                                    <Button type='button' size='sm' variant='outline' onClick={() => setReloadToken((value) => value + 1)}>
+                                    <Button type='button' size='sm' variant='outline' onClick={() => void retryKind(kind.id)}>
                                         <RefreshCw className='mr-2 h-4 w-4' />
                                         {t('common.retry')}
                                     </Button>

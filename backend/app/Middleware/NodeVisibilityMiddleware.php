@@ -35,7 +35,7 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
     {
         $path = $request->getPathInfo();
 
-        if (preg_match('#^/api/admin/servers/([0-9]+)(?:/|$)#', $path, $matches) === 1) {
+        if (preg_match('#^/api/admin/servers/([^/]+)(?:/|$)#', $path, $matches) === 1 && is_numeric($matches[1])) {
             $server = Server::getServerById((int) $matches[1]);
             if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
                 return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
@@ -73,8 +73,8 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
         $vmInstanceId = null;
 
         if (
-            preg_match('#^/api/admin/vm-instances/([0-9]+)(?:/|$)#', $path, $matches) === 1
-            || preg_match('#^/api/admin/vm-capacity/([0-9]+)/migrate(?:/|$)#', $path, $matches) === 1
+            (preg_match('#^/api/admin/vm-instances/([^/]+)(?:/|$)#', $path, $matches) === 1 && is_numeric($matches[1]))
+            || (preg_match('#^/api/admin/vm-capacity/([^/]+)/migrate(?:/|$)#', $path, $matches) === 1 && is_numeric($matches[1]))
         ) {
             $vmInstanceId = (int) $matches[1];
         }
@@ -95,9 +95,9 @@ final class NodeVisibilityMiddleware implements MiddlewareInterface
                 'web' => '#^/api/admin/web-nodes/([^/]+)(?:/|$)#',
             ] as $type => $pattern
         ) {
-            if (preg_match($pattern, $path, $matches) === 1) {
+            if (preg_match($pattern, $path, $matches) === 1 && is_numeric($matches[1])) {
                 $nodeType = $type;
-                $id = is_numeric($matches[1]) ? (int) $matches[1] : 0;
+                $id = (int) $matches[1];
                 break;
             }
         }

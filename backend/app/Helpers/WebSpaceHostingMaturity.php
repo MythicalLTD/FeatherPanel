@@ -114,6 +114,7 @@ class WebSpaceHostingMaturity
         $ftpEnabled = $sampleNode
             && filter_var($sampleNode['ftpEnabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
+        $webmailStatus = self::assessWebmailStatus($visibleNodeIds);
         $builtin = [
             self::item('files_sftp', 'ready'),
             self::item('classic_ftp', $ftpEnabled ? 'ready' : 'needs_setup'),
@@ -131,7 +132,7 @@ class WebSpaceHostingMaturity
             self::item('custom_ssl_upload', 'ready'),
             self::item('dns_hosting', 'ready'),
             self::item('builtin_mail', $mailServerReady ? 'ready' : 'needs_mailserver'),
-            self::item('webmail', self::assessWebmailStatus($visibleNodeIds)),
+            self::item('webmail', $webmailStatus),
             self::item('cpu_memory_limits', 'ready'),
             self::item('wordpress_manager', 'ready'),
             self::item('analytics', 'ready'),
@@ -220,7 +221,7 @@ class WebSpaceHostingMaturity
         $roadmap = array_values(array_map(
             static fn (array $row): array => ['id' => $row['id'], 'status' => $row['status'] ?? 'planned'],
             array_filter(
-                WebSpaceRoadmapFeatures::assess($visibleNodeIds),
+                WebSpaceRoadmapFeatures::assess($visibleNodeIds, $webmailStatus),
                 static fn (array $row): bool => ($row['status'] ?? 'planned') !== 'ready',
             ),
         ));

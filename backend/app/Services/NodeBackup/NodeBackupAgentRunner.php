@@ -36,14 +36,14 @@ class NodeBackupAgentRunner
      *
      * @return array{run_id: int, status: string, items: list<array<string, mixed>>}
      */
-    public function run(array $policy): array
+    public function run(array $policy, ?array $resolvedNodes = null): array
     {
         $policyId = (int) ($policy['id'] ?? 0);
         if ($policyId <= 0) {
             throw new \InvalidArgumentException('Invalid node backup policy');
         }
 
-        $nodes = NodeBackupPolicy::resolveTargetNodes($policy);
+        $nodes = $resolvedNodes ?? NodeBackupPolicy::resolveTargetNodes($policy);
         $runId = NodeBackupRun::createRun($policyId, count($nodes));
         if ($runId === false) {
             throw new \RuntimeException('Failed to create node backup run');

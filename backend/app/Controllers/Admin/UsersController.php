@@ -718,6 +718,23 @@ class UsersController
         } else {
             $data['role_id'] = 1;
         }
+        // A restricted administrator may grant only roles whose effective node
+        // scope stays within the administrator's own scope. New accounts have no
+        // user-level policy yet, so the role policy determines their access.
+        if (is_array($actor)) {
+            $proposedTarget = ['uuid' => (string) $data['uuid'], 'role_id' => (int) $data['role_id']];
+            foreach (['wings', 'vm', 'web'] as $nodeType) {
+                $actorScope = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, $nodeType);
+                if ($actorScope === null) {
+                    continue;
+                }
+                $targetScope = NodeVisibilityService::getEffectiveAllowedNodeIds($proposedTarget, $nodeType);
+                if ($targetScope === null || array_diff($targetScope, $actorScope) !== []) {
+                    return ApiResponse::error('You cannot grant a role with broader node visibility than your own', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+                }
+            }
+        }
+
         // Creating an account with admin permissions needs a confirmed session
         // (the default role is checked too: it can carry admin permissions).
         if (\App\Helpers\StepUpAuth::roleGrantsAdmin((int) $data['role_id'])) {
@@ -909,20 +926,20 @@ class UsersController
             }
             $data['role_id'] = $roleId;
 
-            // A restricted administrator must not remove their own effective node scope
-            // by assigning themselves a role with broader visibility.
+            // A restricted administrator must not grant any account a role that
+            // widens that account's effective scope beyond the administrator's.
             $actor = $request->attributes->get('user');
-            if (is_array($actor) && (string) ($actor['uuid'] ?? '') === (string) $user['uuid']) {
-                $proposedActor = $actor;
-                $proposedActor['role_id'] = $roleId;
+            if (is_array($actor)) {
+                $proposedTarget = $user;
+                $proposedTarget['role_id'] = $roleId;
                 foreach (['wings', 'vm', 'web'] as $nodeType) {
-                    $currentScope = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, $nodeType);
-                    if ($currentScope === null) {
+                    $actorScope = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, $nodeType);
+                    if ($actorScope === null) {
                         continue;
                     }
-                    $proposedScope = NodeVisibilityService::getEffectiveAllowedNodeIds($proposedActor, $nodeType);
-                    if ($proposedScope === null || array_diff($proposedScope, $currentScope) !== []) {
-                        return ApiResponse::error('You cannot assign yourself a role that widens your node visibility', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+                    $targetScope = NodeVisibilityService::getEffectiveAllowedNodeIds($proposedTarget, $nodeType);
+                    if ($targetScope === null || array_diff($targetScope, $actorScope) !== []) {
+                        return ApiResponse::error('You cannot grant a role with broader node visibility than your own', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
                     }
                 }
             }

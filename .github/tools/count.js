@@ -177,7 +177,17 @@ function globToRegexSource(pattern) {
     } else if (character === "[") {
       // Preserve valid .gitignore bracket classes (for example [Oo]bj).
       // An escaped '[' was consumed by the branch above and remains literal.
-      const close = pattern.indexOf("]", index + 1);
+      let close = -1;
+      for (let cursor = index + 1; cursor < pattern.length; cursor += 1) {
+        if (pattern[cursor] === "\\") {
+          cursor += 1;
+          continue;
+        }
+        if (pattern[cursor] === "]") {
+          close = cursor;
+          break;
+        }
+      }
       if (close > index + 1) {
         let characterClass = pattern.slice(index + 1, close);
         if (characterClass.startsWith("!")) characterClass = "^" + characterClass.slice(1);

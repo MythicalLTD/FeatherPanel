@@ -253,7 +253,19 @@ class WingsBackupsController
             return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
         }
         try {
-            $result = (new NodeBackupAgentRunner())->run($policy);
+            // Resolve once, authorize that exact snapshot, and pass the same
+            // node records to the runner so concurrent policy edits cannot
+            // expand this manual run after authorization.
+            $nodes = NodeBackupPolicy::resolveTargetNodes($policy);
+            $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+            if ($allowedNodeIds !== null) {
+                foreach ($nodes as $node) {
+                    if (!in_array((int) ($node['id'] ?? 0), $allowedNodeIds, true)) {
+                        return ApiResponse::error('Policy not found', 'POLICY_NOT_FOUND', 404);
+                    }
+                }
+            }
+            $result = (new NodeBackupAgentRunner())->run($policy, $nodes);
 
             return ApiResponse::success($result, 'Policy run completed', 200);
         } catch (\Throwable $e) {
