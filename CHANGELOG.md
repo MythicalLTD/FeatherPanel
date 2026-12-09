@@ -13,7 +13,7 @@
 ### Fixed
 - Subusers without startup read no longer receive startup details, and owners keep access after a server transfer. (#556) by @Vider06
 - VM create and reinstall task results no longer include access credentials for anyone but the VM owner. (#556) by @Vider06
-- Plugin setting saves and deletes keep a transaction the caller already opened, and saves are retried when MariaDB reports a changed row. (#553, #556) by @Vider06
+- Plugin setting saves and deletes keep a transaction the caller already opened; a save that starts its own transaction is retried when MariaDB reports a changed row. (#553, #556) by @Vider06
 - Changing the language no longer resets the plugin detail page to the Overview tab. (#553) by @Vider06
 - Allocation firewall syncs skip the rest of an offline node, and Sync now pushes the saved settings first.
 - The database hosts page explains dedicated database servers, and PostgreSQL user passwords are quoted through the connection. (#549) by @nayskutzu
