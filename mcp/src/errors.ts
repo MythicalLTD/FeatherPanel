@@ -95,7 +95,8 @@ function guidanceForMessage(
     ];
     let urlHostname: string | null = null;
     try {
-      urlHostname = new URL(url).hostname.toLowerCase().replace(/\\.$/, "");
+      const parsedHostname = new URL(url).hostname.toLowerCase();
+      urlHostname = parsedHostname.endsWith(".") ? parsedHostname.slice(0, -1) : parsedHostname;
     } catch {
       // Ignore malformed or non-absolute URLs when tailoring download-host guidance.
     }
