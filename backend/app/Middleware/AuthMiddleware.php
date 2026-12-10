@@ -21,6 +21,7 @@ use App\App;
 use App\Chat\User;
 use App\Chat\ApiClient;
 use App\Helpers\ApiResponse;
+use App\Helpers\ApiKeyScopes;
 use App\Config\ConfigInterface;
 use App\Helpers\IpAddressMatcher;
 use App\Helpers\UserDeviceTracker;
@@ -345,23 +346,40 @@ class AuthMiddleware implements MiddlewareInterface
             return null;
         }
 
-        $allowed = $scopes[$bucket] ?? [];
-        if (is_array($allowed) && $allowed !== []) {
+        $allowed = ApiKeyScopes::bucket($scopes, $bucket);
+        if (in_array('*', $allowed, true)) {
             return null;
         }
 
+        $requiredScope = $bucket;
+        if ($bucket === 'admin') {
+            // Every admin route declares the permission node it needs. A scoped key
+            // only reaches the routes whose node its admin scopes cover, never the
+            // whole admin area because it holds one admin scope.
+            $permission = $request->attributes->get('permission');
+            $permission = is_string($permission) ? $permission : '';
+            if ($permission !== '' && ApiKeyScopes::adminAllows($scopes, $permission)) {
+                return null;
+            }
+            if ($permission !== '') {
+                $requiredScope = 'admin.' . $permission;
+            }
+        }
+        // user / server: scoped keys reach the native /api/user routes only with "*".
+        // Finer user/server scopes are enforced per endpoint by the /api/client compat API.
+
         try {
             App::getInstance(true)->getLogger()->warning(
-                'API client denied: no "' . $bucket . '" scope for ' . $request->getMethod() . ' ' . $path
+                'API client denied: scope "' . $requiredScope . '" missing for ' . $request->getMethod() . ' ' . $path
             );
         } catch (\Throwable) {
         }
 
         return ApiResponse::error(
-            'This API key has no "' . $bucket . '" scope for this endpoint.',
+            'This API key has no "' . $requiredScope . '" scope for this endpoint.',
             'API_KEY_SCOPE_DENIED',
             403,
-            ['required_scope' => $bucket]
+            ['required_scope' => $requiredScope]
         );
     }
 

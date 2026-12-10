@@ -2530,7 +2530,9 @@ class ServerUserController
         }
 
         $config = $app->getConfig();
-        if (!$config->getSetting(ConfigInterface::SERVER_ALLOW_USER_SERVER_DELETION, 'false')) {
+        // The setting is stored as the string 'true' / 'false'; the string 'false' is truthy in PHP.
+        $allowDeletion = $config->getSetting(ConfigInterface::SERVER_ALLOW_USER_SERVER_DELETION, 'false');
+        if ($allowDeletion !== 'true' && $allowDeletion !== true && $allowDeletion !== '1' && $allowDeletion !== 1) {
             return ApiResponse::error('Server deletion is not allowed', 'SERVER_DELETION_NOT_ALLOWED', 403);
         }
 

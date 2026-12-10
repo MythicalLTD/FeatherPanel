@@ -270,17 +270,12 @@ class PermissionsController
         }
 
         // Granting a root-level node (for example `admin.root`) to a role is a
-        // root-only decision. Without this guard `admin.roles.permissions.create`
-        // alone was enough to lift your own role to full administrator.
-        if (
-            \App\Helpers\AdminRank::isRootLevelPermission((string) $data['permission'])
-            && !\App\Helpers\AdminRank::isRoot($request->attributes->get('user'))
-        ) {
-            return ApiResponse::error(
-                'Only a full administrator can grant ' . $data['permission'],
-                'ROOT_PERMISSION_GRANT_FORBIDDEN',
-                403
-            );
+        // root-only decision, and staff may only grant nodes they hold themselves.
+        // Without this guard `admin.roles.permissions.create` alone was enough to
+        // lift your own role to (near) full administrator.
+        $grantDenied = $this->grantDenied($request, (string) $data['permission']);
+        if ($grantDenied !== null) {
+            return $grantDenied;
         }
 
         $unknownFields = Database::unknownColumns(Permission::getTableName(), $data);
@@ -389,16 +384,16 @@ class PermissionsController
             }
         }
 
+        // Changing the node, or moving the row to another role, grants that node:
+        // the same rules as create apply to the resulting permission.
         if (
             isset($data['permission'])
-            && \App\Helpers\AdminRank::isRootLevelPermission((string) $data['permission'])
-            && !\App\Helpers\AdminRank::isRoot($request->attributes->get('user'))
+            || (isset($data['role_id']) && (int) $data['role_id'] !== (int) $permission['role_id'])
         ) {
-            return ApiResponse::error(
-                'Only a full administrator can grant ' . $data['permission'],
-                'ROOT_PERMISSION_GRANT_FORBIDDEN',
-                403
-            );
+            $grantDenied = $this->grantDenied($request, (string) ($data['permission'] ?? $permission['permission']));
+            if ($grantDenied !== null) {
+                return $grantDenied;
+            }
         }
 
         $admin = $request->attributes->get('user');
@@ -552,5 +547,30 @@ class PermissionsController
         }
 
         return ApiResponse::success([], 'Permission deleted successfully', 200);
+    }
+
+    /**
+     * Refuse putting a permission node on a role when the acting account may not grant it.
+     */
+    private function grantDenied(Request $request, string $permission): ?Response
+    {
+        $actor = $request->attributes->get('user');
+        if (\App\Helpers\AdminRank::mayGrantPermission(is_array($actor) ? $actor : null, $permission)) {
+            return null;
+        }
+
+        if (\App\Helpers\AdminRank::isRootLevelPermission($permission)) {
+            return ApiResponse::error(
+                'Only a full administrator can grant ' . $permission,
+                'ROOT_PERMISSION_GRANT_FORBIDDEN',
+                403
+            );
+        }
+
+        return ApiResponse::error(
+            'You can only grant permissions you hold yourself: ' . $permission,
+            'PERMISSION_GRANT_FORBIDDEN',
+            403
+        );
     }
 }

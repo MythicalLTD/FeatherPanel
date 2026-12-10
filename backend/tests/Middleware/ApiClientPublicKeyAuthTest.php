@@ -143,6 +143,33 @@ class ApiClientPublicKeyAuthTest extends TestCase
         $this->assertNull($check->invoke($middleware, Request::create('/api/admin/users', 'GET'), $adminAll));
     }
 
+    public function testScopedAdminKeyOnlyReachesRoutesItsScopesCover(): void
+    {
+        $this->bootDatabase();
+        $check = new \ReflectionMethod(AuthMiddleware::class, 'apiClientScopeDenied');
+        $middleware = new AuthMiddleware();
+        $serversRead = ['admin' => ['servers.read'], 'user' => [], 'server' => []];
+
+        $route = static function (string $path, string $permission): Request {
+            $request = Request::create($path, 'GET');
+            $request->attributes->set('permission', $permission);
+
+            return $request;
+        };
+
+        $this->assertNull($check->invoke($middleware, $route('/api/admin/servers', \App\Permissions::ADMIN_SERVERS_VIEW), $serversRead));
+
+        $plugins = $check->invoke($middleware, $route('/api/admin/plugins', \App\Permissions::ADMIN_PLUGINS_INSTALL), $serversRead);
+        $this->assertNotNull($plugins);
+        $this->assertSame(403, $plugins->getStatusCode());
+
+        // A user bucket with a narrow scope does not open the native /api/user routes.
+        $userNarrow = ['admin' => [], 'user' => ['servers.read'], 'server' => []];
+        $session = $check->invoke($middleware, Request::create('/api/user/session', 'PATCH'), $userNarrow);
+        $this->assertNotNull($session);
+        $this->assertSame(403, $session->getStatusCode());
+    }
+
     public function testMigrationFlagsExistingKeysOnceAndIsIdempotent(): void
     {
         $this->bootDatabase();
