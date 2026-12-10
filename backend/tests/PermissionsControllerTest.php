@@ -20,8 +20,8 @@ use App\Chat\Role;
 use App\Chat\User;
 use App\Permissions;
 use App\Chat\Permission;
-use App\Helpers\PermissionHelper;
 use PHPUnit\Framework\TestCase;
+use App\Helpers\PermissionHelper;
 use Symfony\Component\HttpFoundation\Request;
 use App\Controllers\Admin\PermissionsController;
 
