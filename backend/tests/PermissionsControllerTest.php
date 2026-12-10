@@ -18,6 +18,9 @@
 use App\App;
 use App\Chat\Role;
 use App\Chat\User;
+use App\Permissions;
+use App\Chat\Permission;
+use App\Helpers\PermissionHelper;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use App\Controllers\Admin\PermissionsController;
@@ -28,12 +31,29 @@ class PermissionsControllerTest extends TestCase
     private string $adminUuid = '123e4567-e89b-12d3-a456-426614174000';
     private string $adminEmail = 'testadmin@example.com';
     private int $testRoleId;
+    private int $rootRoleId;
 
     protected function setUp(): void
     {
         $this->controller = new PermissionsController();
         // Ensure DB connection is initialized in test mode
         App::getInstance(false, true, true);
+        // Granting permissions needs an actor that may grant them: give the test admin a root role.
+        $rootRoles = Role::getAll('testrootrole', 1, 0);
+        $this->rootRoleId = !empty($rootRoles) ? (int) $rootRoles[0]['id'] : (int) Role::createRole([
+            'name' => 'testrootrole',
+            'display_name' => 'Test Root Role',
+            'color' => '#654321',
+        ]);
+        $hasRoot = false;
+        foreach (Permission::getPermissionsByRoleId($this->rootRoleId) as $row) {
+            $hasRoot = $hasRoot || $row['permission'] === Permissions::ADMIN_ROOT;
+        }
+        if (!$hasRoot) {
+            Permission::createPermission(['role_id' => $this->rootRoleId, 'permission' => Permissions::ADMIN_ROOT]);
+        }
+        PermissionHelper::clearRolePermissionCache($this->rootRoleId);
+
         // Ensure test admin user exists
         $existing = User::getUserByUuid($this->adminUuid);
         if (!$existing) {
@@ -44,7 +64,7 @@ class PermissionsControllerTest extends TestCase
                 'last_name' => 'Admin',
                 'email' => $this->adminEmail,
                 'password' => password_hash('TestPassword123', PASSWORD_BCRYPT),
-                'role_id' => 4,
+                'role_id' => $this->rootRoleId,
                 'avatar' => 'https://cdn.mythical.systems/featherpanel/logo.png',
                 'remember_token' => bin2hex(random_bytes(16)),
             ]);
@@ -71,9 +91,16 @@ class PermissionsControllerTest extends TestCase
         if ($admin) {
             User::hardDeleteUser($admin['id']);
         }
-        // Remove test role
+        // Remove test roles
         if ($this->testRoleId) {
             Role::deleteRole($this->testRoleId);
+        }
+        if ($this->rootRoleId) {
+            foreach (Permission::getPermissionsByRoleId($this->rootRoleId) as $row) {
+                Permission::deletePermission((int) $row['id']);
+            }
+            Role::deleteRole($this->rootRoleId);
+            PermissionHelper::clearRolePermissionCache($this->rootRoleId);
         }
     }
 
@@ -112,7 +139,7 @@ class PermissionsControllerTest extends TestCase
             'permission' => 'test.permission',
         ];
         $request = Request::create('/api/admin/permissions', 'PUT', [], [], [], [], json_encode($payload));
-        $request->attributes->set('user', ['uuid' => $this->adminUuid]);
+        $request->attributes->set('user', $this->rootActor());
         $response = $this->controller->create($request);
         $data = json_decode($response->getContent(), true);
         $this->assertTrue($data['success']);
@@ -122,7 +149,7 @@ class PermissionsControllerTest extends TestCase
         // Update
         $updatePayload = ['permission' => 'test.permission.updated'];
         $updateRequest = Request::create('/api/admin/permissions/' . $permissionId, 'PATCH', [], [], [], [], json_encode($updatePayload));
-        $updateRequest->attributes->set('user', ['uuid' => $this->adminUuid]);
+        $updateRequest->attributes->set('user', $this->rootActor());
         $updateResponse = $this->controller->update($updateRequest, $permissionId);
         $updateData = json_decode($updateResponse->getContent(), true);
         $this->assertTrue($updateData['success']);
@@ -130,9 +157,30 @@ class PermissionsControllerTest extends TestCase
 
         // Delete
         $deleteRequest = Request::create('/api/admin/permissions/' . $permissionId, 'DELETE');
-        $deleteRequest->attributes->set('user', ['uuid' => $this->adminUuid]);
+        $deleteRequest->attributes->set('user', $this->rootActor());
         $deleteResponse = $this->controller->delete($deleteRequest, $permissionId);
         $deleteData = json_decode($deleteResponse->getContent(), true);
         $this->assertTrue($deleteData['success']);
+    }
+
+    public function testStaffCannotGrantPermissionTheyDoNotHold()
+    {
+        // The actor's role (testrole) holds nothing, so it cannot hand out the plugin installer.
+        $payload = [
+            'role_id' => $this->testRoleId,
+            'permission' => Permissions::ADMIN_PLUGINS_INSTALL,
+        ];
+        $request = Request::create('/api/admin/permissions', 'PUT', [], [], [], [], json_encode($payload));
+        $request->attributes->set('user', ['uuid' => $this->adminUuid, 'role_id' => $this->testRoleId]);
+        $response = $this->controller->create($request);
+        $data = json_decode($response->getContent(), true);
+        $this->assertFalse($data['success']);
+        $this->assertEquals('PERMISSION_GRANT_FORBIDDEN', $data['error_code']);
+        $this->assertSame(403, $response->getStatusCode());
+    }
+
+    private function rootActor(): array
+    {
+        return ['uuid' => $this->adminUuid, 'role_id' => $this->rootRoleId];
     }
 }
