@@ -29,6 +29,7 @@ use App\Helpers\PanelIpBlockGuard;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Helpers\OidcIdTokenVerifier;
 use App\Helpers\EmailDomainValidator;
+use App\Services\Auth\OAuthRoleMapper;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Helpers\AbuseIPDBRegistrationGuard;
 use App\Services\Webhooks\WebhookDispatcher;
@@ -371,7 +372,9 @@ class OidcController
             return new RedirectResponse('/auth/login?error=oidc_user_not_found');
         }
 
+        $isNewUser = false;
         if (!$user) {
+            $isNewUser = true;
             $user = $this->autoProvisionUser($claims, $email, $providerId, $subject);
             if (!$user) {
                 return new RedirectResponse('/auth/login?error=oidc_provision_failed');
@@ -392,6 +395,14 @@ class OidcController
 
         if (($user['deleted'] ?? 'false') !== 'true' && ($user['banned'] ?? 'false') !== 'true') {
             SsoIdentity::link((int) $user['id'], 'oidc:' . $providerId, $subject, is_string($email) ? $email : null);
+        }
+
+        // Claim to role rules (Admin > OAuth role mappings): always on first login, later only with sync on login.
+        if (
+            ($user['deleted'] ?? 'false') !== 'true' && ($user['banned'] ?? 'false') !== 'true'
+            && OAuthRoleMapper::apply($user, 'oidc:' . $providerId, $claims, $isNewUser) !== null
+        ) {
+            $user = User::getUserByUuid((string) $user['uuid']) ?? $user;
         }
 
         // The login page finishes the sign-in so two factor, ban and deletion checks apply.
@@ -597,7 +608,7 @@ class OidcController
 
         $uuid = User::generateUuid();
         $password = bin2hex(random_bytes(32));
-        $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+        $hashedPassword = \App\Helpers\PasswordHasher::hash($password);
         $ip = CloudFlareRealIP::getRealIP();
 
         if (PanelIpBlockGuard::isBlocked($ip)) {

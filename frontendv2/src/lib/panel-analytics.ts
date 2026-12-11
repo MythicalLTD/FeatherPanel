@@ -112,6 +112,7 @@ const resources = new Set([
     'blocked-email-domains',
     'translations',
     'oidc-providers',
+    'oauth-role-mappings',
     'ldap-providers',
     'passkeys',
     'cache',

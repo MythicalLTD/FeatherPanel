@@ -379,7 +379,7 @@ class Users extends App implements CommandBuilder
             'email' => $email,
             'first_name' => $firstName,
             'last_name' => $lastName,
-            'password' => password_hash($password, PASSWORD_BCRYPT),
+            'password' => \App\Helpers\PasswordHasher::hash($password),
             'uuid' => UUIDUtils::generateV4(),
             'remember_token' => User::generateAccountToken(),
             'role_id' => $roleId,
@@ -459,7 +459,7 @@ class Users extends App implements CommandBuilder
 
                     return;
                 }
-                $updateData['password'] = password_hash($newValue, PASSWORD_BCRYPT);
+                $updateData['password'] = \App\Helpers\PasswordHasher::hash($newValue);
                 $updateData['remember_token'] = User::generateAccountToken();
                 break;
             case 'email':

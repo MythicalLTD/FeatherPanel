@@ -21,6 +21,7 @@ use App\Helpers\ApiResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouteCollection;
 use App\Controllers\User\Server\ServerDatabaseController;
+use App\Controllers\User\Server\ServerDatabaseBrowserController;
 
 return function (RouteCollection $routes): void {
     // Get all databases for a server
@@ -355,5 +356,116 @@ return function (RouteCollection $routes): void {
         ['POST'],
         Rate::perMinute(10), // Default: Admin can override in ratelimit.json
         'user-server-databases'
+    );
+    // Table / row browser
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-databases-browser-tables',
+        '/api/user/servers/{uuidShort}/databases/{databaseId}/browser/tables',
+        function (Request $request, array $args) {
+            $server = ServerDatabaseBrowserController::serverFromArgs($args);
+            if ($server === null) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
+            $databaseId = $args['databaseId'] ?? null;
+            if (!is_numeric($databaseId) || (int) $databaseId <= 0) {
+                return ApiResponse::error('Missing or invalid database ID', 'INVALID_DATABASE_ID', 400);
+            }
+
+            return (new ServerDatabaseBrowserController())->tables($request, $server, (int) $databaseId);
+        },
+        'uuidShort',
+        ['GET'],
+        Rate::perMinute(120), // Default: Admin can override in ratelimit.json
+        'user-server-databases-browser'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-databases-browser-table',
+        '/api/user/servers/{uuidShort}/databases/{databaseId}/browser/tables/{table}',
+        function (Request $request, array $args) {
+            $server = ServerDatabaseBrowserController::serverFromArgs($args);
+            if ($server === null) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
+            $databaseId = $args['databaseId'] ?? null;
+            if (!is_numeric($databaseId) || (int) $databaseId <= 0) {
+                return ApiResponse::error('Missing or invalid database ID', 'INVALID_DATABASE_ID', 400);
+            }
+
+            return (new ServerDatabaseBrowserController())->table($request, $server, (int) $databaseId, (string) ($args['table'] ?? ''));
+        },
+        'uuidShort',
+        ['GET'],
+        Rate::perMinute(120), // Default: Admin can override in ratelimit.json
+        'user-server-databases-browser'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-databases-browser-insert',
+        '/api/user/servers/{uuidShort}/databases/{databaseId}/browser/tables/{table}/rows',
+        function (Request $request, array $args) {
+            $server = ServerDatabaseBrowserController::serverFromArgs($args);
+            if ($server === null) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
+            $databaseId = $args['databaseId'] ?? null;
+            if (!is_numeric($databaseId) || (int) $databaseId <= 0) {
+                return ApiResponse::error('Missing or invalid database ID', 'INVALID_DATABASE_ID', 400);
+            }
+
+            return (new ServerDatabaseBrowserController())->insertRow($request, $server, (int) $databaseId, (string) ($args['table'] ?? ''));
+        },
+        'uuidShort',
+        ['POST'],
+        Rate::perMinute(60), // Default: Admin can override in ratelimit.json
+        'user-server-databases-browser'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-databases-browser-update',
+        '/api/user/servers/{uuidShort}/databases/{databaseId}/browser/tables/{table}/rows',
+        function (Request $request, array $args) {
+            $server = ServerDatabaseBrowserController::serverFromArgs($args);
+            if ($server === null) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
+            $databaseId = $args['databaseId'] ?? null;
+            if (!is_numeric($databaseId) || (int) $databaseId <= 0) {
+                return ApiResponse::error('Missing or invalid database ID', 'INVALID_DATABASE_ID', 400);
+            }
+
+            return (new ServerDatabaseBrowserController())->updateRow($request, $server, (int) $databaseId, (string) ($args['table'] ?? ''));
+        },
+        'uuidShort',
+        ['PATCH'],
+        Rate::perMinute(60), // Default: Admin can override in ratelimit.json
+        'user-server-databases-browser'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-databases-browser-delete',
+        '/api/user/servers/{uuidShort}/databases/{databaseId}/browser/tables/{table}/rows',
+        function (Request $request, array $args) {
+            $server = ServerDatabaseBrowserController::serverFromArgs($args);
+            if ($server === null) {
+                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+            }
+            $databaseId = $args['databaseId'] ?? null;
+            if (!is_numeric($databaseId) || (int) $databaseId <= 0) {
+                return ApiResponse::error('Missing or invalid database ID', 'INVALID_DATABASE_ID', 400);
+            }
+
+            return (new ServerDatabaseBrowserController())->deleteRow($request, $server, (int) $databaseId, (string) ($args['table'] ?? ''));
+        },
+        'uuidShort',
+        ['DELETE'],
+        Rate::perMinute(60), // Default: Admin can override in ratelimit.json
+        'user-server-databases-browser'
     );
 };

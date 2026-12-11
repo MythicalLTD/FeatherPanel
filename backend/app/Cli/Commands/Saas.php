@@ -201,7 +201,7 @@ class Saas extends App implements CommandBuilder
             'email' => $email,
             'first_name' => $firstName,
             'last_name' => $lastName,
-            'password' => password_hash($password, PASSWORD_BCRYPT),
+            'password' => \App\Helpers\PasswordHasher::hash($password),
             'uuid' => $uuid,
             'remember_token' => User::generateAccountToken(),
             'role_id' => $roleId,
@@ -424,7 +424,7 @@ class Saas extends App implements CommandBuilder
         }
 
         $updateData = [
-            'password' => password_hash($newPassword, PASSWORD_BCRYPT),
+            'password' => \App\Helpers\PasswordHasher::hash($newPassword),
             'remember_token' => User::generateAccountToken(),
         ];
 

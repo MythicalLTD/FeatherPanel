@@ -42,6 +42,7 @@ import {
     CheckCircle2,
     XCircle,
     Clock,
+    Table2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -64,6 +65,12 @@ import { Database, DatabasesResponse, Server } from '@/types/server';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { Sensitive } from '@/components/common/Sensitive';
 import { ListPagination } from '@/components/featherui/ListPagination';
+
+/** The table browser supports MySQL-compatible hosts only. */
+function isBrowsableDatabase(db: Database): boolean {
+    const type = (db.database_type ?? 'mysql').toLowerCase();
+    return type === 'mysql' || type === 'mariadb';
+}
 
 export default function ServerDatabasesPage() {
     const { t, locale } = useTranslation();
@@ -697,9 +704,16 @@ export default function ServerDatabasesPage() {
                             </div>
                         )}
                         actions={(db) =>
-                            (canViewPassword || canDelete) && (
+                            (canRead || canViewPassword || canDelete) && (
                                 <RowActionsMenu
                                     items={[
+                                        {
+                                            label: t('serverDatabases.browse'),
+                                            icon: Table2,
+                                            onClick: () =>
+                                                router.push(`/server/${uuidShort}/databases/${db.id}/browse`),
+                                            hidden: !canRead || !isBrowsableDatabase(db),
+                                        },
                                         {
                                             label: t('serverDatabases.view'),
                                             icon: Eye,

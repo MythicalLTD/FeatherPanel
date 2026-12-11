@@ -33,8 +33,9 @@ import { formatBytes } from '@/lib/format';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSession } from '@/contexts/SessionContext';
 import Permissions from '@/lib/permissions';
+import { FailedBackupDeletions } from '@/components/admin/FailedBackupDeletions';
 
-type Scope = 'kept' | 'all';
+type Scope = 'kept' | 'all' | 'failed';
 
 type AdminBackup = {
     uuid: string;
@@ -82,7 +83,18 @@ export default function AdminServerBackupsPage() {
         return () => clearTimeout(timer);
     }, [search]);
 
+    const [refreshToken, setRefreshToken] = useState(0);
+    const [failedTotal, setFailedTotal] = useState<number | null>(null);
+
+    useEffect(() => {
+        axios
+            .get('/api/admin/backups/failed-deletions', { params: { page: 1, limit: 1 } })
+            .then(({ data }) => setFailedTotal(Number(data?.data?.pagination?.total_records ?? 0)))
+            .catch(() => setFailedTotal(null));
+    }, []);
+
     const load = useCallback(async () => {
+        if (scope === 'failed') return;
         setLoading(true);
         try {
             const { data } = await axios.get('/api/admin/server-backups', {
@@ -146,7 +158,12 @@ export default function AdminServerBackupsPage() {
                 description={t('admin.serverBackups.description')}
                 icon={Archive}
                 actions={
-                    <Button variant='outline' size='icon' onClick={() => void load()} title={t('common.refresh')}>
+                    <Button
+                        variant='outline'
+                        size='icon'
+                        onClick={() => (scope === 'failed' ? setRefreshToken((n) => n + 1) : void load())}
+                        title={t('common.refresh')}
+                    >
                         <RefreshCw className='h-4 w-4' />
                     </Button>
                 }
@@ -163,6 +180,14 @@ export default function AdminServerBackupsPage() {
                     <TabsList className='fp-surface flex h-auto w-full flex-wrap justify-start gap-1 rounded-lg border p-1 sm:w-auto'>
                         <TabsTrigger value='kept'>{t('admin.serverBackups.tabKept')}</TabsTrigger>
                         <TabsTrigger value='all'>{t('admin.serverBackups.tabAll')}</TabsTrigger>
+                        <TabsTrigger value='failed' data-testid='tab-failed-deletions'>
+                            {t('admin.serverBackups.tabFailed')}
+                            {failedTotal !== null && failedTotal > 0 && (
+                                <span className='bg-destructive/15 text-destructive ml-1.5 rounded-md px-1.5 text-[11px] font-semibold tabular-nums'>
+                                    {failedTotal}
+                                </span>
+                            )}
+                        </TabsTrigger>
                     </TabsList>
                 </Tabs>
                 <div className='w-full sm:w-80'>
@@ -175,7 +200,14 @@ export default function AdminServerBackupsPage() {
                 </div>
             </div>
 
-            {loading ? (
+            {scope === 'failed' ? (
+                <FailedBackupDeletions
+                    key={refreshToken}
+                    search={debouncedSearch}
+                    canRetry={canDelete}
+                    onTotalChange={setFailedTotal}
+                />
+            ) : loading ? (
                 <TableSkeleton count={5} />
             ) : backups.length === 0 ? (
                 <EmptyState

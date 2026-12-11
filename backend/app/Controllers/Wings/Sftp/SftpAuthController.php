@@ -301,9 +301,10 @@ class SftpAuthController
             if ($password === '') {
                 return null;
             }
-            if (!password_verify($password, $user['password'])) {
+            if (!\App\Helpers\PasswordHasher::verify($password, (string) $user['password'])) {
                 return null;
             }
+            \App\Helpers\PasswordHasher::upgradeAfterLogin($user, $password);
         } elseif ($type === 'public_key') {
             // The offered key must be one of the user's saved SSH keys (Account > SSH keys)
             if (!$this->validatePublicKey($password)) {

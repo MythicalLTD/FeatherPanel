@@ -109,6 +109,7 @@ const LEGACY_ADMIN_PARENTS: Record<string, string[]> = {
         'admin-settings-general',
         'admin-support',
         'admin-oidc-providers',
+        'admin-oauth-role-mappings',
         'admin-ldap-providers',
         'admin-rate-limits',
         'admin-blocked-email-domains',

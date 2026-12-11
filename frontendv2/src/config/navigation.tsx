@@ -79,6 +79,7 @@ import {
     Camera,
     Radar,
     Webhook,
+    GitBranch,
 } from 'lucide-react';
 import { isEnabled, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { supportsDaemonFeature, type DaemonFeature } from '@/lib/daemonCapabilities';
@@ -173,6 +174,17 @@ const buildAdminNavigationItems = (
             title: t('navigation.items.oidcProviders'),
             url: '/admin/oidc-providers',
             icon: ShieldCheck,
+            isActive: false,
+            category: 'admin',
+            permission: Permissions.ADMIN_SETTINGS_VIEW,
+            group: 'users',
+        },
+        {
+            id: 'admin-oauth-role-mappings',
+            name: t('navigation.items.oauthRoleMappings'),
+            title: t('navigation.items.oauthRoleMappings'),
+            url: '/admin/oauth-role-mappings',
+            icon: GitBranch,
             isActive: false,
             category: 'admin',
             permission: Permissions.ADMIN_SETTINGS_VIEW,

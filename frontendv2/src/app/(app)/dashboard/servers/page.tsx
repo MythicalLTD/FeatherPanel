@@ -64,6 +64,9 @@ import { ServerCard } from '@/components/servers/ServerCard';
 import { EmptyState } from '@/components/servers/EmptyState';
 import { FolderDialog } from '@/components/servers/FolderDialog';
 import { BulkSelectionRow, BulkServerActions } from '@/components/servers/BulkServerActions';
+import { ServerGroupsBar } from '@/components/servers/ServerGroupsBar';
+import { ServerGroupsDialog } from '@/components/servers/ServerGroupsDialog';
+import { useServerGroups } from '@/hooks/useServerGroups';
 
 export default function ServersPage() {
     const { t } = useTranslation();
@@ -106,6 +109,10 @@ export default function ServersPage() {
         assignServerToFolder,
         unassignServer,
     } = useFolders();
+
+    const { groups: serverGroups, setGroups: setServerGroups } = useServerGroups();
+    const [activeGroupId, setActiveGroupId] = useState<number | null>(null);
+    const [isGroupsDialogOpen, setIsGroupsDialogOpen] = useState(false);
 
     const [servers, setServers] = useState<Server[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -232,9 +239,16 @@ export default function ServersPage() {
         if (serverScope === 'all') {
             void fetchAllOtherServers(1);
         } else {
-            fetchServersRef.current(1, viewMode === 'folders');
+            fetchServersRef.current(1, viewMode === 'folders' || activeGroupId !== null);
         }
-    }, [viewMode, serverScope, searchQuery, showOnlyRunning, fetchAllOtherServers]);
+    }, [viewMode, serverScope, searchQuery, showOnlyRunning, fetchAllOtherServers, activeGroupId]);
+
+    // Drop a group filter whose group was deleted.
+    useEffect(() => {
+        if (activeGroupId !== null && !serverGroups.some((group) => group.id === activeGroupId)) {
+            setActiveGroupId(null);
+        }
+    }, [serverGroups, activeGroupId]);
 
     useEffect(() => {
         return () => {
@@ -248,7 +262,14 @@ export default function ServersPage() {
     }));
 
     // Search and "running only" are applied server-side for paginated views.
-    const filteredServers = Array.isArray(serversWithFolders) ? serversWithFolders : [];
+    const activeGroup =
+        serverScope === 'mine' && activeGroupId !== null
+            ? (serverGroups.find((group) => group.id === activeGroupId) ?? null)
+            : null;
+    const allListedServers = Array.isArray(serversWithFolders) ? serversWithFolders : [];
+    const filteredServers = activeGroup
+        ? allListedServers.filter((server) => activeGroup.server_uuids.includes(server.uuidShort))
+        : allListedServers;
 
     const serversByFolder = folders.map((folder) => ({
         ...folder,
@@ -465,7 +486,9 @@ export default function ServersPage() {
 
                     <button
                         onClick={() =>
-                            serverScope === 'all' ? void fetchAllOtherServers(pagination.current_page) : fetchServers()
+                            serverScope === 'all'
+                                ? void fetchAllOtherServers(pagination.current_page)
+                                : fetchServers(1, viewMode === 'folders' || activeGroup !== null)
                         }
                         disabled={loading}
                         className='bg-background border-border hover:bg-muted ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors disabled:opacity-50 sm:ml-0 sm:h-auto sm:w-auto sm:p-2'
@@ -731,92 +754,31 @@ export default function ServersPage() {
                             )}
                         </div>
                     ) : (
-                        <TabGroup
-                            selectedIndex={viewMode === 'all' ? 0 : 1}
-                            onChange={(index) => setViewMode(index === 0 ? 'all' : 'folders')}
-                        >
-                            <TabPanels className='mt-2'>
-                                <TabPanel>
-                                    {pagination.total_pages > 1 && (
-                                        <div className='fp-surface-solid mb-4 flex items-center justify-between gap-4 rounded-xl border px-4 py-3'>
-                                            <button
-                                                onClick={() => changePage(pagination.current_page - 1)}
-                                                disabled={!pagination.has_prev || loading}
-                                                className='border-border hover:bg-muted focus-visible:ring-ring/60 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9'
-                                            >
-                                                <ChevronLeft className='h-4 w-4' />
-                                                {t('common.previous')}
-                                            </button>
-                                            <span className='text-sm font-medium'>
-                                                {t('servers.pagination.page', {
-                                                    current: String(pagination.current_page),
-                                                    total: String(pagination.total_pages),
-                                                })}
-                                            </span>
-                                            <button
-                                                onClick={() => changePage(pagination.current_page + 1)}
-                                                disabled={!pagination.has_next || loading}
-                                                className='border-border hover:bg-muted focus-visible:ring-ring/60 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9'
-                                            >
-                                                {t('common.next')}
-                                                <ChevronRight className='h-4 w-4' />
-                                            </button>
-                                        </div>
-                                    )}
-                                    {pagination.total_records === 0 ? (
-                                        <EmptyState searchQuery={searchQuery} t={t} />
-                                    ) : (
-                                        <div
-                                            className={cn(
-                                                selectedLayout === 'grid'
-                                                    ? 'grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3'
-                                                    : 'flex flex-col gap-4',
-                                            )}
-                                        >
-                                            {filteredServers.map((server) => (
-                                                <ServerCard
-                                                    key={server.id}
-                                                    server={server}
-                                                    layout={selectedLayout}
-                                                    serverUrl={`/server/${server.uuidShort}`}
-                                                    liveStats={getServerLiveStats(server)}
-                                                    isConnected={isServerConnected(server.uuidShort)}
-                                                    t={t}
-                                                    folders={folders}
-                                                    onAssignFolder={(folderId) =>
-                                                        assignServerToFolder(server.uuidShort, folderId)
-                                                    }
-                                                    onUnassignFolder={() => unassignServer(server.uuidShort)}
-                                                    showFavoriteToggle
-                                                    isFavorite={favoriteUuids.includes(server.uuid)}
-                                                    onToggleFavorite={() => toggleFavorite(server.uuid)}
-                                                    selectable
-                                                    selected={selectedServerIds.includes(server.id)}
-                                                    onToggleSelect={() => toggleServerSelection(server.id)}
-                                                />
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    {pagination.total_pages > 1 && (
-                                        <div className='border-border mt-6 flex flex-col items-center justify-between gap-3 border-t px-1 py-6 sm:flex-row sm:px-4'>
-                                            <p className='text-muted-foreground text-sm'>
-                                                {t('servers.pagination.showing', {
-                                                    from: String(pagination.from),
-                                                    to: String(pagination.to),
-                                                    total: String(pagination.total_records),
-                                                })}
-                                            </p>
-                                            <div className='flex items-center gap-2'>
+                        <>
+                            <ServerGroupsBar
+                                groups={serverGroups}
+                                activeGroupId={activeGroup ? activeGroup.id : null}
+                                onSelect={setActiveGroupId}
+                                onManage={() => setIsGroupsDialogOpen(true)}
+                                t={t}
+                            />
+                            <TabGroup
+                                selectedIndex={viewMode === 'all' ? 0 : 1}
+                                onChange={(index) => setViewMode(index === 0 ? 'all' : 'folders')}
+                            >
+                                <TabPanels className='mt-2'>
+                                    <TabPanel>
+                                        {pagination.total_pages > 1 && (
+                                            <div className='fp-surface-solid mb-4 flex items-center justify-between gap-4 rounded-xl border px-4 py-3'>
                                                 <button
                                                     onClick={() => changePage(pagination.current_page - 1)}
                                                     disabled={!pagination.has_prev || loading}
-                                                    aria-label={t('common.previous')}
-                                                    className='border-border hover:bg-muted focus-visible:ring-ring/60 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border p-2 transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:min-w-9'
+                                                    className='border-border hover:bg-muted focus-visible:ring-ring/60 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9'
                                                 >
-                                                    <ChevronLeft className='h-5 w-5' />
+                                                    <ChevronLeft className='h-4 w-4' />
+                                                    {t('common.previous')}
                                                 </button>
-                                                <span className='px-4 py-2 text-sm font-medium'>
+                                                <span className='text-sm font-medium'>
                                                     {t('servers.pagination.page', {
                                                         current: String(pagination.current_page),
                                                         total: String(pagination.total_pages),
@@ -825,62 +787,191 @@ export default function ServersPage() {
                                                 <button
                                                     onClick={() => changePage(pagination.current_page + 1)}
                                                     disabled={!pagination.has_next || loading}
-                                                    aria-label={t('common.next')}
-                                                    className='border-border hover:bg-muted focus-visible:ring-ring/60 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border p-2 transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:min-w-9'
+                                                    className='border-border hover:bg-muted focus-visible:ring-ring/60 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9'
                                                 >
-                                                    <ChevronRight className='h-5 w-5' />
+                                                    {t('common.next')}
+                                                    <ChevronRight className='h-4 w-4' />
                                                 </button>
                                             </div>
-                                        </div>
-                                    )}
-                                </TabPanel>
-
-                                <TabPanel>
-                                    <div className='space-y-4'>
-                                        {pagination.total_records > 10 && (
-                                            <div className='rounded-xl border border-blue-500/20 bg-blue-500/10 p-4'>
-                                                <p className='text-sm text-blue-600 dark:text-blue-400'>
-                                                    {t('servers.folderViewAllLoaded', {
-                                                        total: String(pagination.total_records),
-                                                        defaultValue: `All ${pagination.total_records} servers are loaded for folder organization.`,
-                                                    })}
-                                                </p>
+                                        )}
+                                        {pagination.total_records === 0 ? (
+                                            <EmptyState searchQuery={searchQuery} t={t} />
+                                        ) : activeGroup && filteredServers.length === 0 ? (
+                                            <div
+                                                className='border-border/60 text-muted-foreground rounded-xl border border-dashed px-6 py-12 text-center text-sm'
+                                                data-testid='server-group-empty'
+                                            >
+                                                {t('servers.groups.filterEmpty', { name: activeGroup.name })}
+                                            </div>
+                                        ) : (
+                                            <div
+                                                className={cn(
+                                                    selectedLayout === 'grid'
+                                                        ? 'grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3'
+                                                        : 'flex flex-col gap-4',
+                                                )}
+                                            >
+                                                {filteredServers.map((server) => (
+                                                    <ServerCard
+                                                        key={server.id}
+                                                        server={server}
+                                                        layout={selectedLayout}
+                                                        serverUrl={`/server/${server.uuidShort}`}
+                                                        liveStats={getServerLiveStats(server)}
+                                                        isConnected={isServerConnected(server.uuidShort)}
+                                                        t={t}
+                                                        folders={folders}
+                                                        onAssignFolder={(folderId) =>
+                                                            assignServerToFolder(server.uuidShort, folderId)
+                                                        }
+                                                        onUnassignFolder={() => unassignServer(server.uuidShort)}
+                                                        showFavoriteToggle
+                                                        isFavorite={favoriteUuids.includes(server.uuid)}
+                                                        onToggleFavorite={() => toggleFavorite(server.uuid)}
+                                                        selectable
+                                                        selected={selectedServerIds.includes(server.id)}
+                                                        onToggleSelect={() => toggleServerSelection(server.id)}
+                                                    />
+                                                ))}
                                             </div>
                                         )}
 
-                                        {serversByFolder.map((folder) => (
-                                            <div key={folder.id} className='space-y-4'>
-                                                <div className='flex items-center justify-between'>
-                                                    <div className='flex items-center gap-3'>
-                                                        <Folder className='text-primary h-6 w-6' />
-                                                        <div>
-                                                            <h3 className='text-xl font-semibold'>{folder.name}</h3>
-                                                            {folder.description && (
-                                                                <p className='text-muted-foreground text-sm'>
-                                                                    {folder.description}
-                                                                </p>
-                                                            )}
+                                        {pagination.total_pages > 1 && (
+                                            <div className='border-border mt-6 flex flex-col items-center justify-between gap-3 border-t px-1 py-6 sm:flex-row sm:px-4'>
+                                                <p className='text-muted-foreground text-sm'>
+                                                    {t('servers.pagination.showing', {
+                                                        from: String(pagination.from),
+                                                        to: String(pagination.to),
+                                                        total: String(pagination.total_records),
+                                                    })}
+                                                </p>
+                                                <div className='flex items-center gap-2'>
+                                                    <button
+                                                        onClick={() => changePage(pagination.current_page - 1)}
+                                                        disabled={!pagination.has_prev || loading}
+                                                        aria-label={t('common.previous')}
+                                                        className='border-border hover:bg-muted focus-visible:ring-ring/60 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border p-2 transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:min-w-9'
+                                                    >
+                                                        <ChevronLeft className='h-5 w-5' />
+                                                    </button>
+                                                    <span className='px-4 py-2 text-sm font-medium'>
+                                                        {t('servers.pagination.page', {
+                                                            current: String(pagination.current_page),
+                                                            total: String(pagination.total_pages),
+                                                        })}
+                                                    </span>
+                                                    <button
+                                                        onClick={() => changePage(pagination.current_page + 1)}
+                                                        disabled={!pagination.has_next || loading}
+                                                        aria-label={t('common.next')}
+                                                        className='border-border hover:bg-muted focus-visible:ring-ring/60 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border p-2 transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:min-w-9'
+                                                    >
+                                                        <ChevronRight className='h-5 w-5' />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </TabPanel>
+
+                                    <TabPanel>
+                                        <div className='space-y-4'>
+                                            {pagination.total_records > 10 && (
+                                                <div className='rounded-xl border border-blue-500/20 bg-blue-500/10 p-4'>
+                                                    <p className='text-sm text-blue-600 dark:text-blue-400'>
+                                                        {t('servers.folderViewAllLoaded', {
+                                                            total: String(pagination.total_records),
+                                                            defaultValue: `All ${pagination.total_records} servers are loaded for folder organization.`,
+                                                        })}
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            {serversByFolder.map((folder) => (
+                                                <div key={folder.id} className='space-y-4'>
+                                                    <div className='flex items-center justify-between'>
+                                                        <div className='flex items-center gap-3'>
+                                                            <Folder className='text-primary h-6 w-6' />
+                                                            <div>
+                                                                <h3 className='text-xl font-semibold'>{folder.name}</h3>
+                                                                {folder.description && (
+                                                                    <p className='text-muted-foreground text-sm'>
+                                                                        {folder.description}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                            <span className='bg-primary/10 text-primary rounded-full px-3 py-1 text-sm font-medium'>
+                                                                {folder.servers.length}
+                                                            </span>
                                                         </div>
-                                                        <span className='bg-primary/10 text-primary rounded-full px-3 py-1 text-sm font-medium'>
-                                                            {folder.servers.length}
+                                                        <div className='flex items-center gap-2'>
+                                                            <button
+                                                                onClick={(e) => openEditFolder(folder, e)}
+                                                                className='hover:bg-muted rounded-lg p-2 transition-colors'
+                                                            >
+                                                                <Pencil className='text-muted-foreground h-5 w-5' />
+                                                            </button>
+                                                            <button
+                                                                onClick={(e) => handleDeleteFolder(folder.id, e)}
+                                                                className='hover:bg-destructive/10 rounded-lg p-2 transition-colors'
+                                                            >
+                                                                <Trash2 className='text-destructive h-5 w-5' />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    {folder.servers.length > 0 && (
+                                                        <div
+                                                            className={cn(
+                                                                selectedLayout === 'grid'
+                                                                    ? 'grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3'
+                                                                    : 'flex flex-col gap-4',
+                                                            )}
+                                                        >
+                                                            {folder.servers.map((server) => (
+                                                                <ServerCard
+                                                                    key={server.id}
+                                                                    server={server}
+                                                                    layout={selectedLayout}
+                                                                    serverUrl={`/server/${server.uuidShort}`}
+                                                                    liveStats={getServerLiveStats(server)}
+                                                                    isConnected={isServerConnected(server.uuidShort)}
+                                                                    t={t}
+                                                                    folders={folders}
+                                                                    onAssignFolder={(folderId) =>
+                                                                        assignServerToFolder(server.uuidShort, folderId)
+                                                                    }
+                                                                    onUnassignFolder={() =>
+                                                                        unassignServer(server.uuidShort)
+                                                                    }
+                                                                    showFavoriteToggle
+                                                                    isFavorite={favoriteUuids.includes(server.uuid)}
+                                                                    onToggleFavorite={() => toggleFavorite(server.uuid)}
+                                                                    selectable
+                                                                    selected={selectedServerIds.includes(server.id)}
+                                                                    onToggleSelect={() =>
+                                                                        toggleServerSelection(server.id)
+                                                                    }
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+
+                                            {folders.length === 0 && unassignedServers.length === 0 && (
+                                                <EmptyState searchQuery={searchQuery} t={t} />
+                                            )}
+
+                                            {unassignedServers.length > 0 && (
+                                                <div className='space-y-4'>
+                                                    <div className='flex items-center gap-3'>
+                                                        <ServerIcon className='text-muted-foreground h-6 w-6' />
+                                                        <h3 className='text-xl font-semibold'>
+                                                            {t('servers.unassigned')}
+                                                        </h3>
+                                                        <span className='bg-muted text-muted-foreground rounded-full px-3 py-1 text-sm font-medium'>
+                                                            {unassignedServers.length}
                                                         </span>
                                                     </div>
-                                                    <div className='flex items-center gap-2'>
-                                                        <button
-                                                            onClick={(e) => openEditFolder(folder, e)}
-                                                            className='hover:bg-muted rounded-lg p-2 transition-colors'
-                                                        >
-                                                            <Pencil className='text-muted-foreground h-5 w-5' />
-                                                        </button>
-                                                        <button
-                                                            onClick={(e) => handleDeleteFolder(folder.id, e)}
-                                                            className='hover:bg-destructive/10 rounded-lg p-2 transition-colors'
-                                                        >
-                                                            <Trash2 className='text-destructive h-5 w-5' />
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                {folder.servers.length > 0 && (
                                                     <div
                                                         className={cn(
                                                             selectedLayout === 'grid'
@@ -888,7 +979,7 @@ export default function ServersPage() {
                                                                 : 'flex flex-col gap-4',
                                                         )}
                                                     >
-                                                        {folder.servers.map((server) => (
+                                                        {unassignedServers.map((server) => (
                                                             <ServerCard
                                                                 key={server.id}
                                                                 server={server}
@@ -913,62 +1004,24 @@ export default function ServersPage() {
                                                             />
                                                         ))}
                                                     </div>
-                                                )}
-                                            </div>
-                                        ))}
-
-                                        {folders.length === 0 && unassignedServers.length === 0 && (
-                                            <EmptyState searchQuery={searchQuery} t={t} />
-                                        )}
-
-                                        {unassignedServers.length > 0 && (
-                                            <div className='space-y-4'>
-                                                <div className='flex items-center gap-3'>
-                                                    <ServerIcon className='text-muted-foreground h-6 w-6' />
-                                                    <h3 className='text-xl font-semibold'>{t('servers.unassigned')}</h3>
-                                                    <span className='bg-muted text-muted-foreground rounded-full px-3 py-1 text-sm font-medium'>
-                                                        {unassignedServers.length}
-                                                    </span>
                                                 </div>
-                                                <div
-                                                    className={cn(
-                                                        selectedLayout === 'grid'
-                                                            ? 'grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3'
-                                                            : 'flex flex-col gap-4',
-                                                    )}
-                                                >
-                                                    {unassignedServers.map((server) => (
-                                                        <ServerCard
-                                                            key={server.id}
-                                                            server={server}
-                                                            layout={selectedLayout}
-                                                            serverUrl={`/server/${server.uuidShort}`}
-                                                            liveStats={getServerLiveStats(server)}
-                                                            isConnected={isServerConnected(server.uuidShort)}
-                                                            t={t}
-                                                            folders={folders}
-                                                            onAssignFolder={(folderId) =>
-                                                                assignServerToFolder(server.uuidShort, folderId)
-                                                            }
-                                                            onUnassignFolder={() => unassignServer(server.uuidShort)}
-                                                            showFavoriteToggle
-                                                            isFavorite={favoriteUuids.includes(server.uuid)}
-                                                            onToggleFavorite={() => toggleFavorite(server.uuid)}
-                                                            selectable
-                                                            selected={selectedServerIds.includes(server.id)}
-                                                            onToggleSelect={() => toggleServerSelection(server.id)}
-                                                        />
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </TabPanel>
-                            </TabPanels>
-                        </TabGroup>
+                                            )}
+                                        </div>
+                                    </TabPanel>
+                                </TabPanels>
+                            </TabGroup>
+                        </>
                     )}
                 </>
             )}
+
+            <ServerGroupsDialog
+                open={isGroupsDialogOpen}
+                onClose={() => setIsGroupsDialogOpen(false)}
+                groups={serverGroups}
+                onGroupsChange={setServerGroups}
+                t={t}
+            />
 
             <FolderDialog
                 isOpen={isFolderDialogOpen}

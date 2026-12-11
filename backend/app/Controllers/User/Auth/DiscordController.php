@@ -298,9 +298,10 @@ class DiscordController
             return ApiResponse::error('Invalid username/email or password', 'INVALID_CREDENTIALS', 401);
         }
 
-        if (!password_verify($password, $user['password'])) {
+        if (!\App\Helpers\PasswordHasher::verify($password, (string) $user['password'])) {
             return ApiResponse::error('Invalid username/email or password', 'INVALID_CREDENTIALS', 401);
         }
+        \App\Helpers\PasswordHasher::upgradeAfterLogin($user, $password);
 
         // Check if Discord ID is already linked to another account
         $existingLinkedUser = $this->findUserByDiscordId($pendingData['discord_id']);
@@ -551,7 +552,7 @@ class DiscordController
 
         $uuid = UUIDUtils::generateV4();
         $password = bin2hex(random_bytes(32));
-        $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+        $hashedPassword = \App\Helpers\PasswordHasher::hash($password);
         $ip = CloudFlareRealIP::getRealIP();
 
         if (PanelIpBlockGuard::isBlocked($ip)) {

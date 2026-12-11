@@ -708,7 +708,7 @@ class UsersController
         }
         // Hash password
         $tempPassword = $data['password'];
-        $data['password'] = password_hash($data['password'], PASSWORD_BCRYPT);
+        $data['password'] = \App\Helpers\PasswordHasher::hash($data['password']);
         // Generate UUID
         $data['uuid'] = UUIDUtils::generateV4();
         $config = App::getInstance(true)->getConfig();
@@ -1072,7 +1072,7 @@ class UsersController
         }
         // Hash password if updating password
         if (isset($data['password'])) {
-            $data['password'] = password_hash($data['password'], PASSWORD_BCRYPT);
+            $data['password'] = \App\Helpers\PasswordHasher::hash($data['password']);
             $data['remember_token'] = User::generateAccountToken();
         }
 

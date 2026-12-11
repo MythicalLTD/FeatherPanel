@@ -329,7 +329,7 @@ class SessionController
             if ($policyError !== null) {
                 return ApiResponse::error($policyError, 'PASSWORD_POLICY_VIOLATION', 422);
             }
-            $data['password'] = password_hash($data['password'], PASSWORD_BCRYPT);
+            $data['password'] = \App\Helpers\PasswordHasher::hash($data['password']);
             $data['remember_token'] = User::generateAccountToken();
         }
 
