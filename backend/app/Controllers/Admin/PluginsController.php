@@ -1566,6 +1566,39 @@ class PluginsController
     }
 
     /**
+     * Plain sentence for the activity feed, in the same style as the other admin activity logs.
+     *
+     * @param array<string, mixed> $context
+     */
+    private function describePluginActivity(string $identifier, string $action, array $context = []): string
+    {
+        switch ($action) {
+            case 'plugin_enabled':
+                return "Enabled plugin {$identifier}";
+            case 'plugin_disabled':
+                return "Disabled plugin {$identifier}";
+            case 'plugin_retry':
+                return "Retried plugin {$identifier}";
+            case 'plugin_migrations_run':
+                $text = "Ran migrations for plugin {$identifier}";
+                if (isset($context['executed']) || isset($context['failed'])) {
+                    $executed = (int) ($context['executed'] ?? 0);
+                    $failed = (int) ($context['failed'] ?? 0);
+                    $text .= " ({$executed} executed, {$failed} failed)";
+                }
+
+                return $text;
+            default:
+                $label = trim((string) preg_replace('/[_\s]+/', ' ', $action));
+                if (str_starts_with($label, 'plugin ')) {
+                    $label = substr($label, 7);
+                }
+
+                return ucfirst($label !== '' ? $label : 'Changed') . " plugin {$identifier}";
+        }
+    }
+
+    /**
      * @param array<string, mixed> $context
      */
     private function logPluginActivity(Request $request, string $identifier, string $action, array $context = []): void
@@ -1575,7 +1608,7 @@ class PluginsController
             Activity::createActivity([
                 'user_uuid' => is_array($user) ? (string) ($user['uuid'] ?? '') : '',
                 'name' => $action,
-                'context' => json_encode(array_merge(['identifier' => $identifier], $context), JSON_UNESCAPED_SLASHES),
+                'context' => $this->describePluginActivity($identifier, $action, $context),
                 'ip_address' => CloudFlareRealIP::getRealIP(),
             ]);
         } catch (\Throwable $e) {

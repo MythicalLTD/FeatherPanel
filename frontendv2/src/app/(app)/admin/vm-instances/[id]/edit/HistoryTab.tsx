@@ -20,6 +20,7 @@ import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { PageCard } from '@/components/featherui/PageCard';
 import { History, Loader2 } from 'lucide-react';
+import { formatActivityContext } from '@/lib/activity-labels';
 
 export interface VmActivity {
     id: number;
@@ -101,7 +102,11 @@ export function HistoryTab({ instanceId }: HistoryTabProps) {
                             <span className='bg-primary/10 text-primary rounded-md px-2 py-0.5 text-sm font-medium'>
                                 {formatActivityName(a.name)}
                             </span>
-                            {a.context && <span className='text-muted-foreground text-sm'>{a.context}</span>}
+                            {a.context && (
+                                <span className='text-muted-foreground text-sm'>
+                                    {formatActivityContext(a.context)}
+                                </span>
+                            )}
                         </li>
                     ))}
                 </ul>

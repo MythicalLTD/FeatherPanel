@@ -29,7 +29,31 @@ class ServerCrashRecorder
 {
     public const LOG_LINES = 50;
 
+    /** Power states the panel must have stored for a drop to offline to count as a crash. */
+    public const ACTIVE_STATES = ['running', 'starting'];
+
     private const WINGS_TIMEOUT = 4;
+
+    /**
+     * Wings never sends "crashed": a crash is running/starting straight to offline, since
+     * intentional stops and kills always pass through "stopping" first. A report only counts
+     * when the panel itself still had the server as running/starting, so a server the panel
+     * already knows is offline, stopped, stopping or reset cannot raise a new crash from a
+     * duplicate or late report.
+     *
+     * @param string $oldState status stored in the panel before this report
+     * @param string $state state in this report
+     * @param string $previousState previous_state sent by Wings (may be empty)
+     */
+    public static function isCrash(string $oldState, string $state, string $previousState): bool
+    {
+        if (!in_array($oldState, self::ACTIVE_STATES, true)) {
+            return false;
+        }
+
+        return $state === 'crashed'
+            || ($state === 'offline' && in_array($previousState, self::ACTIVE_STATES, true));
+    }
 
     public static function record(array $server, array $node): void
     {
