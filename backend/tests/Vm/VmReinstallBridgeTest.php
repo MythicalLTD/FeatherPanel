@@ -172,7 +172,7 @@ class VmReinstallBridgeTest extends TestCase
             'old_vmid' => $oldVmid,
             'instance_id' => (int) $vm['id'],
             'ci_user' => 'debian',
-            'ci_password' => 'Passw0rd!x',
+            'ci_password' => bin2hex(random_bytes(8)),
             'memory' => 512,
             'cpus' => 1,
             'cores' => 1,
