@@ -15,13 +15,14 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useEffect } from 'react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { RoleEditor } from '@/components/admin/RoleEditor';
 import { useRoleEditor } from '@/hooks/useRoleEditor';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
+import { RoleDeleteDialog } from '@/components/admin/RoleDeleteDialog';
 
 export default function EditRolePage() {
     const { t } = useTranslation();
@@ -31,6 +32,11 @@ export default function EditRolePage() {
     const initialTab = searchParams.get('tab') === 'permissions' ? 'permissions' : 'details';
 
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-roles-edit');
+    const router = useRouter();
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const handleRoleDeleted = useCallback(() => {
+        router.push('/admin/roles');
+    }, [router]);
 
     useEffect(() => {
         fetchWidgets();
@@ -62,7 +68,7 @@ export default function EditRolePage() {
                 onSave={editor.handleSaveRole}
                 unsaved={editor.unsaved}
                 onDiscard={editor.discardChanges}
-                onDelete={editor.handleDeleteRole}
+                onDelete={() => setDeleteOpen(true)}
                 loadingPermissions={editor.loadingPermissions}
                 assignedPermissionMap={editor.assignedPermissionMap}
                 onTogglePermission={editor.togglePermission}
@@ -71,6 +77,13 @@ export default function EditRolePage() {
                 isRootLocked={editor.isRootLocked}
                 canEditPermissions={editor.canEditPermissions}
                 t={t}
+            />
+            <RoleDeleteDialog
+                roleId={editor.editorRoleId ?? null}
+                roleName={editor.form.display_name}
+                open={deleteOpen}
+                onOpenChange={setDeleteOpen}
+                onDeleted={handleRoleDeleted}
             />
             <WidgetRenderer widgets={getWidgets('admin-roles-edit', 'bottom-of-page')} />
         </>

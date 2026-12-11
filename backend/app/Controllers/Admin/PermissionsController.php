@@ -23,6 +23,7 @@ use App\Chat\Database;
 use App\Chat\Permission;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
+use App\Helpers\RoleSafeguards;
 use App\Helpers\PermissionHelper;
 use App\CloudFlare\CloudFlareRealIP;
 use Symfony\Component\HttpFoundation\Request;
@@ -277,6 +278,10 @@ class PermissionsController
         if ($grantDenied !== null) {
             return $grantDenied;
         }
+        $roleDenied = $this->roleChangeDenied($request, (int) $data['role_id'], (string) $data['permission']);
+        if ($roleDenied !== null) {
+            return $roleDenied;
+        }
 
         $unknownFields = Database::unknownColumns(Permission::getTableName(), $data);
         if ($unknownFields !== []) {
@@ -393,6 +398,28 @@ class PermissionsController
             $grantDenied = $this->grantDenied($request, (string) ($data['permission'] ?? $permission['permission']));
             if ($grantDenied !== null) {
                 return $grantDenied;
+            }
+        }
+
+        // Permission hierarchy: the role the row sits on now, and the role it ends
+        // up on, must both be roles the acting account may manage.
+        $sourceDenied = $this->roleChangeDenied($request, (int) $permission['role_id'], null);
+        if ($sourceDenied !== null) {
+            return $sourceDenied;
+        }
+        $resultingRoleId = isset($data['role_id']) ? (int) $data['role_id'] : (int) $permission['role_id'];
+        $resultingNode = (string) ($data['permission'] ?? $permission['permission']);
+        if ($resultingRoleId !== (int) $permission['role_id'] || $resultingNode !== (string) $permission['permission']) {
+            $targetDenied = $this->roleChangeDenied($request, $resultingRoleId, $resultingNode);
+            if ($targetDenied !== null) {
+                return $targetDenied;
+            }
+            if (
+                $permission['permission'] === Permissions::ADMIN_ROOT
+                && RoleSafeguards::removingRootFromRoleLocksOut((int) $permission['role_id'])
+                && !($resultingNode === Permissions::ADMIN_ROOT && RoleSafeguards::activeRootUserCount([(int) $permission['role_id']], [$resultingRoleId]) > 0)
+            ) {
+                return $this->safeguardError(RoleSafeguards::LAST_ROOT_ROLE);
             }
         }
 
@@ -520,6 +547,17 @@ class PermissionsController
             );
         }
 
+        $roleDenied = $this->roleChangeDenied($request, (int) $permission['role_id'], null);
+        if ($roleDenied !== null) {
+            return $roleDenied;
+        }
+        if (
+            $permission['permission'] === Permissions::ADMIN_ROOT
+            && RoleSafeguards::removingRootFromRoleLocksOut((int) $permission['role_id'])
+        ) {
+            return $this->safeguardError(RoleSafeguards::LAST_ROOT_ROLE);
+        }
+
         $success = Permission::deletePermission($id);
         if (!$success) {
             return ApiResponse::error('Failed to delete permission', 'PERMISSION_DELETE_FAILED', 400);
@@ -547,6 +585,33 @@ class PermissionsController
         }
 
         return ApiResponse::success([], 'Permission deleted successfully', 200);
+    }
+
+    /**
+     * Permission hierarchy and default-role checks for changing a role's permissions.
+     *
+     * @param string|null $grantedNode node being added to the role (null when only removing)
+     */
+    private function roleChangeDenied(Request $request, int $roleId, ?string $grantedNode): ?Response
+    {
+        $actor = $request->attributes->get('user');
+        if (!RoleSafeguards::actorMayManageRole(is_array($actor) ? $actor : null, $roleId)) {
+            return $this->safeguardError(RoleSafeguards::ROLE_OUTRANKS_ACTOR);
+        }
+        if (
+            $grantedNode !== null
+            && \App\Helpers\StepUpAuth::isAdminPermission($grantedNode)
+            && RoleSafeguards::isDefaultRegistrationRole($roleId)
+        ) {
+            return $this->safeguardError(RoleSafeguards::DEFAULT_ROLE_ADMIN_PERMISSION_FORBIDDEN);
+        }
+
+        return null;
+    }
+
+    private function safeguardError(string $code): Response
+    {
+        return ApiResponse::error(RoleSafeguards::message($code), $code, RoleSafeguards::status($code));
     }
 
     /**

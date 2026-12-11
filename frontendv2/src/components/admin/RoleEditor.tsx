@@ -50,7 +50,7 @@ import Permissions from '@/lib/permissions';
 import { NodeVisibilityEditor } from '@/components/admin/NodeVisibilityEditor';
 import { cn } from '@/lib/utils';
 import { RoleBadge, RoleIconAvatar } from '@/components/RoleBadge';
-import { ROLE_COLOR_PRESETS, randomRoleColor, isDefaultRole, type RoleForm } from '@/lib/role-utils';
+import { ROLE_COLOR_PRESETS, randomRoleColor, type RoleForm } from '@/lib/role-utils';
 import { toast } from 'sonner';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
@@ -387,7 +387,7 @@ export function RoleEditor({
                             <ArrowLeft className='mr-2 h-4 w-4' />
                             {t('common.back')}
                         </Button>
-                        {mode === 'edit' && onDelete && roleId && !isDefaultRole(roleId) && (
+                        {mode === 'edit' && onDelete && roleId && (
                             <Button
                                 variant='outline'
                                 className='text-destructive hover:text-destructive'

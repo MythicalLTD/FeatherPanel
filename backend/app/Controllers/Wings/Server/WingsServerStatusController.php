@@ -185,13 +185,9 @@ class WingsServerStatusController
             return ApiResponse::error('Failed to update server status', 'UPDATE_FAILED', 500);
         }
 
-        // Wings never sends "crashed": a crash is running/starting straight to offline.
-        // Intentional stops and kills always pass through "stopping" first.
+        // A crash only counts when the panel still had the server as running/starting.
         $previousState = is_array($data['data'] ?? null) ? (string) ($data['data']['previous_state'] ?? '') : '';
-        $crashed = ($state === 'crashed' && $oldState !== 'crashed')
-            || ($state === 'offline' && in_array($previousState, ['running', 'starting'], true));
-
-        if ($crashed) {
+        if (ServerCrashRecorder::isCrash($oldState, $state, $previousState)) {
             ServerCrashRecorder::record($server, $node);
             InboxNotifier::serverCrashed($server);
             try {

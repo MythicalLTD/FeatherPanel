@@ -154,7 +154,7 @@ class Saas extends App implements CommandBuilder
         $firstName = $args[4];
         $lastName = $args[5];
         $password = $args[6];
-        $roleId = (int) ($args[7] ?? 1);
+        $roleId = (int) ($args[7] ?? (\App\Helpers\RoleSafeguards::defaultRegistrationRoleId() ?? 1));
 
         // Validate email
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {

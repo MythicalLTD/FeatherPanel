@@ -597,7 +597,6 @@
             "DB_ERROR": "Failed to create power task",
             "DB_FAILED": "Failed to save file record",
             "DEBUG_MODE_REQUIRED": "WOAHHH SKRRRRRRRRR SKDIOOO YOU TRYING TO NUKE SOMETHING TODAY?? NAHHHH 😤 You think you're slick? Debug mode is OFF, my guy. Turn it on first before you try to delete everything. This ain't a drill, this is REAL LIFE! 💀",
-            "DEFAULT_ROLE_DELETE_FAILED": "Cannot delete default role",
             "DELETE_COUPON_FAILED": "Failed to delete coupon",
             "DELETE_ERROR": "Failed to delete hash",
             "DELETE_FAILED": "Delete failed",
@@ -1880,7 +1879,19 @@
             "SYSTEM_SERVER_NO_SUBUSERS": "System servers cannot have subusers",
             "INVALID_SYSTEM_FILTER": "is_system must be true or false",
             "OWNER_REQUIRED": "Choose an owner to turn this system server into a user server",
-            "SYSTEM_SERVER_NO_OWNER": "System servers have no owner to warn"
+            "SYSTEM_SERVER_NO_OWNER": "System servers have no owner to warn",
+            "LAST_ROLE": "The last remaining role cannot be deleted.",
+            "CANNOT_DELETE_OWN_ROLE": "You cannot delete the role assigned to your own account.",
+            "ROLE_OUTRANKS_ACTOR": "This role has permissions you do not hold yourself.",
+            "DEFAULT_REGISTRATION_ROLE": "This role is given to new accounts on sign-up. Choose another default registration role first.",
+            "ROLE_HAS_USERS": "Users are still assigned to this role. Choose a role to move them to.",
+            "LAST_ROOT_ROLE": "This change would leave no active account with admin.root.",
+            "INVALID_REASSIGN_ROLE": "Choose an existing role other than the one being deleted.",
+            "REASSIGN_ROLE_OUTRANKS_ACTOR": "You can only move users to a role whose permissions you hold yourself.",
+            "LAST_ROOT_USER": "This is the last active account with admin.root.",
+            "DEFAULT_ROLE_HAS_ADMIN_PERMISSIONS": "A role with admin permissions cannot be the default registration role.",
+            "DEFAULT_ROLE_ADMIN_PERMISSION_FORBIDDEN": "Admin permissions cannot be added to the default registration role.",
+            "DEFAULT_ROLE_UPDATE_FAILED": "Failed to update the default registration role."
         },
         "global": {}
     },
@@ -8117,7 +8128,6 @@
             "no_results": "No roles found",
             "create_description": "Create a new role to assign permissions to users.",
             "edit_description": "Modify the role details and permissions.",
-            "delete_confirm": "Are you sure you want to delete this role?",
             "messages": {
                 "fetch_failed": "Failed to fetch roles",
                 "created": "Role created successfully",
@@ -8133,7 +8143,9 @@
                 "duplicated": "Role duplicated successfully",
                 "duplicate_failed": "Failed to duplicate role",
                 "badge_icon_uploaded": "Badge icon uploaded successfully",
-                "badge_icon_upload_failed": "Failed to upload badge icon"
+                "badge_icon_upload_failed": "Failed to upload badge icon",
+                "default_registration_updated": "New accounts now get the {role} role",
+                "default_registration_failed": "Failed to update the default registration role"
             },
             "form": {
                 "create_title": "Create Role",
@@ -8168,10 +8180,12 @@
                 "total": "Available",
                 "coverage": "Coverage",
                 "role_count": "{count} roles",
-                "permission_count": "{count} permissions"
+                "permission_count": "{count} permissions",
+                "user_count": "Users: {count}"
             },
             "actions": {
-                "duplicate": "Duplicate"
+                "duplicate": "Duplicate",
+                "set_default_registration": "Set as registration default"
             },
             "permissions": {
                 "title": "Permissions",
@@ -8191,7 +8205,9 @@
             "labels": {
                 "created": "Created",
                 "your_role": "Your role",
-                "preview": "Preview"
+                "preview": "Preview",
+                "default_registration": "Registration default",
+                "full_access": "Full access"
             },
             "help": {
                 "managing": {
@@ -8213,7 +8229,8 @@
                 "role": "Role",
                 "badge": "Badge",
                 "permissions": "Permissions",
-                "created": "Created"
+                "created": "Created",
+                "users": "Users"
             },
             "presets": {
                 "title": "Role presets",
@@ -8226,6 +8243,26 @@
                 "moderator_hint": "Users, suspensions, blocked IPs and ticket replies",
                 "server_manager": "Server manager",
                 "server_manager_hint": "Servers, nodes, allocations, spells, databases and backups"
+            },
+            "delete": {
+                "title": "Delete {role}?",
+                "description": "The role and its permissions are removed. Users assigned to it are moved to the role you choose.",
+                "confirm": "Delete role",
+                "checking": "Checking role safeguards...",
+                "check_failed": "Could not check whether this role can be deleted.",
+                "protected": "This role is protected right now",
+                "safe": "No safeguards block deleting this role.",
+                "users_assigned": "Users assigned to this role: {count}",
+                "reassign_label": "Move users to",
+                "reassign_placeholder": "Choose a role",
+                "blockers": {
+                    "LAST_ROLE": "It is the last remaining role.",
+                    "CANNOT_DELETE_OWN_ROLE": "It is the role on your own account.",
+                    "ROLE_OUTRANKS_ACTOR": "It has permissions you do not hold yourself.",
+                    "DEFAULT_REGISTRATION_ROLE": "New accounts receive it on sign-up. Set another role as registration default first.",
+                    "LAST_ROOT_ROLE": "It is the last role with admin.root for active accounts.",
+                    "REASSIGN_ROLE_OUTRANKS_ACTOR": "There is no role you may move its users to."
+                }
             }
         },
         "locations": {
@@ -17032,7 +17069,7 @@
                 "t2_title": "Start from a copy",
                 "t2_body": "Duplicate an existing role to get the same permissions, then remove what the new role should not have.",
                 "t3_title": "Default roles",
-                "t3_body": "The built in roles cannot be deleted. Change their permissions carefully, every user on that role is affected at once."
+                "t3_body": "Built in roles can be deleted too. Your own role, the registration default and the last role with admin.root stay protected, and assigned users are moved to the role you pick."
             },
             "tickets": {
                 "t1_title": "Working the queue",

@@ -28,7 +28,7 @@ import {
 import type { Activity } from '@/types/activity';
 import { Sensitive } from '@/components/common/Sensitive';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { activityLabel } from '@/lib/activity-labels';
+import { activityLabel, formatActivityContext } from '@/lib/activity-labels';
 import { cn } from '@/lib/utils';
 
 interface ActivityFeedProps {
@@ -102,7 +102,7 @@ export function ActivityFeed({ activities, formatDate, compact = false }: Activi
                                         compact && 'line-clamp-2',
                                     )}
                                 >
-                                    {activity.context}
+                                    {formatActivityContext(activity.context)}
                                 </p>
                             )}
                             {!compact && activity.ip_address && (
