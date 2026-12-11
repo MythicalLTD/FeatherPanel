@@ -20,6 +20,7 @@ namespace App\Services\Notifications;
 use App\App;
 use App\Chat\User;
 use App\Chat\Subuser;
+use App\Chat\Database;
 use App\Chat\VmSubuser;
 use App\Realtime\Mercure;
 use App\SubuserPermissions;
@@ -137,27 +138,30 @@ class InboxNotifier
     /**
      * Wings reported a crash: owner and subusers with console access. Each user hears about
      * a server at most once per CRASH_ALERT_COOLDOWN, so duplicate or rapid reports never
-     * repeat the inbox item, the email or the Discord message.
+     * repeat the inbox item, the email or the Discord message. The check and the delivery run
+     * under a per-server lock, so two reports arriving together cannot both pass the check.
      */
     public static function serverCrashed(array $server): void
     {
         self::guard(static function () use ($server): void {
             $uuidShort = (string) ($server['uuidShort'] ?? '');
             $groupKey = 'crash:' . (int) ($server['id'] ?? 0);
-            $audience = array_values(array_filter(
-                self::serverAudience($server, SubuserPermissions::CONTROL_CONSOLE),
-                static fn (array $user): bool => !UserNotification::sentWithin((int) $user['id'], $groupKey, self::CRASH_ALERT_COOLDOWN)
-            ));
-            self::send(
-                $audience,
-                UserNotification::KIND_SERVER_CRASHED,
-                [
-                    'server_name' => mb_substr((string) ($server['name'] ?? ''), 0, 120),
-                    'server' => $uuidShort,
-                ],
-                '/server/' . rawurlencode($uuidShort),
-                $groupKey
-            );
+            self::withLock($groupKey, static function () use ($server, $uuidShort, $groupKey): void {
+                $audience = array_values(array_filter(
+                    self::serverAudience($server, SubuserPermissions::CONTROL_CONSOLE),
+                    static fn (array $user): bool => !UserNotification::sentWithin((int) $user['id'], $groupKey, self::CRASH_ALERT_COOLDOWN)
+                ));
+                self::send(
+                    $audience,
+                    UserNotification::KIND_SERVER_CRASHED,
+                    [
+                        'server_name' => mb_substr((string) ($server['name'] ?? ''), 0, 120),
+                        'server' => $uuidShort,
+                    ],
+                    '/server/' . rawurlencode($uuidShort),
+                    $groupKey
+                );
+            });
         });
     }
 
@@ -510,6 +514,39 @@ class InboxNotifier
         }
 
         return $delivered;
+    }
+
+    /**
+     * Runs the work only when no other request holds the same named database lock; a caller
+     * that finds it taken skips, because the holder is already sending that alert. If the lock
+     * cannot be used at all the work still runs, as before.
+     */
+    private static function withLock(string $name, callable $work): void
+    {
+        $lock = 'fp_inbox_' . substr(hash('sha256', $name), 0, 32);
+        $pdo = null;
+        try {
+            $pdo = Database::getPdoConnection();
+            $stmt = $pdo->prepare('SELECT GET_LOCK(:name, 0)');
+            $stmt->execute(['name' => $lock]);
+            if ((int) $stmt->fetchColumn() !== 1) {
+                return;
+            }
+        } catch (\Throwable $e) {
+            $pdo = null;
+        }
+
+        try {
+            $work();
+        } finally {
+            if ($pdo !== null) {
+                try {
+                    $pdo->prepare('SELECT RELEASE_LOCK(:name)')->execute(['name' => $lock]);
+                } catch (\Throwable $e) {
+                    App::getInstance(true)->getLogger()->warning('Could not release inbox lock: ' . $e->getMessage());
+                }
+            }
+        }
     }
 
     private static function guard(callable $work): void

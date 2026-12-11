@@ -222,6 +222,36 @@ class ServerCrashAlertsTest extends TestCase
         self::assertSame(2, $this->mailCount());
     }
 
+    public function testACrashAlertAlreadyBeingSentByAnotherRequestIsNotSentTwice(): void
+    {
+        $serverId = $this->insertServer('running');
+        $server = Server::getServerById($serverId);
+        self::assertNotNull($server);
+
+        // Another connection is in the middle of sending this server's crash alert.
+        $other = new \PDO(
+            'mysql:host=' . App::env('DATABASE_HOST') . ';port=' . App::env('DATABASE_PORT') . ';dbname=' . App::env('DATABASE_DATABASE'),
+            (string) App::env('DATABASE_USER'),
+            (string) App::env('DATABASE_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]
+        );
+        $lock = 'fp_inbox_' . substr(hash('sha256', 'crash:' . $serverId), 0, 32);
+        $claim = $other->prepare('SELECT GET_LOCK(:name, 0)');
+        $claim->execute(['name' => $lock]);
+        self::assertSame(1, (int) $claim->fetchColumn());
+
+        InboxNotifier::serverCrashed($server);
+        self::assertSame(0, $this->inboxCount(), 'the request that finds the alert claimed sends nothing');
+        self::assertSame(0, $this->mailCount());
+
+        $other->prepare('SELECT RELEASE_LOCK(:name)')->execute(['name' => $lock]);
+        InboxNotifier::serverCrashed($server);
+        self::assertSame(1, $this->inboxCount(), 'the alert goes out once the other request is done');
+        self::assertSame(1, $this->mailCount());
+
+        self::assertSame(1, (int) $this->pdo->query("SELECT IS_FREE_LOCK('" . $lock . "')")->fetchColumn(), 'the lock is released after sending');
+    }
+
     public function testTheCooldownIsPerServer(): void
     {
         $first = $this->insertServer('running');
