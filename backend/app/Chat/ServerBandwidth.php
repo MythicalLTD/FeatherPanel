@@ -270,13 +270,8 @@ class ServerBandwidth
     }
 
     /**
-     * @param array<string, mixed> $params
-     *
-     * @return array<int, array{date: string, rx_bytes: int, tx_bytes: int}>
-     */
-    /**
-     * Nodes that stored a day from a UTC day on. A node keeps reporting a server that
-     * moved away until its last counters are stored, so it is still asked for them.
+     * Nodes that stored traffic from a UTC day on. A node keeps the days of a server
+     * that moved away, so the collector can still ask it for the last ones.
      *
      * @return int[]
      */
@@ -330,6 +325,11 @@ class ServerBandwidth
         return ' AND ' . $column . ' IN (' . implode(', ', $names) . ')';
     }
 
+    /**
+     * @param array<string, mixed> $params
+     *
+     * @return array<int, array{date: string, rx_bytes: int, tx_bytes: int}>
+     */
     private static function select(string $sql, array $params): array
     {
         try {
