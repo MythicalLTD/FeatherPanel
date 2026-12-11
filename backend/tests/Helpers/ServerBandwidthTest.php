@@ -14,6 +14,7 @@
  *
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
+
 use PHPUnit\Framework\TestCase;
 use App\Helpers\ServerBandwidth;
 use App\Helpers\DaemonCapabilities;
