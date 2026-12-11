@@ -42,6 +42,8 @@ interface ServerTraffic extends Traffic {
     uuid_short: string | null;
     name: string | null;
     node_id: number | null;
+    /** The server now runs on a node this admin may not see. */
+    hidden?: boolean;
 }
 
 interface Overview {
@@ -273,9 +275,12 @@ export default function AdminServerBandwidthPage() {
                                                             </Link>
                                                         ) : (
                                                             <span className='text-muted-foreground'>
-                                                                {t('adminServerBandwidth.deleted_server', {
-                                                                    id: String(s.server_id),
-                                                                })}
+                                                                {t(
+                                                                    s.hidden
+                                                                        ? 'adminServerBandwidth.hidden_server'
+                                                                        : 'adminServerBandwidth.deleted_server',
+                                                                    { id: String(s.server_id) },
+                                                                )}
                                                             </span>
                                                         )}
                                                     </td>

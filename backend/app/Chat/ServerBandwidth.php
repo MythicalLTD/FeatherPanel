@@ -205,9 +205,10 @@ class ServerBandwidth
     }
 
     /**
-     * The servers with the most traffic from a UTC day on. Deleted servers have no name.
+     * The servers with the most traffic from a UTC day on. Deleted servers, and servers
+     * now on a node outside $allowedNodeIds, have no name.
      *
-     * @return array<int, array{server_id: int, uuid_short: string|null, name: string|null, node_id: int|null, rx_bytes: int, tx_bytes: int}>
+     * @return array<int, array{server_id: int, uuid_short: string|null, name: string|null, node_id: int|null, hidden: bool, rx_bytes: int, tx_bytes: int}>
      */
     public static function topServers(string $fromDay, int $limit = 10, ?int $nodeId = null, ?array $allowedNodeIds = null): array
     {
@@ -226,15 +227,23 @@ class ServerBandwidth
                 . ' GROUP BY b.server_id, s.uuidShort, s.name, s.node_id ORDER BY (SUM(b.rx_bytes) + SUM(b.tx_bytes)) DESC LIMIT ' . $limit
             );
             $stmt->execute($params);
+            $allowed = $allowedNodeIds !== null ? array_flip(array_map('intval', $allowedNodeIds)) : null;
 
-            return array_map(static fn (array $r): array => [
-                'server_id' => (int) $r['server_id'],
-                'uuid_short' => $r['uuid_short'] !== null ? (string) $r['uuid_short'] : null,
-                'name' => $r['name'] !== null ? (string) $r['name'] : null,
-                'node_id' => $r['node_id'] !== null ? (int) $r['node_id'] : null,
-                'rx_bytes' => (int) $r['rx'],
-                'tx_bytes' => (int) $r['tx'],
-            ], $stmt->fetchAll(\PDO::FETCH_ASSOC));
+            return array_map(static function (array $r) use ($allowed): array {
+                // Traffic counted on a visible node stays in the totals, but a server that has
+                // since moved to a node the viewer may not see is shown without its details.
+                $visible = $r['node_id'] !== null && ($allowed === null || isset($allowed[(int) $r['node_id']]));
+
+                return [
+                    'server_id' => (int) $r['server_id'],
+                    'uuid_short' => $visible && $r['uuid_short'] !== null ? (string) $r['uuid_short'] : null,
+                    'name' => $visible && $r['name'] !== null ? (string) $r['name'] : null,
+                    'node_id' => $visible ? (int) $r['node_id'] : null,
+                    'hidden' => !$visible && $r['node_id'] !== null,
+                    'rx_bytes' => (int) $r['rx'],
+                    'tx_bytes' => (int) $r['tx'],
+                ];
+            }, $stmt->fetchAll(\PDO::FETCH_ASSOC));
         } catch (\PDOException $e) {
             App::getInstance(true)->getLogger()->error('Failed to read top server bandwidth: ' . $e->getMessage());
 
@@ -243,19 +252,37 @@ class ServerBandwidth
     }
 
     /**
-     * Record that an alert was sent. Returns false when it had already been sent for this period.
+     * Users an alert of this period and level was already delivered to. Null when
+     * the deliveries cannot be read, so that nobody is sent the alert twice.
+     *
+     * @return int[]|null
      */
-    public static function markAlert(int $serverId, string $period, string $level): bool
+    public static function alertRecipients(int $serverId, string $period, string $level): ?array
     {
         try {
-            $stmt = Database::getPdoConnection()->prepare('INSERT IGNORE INTO ' . self::$alerts . ' (server_id, period, level) VALUES (:s, :p, :l)');
+            $stmt = Database::getPdoConnection()->prepare('SELECT user_id FROM ' . self::$alerts . ' WHERE server_id = :s AND period = :p AND level = :l');
             $stmt->execute(['s' => $serverId, 'p' => $period, 'l' => $level]);
 
-            return $stmt->rowCount() > 0;
+            return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+        } catch (\PDOException $e) {
+            App::getInstance(true)->getLogger()->error('Failed to read bandwidth alerts: ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    /**
+     * Record that an alert was delivered to a user. A delivery that cannot be
+     * recorded is sent again on the next run, so an alert is never lost.
+     */
+    public static function recordAlert(int $serverId, string $period, string $level, int $userId): void
+    {
+        try {
+            Database::getPdoConnection()
+                ->prepare('INSERT IGNORE INTO ' . self::$alerts . ' (server_id, period, level, user_id) VALUES (:s, :p, :l, :u)')
+                ->execute(['s' => $serverId, 'p' => $period, 'l' => $level, 'u' => $userId]);
         } catch (\PDOException $e) {
             App::getInstance(true)->getLogger()->error('Failed to record bandwidth alert: ' . $e->getMessage());
-
-            return false;
         }
     }
 
@@ -294,18 +321,6 @@ class ServerBandwidth
             App::getInstance(true)->getLogger()->error('Failed to read bandwidth nodes: ' . $e->getMessage());
 
             return [];
-        }
-    }
-
-    /** Forget an alert marker, so the alert is sent again on the next run. */
-    public static function clearAlert(int $serverId, string $period, string $level): void
-    {
-        try {
-            Database::getPdoConnection()
-                ->prepare('DELETE FROM ' . self::$alerts . ' WHERE server_id = :s AND period = :p AND level = :l')
-                ->execute(['s' => $serverId, 'p' => $period, 'l' => $level]);
-        } catch (\PDOException $e) {
-            App::getInstance(true)->getLogger()->error('Failed to clear bandwidth alert: ' . $e->getMessage());
         }
     }
 

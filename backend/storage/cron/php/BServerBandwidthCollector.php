@@ -97,9 +97,10 @@ class BServerBandwidthCollector implements TimeTask
             $idByUuid[(string) $server['uuid']] = (int) $server['id'];
             $nodeIds[(int) $server['node_id']] = true;
         }
-        // Nodes that stored traffic since yesterday are asked too: a node that a server moved
-        // away from keeps the days it counted after its last poll, and this run stores them.
-        foreach (BandwidthStore::nodesSince(gmdate('Y-m-d', time() - 86400)) as $recentNodeId) {
+        // Nodes that stored traffic within the catch-up window are asked too: a node that a
+        // server moved away from keeps the days it counted after its last poll, and a run that
+        // reaches it stores them, even when it was offline for days after the move.
+        foreach (BandwidthStore::nodesSince(gmdate('Y-m-d', time() - (self::BACKFILL_DAYS - 1) * 86400)) as $recentNodeId) {
             $nodeIds[$recentNodeId] = true;
         }
 
@@ -185,7 +186,13 @@ class BServerBandwidthCollector implements TimeTask
             $limit = $entry['quota_gb'] * ServerBandwidth::GB;
             $percent = (int) floor($counted * 100 / $limit);
             $level = $percent >= 100 ? 'exceeded' : ($warnAt > 0 && $percent >= $warnAt ? 'warn' : null);
-            if ($level === null || !BandwidthStore::markAlert($serverId, $periodKey, $level)) {
+            if ($level === null) {
+                continue;
+            }
+            // Each recipient gets each level once per period. A recipient whose delivery
+            // failed, or could not be recorded, is tried again on the next run.
+            $alreadySent = BandwidthStore::alertRecipients($serverId, $periodKey, $level);
+            if ($alreadySent === null) {
                 continue;
             }
             $delivered = InboxNotifier::serverBandwidth(
@@ -196,13 +203,14 @@ class BServerBandwidthCollector implements TimeTask
                 $period,
                 (string) $settings['action'],
                 $periodKey,
+                $alreadySent,
             );
-            if (!$delivered) {
-                // Try again on the next run instead of leaving the alert marked as sent.
-                BandwidthStore::clearAlert($serverId, $periodKey, $level);
-                continue;
+            foreach ($delivered as $userId) {
+                BandwidthStore::recordAlert($serverId, $periodKey, $level, $userId);
             }
-            ++$sent;
+            if ($delivered !== []) {
+                ++$sent;
+            }
         }
 
         return $sent;

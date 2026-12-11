@@ -15,13 +15,15 @@ CREATE TABLE IF NOT EXISTS `featherpanel_server_bandwidth` (
     KEY `featherpanel_server_bandwidth_node_day` (`node_id`, `day`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- One row per alert sent, so the owner is told once per quota period and level.
+-- One row per alert delivered to a user, so each recipient is told once per quota
+-- period and level, and a failed delivery is tried again only for that recipient.
 CREATE TABLE IF NOT EXISTS `featherpanel_server_bandwidth_alerts` (
     `server_id` INT NOT NULL,
     `period` VARCHAR(10) NOT NULL COMMENT 'YYYY-MM or YYYY-MM-DD',
     `level` ENUM('warn', 'exceeded') NOT NULL,
+    `user_id` INT NOT NULL COMMENT 'recipient the alert was delivered to',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`server_id`, `period`, `level`),
+    PRIMARY KEY (`server_id`, `period`, `level`, `user_id`),
     CONSTRAINT `featherpanel_server_bandwidth_alerts_server_fk` FOREIGN KEY (`server_id`) REFERENCES `featherpanel_servers` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

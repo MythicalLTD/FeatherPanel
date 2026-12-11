@@ -22473,6 +22473,7 @@
         "top_servers_description": "The ten servers with the most traffic in the selected range.",
         "col_node": "Node",
         "col_server": "Server",
-        "deleted_server": "Deleted server #{id}"
+        "deleted_server": "Deleted server #{id}",
+        "hidden_server": "Server #{id} (now on another node)"
     }
 }

@@ -80,7 +80,7 @@ export default function ServerBandwidthPage() {
         };
     }, [uuidShort, range, enabled, settingsLoading, permissionsLoading, t]);
 
-    if (settingsLoading || permissionsLoading || (loading && !report && !error)) {
+    if (settingsLoading || permissionsLoading) {
         return (
             <div className='flex flex-col items-center justify-center py-24'>
                 <Loader2 className='text-primary h-8 w-8 animate-spin' />
@@ -119,6 +119,7 @@ export default function ServerBandwidthPage() {
                                 key={r}
                                 type='button'
                                 onClick={() => setRange(r)}
+                                aria-pressed={range === r}
                                 className={cn(
                                     'rounded-md px-3 py-1 transition-colors',
                                     range === r ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground',
@@ -135,6 +136,13 @@ export default function ServerBandwidthPage() {
                 <div className='bg-destructive/10 border-destructive/20 flex items-center gap-2 rounded-xl border p-4'>
                     <AlertCircle className='text-destructive h-5 w-5' />
                     <p className='text-destructive text-sm font-medium'>{error}</p>
+                </div>
+            )}
+
+            {loading && !report && !error && (
+                <div className='flex flex-col items-center justify-center py-24' role='status'>
+                    <Loader2 className='text-primary h-8 w-8 animate-spin' />
+                    <span className='text-muted-foreground mt-4'>{t('common.loading')}</span>
                 </div>
             )}
 

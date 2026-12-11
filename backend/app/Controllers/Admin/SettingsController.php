@@ -5125,7 +5125,8 @@ class SettingsController
             }
         }
 
-        // Validate and update each setting
+        // Validate every setting first and save nothing until all of them are valid.
+        $valuesToSave = [];
         foreach ($data as $setting => $value) {
             if (!is_string($setting) || !isset($this->settings[$setting])) {
                 return ApiResponse::error(
@@ -5212,6 +5213,12 @@ class SettingsController
                 );
             }
 
+            $valuesToSave[$setting] = $stringValue;
+        }
+
+        // Every submitted value is valid: save them only now, so that a rejected
+        // request leaves all settings as they were.
+        foreach ($valuesToSave as $setting => $stringValue) {
             $app->getLogger()->debug(
                 "Updating setting: {$setting} with value: " .
                     ($this->isSensitiveSetting($setting)
@@ -5219,7 +5226,6 @@ class SettingsController
                         : $stringValue),
             );
 
-            // Update the setting
             if ($app->getConfig()->setSetting($setting, $stringValue)) {
                 $updatedSettings[] = $setting;
             } else {
