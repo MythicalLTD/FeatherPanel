@@ -320,8 +320,12 @@ class SpellGitRepositoriesController
     private static function log(Request $request, string $name, string $context): void
     {
         $admin = $request->attributes->get('user');
+        // Activity rows require a user, so skip logging when there is no authenticated user.
+        if (!is_array($admin) || !isset($admin['uuid']) || !is_string($admin['uuid']) || $admin['uuid'] === '') {
+            return;
+        }
         Activity::createActivity([
-            'user_uuid' => $admin['uuid'] ?? null,
+            'user_uuid' => $admin['uuid'],
             'name' => $name,
             'context' => $context,
             'ip_address' => CloudFlareRealIP::getRealIP(),

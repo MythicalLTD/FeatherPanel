@@ -41,6 +41,7 @@ class SpellGitRepositoryTest extends TestCase
     private string $bare = '';
     private string $work = '';
     private int $realmId = 0;
+    private ?int $createdAdminId = null;
     /** @var array<string, mixed> */
     private array $admin = [];
     /** @var list<int> */
@@ -65,10 +66,17 @@ class SpellGitRepositoryTest extends TestCase
         $this->suffix = bin2hex(random_bytes(4));
         $this->pdo->prepare('INSERT INTO featherpanel_realms (name) VALUES (?)')->execute(['git-realm-' . $this->suffix]);
         $this->realmId = (int) $this->pdo->lastInsertId();
-        $this->admin = (array) $this->pdo->query('SELECT * FROM featherpanel_users ORDER BY id ASC LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
-        if ($this->admin === []) {
-            $this->markTestSkipped('No user to act as');
+        $admin = $this->pdo->query('SELECT * FROM featherpanel_users ORDER BY id ASC LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($admin)) {
+            // A freshly migrated database (as in CI) has no users yet, so create one to act as.
+            $uuid = sprintf('%s-%s-%s-%s-%s', bin2hex(random_bytes(4)), bin2hex(random_bytes(2)), bin2hex(random_bytes(2)), bin2hex(random_bytes(2)), bin2hex(random_bytes(6)));
+            $this->pdo->prepare('INSERT INTO featherpanel_users (username, first_name, last_name, email, password, remember_token, uuid, role_id) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
+                ->execute(['git-admin-' . $this->suffix, 'Git', 'Admin', 'git-admin-' . $this->suffix . '@example.com', 'x', bin2hex(random_bytes(16)), $uuid]);
+            $this->createdAdminId = (int) $this->pdo->lastInsertId();
+            $admin = $this->pdo->query('SELECT * FROM featherpanel_users WHERE id = ' . $this->createdAdminId)->fetch(\PDO::FETCH_ASSOC);
         }
+        $this->admin = (array) $admin;
+        $this->assertNotEmpty($this->admin['uuid'] ?? null, 'Admin user must have a uuid');
 
         $this->fixtureDir = SpellGitSync::baseDir() . '/test-' . $this->suffix;
         $this->bare = $this->fixtureDir . '/eggs.git';
@@ -92,6 +100,11 @@ class SpellGitRepositoryTest extends TestCase
             foreach ($this->repoIds as $id) {
                 $this->pdo->prepare('DELETE FROM featherpanel_spells WHERE id IN (SELECT spell_id FROM ' . SpellGitEntry::getTableName() . ' WHERE repository_id = ? AND spell_id IS NOT NULL)')->execute([$id]);
                 SpellGitRepository::delete($id);
+            }
+            if ($this->createdAdminId !== null) {
+                $this->pdo->prepare('DELETE FROM featherpanel_activity WHERE user_uuid IN (SELECT uuid FROM featherpanel_users WHERE id = ?)')->execute([$this->createdAdminId]);
+                $this->pdo->prepare('DELETE FROM featherpanel_users WHERE id = ?')->execute([$this->createdAdminId]);
+                $this->createdAdminId = null;
             }
             if ($this->realmId > 0) {
                 $this->pdo->prepare('DELETE FROM featherpanel_spells WHERE realm_id = ?')->execute([$this->realmId]);
