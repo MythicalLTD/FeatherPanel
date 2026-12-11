@@ -53,6 +53,8 @@ backend/tests/*
 !backend/tests/Services/Placement/*.php
 !backend/tests/Services/Spells/
 !backend/tests/Services/Spells/*.php
+!backend/tests/Vm/
+!backend/tests/Vm/*.php
 !backend/tests/fixtures/
 !backend/tests/fixtures/**
 runner/async-runner.out

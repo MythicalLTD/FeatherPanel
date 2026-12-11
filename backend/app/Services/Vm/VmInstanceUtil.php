@@ -174,6 +174,69 @@ final class VmInstanceUtil
     }
 
     /**
+     * Read the bridge name out of a Proxmox netN config value
+     * (e.g. "virtio=AA:BB:CC:DD:EE:FF,bridge=vmbr18,firewall=1" or "name=eth0,bridge=vmbr18,ip=...").
+     */
+    public static function extractBridgeFromNetConfig(mixed $netValue): ?string
+    {
+        if (!is_string($netValue)) {
+            return null;
+        }
+        if (preg_match('/(?:^|,)bridge=([^,\s]+)/', $netValue, $m) !== 1) {
+            return null;
+        }
+
+        return $m[1];
+    }
+
+    /**
+     * Collect the bridge of every netN interface in a Proxmox VM config.
+     *
+     * @param array<string, mixed> $config
+     *
+     * @return array<string, string> network key (net0, net1, ...) => bridge
+     */
+    public static function collectBridgesFromConfig(array $config): array
+    {
+        $bridges = [];
+        foreach ($config as $key => $value) {
+            if (preg_match('/^net\d+$/', (string) $key) !== 1) {
+                continue;
+            }
+            $bridge = self::extractBridgeFromNetConfig($value);
+            if ($bridge !== null) {
+                $bridges[$key] = $bridge;
+            }
+        }
+
+        return $bridges;
+    }
+
+    /**
+     * Fill the bridge of every network assignment from the bridges the VM really used
+     * (network key => bridge). A known bridge wins over a stored one, because the stored
+     * value is empty for older instances. Assignments without a known bridge are left unchanged.
+     *
+     * @param array<int, array<string, mixed>> $assignments
+     * @param array<string, string> $knownBridges
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function applyKnownBridges(array $assignments, array $knownBridges): array
+    {
+        foreach (array_values($assignments) as $index => $assignment) {
+            $key = isset($assignment['network_key']) && is_string($assignment['network_key']) && $assignment['network_key'] !== ''
+                ? $assignment['network_key']
+                : ('net' . $index);
+            if (isset($knownBridges[$key]) && $knownBridges[$key] !== '') {
+                $assignments[$index]['bridge'] = $knownBridges[$key];
+            }
+        }
+
+        return $assignments;
+    }
+
+    /**
      * @param array<int, array<string, mixed>> $assignments
      * @param array<string, mixed> $currentConfig
      *
@@ -229,10 +292,12 @@ final class VmInstanceUtil
                 $desiredNetKeys[] = $networkKey;
                 $desiredIpconfigKeys[] = 'ipconfig' . $networkIndex;
 
-                $bridge = $assignment['bridge'] !== '' ? $assignment['bridge'] : 'vmbr0';
                 $existingNet = isset($currentConfig[$networkKey]) && is_string($currentConfig[$networkKey])
                     ? (string) $currentConfig[$networkKey]
                     : '';
+                $bridge = $assignment['bridge'] !== ''
+                    ? $assignment['bridge']
+                    : (self::extractBridgeFromNetConfig($existingNet) ?? 'vmbr0');
                 if ($existingNet !== '') {
                     if (preg_match('/(^|,)bridge=[^,]*/', $existingNet) === 1) {
                         $existingNet = preg_replace('/(^|,)bridge=[^,]*/', '$1bridge=' . $bridge, $existingNet) ?? $existingNet;
@@ -271,7 +336,9 @@ final class VmInstanceUtil
                 $networkKey = $assignment['network_key'];
                 $desiredNetKeys[] = $networkKey;
 
-                $bridge = $assignment['bridge'] !== '' ? $assignment['bridge'] : 'vmbr0';
+                $bridge = $assignment['bridge'] !== ''
+                    ? $assignment['bridge']
+                    : (self::extractBridgeFromNetConfig($currentConfig[$networkKey] ?? null) ?? 'vmbr0');
                 $interfaceName = $assignment['interface_name'] !== '' ? $assignment['interface_name'] : ('eth' . $index);
                 $net = 'name=' . $interfaceName . ',bridge=' . $bridge . ',ip=' . $assignment['ip'] . '/' . max(1, $assignment['cidr']);
                 if ($index === 0 && $assignment['gateway'] !== '') {
@@ -426,9 +493,15 @@ final class VmInstanceUtil
         $savedCores = (int) ($instance['cores'] ?? 1);
         $savedDiskGb = (int) ($instance['disk_gb'] ?? 0);
         $rootDiskKey = null;
+        $oldBridges = [];
+
+        $currentCfg = $client->getVmConfig($node, $oldVmid, $vmType);
+        if ($currentCfg['ok'] && is_array($currentCfg['config'])) {
+            // Remember which bridges the current VM uses so the reinstalled VM keeps them.
+            $oldBridges = self::collectBridgesFromConfig($currentCfg['config']);
+        }
 
         if ($savedMemory <= 0 || $savedCpus <= 0 || $savedCores <= 0 || $savedDiskGb <= 0) {
-            $currentCfg = $client->getVmConfig($node, $oldVmid, $vmType);
             if ($currentCfg['ok'] && is_array($currentCfg['config'])) {
                 $cfg = $currentCfg['config'];
                 if ($savedMemory <= 0 && isset($cfg['memory']) && is_numeric($cfg['memory'])) {
@@ -516,6 +589,7 @@ final class VmInstanceUtil
             'cores' => $savedCores,
             'disk_gb' => $savedDiskGb,
             'root_disk' => $rootDiskKey,
+            'bridges' => $oldBridges,
             'vm_type' => $vmType,
             'hostname' => $instance['hostname'] ?? 'vm-' . $newVmid,
             'template_vmid' => $templateVmid,
@@ -575,6 +649,22 @@ final class VmInstanceUtil
         $rootDisk = is_string($reinstallMeta['root_disk'] ?? null) ? (string) $reinstallMeta['root_disk'] : null;
         $instance = VmInstance::getById($instanceId);
         $networkAssignments = $instance ? self::getInstanceNetworkAssignments($instance) : [];
+        $knownBridges = [];
+        if (isset($reinstallMeta['bridges']) && is_array($reinstallMeta['bridges'])) {
+            foreach ($reinstallMeta['bridges'] as $bridgeKey => $bridgeName) {
+                if (is_string($bridgeKey) && is_string($bridgeName) && $bridgeName !== '') {
+                    $knownBridges[$bridgeKey] = $bridgeName;
+                }
+            }
+        }
+        if ($knownBridges === [] && $oldVmid > 0) {
+            // Task created before bridges were recorded: the old VM still exists until the end of this method.
+            $oldCfg = $client->getVmConfig($node, $oldVmid, $vmType);
+            if ($oldCfg['ok'] && is_array($oldCfg['config'] ?? null)) {
+                $knownBridges = self::collectBridgesFromConfig((array) $oldCfg['config']);
+            }
+        }
+        $networkAssignments = self::applyKnownBridges($networkAssignments, $knownBridges);
         $primaryAssignment = $networkAssignments[0] ?? null;
         $ipAddress = is_array($primaryAssignment) && is_string($primaryAssignment['ip'] ?? null)
             ? $primaryAssignment['ip']
@@ -746,6 +836,14 @@ final class VmInstanceUtil
                     'id' => $instanceId,
                 ]);
                 $instance = VmInstance::getById($instanceId);
+                $bridgesToStore = [];
+                foreach ($networkAssignments as $assignmentIndex => $assignment) {
+                    $assignmentKey = isset($assignment['network_key']) && is_string($assignment['network_key']) ? $assignment['network_key'] : ('net' . $assignmentIndex);
+                    if (isset($assignment['bridge']) && is_string($assignment['bridge']) && $assignment['bridge'] !== '') {
+                        $bridgesToStore[$assignmentKey] = $assignment['bridge'];
+                    }
+                }
+                VmInstanceIp::updateBridges($instanceId, $bridgesToStore, $pdo);
             } catch (\Throwable $e) {
                 App::getInstance(true)->getLogger()->error(
                     'Failed to update VM instance DB after reinstall: ' . $e->getMessage()

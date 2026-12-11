@@ -25,6 +25,7 @@
 - Deleting a server with kept backups is consistent when the node cannot be reached. by @nayskutzu
 - Custom variables can no longer take a name the new spell defines. by @nayskutzu
 - Schedule tasks are skipped when their subuser no longer holds the permission they need. by @nayskutzu
+- A reinstalled VDS keeps the network bridge of the VM it replaces instead of falling back to vmbr0. (#563)
 
 
 ## v1.5.7 STABLE
