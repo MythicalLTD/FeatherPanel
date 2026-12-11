@@ -40,6 +40,7 @@ final class WebhookPayloads
             'suspended' => self::bool($server['suspended'] ?? null),
             'suspension_reason' => self::str($server['suspension_reason'] ?? null),
             'owner_id' => self::int($server['owner_id'] ?? null),
+            'is_system' => self::bool($server['is_system'] ?? null),
             'node_id' => self::int($server['node_id'] ?? null),
             'realm_id' => self::int($server['realms_id'] ?? null),
             'spell_id' => self::int($server['spell_id'] ?? null),

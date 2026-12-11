@@ -27,7 +27,9 @@ export interface ApiServer {
     auto_start?: number;
     auto_start_delay?: number;
     manually_stopped?: number;
-    owner_id: number;
+    owner_id: number | null;
+    /** 1 = system server owned by the panel (no owner). */
+    is_system?: number | boolean;
     memory: number;
     swap: number;
     disk: number;

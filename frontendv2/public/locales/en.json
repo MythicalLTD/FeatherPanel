@@ -1876,7 +1876,11 @@
             "BANDWIDTH_DISABLED": "Server traffic statistics are turned off on this panel.",
             "INVALID_SERVER_BANDWIDTH_QUOTA": "Traffic quota must be empty (panel default) or a whole number of GB from 0 to 10000000.",
             "INVALID_SERVER_BANDWIDTH_RATE": "Speed limits must be empty or a whole number of Mbit/s from 0 to 100000.",
-            "INVALID_SERVER_BANDWIDTH_BONUS": "Bonus traffic must be empty or a whole number of GB from 0 to 10000000."
+            "INVALID_SERVER_BANDWIDTH_BONUS": "Bonus traffic must be empty or a whole number of GB from 0 to 10000000.",
+            "SYSTEM_SERVER_NO_SUBUSERS": "System servers cannot have subusers",
+            "INVALID_SYSTEM_FILTER": "is_system must be true or false",
+            "OWNER_REQUIRED": "Choose an owner to turn this system server into a user server",
+            "SYSTEM_SERVER_NO_OWNER": "System servers have no owner to warn"
         },
         "global": {}
     },
@@ -17708,6 +17712,22 @@
             "load_failed": "Unable to load {nodeType} visibility policy.",
             "save_succeeded": "Node visibility policy saved.",
             "save_failed": "Unable to save node visibility policy."
+        },
+        "system_resources": {
+            "badge": "System",
+            "badge_hint": "Owned by the panel instead of a user account",
+            "server_toggle": "System server",
+            "server_toggle_help": "Owned by the panel instead of a user. Only admins can see and manage it.",
+            "server_toggle_edit_help": "Turn on to detach this server from its owner and subusers. Turn off and pick an owner to give it back to a user.",
+            "server_no_owner": "This server has no owner. Only admins with server permissions can see and manage it.",
+            "vm_toggle": "System VDS",
+            "vm_toggle_help": "Owned by the panel instead of a user. Only admins can see and manage it.",
+            "vm_toggle_edit_help": "Turn on to detach this VDS from its owner and subusers.",
+            "vm_no_owner": "This VDS has no owner. Only admins with VDS permissions can see and manage it.",
+            "filter_label": "Ownership",
+            "filter_all": "All owners",
+            "filter_user": "User owned",
+            "filter_system": "System only"
         }
     },
     "webSpaces": {

@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { StepProps } from './types';
 import { Sensitive } from '@/components/common/Sensitive';
+import { SystemBadge } from '@/components/admin/SystemBadge';
 import { AutoNodePreview, usePlacementPreview } from './AutoNodePreview';
 
 export function Step6Review({ formData, setFormData, selectedEntities }: StepProps) {
@@ -94,17 +95,23 @@ export function Step6Review({ formData, setFormData, selectedEntities }: StepPro
                                 <span className='text-muted-foreground text-sm'>
                                     {t('admin.servers.form.wizard.review.owner')}
                                 </span>
-                                <div className='flex items-center gap-2'>
-                                    <UserIcon className='text-primary h-4 w-4' />
-                                    <p className='font-medium'>
-                                        {selectedEntities.owner?.username || noValue}
-                                        {selectedEntities.owner?.email && (
-                                            <span className='text-muted-foreground ml-1 text-sm'>
-                                                (<Sensitive>{selectedEntities.owner.email}</Sensitive>)
-                                            </span>
-                                        )}
-                                    </p>
-                                </div>
+                                {formData.isSystem ? (
+                                    <div className='mt-1'>
+                                        <SystemBadge />
+                                    </div>
+                                ) : (
+                                    <div className='flex items-center gap-2'>
+                                        <UserIcon className='text-primary h-4 w-4' />
+                                        <p className='font-medium'>
+                                            {selectedEntities.owner?.username || noValue}
+                                            {selectedEntities.owner?.email && (
+                                                <span className='text-muted-foreground ml-1 text-sm'>
+                                                    (<Sensitive>{selectedEntities.owner.email}</Sensitive>)
+                                                </span>
+                                            )}
+                                        </p>
+                                    </div>
+                                )}
                             </div>
                             {formData.description && (
                                 <div className='md:col-span-2'>

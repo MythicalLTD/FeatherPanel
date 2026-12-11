@@ -377,8 +377,12 @@ class SubuserController
             return ApiResponse::error('User not found with this email', 'USER_NOT_FOUND', 404);
         }
 
+        if (Server::isSystem($server)) {
+            return ApiResponse::error('System servers cannot have subusers', 'SYSTEM_SERVER_NO_SUBUSERS', 400);
+        }
+
         $ownerServerID = $server['owner_id'];
-        if ($ownerServerID == $user['id']) {
+        if ($ownerServerID !== null && (int) $ownerServerID === (int) $user['id']) {
             return ApiResponse::error('Cannot add yourself as a subuser', 'CANNOT_ADD_SELF', 400);
         }
 

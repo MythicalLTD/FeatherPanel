@@ -76,7 +76,8 @@ use App\Services\Subdomain\SubdomainCleanupService;
         new OA\Property(property: 'image', type: 'string', description: 'Server Docker image'),
         new OA\Property(property: 'status', type: 'string', description: 'Server status', enum: ['installing', 'install_failed', 'suspended', 'running', 'stopping', 'stopped', 'starting', 'restarting', 'backuping', 'restoring_backup', 'deleting_backup', 'transferring', 'offline', 'error']),
         new OA\Property(property: 'node_id', type: 'integer', description: 'Node ID'),
-        new OA\Property(property: 'owner_id', type: 'integer', description: 'Owner user ID'),
+        new OA\Property(property: 'owner_id', type: 'integer', nullable: true, description: 'Owner user ID (null for system servers)'),
+        new OA\Property(property: 'is_system', type: 'boolean', description: 'System server: owned by the panel instead of a user account'),
         new OA\Property(property: 'memory', type: 'integer', description: 'Memory limit in MB'),
         new OA\Property(property: 'swap', type: 'integer', description: 'Swap limit in MB'),
         new OA\Property(property: 'disk', type: 'integer', description: 'Disk limit in MB'),
@@ -118,14 +119,15 @@ use App\Services\Subdomain\SubdomainCleanupService;
 #[OA\Schema(
     schema: 'ServerCreate',
     type: 'object',
-    required: ['name', 'owner_id', 'memory', 'swap', 'disk', 'io', 'cpu', 'realms_id', 'spell_id', 'startup', 'image'],
+    required: ['name', 'memory', 'swap', 'disk', 'io', 'cpu', 'realms_id', 'spell_id', 'startup', 'image'],
     properties: [
         new OA\Property(property: 'node_id', description: 'Node ID, or "auto" to let the panel pick the least loaded node that has room and a free allocation (when enabled in settings). Required unless auto is the panel default, in which case it may be omitted.', oneOf: [new OA\Schema(type: 'integer', minimum: 1), new OA\Schema(type: 'string', enum: ['auto'])]),
         new OA\Property(property: 'location_id', type: 'integer', description: 'With node_id "auto": only consider nodes in this location', minimum: 1),
         new OA\Property(property: 'node_ids', type: 'array', items: new OA\Items(type: 'integer'), description: 'With node_id "auto": only consider these nodes'),
         new OA\Property(property: 'name', type: 'string', description: 'Server name', minLength: 1, maxLength: 191),
         new OA\Property(property: 'description', type: 'string', nullable: true, description: 'Server description (optional)', maxLength: 65535),
-        new OA\Property(property: 'owner_id', type: 'integer', description: 'Owner user ID', minimum: 1),
+        new OA\Property(property: 'owner_id', type: 'integer', description: 'Owner user ID. Required unless is_system is true (system servers have no owner)', minimum: 1),
+        new OA\Property(property: 'is_system', type: 'boolean', description: 'System server: owned by the panel instead of a user account. Only staff can see and manage it'),
         new OA\Property(property: 'memory', type: 'integer', description: 'Memory limit in MB', minimum: 128),
         new OA\Property(property: 'swap', type: 'integer', description: 'Swap limit in MB (-1 = unlimited, 0 = disabled)', minimum: -1),
         new OA\Property(property: 'disk', type: 'integer', description: 'Disk limit in MB', minimum: 1024),
@@ -158,7 +160,8 @@ use App\Services\Subdomain\SubdomainCleanupService;
         new OA\Property(property: 'node_id', type: 'integer', description: 'Node ID', minimum: 1),
         new OA\Property(property: 'name', type: 'string', description: 'Server name', minLength: 1, maxLength: 191),
         new OA\Property(property: 'description', type: 'string', description: 'Server description', maxLength: 65535),
-        new OA\Property(property: 'owner_id', type: 'integer', description: 'Owner user ID', minimum: 1),
+        new OA\Property(property: 'owner_id', type: 'integer', description: 'Owner user ID. Required unless is_system is true (system servers have no owner)', minimum: 1),
+        new OA\Property(property: 'is_system', type: 'boolean', description: 'System server: owned by the panel instead of a user account. Only staff can see and manage it'),
         new OA\Property(property: 'memory', type: 'integer', description: 'Memory limit in MB', minimum: 128),
         new OA\Property(property: 'swap', type: 'integer', description: 'Swap limit in MB (-1 = unlimited, 0 = disabled)', minimum: -1),
         new OA\Property(property: 'disk', type: 'integer', description: 'Disk limit in MB', minimum: 1024),
@@ -250,6 +253,13 @@ class ServersController
                 description: 'Filter servers by owner ID',
                 required: false,
                 schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'is_system',
+                in: 'query',
+                description: 'true = only system servers, false = only user servers, empty = all',
+                required: false,
+                schema: new OA\Schema(type: 'boolean')
             ),
             new OA\Parameter(
                 name: 'node_id',
@@ -361,6 +371,14 @@ class ServersController
         }
 
         $ownerId = $request->query->get('owner_id');
+        $isSystemRaw = $request->query->get('is_system');
+        $isSystem = null;
+        if ($isSystemRaw !== null && $isSystemRaw !== '' && $isSystemRaw !== 'all') {
+            $isSystem = filter_var($isSystemRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($isSystem === null) {
+                return ApiResponse::error('is_system must be true or false', 'INVALID_SYSTEM_FILTER', 400);
+            }
+        }
         $nodeId = $request->query->get('node_id');
         $realmId = $request->query->get('realm_id');
         $spellId = $request->query->get('spell_id');
@@ -410,6 +428,7 @@ class ServersController
             'uuidShort' => $uuidShort ?: null,
             'externalId' => $externalId ?: null,
             'allowedNodeIds' => NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings'),
+            'isSystem' => $isSystem,
         ];
         $statusCounts = Server::getStatusCounts(...$filters);
         $total = $statusCounts[$statusFilter];
@@ -593,12 +612,14 @@ class ServersController
 
         // Add SFTP information (similar to user controller)
         $sftpHost = Node::getSftpHostname($server['node']);
+        // System servers have no owner: staff sign in to SFTP with their own account.
+        $sftpUsername = strtolower((string) ($server['owner']['username'] ?? ($request->attributes->get('user')['username'] ?? ''))) . '.' . $server['uuidShort'];
         $sftp = [
             'host' => $sftpHost,
             'port' => $server['node']['daemonSFTP'] ?? 2022,
-            'username' => strtolower($server['owner']['username']) . '.' . $server['uuidShort'],
+            'username' => $sftpUsername,
             'password' => '#AUTH_PASSWORD#',
-            'url' => 'sftp://' . $sftpHost . ':' . ($server['node']['daemonSFTP'] ?? 2022) . '/' . strtolower($server['owner']['username']) . '.' . $server['uuidShort'],
+            'url' => 'sftp://' . $sftpHost . ':' . ($server['node']['daemonSFTP'] ?? 2022) . '/' . $sftpUsername,
         ];
         $server['sftp'] = $sftp;
 
@@ -860,12 +881,14 @@ class ServersController
 
         // Add SFTP information (similar to user controller)
         $sftpHost = Node::getSftpHostname($server['node']);
+        // System servers have no owner: staff sign in to SFTP with their own account.
+        $sftpUsername = strtolower((string) ($server['owner']['username'] ?? ($request->attributes->get('user')['username'] ?? ''))) . '.' . $server['uuidShort'];
         $sftp = [
             'host' => $sftpHost,
             'port' => $server['node']['daemonSFTP'] ?? 2022,
-            'username' => strtolower($server['owner']['username']) . '.' . $server['uuidShort'],
+            'username' => $sftpUsername,
             'password' => '#AUTH_PASSWORD#',
-            'url' => 'sftp://' . $sftpHost . ':' . ($server['node']['daemonSFTP'] ?? 2022) . '/' . strtolower($server['owner']['username']) . '.' . $server['uuidShort'],
+            'url' => 'sftp://' . $sftpHost . ':' . ($server['node']['daemonSFTP'] ?? 2022) . '/' . $sftpUsername,
         ];
         $server['sftp'] = $sftp;
 
@@ -928,13 +951,30 @@ class ServersController
             return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
         }
 
-        if (!isset($data['owner_id']) || !is_numeric($data['owner_id'])) {
-            return ApiResponse::error('Missing required field: owner_id', 'MISSING_REQUIRED_FIELDS', 400);
+        // A system server belongs to the panel itself: no owner account, no owner quota and no owner email.
+        $isSystemServer = false;
+        if (array_key_exists('is_system', $data) && $data['is_system'] !== null) {
+            $parsedSystem = filter_var($data['is_system'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsedSystem === null) {
+                return ApiResponse::error('is_system must be true or false', 'INVALID_DATA_TYPE', 400);
+            }
+            $isSystemServer = $parsedSystem;
         }
 
-        $user = User::getUserById((int) $data['owner_id']);
-        if (!$user) {
-            return ApiResponse::error('User not found', 'USER_NOT_FOUND', 404);
+        $user = null;
+        if ($isSystemServer) {
+            $data['owner_id'] = null;
+            $data['is_system'] = 1;
+        } else {
+            unset($data['is_system']);
+            if (!isset($data['owner_id']) || !is_numeric($data['owner_id'])) {
+                return ApiResponse::error('Missing required field: owner_id', 'MISSING_REQUIRED_FIELDS', 400);
+            }
+
+            $user = User::getUserById((int) $data['owner_id']);
+            if (!$user) {
+                return ApiResponse::error('User not found', 'USER_NOT_FOUND', 404);
+            }
         }
 
         $config = App::getInstance(true)->getConfig();
@@ -1009,6 +1049,9 @@ class ServersController
             'startup',
             'image',
         ];
+        if ($isSystemServer) {
+            $requiredFields = array_values(array_diff($requiredFields, ['owner_id']));
+        }
 
         $missingFields = [];
         foreach ($requiredFields as $field) {
@@ -1039,7 +1082,9 @@ class ServersController
 
         // Validate data types
         // Fields that must be positive integers (> 0)
-        $strictPositiveFields = ['node_id', 'owner_id', 'allocation_id', 'realms_id', 'spell_id', 'io'];
+        $strictPositiveFields = $isSystemServer
+            ? ['node_id', 'allocation_id', 'realms_id', 'spell_id', 'io']
+            : ['node_id', 'owner_id', 'allocation_id', 'realms_id', 'spell_id', 'io'];
         foreach ($strictPositiveFields as $field) {
             if (!is_numeric($data[$field]) || (int) $data[$field] <= 0) {
                 return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a positive integer', 'INVALID_DATA_TYPE', 400);
@@ -1059,7 +1104,7 @@ class ServersController
             return ApiResponse::error('Swap must be -1 (unlimited), 0 (disabled), or a positive integer', 'INVALID_DATA_TYPE', 400);
         }
 
-        $quotaError = DiskQuota::check((int) $data['owner_id'], (int) $data['disk']);
+        $quotaError = $isSystemServer ? null : DiskQuota::check((int) $data['owner_id'], (int) $data['disk']);
         if ($quotaError !== null) {
             return ApiResponse::error($quotaError['message'], $quotaError['code'], 422);
         }
@@ -1120,7 +1165,7 @@ class ServersController
         }
 
         // Validate foreign key relationships
-        if (!User::getUserById($data['owner_id'])) {
+        if (!$isSystemServer && !User::getUserById((int) $data['owner_id'])) {
             return ApiResponse::error('Invalid owner_id: User not found', 'INVALID_OWNER_ID', 400);
         }
         $nodeInfo = Node::getNodeById($data['node_id']);
@@ -1464,22 +1509,24 @@ class ServersController
             $appUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
             $createdServer = Server::getServerById((int) $serverId);
             $uuidShort = is_array($createdServer) ? (string) ($createdServer['uuidShort'] ?? '') : '';
-            ServerCreated::send([
-                'email' => $user['email'],
-                'subject' => 'New server created on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_url' => $appUrl,
-                'first_name' => $user['first_name'],
-                'last_name' => $user['last_name'],
-                'username' => $user['username'],
-                'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
-                'uuid' => $user['uuid'],
-                'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
-                'server_name' => $data['name'],
-                'server_ip' => is_array($allocation) ? $allocation['ip'] . ':' . $allocation['port'] : '',
-                'panel_url' => MailTemplateSupport::joinUrl($appUrl, 'dashboard'),
-                'server_url' => MailTemplateSupport::serverUrl($appUrl, $uuidShort),
-            ]);
+            if ($user !== null) {
+                ServerCreated::send([
+                    'email' => $user['email'],
+                    'subject' => 'New server created on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_url' => $appUrl,
+                    'first_name' => $user['first_name'],
+                    'last_name' => $user['last_name'],
+                    'username' => $user['username'],
+                    'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
+                    'uuid' => $user['uuid'],
+                    'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
+                    'server_name' => $data['name'],
+                    'server_ip' => is_array($allocation) ? $allocation['ip'] . ':' . $allocation['port'] : '',
+                    'panel_url' => MailTemplateSupport::joinUrl($appUrl, 'dashboard'),
+                    'server_url' => MailTemplateSupport::serverUrl($appUrl, $uuidShort),
+                ]);
+            }
         } catch (\Throwable $e) {
             $logger->error('Server ' . $serverId . ' created, but the server created email could not be sent: ' . $e->getMessage());
         }
@@ -1633,6 +1680,27 @@ class ServersController
         // Prevent updating primary keys
         unset($data['id'], $data['uuid'], $data['uuidShort']);
 
+        // System servers have no owner. Turning one into a user server needs an owner; turning a user
+        // server into a system server drops the owner and its subusers once the update is saved.
+        $wasSystemServer = Server::isSystem($server);
+        $willBeSystemServer = $wasSystemServer;
+        if (array_key_exists('is_system', $data)) {
+            $parsedSystem = filter_var($data['is_system'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsedSystem === null) {
+                return ApiResponse::error('is_system must be true or false', 'INVALID_DATA_TYPE', 400);
+            }
+            $willBeSystemServer = $parsedSystem;
+            unset($data['is_system']);
+        }
+        if ($willBeSystemServer) {
+            unset($data['owner_id']);
+        } elseif ($wasSystemServer && (!isset($data['owner_id']) || !is_numeric($data['owner_id']) || (int) $data['owner_id'] <= 0)) {
+            return ApiResponse::error('Choose an owner to turn this system server into a user server', 'OWNER_REQUIRED', 400);
+        }
+        if (empty($data) && $willBeSystemServer === $wasSystemServer) {
+            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
+        }
+
         $mountIdsToSync = null;
         if (array_key_exists('mount_ids', $data)) {
             if (!is_array($data['mount_ids'])) {
@@ -1733,7 +1801,7 @@ class ServersController
         $oldDisk = (int) $server['disk'];
         $newDisk = isset($data['disk']) ? (int) $data['disk'] : $oldDisk;
         $grows = $newDisk === 0 ? $oldDisk !== 0 : ($oldDisk !== 0 && $newDisk > $oldDisk);
-        if ($newOwner !== (int) $server['owner_id'] || $grows) {
+        if (!$willBeSystemServer && ($newOwner !== (int) ($server['owner_id'] ?? 0) || $grows)) {
             $quotaError = DiskQuota::check($newOwner, $newDisk, $id);
             if ($quotaError !== null) {
                 return ApiResponse::error($quotaError['message'], $quotaError['code'], 422);
@@ -1883,7 +1951,7 @@ class ServersController
         }
 
         // Validate foreign key relationships if being updated
-        if (isset($data['owner_id']) && !User::getUserById($data['owner_id'])) {
+        if (isset($data['owner_id']) && !User::getUserById((int) $data['owner_id'])) {
             return ApiResponse::error('Invalid owner_id: User not found', 'INVALID_OWNER_ID', 400);
         }
         if (isset($data['node_id']) && !Node::getNodeById($data['node_id'])) {
@@ -2119,6 +2187,13 @@ class ServersController
             }
         }
 
+        if ($willBeSystemServer !== $wasSystemServer) {
+            $serverUpdateData['is_system'] = $willBeSystemServer ? 1 : 0;
+        }
+        if ($willBeSystemServer && !$wasSystemServer) {
+            $serverUpdateData['owner_id'] = null;
+        }
+
         $effectiveNodeId = (int) $server['node_id'];
         $effectiveSpellId = array_key_exists('spell_id', $serverUpdateData)
             ? (int) $serverUpdateData['spell_id']
@@ -2132,8 +2207,10 @@ class ServersController
 
         // Handle owner change: deauthorize old owner from Wings before updating
         // Note: server table stores owner_id (integer), not UUID, so we need to look up the User record
-        if (isset($data['owner_id']) && (int) $data['owner_id'] !== (int) $server['owner_id']) {
-            $oldOwner = User::getUserById($server['owner_id']);
+        $ownerChanging = (isset($data['owner_id']) && (int) $data['owner_id'] !== (int) ($server['owner_id'] ?? 0))
+            || ($willBeSystemServer && !$wasSystemServer);
+        if ($ownerChanging && $server['owner_id'] !== null) {
+            $oldOwner = User::getUserById((int) $server['owner_id']);
             if ($oldOwner && isset($oldOwner['uuid']) && !empty($oldOwner['uuid'])) {
                 $oldOwnerUuid = $oldOwner['uuid'];
 
@@ -2256,6 +2333,10 @@ class ServersController
             App::getInstance(true)->getLogger()->error('Server update transaction failed for ID ' . $id . ': ' . $e->getMessage());
 
             return ApiResponse::error('Failed to update server', 'SERVER_UPDATE_FAILED', 500);
+        }
+
+        if ($willBeSystemServer && !$wasSystemServer) {
+            $this->detachUsersFromSystemServer($server);
         }
 
         // Sync with Wings when build/configuration fields change (including resource limits).
@@ -2545,20 +2626,22 @@ class ServersController
         ]);
 
         try {
-            ServerDeleted::send([
-                'email' => $user['email'],
-                'subject' => 'Server deleted on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
-                'first_name' => $user['first_name'],
-                'last_name' => $user['last_name'],
-                'username' => $user['username'],
-                'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
-                'uuid' => $user['uuid'],
-                'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
-                'server_name' => $server['name'],
-                'deletion_time' => date('Y-m-d H:i:s'),
-            ]);
+            if ($user !== null) {
+                ServerDeleted::send([
+                    'email' => $user['email'],
+                    'subject' => 'Server deleted on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
+                    'first_name' => $user['first_name'],
+                    'last_name' => $user['last_name'],
+                    'username' => $user['username'],
+                    'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
+                    'uuid' => $user['uuid'],
+                    'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
+                    'server_name' => $server['name'],
+                    'deletion_time' => date('Y-m-d H:i:s'),
+                ]);
+            }
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('Failed to send server deleted email: ' . $e->getMessage());
         }
@@ -2674,20 +2757,22 @@ class ServersController
         ]);
 
         try {
-            ServerDeleted::send([
-                'email' => $user['email'],
-                'subject' => 'Server deleted on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
-                'first_name' => $user['first_name'],
-                'last_name' => $user['last_name'],
-                'username' => $user['username'],
-                'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
-                'uuid' => $user['uuid'],
-                'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
-                'server_name' => $server['name'],
-                'deletion_time' => date('Y-m-d H:i:s'),
-            ]);
+            if ($user !== null) {
+                ServerDeleted::send([
+                    'email' => $user['email'],
+                    'subject' => 'Server deleted on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
+                    'first_name' => $user['first_name'],
+                    'last_name' => $user['last_name'],
+                    'username' => $user['username'],
+                    'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
+                    'uuid' => $user['uuid'],
+                    'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
+                    'server_name' => $server['name'],
+                    'deletion_time' => date('Y-m-d H:i:s'),
+                ]);
+            }
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('Failed to send server deleted email: ' . $e->getMessage());
         }
@@ -3060,21 +3145,23 @@ class ServersController
 
         try {
             $appUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
-            ServerBanned::send([
-                'email' => $user['email'],
-                'subject' => 'Server suspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_url' => $appUrl,
-                'first_name' => $user['first_name'],
-                'last_name' => $user['last_name'],
-                'username' => $user['username'],
-                'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
-                'uuid' => $user['uuid'],
-                'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
-                'server_name' => $server['name'],
-                'suspension_reason' => $parsed['reason'],
-                'server_url' => MailTemplateSupport::serverUrl($appUrl, (string) ($server['uuidShort'] ?? '')),
-            ]);
+            if ($user !== null) {
+                ServerBanned::send([
+                    'email' => $user['email'],
+                    'subject' => 'Server suspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_url' => $appUrl,
+                    'first_name' => $user['first_name'],
+                    'last_name' => $user['last_name'],
+                    'username' => $user['username'],
+                    'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
+                    'uuid' => $user['uuid'],
+                    'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
+                    'server_name' => $server['name'],
+                    'suspension_reason' => $parsed['reason'],
+                    'server_url' => MailTemplateSupport::serverUrl($appUrl, (string) ($server['uuidShort'] ?? '')),
+                ]);
+            }
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('Failed to send server suspended email: ' . $e->getMessage());
         }
@@ -3158,6 +3245,10 @@ class ServersController
         $sendEmail = array_key_exists('send_email', $data) ? (bool) $data['send_email'] : true;
         $isDismissible = array_key_exists('is_dismissible', $data) ? (bool) $data['is_dismissible'] : true;
         $isSticky = array_key_exists('is_sticky', $data) ? (bool) $data['is_sticky'] : false;
+
+        if (Server::isSystem($server)) {
+            return ApiResponse::error('System servers have no owner to warn', 'SYSTEM_SERVER_NO_OWNER', 422);
+        }
 
         $currentUser = $request->attributes->get('user');
         $result = WarningService::send([
@@ -3270,23 +3361,25 @@ class ServersController
         try {
             $appUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
             $restoredAt = date('Y-m-d H:i');
-            ServerUnbanned::send([
-                'email' => $user['email'],
-                'subject' => 'Server unsuspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_url' => $appUrl,
-                'first_name' => $user['first_name'],
-                'last_name' => $user['last_name'],
-                'username' => $user['username'],
-                'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
-                'uuid' => $user['uuid'],
-                'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
-                'server_name' => $server['name'],
-                'unsuspend_time' => $restoredAt,
-                'unsuspension_time' => $restoredAt,
-                'server_url' => MailTemplateSupport::serverUrl($appUrl, (string) ($server['uuidShort'] ?? '')),
-                'panel_url' => MailTemplateSupport::joinUrl($appUrl, 'dashboard'),
-            ]);
+            if ($user !== null) {
+                ServerUnbanned::send([
+                    'email' => $user['email'],
+                    'subject' => 'Server unsuspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    'app_url' => $appUrl,
+                    'first_name' => $user['first_name'],
+                    'last_name' => $user['last_name'],
+                    'username' => $user['username'],
+                    'app_support_url' => $config->getSetting(ConfigInterface::APP_SUPPORT_URL, 'https://discord.mythical.systems'),
+                    'uuid' => $user['uuid'],
+                    'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
+                    'server_name' => $server['name'],
+                    'unsuspend_time' => $restoredAt,
+                    'unsuspension_time' => $restoredAt,
+                    'server_url' => MailTemplateSupport::serverUrl($appUrl, (string) ($server['uuidShort'] ?? '')),
+                    'panel_url' => MailTemplateSupport::joinUrl($appUrl, 'dashboard'),
+                ]);
+            }
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('Failed to send server suspended email: ' . $e->getMessage());
         }
@@ -3845,6 +3938,50 @@ class ServersController
      *
      * @return int[]|null
      */
+    /**
+     * A server that became a system server keeps no user access: subusers and open invite links are
+     * removed and their Wings sessions are revoked (the previous owner is handled by the owner change).
+     */
+    private function detachUsersFromSystemServer(array $server): void
+    {
+        $serverId = (int) $server['id'];
+        $userUuids = [];
+        foreach (\App\Chat\Subuser::getSubusersByServerId($serverId) as $subuser) {
+            $subuserUser = User::getUserById((int) ($subuser['user_id'] ?? 0));
+            if ($subuserUser !== null && !empty($subuserUser['uuid'])) {
+                $userUuids[] = (string) $subuserUser['uuid'];
+            }
+        }
+        \App\Chat\Subuser::deleteSubusersByServerId($serverId);
+        \App\Chat\SubuserInvite::deleteForServer($serverId);
+
+        if ($userUuids === []) {
+            return;
+        }
+        $nodeInfo = Node::getNodeById((int) $server['node_id']);
+        if (!$nodeInfo) {
+            return;
+        }
+        try {
+            $wings = new Wings(
+                $nodeInfo['fqdn'],
+                $nodeInfo['daemonListen'],
+                $nodeInfo['scheme'],
+                $nodeInfo['daemon_token'],
+                30,
+                WingsUrlHelper::isBehindProxy($nodeInfo)
+            );
+            foreach ($userUuids as $userUuid) {
+                $response = $wings->getServer()->deAuthUser($userUuid, (string) $server['uuid']);
+                if (!$response->isSuccessful()) {
+                    App::getInstance(true)->getLogger()->warning('Failed to revoke Wings access of a subuser when server ' . $serverId . ' became a system server: ' . $response->getError());
+                }
+            }
+        } catch (\Throwable $e) {
+            App::getInstance(true)->getLogger()->warning('Could not revoke Wings access of subusers when server ' . $serverId . ' became a system server: ' . $e->getMessage());
+        }
+    }
+
     private static function parseIdList(mixed $raw): ?array
     {
         if ($raw === null || $raw === '') {

@@ -23,6 +23,8 @@ import { Label } from '@/components/ui/label';
 import { Server, Search as SearchIcon, Save } from 'lucide-react';
 import type { OwnerUser } from './types';
 import { Sensitive } from '@/components/common/Sensitive';
+import { SettingToggleCard } from '@/components/admin/SettingToggleCard';
+import { SystemBadge } from '@/components/admin/SystemBadge';
 
 interface DetailsTabProps {
     hostname: string;
@@ -33,6 +35,8 @@ interface DetailsTabProps {
     setExpiresAt: (v: string | null) => void;
     selectedOwner: OwnerUser | null;
     setSelectedOwner: (v: OwnerUser | null) => void;
+    isSystem: boolean;
+    setIsSystem: (v: boolean) => void;
     onOpenOwnerModal: () => void;
     onSave: (e: React.FormEvent) => void;
     saving: boolean;
@@ -52,6 +56,8 @@ export function DetailsTab({
     setExpiresAt,
     selectedOwner,
     setSelectedOwner,
+    isSystem,
+    setIsSystem,
     onOpenOwnerModal,
     onSave,
     saving,
@@ -117,42 +123,55 @@ export function DetailsTab({
                             </div>
                         </>
                     )}
-                    <div>
-                        <Label>{t('admin.vmInstances.owner')}</Label>
-                        <div className='mt-1 flex gap-2'>
-                            <div className='bg-muted/30 border-border/50 text-foreground flex h-11 flex-1 items-center rounded-xl border px-3 text-sm'>
-                                {selectedOwner ? (
-                                    <span>
-                                        {selectedOwner.username || selectedOwner.uuid}
-                                        {selectedOwner.email ? (
-                                            <>
-                                                {' '}
-                                                (<Sensitive>{selectedOwner.email}</Sensitive>)
-                                            </>
-                                        ) : null}
-                                    </span>
-                                ) : (
-                                    <span className='text-muted-foreground'>
-                                        {t('admin.vmInstances.no_owner_assigned')}
-                                    </span>
+                    <SettingToggleCard
+                        title={t('admin.system_resources.vm_toggle')}
+                        description={t('admin.system_resources.vm_toggle_edit_help')}
+                        checked={isSystem}
+                        onCheckedChange={setIsSystem}
+                    />
+                    {isSystem ? (
+                        <div className='border-primary/20 bg-primary/5 flex items-start gap-3 rounded-xl border p-4'>
+                            <SystemBadge />
+                            <p className='text-muted-foreground text-xs'>{t('admin.system_resources.vm_no_owner')}</p>
+                        </div>
+                    ) : (
+                        <div>
+                            <Label>{t('admin.vmInstances.owner')}</Label>
+                            <div className='mt-1 flex gap-2'>
+                                <div className='bg-muted/30 border-border/50 text-foreground flex h-11 flex-1 items-center rounded-xl border px-3 text-sm'>
+                                    {selectedOwner ? (
+                                        <span>
+                                            {selectedOwner.username || selectedOwner.uuid}
+                                            {selectedOwner.email ? (
+                                                <>
+                                                    {' '}
+                                                    (<Sensitive>{selectedOwner.email}</Sensitive>)
+                                                </>
+                                            ) : null}
+                                        </span>
+                                    ) : (
+                                        <span className='text-muted-foreground'>
+                                            {t('admin.vmInstances.no_owner_assigned')}
+                                        </span>
+                                    )}
+                                </div>
+                                <Button type='button' size='icon' onClick={onOpenOwnerModal} className='h-11 w-11'>
+                                    <SearchIcon className='h-4 w-4' />
+                                </Button>
+                                {selectedOwner && (
+                                    <Button
+                                        type='button'
+                                        size='icon'
+                                        variant='ghost'
+                                        onClick={() => setSelectedOwner(null)}
+                                        className='h-11 w-11'
+                                    >
+                                        ×
+                                    </Button>
                                 )}
                             </div>
-                            <Button type='button' size='icon' onClick={onOpenOwnerModal} className='h-11 w-11'>
-                                <SearchIcon className='h-4 w-4' />
-                            </Button>
-                            {selectedOwner && (
-                                <Button
-                                    type='button'
-                                    size='icon'
-                                    variant='ghost'
-                                    onClick={() => setSelectedOwner(null)}
-                                    className='h-11 w-11'
-                                >
-                                    ×
-                                </Button>
-                            )}
                         </div>
-                    </div>
+                    )}
                 </div>
             </PageCard>
             <div className='mt-4 flex justify-end'>

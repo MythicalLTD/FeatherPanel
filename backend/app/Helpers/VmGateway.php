@@ -50,6 +50,11 @@ class VmGateway
             return false;
         }
 
+        // System VDS belong to the panel: only staff with VM permissions (checked above) may use them.
+        if (VmInstance::isSystem($vmInstance)) {
+            return false;
+        }
+
         // Owner check
         if (isset($vmInstance['user_uuid']) && $vmInstance['user_uuid'] === $userUuid) {
             return true;
@@ -81,7 +86,7 @@ class VmGateway
         $user = User::getUserByUuid($userUuid);
         $vmInstance = VmInstance::getById($vmInstanceId);
 
-        if (!$user || !$vmInstance) {
+        if (!$user || !$vmInstance || VmInstance::isSystem($vmInstance)) {
             return false;
         }
 

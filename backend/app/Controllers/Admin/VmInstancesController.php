@@ -57,6 +57,7 @@ use Symfony\Component\HttpFoundation\Response;
         new OA\Property(property: 'vmid', type: 'integer', description: 'Proxmox VMID'),
         new OA\Property(property: 'vm_node_id', type: 'integer', description: 'VM Node ID'),
         new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID'),
+        new OA\Property(property: 'is_system', type: 'boolean', description: 'System VDS: owned by the panel instead of a user account'),
         new OA\Property(property: 'pve_node', type: 'string', description: 'Proxmox node name'),
         new OA\Property(property: 'plan_id', type: 'integer', nullable: true, description: 'Plan ID'),
         new OA\Property(property: 'template_id', type: 'integer', nullable: true, description: 'Template ID'),
@@ -102,7 +103,8 @@ use Symfony\Component\HttpFoundation\Response;
         new OA\Property(property: 'hostname', type: 'string', nullable: true, description: 'Hostname'),
         new OA\Property(property: 'vm_ip_id', type: 'integer', nullable: true, description: 'Specific IP ID to assign'),
         new OA\Property(property: 'networks', type: 'array', items: new OA\Items(type: 'object'), nullable: true, description: 'List of network IP assignments for this VM'),
-        new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID'),
+        new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID (ignored when is_system is true)'),
+        new OA\Property(property: 'is_system', type: 'boolean', description: 'System VDS: owned by the panel instead of a user account. Only staff can see and manage it'),
         new OA\Property(property: 'notes', type: 'string', nullable: true, description: 'Notes'),
         new OA\Property(property: 'ci_user', type: 'string', nullable: true, description: 'Cloud-init user (required for KVM/QEMU)'),
         new OA\Property(property: 'ci_password', type: 'string', nullable: true, description: 'Cloud-init password (required for KVM/QEMU). Not used for LXC.'),
@@ -114,7 +116,8 @@ use Symfony\Component\HttpFoundation\Response;
     properties: [
         new OA\Property(property: 'hostname', type: 'string', nullable: true, description: 'Hostname'),
         new OA\Property(property: 'notes', type: 'string', nullable: true, description: 'Notes'),
-        new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID'),
+        new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID (ignored when the instance is or becomes a system VDS)'),
+        new OA\Property(property: 'is_system', type: 'boolean', description: 'Turn the instance into a system VDS (removes its user and subusers) or back into a regular one'),
         new OA\Property(property: 'vm_ip_id', type: 'integer', nullable: true, description: 'VM IP ID'),
         new OA\Property(property: 'memory', type: 'integer', nullable: true, description: 'Memory in MB'),
         new OA\Property(property: 'cpus', type: 'integer', nullable: true, description: 'Number of CPUs'),
@@ -164,9 +167,18 @@ class VmInstancesController
         $limit = min(100, max(1, (int) $request->query->get('limit', 25)));
         $search = $request->query->get('search', null);
 
+        $isSystemRaw = $request->query->get('is_system');
+        $isSystem = null;
+        if ($isSystemRaw !== null && $isSystemRaw !== '' && $isSystemRaw !== 'all') {
+            $isSystem = filter_var($isSystemRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($isSystem === null) {
+                return ApiResponse::error('is_system must be true or false', 'INVALID_SYSTEM_FILTER', 400);
+            }
+        }
+
         $allowedVmNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
-        $instances = VmInstance::getAll($page, $limit, $search, $allowedVmNodeIds);
-        $total = VmInstance::countAll($search, $allowedVmNodeIds);
+        $instances = VmInstance::getAll($page, $limit, $search, $allowedVmNodeIds, $isSystem);
+        $total = VmInstance::countAll($search, $allowedVmNodeIds, $isSystem);
         $totalPages = (int) ceil($total / $limit);
         $statusCounts = VmInstance::countByStatus($allowedVmNodeIds);
 
@@ -427,7 +439,18 @@ class VmInstancesController
             }
         }
 
-        $userUuid = isset($data['user_uuid']) && is_string($data['user_uuid']) ? trim($data['user_uuid']) : null;
+        $isSystemVm = false;
+        if (array_key_exists('is_system', $data) && $data['is_system'] !== null) {
+            $parsedSystem = filter_var($data['is_system'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsedSystem === null) {
+                return ApiResponse::error('is_system must be true or false', 'INVALID_DATA_TYPE', 400);
+            }
+            $isSystemVm = $parsedSystem;
+        }
+        // A system VDS belongs to the panel: it is never assigned to a user.
+        $userUuid = !$isSystemVm && isset($data['user_uuid']) && is_string($data['user_uuid']) && trim($data['user_uuid']) !== ''
+            ? trim($data['user_uuid'])
+            : null;
 
         $notesRaw = isset($data['notes']) && is_string($data['notes']) ? trim($data['notes']) : null;
         $ciUserInput = isset($data['ci_user']) && is_string($data['ci_user']) ? trim($data['ci_user']) : null;
@@ -581,6 +604,7 @@ class VmInstancesController
             'ci_user' => $ciUserInput,
             'ci_password' => $ciPasswordInput,
             'external_id' => $externalId,
+            'is_system' => $isSystemVm,
             'current_step' => 'initial',
         ];
 
@@ -857,6 +881,30 @@ class VmInstancesController
             }
         }
 
+        // System VDS have no user. Turning a regular instance into a system one drops its user and subusers.
+        $wasSystemVm = VmInstance::isSystem($instance);
+        $willBeSystemVm = $wasSystemVm;
+        if (array_key_exists('is_system', $data)) {
+            $parsedSystem = filter_var($data['is_system'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsedSystem === null) {
+                return ApiResponse::error('is_system must be true or false', 'INVALID_DATA_TYPE', 400);
+            }
+            $willBeSystemVm = $parsedSystem;
+            unset($data['is_system']);
+        }
+        if ($willBeSystemVm) {
+            unset($data['user_uuid']);
+        }
+        if ($willBeSystemVm !== $wasSystemVm) {
+            $data['is_system'] = $willBeSystemVm ? 1 : 0;
+            if ($willBeSystemVm) {
+                $data['user_uuid'] = null;
+            }
+        }
+        if (isset($data['user_uuid']) && is_string($data['user_uuid']) && trim($data['user_uuid']) !== '' && !User::getUserByUuid(trim($data['user_uuid']))) {
+            return ApiResponse::error('User not found', 'USER_NOT_FOUND', 404);
+        }
+
         if (isset($data['backup_limit'])) {
             if (!is_numeric($data['backup_limit']) || (int) $data['backup_limit'] < 0 || (int) $data['backup_limit'] > 100) {
                 return ApiResponse::error('backup_limit must be an integer between 0 and 100', 'INVALID_BACKUP_LIMIT', 400);
@@ -919,7 +967,7 @@ class VmInstancesController
             }
         }
 
-        $dbKeys = ['hostname', 'notes', 'user_uuid', 'vm_ip_id', 'backup_limit', 'backup_retention_mode', 'snapshot_limit', 'iso_mode', 'bandwidth_limit_gb', 'expires_at'];
+        $dbKeys = ['hostname', 'notes', 'user_uuid', 'is_system', 'vm_ip_id', 'backup_limit', 'backup_retention_mode', 'snapshot_limit', 'iso_mode', 'bandwidth_limit_gb', 'expires_at'];
         $dbUpdate = array_intersect_key($data, array_flip($dbKeys));
         $proxmoxKeys = ['memory', 'cpus', 'cores', 'on_boot', 'vm_ip_id', 'bios', 'efi_enabled', 'efi_storage', 'tpm_enabled', 'tpm_storage'];
         $proxmoxUpdate = array_intersect_key($data, array_flip($proxmoxKeys));
@@ -946,6 +994,9 @@ class VmInstancesController
             $ok = VmInstance::update($id, $dbUpdate);
             if (!$ok) {
                 return ApiResponse::error('Failed to update VM instance', 'UPDATE_FAILED', 500);
+            }
+            if ($willBeSystemVm && !$wasSystemVm) {
+                \App\Chat\VmSubuser::deleteByVmInstance($id);
             }
             $instance = VmInstance::getById($id);
         }

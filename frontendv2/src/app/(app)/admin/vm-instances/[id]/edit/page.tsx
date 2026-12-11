@@ -83,6 +83,7 @@ export default function VmInstanceEditPage() {
     const [notes, setNotes] = useState('');
     const [expiresAt, setExpiresAt] = useState<string | null>(null);
     const [selectedOwner, setSelectedOwner] = useState<OwnerUser | null>(null);
+    const [isSystem, setIsSystem] = useState(false);
     const [vmIpId, setVmIpId] = useState<number | null>(null);
     const [memory, setMemory] = useState(512);
     const [memorySizeValid, setMemorySizeValid] = useState(true);
@@ -161,6 +162,7 @@ export default function VmInstanceEditPage() {
                 br === 'fifo_rolling' || br === 'hard_limit' ? (br as 'fifo_rolling' | 'hard_limit') : 'inherit',
             );
             setVmIpId(inst.vm_ip_id != null ? Number(inst.vm_ip_id) : null);
+            setIsSystem(Number(inst.is_system ?? 0) === 1);
             const uuid = (inst.user_uuid as string) ?? '';
             if (uuid) {
                 setSelectedOwner({
@@ -250,6 +252,7 @@ export default function VmInstanceEditPage() {
                             : 'inherit',
                     );
                     setVmIpId(inst.vm_ip_id != null ? Number(inst.vm_ip_id) : null);
+                    setIsSystem(Number(inst.is_system ?? 0) === 1);
                     const uuid = (inst.user_uuid as string) ?? '';
                     if (uuid) {
                         setSelectedOwner({
@@ -418,7 +421,8 @@ export default function VmInstanceEditPage() {
                 hostname: hostname || null,
                 notes: notes || null,
                 expires_at: expiresAt || null,
-                user_uuid: selectedOwner?.uuid ?? null,
+                is_system: isSystem,
+                user_uuid: isSystem ? null : (selectedOwner?.uuid ?? null),
             };
             if (isLxc) {
                 payload.nameserver = dnsNameserver.trim() || undefined;
@@ -758,6 +762,8 @@ export default function VmInstanceEditPage() {
                             setExpiresAt={setExpiresAt}
                             selectedOwner={selectedOwner}
                             setSelectedOwner={setSelectedOwner}
+                            isSystem={isSystem}
+                            setIsSystem={setIsSystem}
                             onOpenOwnerModal={() => {
                                 setOwnerSearch('');
                                 setOwnerPagination((p) => ({ ...p, current_page: 1 }));

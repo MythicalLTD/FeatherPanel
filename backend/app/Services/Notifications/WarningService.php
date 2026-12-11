@@ -94,6 +94,13 @@ class WarningService
                 return false;
             }
 
+            // System servers have no owner to warn.
+            if (Server::isSystem($server)) {
+                App::getInstance(true)->getLogger()->error('WarningService: server_id ' . $serverId . ' is a system server without an owner');
+
+                return false;
+            }
+
             // Server-scoped warnings always belong to the server owner.
             if ($userId === null || $userId <= 0) {
                 $userId = (int) $server['owner_id'];
