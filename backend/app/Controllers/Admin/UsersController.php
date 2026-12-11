@@ -711,12 +711,17 @@ class UsersController
         // decision: with every role grantable here, `admin.users.create` alone
         // was enough to create a second full administrator.
         $actor = $request->attributes->get('user');
-        if (isset($data['role_id']) && (int) $data['role_id'] > 0 && (int) $data['role_id'] !== 1) {
+        $defaultRoleId = \App\Helpers\RoleSafeguards::defaultRegistrationRoleId() ?? 1;
+        if (isset($data['role_id']) && (int) $data['role_id'] > 0 && (int) $data['role_id'] !== $defaultRoleId) {
             if (!\App\Helpers\AdminRank::isRoot(is_array($actor) ? $actor : null)) {
                 return ApiResponse::error('Only a full administrator can assign a role', 'ROLE_ASSIGNMENT_FORBIDDEN', 403);
             }
+            if (\App\Chat\Role::getById((int) $data['role_id']) === null) {
+                return ApiResponse::error('Role not found', 'ROLE_NOT_FOUND', 404);
+            }
+            $data['role_id'] = (int) $data['role_id'];
         } else {
-            $data['role_id'] = 1;
+            $data['role_id'] = $defaultRoleId;
         }
         // A restricted administrator may grant only roles whose effective node
         // scope stays within the administrator's own scope. New accounts have no
@@ -1106,6 +1111,21 @@ class UsersController
             }
         }
 
+        // Anti-lockout: the panel always keeps at least one active admin.root account.
+        $deactivating = $becameBanned
+            || (array_key_exists('deleted', $data) && ($data['deleted'] === 'true' || $data['deleted'] === true));
+        $newRoleId = isset($data['role_id']) ? (int) $data['role_id'] : null;
+        if (($deactivating || $newRoleId !== null) && \App\Helpers\RoleSafeguards::userChangeLocksOut($user, $newRoleId, $deactivating)) {
+            return ApiResponse::error(
+                \App\Helpers\RoleSafeguards::message(\App\Helpers\RoleSafeguards::LAST_ROOT_USER),
+                \App\Helpers\RoleSafeguards::LAST_ROOT_USER,
+                \App\Helpers\RoleSafeguards::status(\App\Helpers\RoleSafeguards::LAST_ROOT_USER)
+            );
+        }
+        if ($newRoleId !== null && \App\Chat\Role::getById($newRoleId) === null) {
+            return ApiResponse::error('Role not found', 'ROLE_NOT_FOUND', 404);
+        }
+
         $unknownFields = Database::unknownColumns(User::getTableName(), $data);
         if ($unknownFields !== []) {
             return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
@@ -1237,6 +1257,14 @@ class UsersController
         $rankDenied = \App\Helpers\AdminRank::check($request->attributes->get('user'), $user);
         if ($rankDenied !== null) {
             return ApiResponse::error($rankDenied, 'TARGET_OUTRANKS_ACTOR', 403);
+        }
+
+        if (\App\Helpers\RoleSafeguards::userChangeLocksOut($user, null, true)) {
+            return ApiResponse::error(
+                \App\Helpers\RoleSafeguards::message(\App\Helpers\RoleSafeguards::LAST_ROOT_USER),
+                \App\Helpers\RoleSafeguards::LAST_ROOT_USER,
+                \App\Helpers\RoleSafeguards::status(\App\Helpers\RoleSafeguards::LAST_ROOT_USER)
+            );
         }
 
         if ($app->isDemoMode()) {
@@ -2165,6 +2193,14 @@ class UsersController
 
         if ($user['banned'] === 'true') {
             return ApiResponse::error('User is already banned', 'USER_ALREADY_BANNED', 400);
+        }
+
+        if (\App\Helpers\RoleSafeguards::userChangeLocksOut($user, null, true)) {
+            return ApiResponse::error(
+                \App\Helpers\RoleSafeguards::message(\App\Helpers\RoleSafeguards::LAST_ROOT_USER),
+                \App\Helpers\RoleSafeguards::LAST_ROOT_USER,
+                \App\Helpers\RoleSafeguards::status(\App\Helpers\RoleSafeguards::LAST_ROOT_USER)
+            );
         }
 
         $app = App::getInstance(true);

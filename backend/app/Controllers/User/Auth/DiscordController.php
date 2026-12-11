@@ -641,7 +641,7 @@ class DiscordController
         // Send first-user role promotion if applicable
         $createdUser = User::getUserByUuid($uuid);
         if ($createdUser && (int) $userId === 1) {
-            User::updateUser($uuid, ['role_id' => 4]);
+            User::updateUser($uuid, ['role_id' => \App\Helpers\RoleSafeguards::rootRoleId() ?? 4]);
             $createdUser = User::getUserByUuid($uuid);
         }
 

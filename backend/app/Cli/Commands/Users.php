@@ -366,12 +366,13 @@ class Users extends App implements CommandBuilder
         }
 
         // Get role ID
-        self::$cliApp->send(self::$cliApp->color3 . 'Enter role ID &7(default: 1)&7:');
+        $defaultRoleId = \App\Helpers\RoleSafeguards::defaultRegistrationRoleId() ?? 1;
+        self::$cliApp->send(self::$cliApp->color3 . 'Enter role ID &7(default: ' . $defaultRoleId . ')&7:');
         $roleIdInput = trim(fgets(STDIN));
         if ($roleIdInput === 'q' || $roleIdInput === 'quit') {
             return;
         }
-        $roleId = empty($roleIdInput) ? 1 : (int) $roleIdInput;
+        $roleId = empty($roleIdInput) ? $defaultRoleId : (int) $roleIdInput;
 
         $data = [
             'username' => $username,

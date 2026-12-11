@@ -32,6 +32,8 @@ interface ConfigInterface
      */
     public const WINGS_REMOTE_URL = 'wings_remote_url';
     public const APP_DEVELOPER_MODE = 'app_developer_mode';
+    /** Role id given to new accounts on sign-up (managed from Admin > Roles). */
+    public const APP_DEFAULT_ROLE_ID = 'app_default_role_id';
     public const APP_TIMEZONE = 'app_timezone';
     public const APP_LOGO_WHITE = 'app_logo_white';
     public const APP_LOGO_DARK = 'app_logo_dark';
