@@ -24,6 +24,8 @@ use App\Helpers\ApiResponse;
 use App\Helpers\ApiKeyScopes;
 use App\Config\ConfigInterface;
 use App\Helpers\IpAddressMatcher;
+use App\Helpers\PermissionHelper;
+use App\Helpers\ApiKeyPermissions;
 use App\Helpers\UserDeviceTracker;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Helpers\ApiClientForeignIpNotifier;
@@ -37,6 +39,9 @@ class AuthMiddleware implements MiddlewareInterface
 
     public function handle(Request $request, callable $next): Response
     {
+        // A scoped API key restriction only ever applies to the request that set it.
+        PermissionHelper::restrictToApiKey('', null);
+
         // First try remember token authentication (for web sessions)
         if (isset($_COOKIE['remember_token'])) {
             $userInfo = User::getUserByRememberToken($_COOKIE['remember_token']);
@@ -140,6 +145,11 @@ class AuthMiddleware implements MiddlewareInterface
                     return ApiResponse::error('Invalid API key', 'INVALID_API_KEY', 401, []);
                 }
 
+                // Optional expiry (API keys v2). Keys without expires_at never expire.
+                if (ApiKeyPermissions::isExpired($apiClient['expires_at'] ?? null)) {
+                    return ApiResponse::error('This API key has expired', 'API_KEY_EXPIRED', 401, []);
+                }
+
                 // Get the user associated with this API client
                 $userInfo = User::getUserByUuid($apiClient['user_uuid']);
                 if ($userInfo == null) {
@@ -187,6 +197,30 @@ class AuthMiddleware implements MiddlewareInterface
                 if ($scopeDenied !== null) {
                     return $scopeDenied;
                 }
+
+                // API keys v2: a key with a panel permission list only keeps those nodes
+                // (intersected with the owner's role on every check). Keys without a list
+                // (panel_permissions = NULL, every key created before v2) keep full access.
+                $panelPermissions = ApiKeyPermissions::decode($apiClient['panel_permissions'] ?? null);
+                $request->attributes->set('api_client_panel_permissions', $panelPermissions);
+                PermissionHelper::restrictToApiKey((string) $userInfo['uuid'], $panelPermissions);
+                if ($panelPermissions !== null) {
+                    $areaDenied = ApiKeyPermissions::areaDenied($request, $panelPermissions);
+                    if ($areaDenied !== null) {
+                        return $areaDenied;
+                    }
+                }
+
+                try {
+                    ApiClient::markUsed(
+                        (int) ($apiClient['id'] ?? 0),
+                        $clientIp,
+                        isset($apiClient['last_used_at']) ? (string) $apiClient['last_used_at'] : null,
+                        isset($apiClient['last_used_ip']) ? (string) $apiClient['last_used_ip'] : null
+                    );
+                } catch (\Throwable) {
+                    // Bookkeeping must never block the request.
+                }
             } else {
                 return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
             }
@@ -196,7 +230,7 @@ class AuthMiddleware implements MiddlewareInterface
         if (is_array($user) && isset($user['uuid'])) {
             \App\Telemetry\SentryTelemetry::setUser((string) $user['uuid']);
             // The row was just loaded: permission checks in this request reuse its role.
-            \App\Helpers\PermissionHelper::rememberUser($user);
+            PermissionHelper::rememberUser($user);
 
             $security = self::securityResponse($request, $user);
             if ($security !== null) {
@@ -399,7 +433,7 @@ class AuthMiddleware implements MiddlewareInterface
                 return null;
             }
         }
-        if (\App\Helpers\PermissionHelper::hasPermission((string) $user['uuid'], \App\Permissions::ADMIN_DASHBOARD_VIEW)) {
+        if (PermissionHelper::hasPermission((string) $user['uuid'], \App\Permissions::ADMIN_DASHBOARD_VIEW)) {
             return null;
         }
         $message = trim((string) $config->getSetting(ConfigInterface::MAINTENANCE_MODE_MESSAGE, ''));

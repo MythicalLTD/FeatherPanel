@@ -351,7 +351,7 @@ class SubuserPermissionChecker
         }
         $user = User::getUserById($userId);
 
-        return $user ? PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0)) : [];
+        return $user ? PermissionHelper::effectiveNodesForUser($user) : [];
     }
 
     private static function subuserRow(int $userId, int $serverId): ?array

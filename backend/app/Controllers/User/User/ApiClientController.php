@@ -30,6 +30,7 @@ use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Helpers\IpAddressMatcher;
 use App\Helpers\PermissionHelper;
+use App\Helpers\ApiKeyPermissions;
 use App\Middleware\AuthMiddleware;
 use App\Chat\OAuth2ApiAuthorization;
 use App\CloudFlare\CloudFlareRealIP;
@@ -51,6 +52,15 @@ use App\Plugins\Events\Events\UserApiClientEvent;
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', description: 'Last update timestamp'),
         new OA\Property(property: 'allowed_ips', type: 'string', nullable: true, description: 'Allowed client IPs/CIDR (newline or comma separated); empty = no restriction'),
         new OA\Property(property: 'notify_foreign_ip', type: 'string', enum: ['false', 'true'], description: 'Email owner when a non-allowed IP attempts to use this key'),
+        new OA\Property(property: 'description', type: 'string', nullable: true, description: 'Optional description'),
+        new OA\Property(property: 'panel_permissions', type: 'array', items: new OA\Items(type: 'string'), nullable: true, description: 'Panel permission nodes this key may use; null = full access of the owner (legacy keys)'),
+        new OA\Property(property: 'key_mode', type: 'string', enum: ['full', 'scoped'], description: 'full = same access as the owner, scoped = limited to panel_permissions'),
+        new OA\Property(property: 'permission_count', type: 'integer', nullable: true, description: 'Number of listed permissions for scoped keys'),
+        new OA\Property(property: 'public_key_preview', type: 'string', description: 'First characters of the public key'),
+        new OA\Property(property: 'expires_at', type: 'string', nullable: true, description: 'Expiry (UTC, Y-m-d H:i:s); null = never'),
+        new OA\Property(property: 'is_expired', type: 'boolean', description: 'Whether the key has expired'),
+        new OA\Property(property: 'last_used_at', type: 'string', nullable: true, description: 'Last use (UTC, Y-m-d H:i:s)'),
+        new OA\Property(property: 'last_used_ip', type: 'string', nullable: true, description: 'IP address of the last use'),
     ]
 )]
 #[OA\Schema(
@@ -65,6 +75,14 @@ use App\Plugins\Events\Events\UserApiClientEvent;
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', description: 'Last update timestamp'),
         new OA\Property(property: 'allowed_ips', type: 'string', nullable: true, description: 'Allowed client IPs/CIDR list'),
         new OA\Property(property: 'notify_foreign_ip', type: 'string', enum: ['false', 'true']),
+        new OA\Property(property: 'panel_permissions', type: 'array', items: new OA\Items(type: 'string'), nullable: true),
+        new OA\Property(property: 'key_mode', type: 'string', enum: ['full', 'scoped']),
+        new OA\Property(property: 'permission_count', type: 'integer', nullable: true),
+        new OA\Property(property: 'public_key_preview', type: 'string'),
+        new OA\Property(property: 'expires_at', type: 'string', nullable: true),
+        new OA\Property(property: 'is_expired', type: 'boolean'),
+        new OA\Property(property: 'last_used_at', type: 'string', nullable: true),
+        new OA\Property(property: 'last_used_ip', type: 'string', nullable: true),
     ]
 )]
 #[OA\Schema(
@@ -97,6 +115,9 @@ use App\Plugins\Events\Events\UserApiClientEvent;
         new OA\Property(property: 'name', type: 'string', minLength: 1, maxLength: 191, description: 'API client name'),
         new OA\Property(property: 'allowed_ips', type: 'string', nullable: true, description: 'Allowed IPs/CIDR (newline or comma); omit or empty for no restriction'),
         new OA\Property(property: 'notify_foreign_ip', type: 'boolean', nullable: true, description: 'Email when the key is used from a non-allowed IP (requires allowed_ips)'),
+        new OA\Property(property: 'description', type: 'string', nullable: true, maxLength: 1000, description: 'Optional description'),
+        new OA\Property(property: 'panel_permissions', type: 'array', items: new OA\Items(type: 'string'), nullable: true, description: 'Scoped key: permission nodes from GET /api/user/api-clients/permissions. Omit or null for a full-access key. "permissions" is accepted as an alias when it is a list.'),
+        new OA\Property(property: 'expires_at', type: 'string', format: 'date-time', nullable: true, description: 'Optional expiry (ISO 8601, future); null = never'),
     ]
 )]
 #[OA\Schema(
@@ -106,6 +127,9 @@ use App\Plugins\Events\Events\UserApiClientEvent;
         new OA\Property(property: 'name', type: 'string', minLength: 1, maxLength: 191, description: 'API client name'),
         new OA\Property(property: 'allowed_ips', type: 'string', nullable: true, description: 'Allowed IPs/CIDR; empty/null clears restriction'),
         new OA\Property(property: 'notify_foreign_ip', type: 'boolean', nullable: true, description: 'Email when the key is used from a off-list IP'),
+        new OA\Property(property: 'description', type: 'string', nullable: true, maxLength: 1000, description: 'Optional description'),
+        new OA\Property(property: 'panel_permissions', type: 'array', items: new OA\Items(type: 'string'), nullable: true, description: 'Scoped key: permission nodes from GET /api/user/api-clients/permissions. Omit or null for a full-access key. "permissions" is accepted as an alias when it is a list.'),
+        new OA\Property(property: 'expires_at', type: 'string', format: 'date-time', nullable: true, description: 'Optional expiry (ISO 8601, future); null = never'),
     ]
 )]
 #[OA\Schema(
@@ -217,9 +241,11 @@ class ApiClientController
 
         // Sanitize sensitive data for response
         foreach ($apiClients as &$client) {
+            $client = $this->presentApiClient($client);
             unset($client['private_key'], $client['public_key']); // Never expose private key in list
             // Don't expose full public key in list
         }
+        unset($client);
 
         $total = ApiClient::getCount($search, $user['uuid']);
         $totalPages = ceil($total / $limit);
@@ -296,7 +322,7 @@ class ApiClientController
         // Remove sensitive data from response
         unset($apiClient['private_key']);
 
-        return ApiResponse::success($apiClient, 'API client fetched successfully', 200);
+        return ApiResponse::success($this->presentApiClient($apiClient), 'API client fetched successfully', 200);
     }
 
     #[OA\Post(
@@ -356,6 +382,13 @@ class ApiClientController
         }
 
         $allowedRaw = '';
+        if (array_key_exists('allowed_ips', $data) && is_array($data['allowed_ips'])) {
+            $joined = $this->allowedIpsListToString($data['allowed_ips']);
+            if ($joined === false) {
+                return ApiResponse::error('allowed_ips must be a string or a list of strings', 'INVALID_ALLOWED_IPS', 400);
+            }
+            $data['allowed_ips'] = $joined;
+        }
         if (array_key_exists('allowed_ips', $data)) {
             if ($data['allowed_ips'] !== null && !is_string($data['allowed_ips'])) {
                 return ApiResponse::error('allowed_ips must be a string', 'INVALID_ALLOWED_IPS', 400);
@@ -369,6 +402,29 @@ class ApiClientController
         $normalizedAllowed = IpAddressMatcher::normalizeAllowedIpsInput($allowedRaw);
         $allowedDb = $normalizedAllowed === '' ? null : $normalizedAllowed;
         $notifyStored = $this->normalizeNotifyForeignIpFlag($data['notify_foreign_ip'] ?? false, $allowedDb !== null);
+
+        // API keys v2 (all optional): a scoped permission list and an expiry. Without
+        // them the key is a full-access key that never expires, exactly as before.
+        $panelPermissionsDb = null;
+        $requestedPermissions = $this->requestedPanelPermissions($data);
+        if ($requestedPermissions['present'] && $requestedPermissions['value'] !== null) {
+            $validated = $this->validatePanelPermissions($requestedPermissions['value'], $user);
+            if ($validated instanceof Response) {
+                return $validated;
+            }
+            $panelPermissionsDb = json_encode($validated, JSON_UNESCAPED_SLASHES);
+        }
+        $expiresAtDb = null;
+        if (array_key_exists('expires_at', $data)) {
+            $expires = ApiKeyPermissions::parseExpiresAt($data['expires_at']);
+            if (!$expires['ok']) {
+                return ApiResponse::error($expires['message'], 'INVALID_EXPIRES_AT', 400);
+            }
+            $expiresAtDb = $expires['value'];
+        }
+        if (isset($data['description']) && is_string($data['description']) && strlen($data['description']) > 1000) {
+            return ApiResponse::error('Description must be at most 1000 characters', 'INVALID_DESCRIPTION', 400);
+        }
 
         // Generate API keys
         $publicKey = $this->generateApiKey();
@@ -384,6 +440,12 @@ class ApiClientController
         ];
         if (isset($data['description']) && is_string($data['description'])) {
             $createPayload['description'] = $data['description'];
+        }
+        if ($panelPermissionsDb !== null) {
+            $createPayload['panel_permissions'] = $panelPermissionsDb;
+        }
+        if ($expiresAtDb !== null) {
+            $createPayload['expires_at'] = $expiresAtDb;
         }
 
         // Create the API client
@@ -419,7 +481,7 @@ class ApiClientController
         }
 
         // Return the API client with keys (only on creation)
-        return ApiResponse::success($apiClient, 'API client created successfully', 201);
+        return ApiResponse::success($this->presentApiClient($apiClient), 'API client created successfully', 201);
     }
 
     /**
@@ -650,16 +712,72 @@ class ApiClientController
             return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
         }
 
-        $allowedFields = ['name', 'allowed_ips', 'notify_foreign_ip', 'public_key_auth'];
+        $allowedFields = ['name', 'allowed_ips', 'notify_foreign_ip', 'public_key_auth', 'description', 'expires_at'];
         $validData = [];
         foreach ($data as $key => $value) {
             if (in_array($key, $allowedFields, true)) {
                 $validData[$key] = $value;
             }
         }
+        if (isset($validData['allowed_ips']) && is_array($validData['allowed_ips'])) {
+            $joined = $this->allowedIpsListToString($validData['allowed_ips']);
+            if ($joined === false) {
+                return ApiResponse::error('allowed_ips must be a string or a list of strings', 'INVALID_ALLOWED_IPS', 400);
+            }
+            $validData['allowed_ips'] = $joined;
+        }
+
+        // API keys v2: permission list and expiry can change without rotating the secret.
+        $requestedPermissions = $this->requestedPanelPermissions($data);
+        $widensAccess = false;
+        if ($requestedPermissions['present']) {
+            $currentPermissions = ApiKeyPermissions::decode($existingApiClient['panel_permissions'] ?? null);
+            if ($requestedPermissions['value'] === null) {
+                $validData['panel_permissions'] = null;
+                $widensAccess = $currentPermissions !== null;
+            } else {
+                $validated = $this->validatePanelPermissions($requestedPermissions['value'], $user);
+                if ($validated instanceof Response) {
+                    return $validated;
+                }
+                $validData['panel_permissions'] = json_encode($validated, JSON_UNESCAPED_SLASHES);
+                $widensAccess = $currentPermissions !== null && array_diff($validated, $currentPermissions) !== [];
+            }
+        }
+        if (array_key_exists('expires_at', $validData)) {
+            $expires = ApiKeyPermissions::parseExpiresAt($validData['expires_at']);
+            if (!$expires['ok']) {
+                return ApiResponse::error($expires['message'], 'INVALID_EXPIRES_AT', 400);
+            }
+            $validData['expires_at'] = $expires['value'];
+            $currentExpiry = $existingApiClient['expires_at'] ?? null;
+            if ($currentExpiry !== null && $currentExpiry !== '') {
+                $widensAccess = $widensAccess || $expires['value'] === null
+                    || strtotime($expires['value'] . ' UTC') > strtotime((string) $currentExpiry . ' UTC');
+            }
+        }
+        if (array_key_exists('description', $validData)) {
+            if ($validData['description'] !== null && !is_string($validData['description'])) {
+                return ApiResponse::error('Description must be a string', 'INVALID_DATA_TYPE', 400);
+            }
+            if (is_string($validData['description']) && strlen($validData['description']) > 1000) {
+                return ApiResponse::error('Description must be at most 1000 characters', 'INVALID_DESCRIPTION', 400);
+            }
+            $validData['description'] = $validData['description'] === null || trim($validData['description']) === '' ? null : $validData['description'];
+        }
 
         if (empty($validData)) {
             return ApiResponse::error('No valid fields to update', 'NO_VALID_FIELDS', 400);
+        }
+
+        // Giving a key more access (more permissions, full access, a later or no expiry)
+        // is like minting a new key: it needs a confirmed browser session. Narrowing a key
+        // never does.
+        if ($widensAccess) {
+            $reauth = \App\Helpers\StepUpAuth::require($request, \App\Helpers\StepUpAuth::ACTION_API_KEY);
+            if ($reauth !== null) {
+                return $reauth;
+            }
         }
 
         // Public-key sign-in can only be turned off here; new keys never get it.
@@ -721,6 +839,7 @@ class ApiClientController
 
         // Remove sensitive data from response
         unset($updatedApiClient['private_key']);
+        $updatedApiClient = $this->presentApiClient($updatedApiClient);
 
         // Log the activity
         Activity::createActivity([
@@ -1680,6 +1799,57 @@ class ApiClientController
         ], 'Authorization code exchanged', 200);
     }
 
+    #[OA\Get(
+        path: '/api/user/api-clients/permissions',
+        summary: 'Permissions grantable to an API key',
+        description: 'Categorized list of the permission nodes the current user may put on a scoped API key (API keys v2). Area permissions (apikey.*) open the user\'s own account and server APIs; panel nodes are limited to what the user\'s role holds.',
+        tags: ['User - API Clients'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Grantable permissions',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'categories', type: 'array', items: new OA\Items(type: 'object')),
+                        new OA\Property(property: 'area_permissions', type: 'array', items: new OA\Items(type: 'string')),
+                        new OA\Property(property: 'read_only_preset', type: 'array', items: new OA\Items(type: 'string')),
+                        new OA\Property(property: 'is_root', type: 'boolean'),
+                    ]
+                )
+            ),
+            new OA\Response(response: 400, description: 'Bad request - Invalid authentication token'),
+        ]
+    )]
+    public function getGrantablePermissions(Request $request): Response
+    {
+        $user = AuthMiddleware::getCurrentUser($request);
+        if ($user == null) {
+            return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
+        }
+
+        $roleNodes = PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0));
+        $grantable = ApiKeyPermissions::grantable($roleNodes, $this->callerKeyPermissions($user));
+        $readOnly = [];
+        foreach (array_keys($grantable) as $node) {
+            if (
+                $node === ApiKeyPermissions::AREA_ACCOUNT_READ || $node === ApiKeyPermissions::AREA_SERVERS_READ
+                || preg_match('/\.(view|list|read)$/', $node) === 1
+            ) {
+                $readOnly[] = $node;
+            }
+        }
+
+        return ApiResponse::success([
+            'categories' => ApiKeyPermissions::categorize($grantable),
+            'area_permissions' => array_values(array_filter(
+                ApiKeyPermissions::areaPermissions(),
+                static fn (string $node): bool => isset($grantable[$node])
+            )),
+            'read_only_preset' => $readOnly,
+            'is_root' => in_array(Permissions::ADMIN_ROOT, $roleNodes, true),
+        ], 'Grantable API key permissions fetched successfully', 200);
+    }
+
     /**
      * Personal API keys (including the ones used for MCP) follow the panel-wide
      * `user_allow_api_keys_create` setting. When an admin turns that off, the
@@ -2186,5 +2356,110 @@ class ApiClientController
         }
 
         return PermissionHelper::hasPermission($user['uuid'], $mapped, $user);
+    }
+
+    /**
+     * Add the API keys v2 view fields to a stored row (additive; existing fields stay).
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function presentApiClient(array $row): array
+    {
+        $permissions = ApiKeyPermissions::decode($row['panel_permissions'] ?? null);
+        $row['panel_permissions'] = $permissions;
+        $row['key_mode'] = $permissions === null ? 'full' : 'scoped';
+        $row['permission_count'] = $permissions === null ? null : count($permissions);
+        $public = (string) ($row['public_key'] ?? '');
+        $row['public_key_preview'] = $public === '' ? '' : substr($public, 0, 11);
+        $row['expires_at'] = $row['expires_at'] ?? null;
+        $row['is_expired'] = ApiKeyPermissions::isExpired($row['expires_at']);
+        $row['last_used_at'] = $row['last_used_at'] ?? null;
+        $row['last_used_ip'] = $row['last_used_ip'] ?? null;
+        unset($row['private_key_hash']);
+
+        return $row;
+    }
+
+    /**
+     * The v2 permission list of a request body: "panel_permissions" (list or null), or
+     * "permissions" when it is a list. "permissions" as a string/object is the stored
+     * Calagopus scope column echoed back by older clients and is ignored, as before.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array{present: bool, value: mixed}
+     */
+    private function requestedPanelPermissions(array $data): array
+    {
+        if (array_key_exists('panel_permissions', $data)) {
+            return ['present' => true, 'value' => $data['panel_permissions']];
+        }
+        if (isset($data['permissions']) && is_array($data['permissions']) && array_is_list($data['permissions'])) {
+            return ['present' => true, 'value' => $data['permissions']];
+        }
+
+        return ['present' => false, 'value' => null];
+    }
+
+    /**
+     * Validate a requested list against the known nodes and what the caller may grant.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return list<string>|Response
+     */
+    private function validatePanelPermissions(mixed $requested, array $user): array | Response
+    {
+        $roleNodes = PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0));
+        $result = ApiKeyPermissions::validateRequested(
+            $requested,
+            ApiKeyPermissions::grantable($roleNodes, $this->callerKeyPermissions($user)),
+            ApiKeyPermissions::catalog($roleNodes)
+        );
+        if (!$result['ok']) {
+            return ApiResponse::error($result['message'], $result['code'], $result['status'], ['invalid_permissions' => $result['invalid']]);
+        }
+
+        return $result['permissions'];
+    }
+
+    /**
+     * The permission list of the scoped key making this request, if any: such a key can
+     * never hand out more than it holds itself.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return list<string>|null
+     */
+    private function callerKeyPermissions(array $user): ?array
+    {
+        $restriction = PermissionHelper::apiKeyRestriction();
+        if ($restriction === null || $restriction['uuid'] !== (string) ($user['uuid'] ?? '')) {
+            return null;
+        }
+
+        return $restriction['permissions'];
+    }
+
+    /**
+     * allowed_ips may also be sent as a list of IPs/CIDRs (API keys v2). Returns false
+     * when the list holds anything but strings.
+     */
+    private function allowedIpsListToString(array $list): string | false
+    {
+        $items = [];
+        foreach ($list as $item) {
+            if (!is_string($item)) {
+                return false;
+            }
+            $item = trim($item);
+            if ($item !== '') {
+                $items[] = $item;
+            }
+        }
+
+        return implode("\n", $items);
     }
 }

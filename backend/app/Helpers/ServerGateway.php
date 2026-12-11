@@ -40,7 +40,7 @@ class ServerGateway
         }
 
         // One permission-node fetch covers all three admin checks
-        $nodes = PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0));
+        $nodes = PermissionHelper::effectiveNodesForUser($user);
         if (
             in_array('admin.root', $nodes, true)
             || in_array(Permissions::ADMIN_SERVERS_VIEW, $nodes, true)

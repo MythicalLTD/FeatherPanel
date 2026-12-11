@@ -332,6 +332,31 @@ class ApiClient
     }
 
     /**
+     * Record when and from where a key was last used. Written at most once every five
+     * minutes per key (or when the address changes), so busy integrations do not turn
+     * every request into a write. updated_at is left alone.
+     */
+    public static function markUsed(int $id, string $ip, ?string $lastUsedAt, ?string $lastUsedIp): void
+    {
+        if ($id <= 0) {
+            return;
+        }
+        $ip = substr($ip, 0, 45);
+        if ($lastUsedAt !== null && $lastUsedAt !== '' && $lastUsedIp === $ip) {
+            $last = strtotime($lastUsedAt . ' UTC');
+            if ($last !== false && time() - $last < 300) {
+                return;
+            }
+        }
+        if (!in_array('last_used_at', Database::getTableColumns(self::$table), true)) {
+            return;
+        }
+        $pdo = Database::getPdoConnection();
+        $stmt = $pdo->prepare('UPDATE ' . self::$table . ' SET last_used_at = UTC_TIMESTAMP(), last_used_ip = :ip, updated_at = updated_at WHERE id = :id');
+        $stmt->execute(['ip' => $ip, 'id' => $id]);
+    }
+
+    /**
      * Hard-delete an API client.
      */
     public static function deleteApiClient(int $id): bool

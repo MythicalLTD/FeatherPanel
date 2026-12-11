@@ -921,7 +921,7 @@ class ServerUserController
         // Server details are also used by pages unrelated to startup. Keep the general
         // response available, but never disclose startup configuration to subusers
         // who do not have the dedicated startup.read permission.
-        $permissionNodes = PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0));
+        $permissionNodes = PermissionHelper::effectiveNodesForUser($user);
         $isServerAdmin = in_array('admin.root', $permissionNodes, true)
             || in_array(Permissions::ADMIN_SERVERS_VIEW, $permissionNodes, true)
             || in_array(Permissions::ADMIN_SERVERS_EDIT, $permissionNodes, true)

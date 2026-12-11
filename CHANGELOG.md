@@ -12,6 +12,7 @@
 - Node visibility: a role or an admin can be limited to selected Wings, VM and web nodes; nodes outside the selection, and the servers, allocations and database hosts tied to them, are no longer listed or reachable for that admin. (#560) by @Vider06
 - Servers and VDS can be marked as **System**: owned by the panel instead of a user, managed only by admins, with a System badge and filter in the admin lists. by @nayskutzu
 - Default roles can be deleted, with anti-lockout safeguards (last role, own role, last admin.root role, registration default, moving assigned users) and permission hierarchy checks for role changes. by @nayskutzu
+- API keys can be limited to selected permissions, an expiration date and an IP allowlist, and show when and from where they were last used; existing keys keep working unchanged. by @nayskutzu
 
 ### Improved
 - The node edit page header shows the node name: "Edit Node - <name>" and "Edit the selected node - <name>".

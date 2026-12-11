@@ -410,7 +410,7 @@ class SessionController
             return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
         }
         // Same (request-memoised) lookup the permission checks below use.
-        $permissions = PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0));
+        $permissions = PermissionHelper::effectiveNodesForUser($user);
 
         // Load role information for the current user
         $roleId = $user['role_id'] ?? null;

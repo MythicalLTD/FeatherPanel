@@ -1891,7 +1891,11 @@
             "LAST_ROOT_USER": "This is the last active account with admin.root.",
             "DEFAULT_ROLE_HAS_ADMIN_PERMISSIONS": "A role with admin permissions cannot be the default registration role.",
             "DEFAULT_ROLE_ADMIN_PERMISSION_FORBIDDEN": "Admin permissions cannot be added to the default registration role.",
-            "DEFAULT_ROLE_UPDATE_FAILED": "Failed to update the default registration role."
+            "DEFAULT_ROLE_UPDATE_FAILED": "Failed to update the default registration role.",
+            "API_KEY_EXPIRED": "This API key has expired",
+            "API_KEY_PERMISSIONS_EMPTY": "Select at least one permission for a scoped API key",
+            "INVALID_API_KEY_PERMISSIONS": "permissions must be a list of permission nodes",
+            "INVALID_DESCRIPTION": "Description must be at most 1000 characters"
         },
         "global": {}
     },
@@ -2986,6 +2990,56 @@
             "tips": {
                 "keys_title": "How API keys work",
                 "security_title": "Keeping keys safe"
+            },
+            "v2": {
+                "dialogDescription": "Give the key a name, choose what it can do and optionally limit when and from where it can be used.",
+                "nameRequired": "Enter a name between 1 and 191 characters.",
+                "descriptionLabel": "Description (optional)",
+                "descriptionPlaceholder": "What this key is used for",
+                "accessLabel": "Access",
+                "modeFull": "Full access (same as your account)",
+                "modeFullHelp": "The key can do everything your account can. Existing keys keep working this way.",
+                "modeScoped": "Custom permissions",
+                "modeScopedHelp": "The key can only use the permissions you pick, and only while your role still has them.",
+                "loadingPermissions": "Loading permissions...",
+                "loadPermissionsFailed": "Failed to load the permissions you can grant",
+                "permissionsRequired": "Select at least one permission.",
+                "searchPermissions": "Search permissions...",
+                "presetReadOnly": "Read-only",
+                "selectAll": "Select all",
+                "clearAll": "Clear",
+                "selectCategory": "All",
+                "clearCategory": "None",
+                "selectedCount": "{count} selected",
+                "noPermissionsFound": "No permissions match your search.",
+                "areaCategory": "Account & servers",
+                "areas": {
+                    "account": "Full access to the account API (profile, SSH keys, tickets, notifications and more)",
+                    "accountRead": "Read-only access to the account API",
+                    "servers": "Full access to your own servers, VDS and web spaces",
+                    "serversRead": "Read-only access to your own servers, VDS and web spaces"
+                },
+                "expiryLabel": "Expiration",
+                "expiryHelp": "Expired keys stop working right away. You can change the expiration later without rotating the key.",
+                "expiryInvalid": "Pick a date in the future.",
+                "expiryPresets": {
+                    "never": "Never",
+                    "30d": "30 days",
+                    "90d": "90 days",
+                    "1y": "1 year",
+                    "custom": "Custom date"
+                },
+                "invalidIps": "Not a valid IP address or CIDR range: {entries}",
+                "badgeFull": "Full access",
+                "badgeScoped": "Scoped ({count} permissions)",
+                "statusExpired": "Expired",
+                "statusExpiring": "Expiring soon",
+                "neverUsed": "Never used",
+                "accessColumn": "Access",
+                "lastUsedColumn": "Last used",
+                "copyPublicKey": "Copy public key",
+                "grantedPermissions": "Permissions",
+                "tipScoped": "Full-access keys can do everything your account can. Use custom permissions, an expiration and an IP allowlist to limit a key to what an integration needs."
             }
         },
         "calagopus": {
