@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Settings, Search, UserCircle } from 'lucide-react';
 import { StepProps, User } from './types';
 import { Sensitive } from '@/components/common/Sensitive';
+import { SystemBadge } from '@/components/admin/SystemBadge';
 
 interface Step1Props extends StepProps {
     owners: User[];
@@ -81,46 +82,62 @@ export function Step1CoreDetails({
                         <p className='text-muted-foreground text-xs'>{t('admin.servers.form.description_help')}</p>
                     </div>
 
-                    <div className='space-y-3'>
-                        <Label className='flex items-center gap-1.5'>
-                            {t('admin.servers.form.owner')}
-                            <span className='font-bold text-red-500'>*</span>
-                        </Label>
-                        <div className='flex gap-2'>
-                            <div
-                                role='button'
-                                tabIndex={0}
-                                className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
-                                onClick={openOwnerModal}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        openOwnerModal();
-                                    }
-                                }}
-                            >
-                                {selectedEntities.owner ? (
-                                    <div className='flex items-center gap-2'>
-                                        <UserCircle className='text-primary h-4 w-4' />
-                                        <span className='text-foreground font-medium'>
-                                            {selectedEntities.owner.username}
-                                        </span>
-                                        <span className='text-muted-foreground'>
-                                            (<Sensitive>{selectedEntities.owner.email}</Sensitive>)
-                                        </span>
-                                    </div>
-                                ) : (
-                                    <span className='text-muted-foreground'>
-                                        {t('admin.servers.form.select_owner')}
-                                    </span>
-                                )}
-                            </div>
-                            <Button type='button' size='icon' onClick={openOwnerModal}>
-                                <Search className='h-4 w-4' />
-                            </Button>
+                    <SettingToggleCard
+                        title={t('admin.system_resources.server_toggle')}
+                        description={t('admin.system_resources.server_toggle_help')}
+                        checked={formData.isSystem}
+                        onCheckedChange={(checked) => setFormData((prev) => ({ ...prev, isSystem: checked }))}
+                    />
+
+                    {formData.isSystem ? (
+                        <div className='border-primary/20 bg-primary/5 flex items-start gap-3 rounded-xl border p-4'>
+                            <SystemBadge />
+                            <p className='text-muted-foreground text-xs'>
+                                {t('admin.system_resources.server_no_owner')}
+                            </p>
                         </div>
-                        <p className='text-muted-foreground text-xs'>{t('admin.servers.form.owner_help')}</p>
-                    </div>
+                    ) : (
+                        <div className='space-y-3'>
+                            <Label className='flex items-center gap-1.5'>
+                                {t('admin.servers.form.owner')}
+                                <span className='font-bold text-red-500'>*</span>
+                            </Label>
+                            <div className='flex gap-2'>
+                                <div
+                                    role='button'
+                                    tabIndex={0}
+                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                    onClick={openOwnerModal}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            openOwnerModal();
+                                        }
+                                    }}
+                                >
+                                    {selectedEntities.owner ? (
+                                        <div className='flex items-center gap-2'>
+                                            <UserCircle className='text-primary h-4 w-4' />
+                                            <span className='text-foreground font-medium'>
+                                                {selectedEntities.owner.username}
+                                            </span>
+                                            <span className='text-muted-foreground'>
+                                                (<Sensitive>{selectedEntities.owner.email}</Sensitive>)
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <span className='text-muted-foreground'>
+                                            {t('admin.servers.form.select_owner')}
+                                        </span>
+                                    )}
+                                </div>
+                                <Button type='button' size='icon' onClick={openOwnerModal}>
+                                    <Search className='h-4 w-4' />
+                                </Button>
+                            </div>
+                            <p className='text-muted-foreground text-xs'>{t('admin.servers.form.owner_help')}</p>
+                        </div>
+                    )}
 
                     <SettingToggleCard
                         title={t('admin.servers.form.skip_scripts')}

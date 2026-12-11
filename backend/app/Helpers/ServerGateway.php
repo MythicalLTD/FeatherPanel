@@ -55,6 +55,11 @@ class ServerGateway
             return false;
         }
 
+        // System servers belong to the panel: only staff with server permissions (checked above) may use them.
+        if (Server::isSystem($server)) {
+            return false;
+        }
+
         // Owner check
         if ((int) $server['owner_id'] === (int) $user['id']) {
             return true;

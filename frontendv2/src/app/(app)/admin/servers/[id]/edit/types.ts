@@ -20,7 +20,9 @@ export interface Server {
     name: string;
     description: string | null;
     suspended: number;
-    owner_id: number;
+    owner_id: number | null;
+    /** 1 = system server owned by the panel (no owner). */
+    is_system?: number | boolean;
     node_id: number;
     allocation_id: number;
     realms_id: number;
@@ -140,6 +142,7 @@ export interface ServerFormData {
     name: string;
     description: string;
     owner_id: number | null;
+    is_system: boolean;
     skip_scripts: boolean;
     skip_zerotrust: boolean;
     show_on_status: boolean;

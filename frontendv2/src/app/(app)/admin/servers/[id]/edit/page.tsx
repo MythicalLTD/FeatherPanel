@@ -86,6 +86,7 @@ const initialFormData: ServerFormData = {
     name: '',
     description: '',
     owner_id: null,
+    is_system: false,
     skip_scripts: false,
     skip_zerotrust: false,
     show_on_status: true,
@@ -432,6 +433,7 @@ export default function EditServerPage() {
                     name: server.name || '',
                     description: server.description || '',
                     owner_id: server.owner_id,
+                    is_system: Number(server.is_system ?? 0) === 1,
                     skip_scripts: Boolean(server.skip_scripts),
                     skip_zerotrust: Boolean(server.skip_zerotrust),
                     show_on_status: server.show_on_status === undefined ? true : Boolean(server.show_on_status),
@@ -938,7 +940,8 @@ export default function EditServerPage() {
     const validate = useCallback(() => {
         const newErrors: Record<string, string> = {};
         if (!form.name) newErrors.name = t('admin.servers.form.wizard.validation.name_required');
-        if (!form.owner_id) newErrors.owner_id = t('admin.servers.form.wizard.validation.owner_required');
+        if (!form.is_system && !form.owner_id)
+            newErrors.owner_id = t('admin.servers.form.wizard.validation.owner_required');
         if (!form.realms_id) newErrors.realms_id = t('admin.servers.form.wizard.validation.realm_required');
         if (!form.spell_id) newErrors.spell_id = t('admin.servers.form.wizard.validation.spell_required');
         if (!form.startup) newErrors.startup = t('admin.servers.form.wizard.validation.startup_required');
@@ -1026,7 +1029,8 @@ export default function EditServerPage() {
             const payload = {
                 name: form.name,
                 description: form.description?.trim() || null,
-                owner_id: form.owner_id,
+                owner_id: form.is_system ? null : form.owner_id,
+                is_system: form.is_system,
                 skip_scripts: form.skip_scripts,
                 skip_zerotrust: form.skip_zerotrust,
                 show_on_status: form.show_on_status,

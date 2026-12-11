@@ -10,6 +10,7 @@
 - Spells keep a version history with update preview, pin and rollback. by @nayskutzu
 - Nodes get an optional **Allocation firewall** card that opens the host firewall for allocations assigned to a server (FeatherWings only).
 - Node visibility: a role or an admin can be limited to selected Wings, VM and web nodes; nodes outside the selection, and the servers, allocations and database hosts tied to them, are no longer listed or reachable for that admin. (#560) by @Vider06
+- Servers and VDS can be marked as **System**: owned by the panel instead of a user, managed only by admins, with a System badge and filter in the admin lists. by @nayskutzu
 
 ### Improved
 - The node edit page header shows the node name: "Edit Node - <name>" and "Edit the selected node - <name>".

@@ -124,6 +124,7 @@ export default function VmInstancesCreatePage() {
     const [creatingMessage, setCreatingMessage] = useState<string | null>(null);
 
     const [selectedOwner, setSelectedOwner] = useState<OwnerUser | null>(null);
+    const [isSystem, setIsSystem] = useState(false);
     const [ownerModalOpen, setOwnerModalOpen] = useState(false);
     const [owners, setOwners] = useState<OwnerUser[]>([]);
     const [ownerSearch, setOwnerSearch] = useState('');
@@ -437,7 +438,7 @@ export default function VmInstancesCreatePage() {
                 toast.error(t('admin.vmInstances.errors.hostname_required'));
                 return;
             }
-            if (!selectedOwner) {
+            if (!isSystem && !selectedOwner) {
                 toast.error(t('admin.vmInstances.errors.owner_required'));
                 return;
             }
@@ -547,7 +548,7 @@ export default function VmInstancesCreatePage() {
     const canProceedStep1 = nodeId > 0 && pveNode !== '' && templateId > 0;
     const noFreeIpsAvailable = nodeId > 0 && !loadingMeta && freeIps.length === 0;
     const hostnameValid = hostname.trim().length > 0;
-    const ownerSelected = selectedOwner != null;
+    const ownerSelected = isSystem || selectedOwner != null;
     const ciFieldsValid = isLxcTemplate || (ciUser.trim().length > 0 && ciPassword.trim().length > 0);
     const canCreate =
         currentStep === totalSteps &&
@@ -611,7 +612,10 @@ export default function VmInstancesCreatePage() {
             icon: UserCircle,
             items: [
                 { label: t('admin.vmInstances.hostname'), value: hostname.trim() },
-                { label: t('admin.vmInstances.owner'), value: selectedOwner?.username },
+                {
+                    label: t('admin.vmInstances.owner'),
+                    value: isSystem ? t('admin.system_resources.badge') : selectedOwner?.username,
+                },
                 ...(!isLxcTemplate ? [{ label: t('admin.vmInstances.ci_user_label'), value: ciUser.trim() }] : []),
             ],
         },
@@ -664,7 +668,7 @@ export default function VmInstancesCreatePage() {
                 return;
             }
         }
-        if (!selectedOwner) {
+        if (!isSystem && !selectedOwner) {
             toast.error(t('admin.vmInstances.errors.owner_required'));
             return;
         }
@@ -695,7 +699,11 @@ export default function VmInstancesCreatePage() {
                 payload.ci_user = ciUser.trim();
                 payload.ci_password = ciPassword;
             }
-            if (selectedOwner?.uuid) payload.user_uuid = selectedOwner.uuid;
+            if (isSystem) {
+                payload.is_system = true;
+            } else if (selectedOwner?.uuid) {
+                payload.user_uuid = selectedOwner.uuid;
+            }
 
             const res = await axios.put('/api/admin/vm-instances', payload);
             const creationId = res.data?.data?.creation_id;
@@ -1346,33 +1354,44 @@ export default function VmInstancesCreatePage() {
                                     </div>
                                 )}
 
-                                <div className='space-y-3'>
-                                    <Label className='flex items-center gap-1.5'>
-                                        {t('admin.vmInstances.owner')}
-                                        <span className='font-bold text-red-500'>*</span>
-                                    </Label>
-                                    <div className='flex gap-2'>
-                                        <PickerTrigger
-                                            value={selectedOwner?.username}
-                                            detail={privacyMask.text(selectedOwner?.email)}
-                                            placeholder={t('admin.vmInstances.select_owner')}
-                                            onClick={openOwnerPicker}
-                                        />
-                                        {selectedOwner && (
-                                            <Button
-                                                type='button'
-                                                size='icon'
-                                                variant='ghost'
-                                                onClick={() => setSelectedOwner(null)}
-                                                className='h-11 w-11'
-                                                title={t('admin.vmInstances.clear_owner')}
-                                            >
-                                                ×
-                                            </Button>
-                                        )}
+                                <SettingToggleCard
+                                    title={t('admin.system_resources.vm_toggle')}
+                                    description={t('admin.system_resources.vm_toggle_help')}
+                                    checked={isSystem}
+                                    onCheckedChange={setIsSystem}
+                                />
+
+                                {!isSystem && (
+                                    <div className='space-y-3'>
+                                        <Label className='flex items-center gap-1.5'>
+                                            {t('admin.vmInstances.owner')}
+                                            <span className='font-bold text-red-500'>*</span>
+                                        </Label>
+                                        <div className='flex gap-2'>
+                                            <PickerTrigger
+                                                value={selectedOwner?.username}
+                                                detail={privacyMask.text(selectedOwner?.email)}
+                                                placeholder={t('admin.vmInstances.select_owner')}
+                                                onClick={openOwnerPicker}
+                                            />
+                                            {selectedOwner && (
+                                                <Button
+                                                    type='button'
+                                                    size='icon'
+                                                    variant='ghost'
+                                                    onClick={() => setSelectedOwner(null)}
+                                                    className='h-11 w-11'
+                                                    title={t('admin.vmInstances.clear_owner')}
+                                                >
+                                                    ×
+                                                </Button>
+                                            )}
+                                        </div>
+                                        <p className='text-muted-foreground text-xs'>
+                                            {t('admin.vmInstances.owner_help')}
+                                        </p>
                                     </div>
-                                    <p className='text-muted-foreground text-xs'>{t('admin.vmInstances.owner_help')}</p>
-                                </div>
+                                )}
                             </div>
                         </PageCard>
                     </div>

@@ -25,6 +25,7 @@ import { Button } from '@/components/featherui/Button';
 import { UserCircle, Search } from 'lucide-react';
 import { TabProps, Location, Node, SelectedEntities } from './types';
 import { Sensitive } from '@/components/common/Sensitive';
+import { SystemBadge } from '@/components/admin/SystemBadge';
 
 interface DetailsTabProps extends TabProps {
     selectedEntities: SelectedEntities;
@@ -86,58 +87,76 @@ export function DetailsTab({
                         </div>
                     </div>
 
-                    <div className='space-y-3'>
-                        <Label className='flex items-center gap-1.5'>
-                            {t('admin.servers.form.owner')}
-                            <span className='font-bold text-red-500'>*</span>
-                        </Label>
-                        <div className='flex gap-2'>
-                            <div
-                                role='button'
-                                tabIndex={0}
-                                className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
-                                onClick={openOwnerModal}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        openOwnerModal();
-                                    }
-                                }}
-                            >
-                                {selectedEntities.owner ? (
-                                    <div className='flex items-center gap-2'>
-                                        <UserCircle className='text-primary h-4 w-4' />
-                                        {selectedEntities.owner.uuid ? (
-                                            <Link
-                                                href={`/admin/users/${selectedEntities.owner.uuid}/edit`}
-                                                className='text-primary hover:text-primary/80 font-medium underline-offset-4 transition-colors hover:underline'
-                                                onClick={(e) => e.stopPropagation()}
-                                                onKeyDown={(e) => e.stopPropagation()}
-                                            >
-                                                {selectedEntities.owner.username}
-                                            </Link>
-                                        ) : (
-                                            <span className='text-foreground font-medium'>
-                                                {selectedEntities.owner.username}
-                                            </span>
-                                        )}
-                                        <span className='text-muted-foreground'>
-                                            (<Sensitive>{selectedEntities.owner.email}</Sensitive>)
-                                        </span>
-                                    </div>
-                                ) : (
-                                    <span className='text-muted-foreground'>
-                                        {t('admin.servers.form.select_owner')}
-                                    </span>
-                                )}
-                            </div>
-                            <Button type='button' size='icon' onClick={openOwnerModal}>
-                                <Search className='h-4 w-4' />
-                            </Button>
+                    <div className='bg-muted/20 border-border/50 flex items-center justify-between gap-4 rounded-xl border p-4'>
+                        <div className='space-y-0.5'>
+                            <Label className='flex items-center gap-2'>
+                                {t('admin.system_resources.server_toggle')}
+                                {form.is_system && <SystemBadge />}
+                            </Label>
+                            <p className='text-muted-foreground text-xs'>
+                                {t('admin.system_resources.server_toggle_edit_help')}
+                            </p>
                         </div>
-                        {errors.owner_id && <p className='text-xs text-red-500'>{errors.owner_id}</p>}
-                        <p className='text-muted-foreground text-xs'>{t('admin.servers.form.owner_help')}</p>
+                        <Switch
+                            checked={form.is_system}
+                            onCheckedChange={(checked) => setForm((prev) => ({ ...prev, is_system: checked }))}
+                        />
                     </div>
+
+                    {!form.is_system && (
+                        <div className='space-y-3'>
+                            <Label className='flex items-center gap-1.5'>
+                                {t('admin.servers.form.owner')}
+                                <span className='font-bold text-red-500'>*</span>
+                            </Label>
+                            <div className='flex gap-2'>
+                                <div
+                                    role='button'
+                                    tabIndex={0}
+                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                    onClick={openOwnerModal}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            openOwnerModal();
+                                        }
+                                    }}
+                                >
+                                    {selectedEntities.owner ? (
+                                        <div className='flex items-center gap-2'>
+                                            <UserCircle className='text-primary h-4 w-4' />
+                                            {selectedEntities.owner.uuid ? (
+                                                <Link
+                                                    href={`/admin/users/${selectedEntities.owner.uuid}/edit`}
+                                                    className='text-primary hover:text-primary/80 font-medium underline-offset-4 transition-colors hover:underline'
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    onKeyDown={(e) => e.stopPropagation()}
+                                                >
+                                                    {selectedEntities.owner.username}
+                                                </Link>
+                                            ) : (
+                                                <span className='text-foreground font-medium'>
+                                                    {selectedEntities.owner.username}
+                                                </span>
+                                            )}
+                                            <span className='text-muted-foreground'>
+                                                (<Sensitive>{selectedEntities.owner.email}</Sensitive>)
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <span className='text-muted-foreground'>
+                                            {t('admin.servers.form.select_owner')}
+                                        </span>
+                                    )}
+                                </div>
+                                <Button type='button' size='icon' onClick={openOwnerModal}>
+                                    <Search className='h-4 w-4' />
+                                </Button>
+                            </div>
+                            {errors.owner_id && <p className='text-xs text-red-500'>{errors.owner_id}</p>}
+                            <p className='text-muted-foreground text-xs'>{t('admin.servers.form.owner_help')}</p>
+                        </div>
+                    )}
 
                     <div className='space-y-3'>
                         <Label>{t('admin.servers.edit.details.external_id')}</Label>

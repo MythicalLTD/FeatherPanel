@@ -84,6 +84,7 @@ const initialFormData: ServerFormData = {
     name: '',
     description: '',
     ownerId: null,
+    isSystem: false,
     skipScripts: false,
     showOnStatus: true,
     autoStart: false,
@@ -702,7 +703,7 @@ export default function CreateServerPage() {
             toast.error(t('admin.servers.form.wizard.validation.name_required'));
             return false;
         }
-        if (!formData.ownerId) {
+        if (!formData.isSystem && !formData.ownerId) {
             toast.error(t('admin.servers.form.wizard.validation.owner_required'));
             return false;
         }
@@ -773,7 +774,7 @@ export default function CreateServerPage() {
                     toast.error(t('admin.servers.form.wizard.validation.name_required'));
                     return false;
                 }
-                if (!formData.ownerId) {
+                if (!formData.isSystem && !formData.ownerId) {
                     toast.error(t('admin.servers.form.wizard.validation.owner_required'));
                     return false;
                 }
@@ -864,7 +865,8 @@ export default function CreateServerPage() {
                 location_id: usingAutoNode ? formData.locationId : undefined,
                 name: formData.name,
                 description: formData.description?.trim() || null,
-                owner_id: formData.ownerId,
+                owner_id: formData.isSystem ? null : formData.ownerId,
+                is_system: formData.isSystem,
                 memory: formData.memoryUnlimited ? 0 : formData.memory,
                 swap: formData.swapType === 'disabled' ? 0 : formData.swapType === 'unlimited' ? -1 : formData.swap,
                 disk: formData.diskUnlimited ? 0 : formData.disk,

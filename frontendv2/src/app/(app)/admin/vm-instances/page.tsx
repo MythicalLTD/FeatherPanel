@@ -85,6 +85,8 @@ interface VmInstance {
     user_username?: string | null;
     user_email?: string | null;
     user_uuid?: string | null;
+    /** 1 = system VDS owned by the panel (no owner). */
+    is_system?: number | boolean;
     vm_node_id?: number | null;
     created_at: string;
 }
@@ -128,6 +130,7 @@ const VM_INSTANCES_LIST_FILTERS_DEFAULTS = {
     ownerFilter: '',
     nodeFilter: '',
     statusFilter: '',
+    typeFilter: 'all' as 'all' | 'user' | 'system',
     sortBy: 'id' as 'id' | 'hostname' | 'created_at',
     sortOrder: 'DESC' as 'ASC' | 'DESC',
     page: 1,
@@ -149,6 +152,7 @@ export default function VmInstancesPage() {
         ownerFilter,
         nodeFilter,
         statusFilter,
+        typeFilter,
         sortBy,
         sortOrder,
         page,
@@ -209,6 +213,7 @@ export default function VmInstancesPage() {
                     owner_id: ownerFilter || undefined,
                     node_id: nodeFilter || undefined,
                     status: statusFilter || undefined,
+                    is_system: typeFilter === 'all' ? undefined : String(typeFilter === 'system'),
                 },
             });
 
@@ -228,7 +233,7 @@ export default function VmInstancesPage() {
         } finally {
             setLoading(false);
         }
-    }, [page, pageSize, debouncedSearch, ownerFilter, nodeFilter, statusFilter, t, hydrated]);
+    }, [page, pageSize, debouncedSearch, ownerFilter, nodeFilter, statusFilter, typeFilter, t, hydrated]);
 
     useEffect(() => {
         fetchWidgets();
@@ -426,6 +431,22 @@ export default function VmInstancesPage() {
                     </div>
                     <div className='flex items-center gap-2'>
                         <Select
+                            aria-label={t('admin.system_resources.filter_label')}
+                            value={typeFilter}
+                            onChange={(e) => {
+                                const next = e.target.value;
+                                patchFilters({
+                                    typeFilter: next === 'user' || next === 'system' ? next : 'all',
+                                    page: 1,
+                                });
+                            }}
+                            className='bg-background/50 border-border/50 h-11 w-44 rounded-xl text-sm'
+                        >
+                            <option value='all'>{t('admin.system_resources.filter_all')}</option>
+                            <option value='user'>{t('admin.system_resources.filter_user')}</option>
+                            <option value='system'>{t('admin.system_resources.filter_system')}</option>
+                        </Select>
+                        <Select
                             value={`${sortBy}-${sortOrder}`}
                             onChange={(e) => {
                                 const [field, order] = e.target.value.split('-') as [
@@ -479,21 +500,27 @@ export default function VmInstancesPage() {
                     )}
                     <ResourceTable>
                         {instances.map((inst) => {
+                            const isSystemVm = Number(inst.is_system ?? 0) === 1;
                             const badges: ResourceBadge[] = [
                                 {
                                     label: inst.node_name || t('admin.vmInstances.unknown_node'),
                                     className: 'bg-primary/10 text-primary border-primary/20',
                                 },
-                                {
-                                    label: inst.user_username || t('admin.vmInstances.unassigned'),
-                                    className: 'bg-muted text-muted-foreground border-border/50',
-                                },
+                                isSystemVm
+                                    ? {
+                                          label: t('admin.system_resources.badge'),
+                                          className: 'bg-primary/10 text-primary border-primary/30',
+                                      }
+                                    : {
+                                          label: inst.user_username || t('admin.vmInstances.unassigned'),
+                                          className: 'bg-muted text-muted-foreground border-border/50',
+                                      },
                             ];
                             const mem = inst.plan_memory ?? 0;
                             const cpus = (inst.plan_cpus ?? 1) * (inst.plan_cores ?? 1);
                             const disk = inst.plan_disk ?? 0;
                             const ip = inst.ip_pool_address ?? inst.ip_address ?? null;
-                            const isUnassigned = !inst.user_uuid;
+                            const isUnassigned = !inst.user_uuid && !isSystemVm;
                             return (
                                 <ResourceCard
                                     key={inst.id}

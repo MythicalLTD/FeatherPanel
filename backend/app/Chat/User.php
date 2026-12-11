@@ -165,9 +165,10 @@ class User
     /**
      * Fetch a user by ID.
      */
-    public static function getUserById(int $id): ?array
+    public static function getUserById(?int $id): ?array
     {
-        if ($id <= 0) {
+        // System servers have no owner (owner_id NULL): callers may pass that straight through.
+        if ($id === null || $id <= 0) {
             return null;
         }
         $pdo = Database::getPdoConnection();

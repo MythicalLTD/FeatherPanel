@@ -79,6 +79,15 @@ class Server
     }
 
     /**
+     * Whether a server row is a system (infrastructure) server: owned by the panel, not by a user.
+     * System servers have no owner and no subusers; only staff with server permissions can reach them.
+     */
+    public static function isSystem(?array $server): bool
+    {
+        return $server !== null && (int) ($server['is_system'] ?? 0) === 1;
+    }
+
+    /**
      * Create a new server.
      *
      * @param array $data Associative array of server fields (must include required fields)
@@ -105,6 +114,13 @@ class Server
             'startup',
             'image',
         ];
+
+        // A system server belongs to the panel: it has no owner account.
+        $isSystem = !empty($data['is_system']);
+        if ($isSystem) {
+            $required = array_values(array_diff($required, ['owner_id']));
+            $data['owner_id'] = null;
+        }
 
         $columns = self::getColumns();
         $columns = array_map(fn ($c) => $c['Field'], $columns);
@@ -213,7 +229,7 @@ class Server
             return false;
         }
 
-        if (!User::getUserById($data['owner_id'])) {
+        if (!$isSystem && !User::getUserById((int) $data['owner_id'])) {
             $sanitizedData = self::sanitizeDataForLogging($data);
             App::getInstance(true)->getLogger()->error('Invalid owner_id: ' . $data['owner_id'] . ' for server: ' . ($data['name'] ?? '[unknown]') . ' with data: ' . json_encode($sanitizedData));
 
@@ -247,6 +263,8 @@ class Server
         foreach ($fields as $field) {
             $insert[$field] = $data[$field] ?? null;
         }
+        $insert['is_system'] = $isSystem ? 1 : 0;
+        $fields[] = 'is_system';
 
         // Add optional fields if provided
         $optionalFields = ['description', 'status', 'skip_scripts', 'skip_zerotrust', 'show_on_status', 'auto_start', 'manually_stopped', 'auto_start_delay', 'parent_id', 'external_id', 'threads', 'allocation_limit', 'database_limit', 'backup_limit', 'backup_retention_mode', 'installed_at'];
@@ -533,6 +551,7 @@ class Server
         ?int $locationId = null,
         ?string $statusFilter = null,
         ?array $allowedNodeIds = null,
+        ?bool $isSystem = null,
     ): array {
         $pdo = Database::getPdoConnection();
 
@@ -557,6 +576,7 @@ class Server
             $status,
             $locationId,
             $allowedNodeIds,
+            $isSystem,
         );
         if ($statusFilter !== null && isset(self::STATUS_FILTERS[$statusFilter])) {
             $where[] = '(' . self::STATUS_FILTERS[$statusFilter] . ')';
@@ -812,6 +832,7 @@ class Server
         ?string $status = null,
         ?int $locationId = null,
         ?array $allowedNodeIds = null,
+        ?bool $isSystem = null,
     ): int {
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT COUNT(*) FROM ' . self::$table;
@@ -829,6 +850,7 @@ class Server
             $status,
             $locationId,
             $allowedNodeIds,
+            $isSystem,
         );
         if (!empty($where)) {
             $sql .= ' WHERE ' . implode(' AND ', $where);
@@ -861,6 +883,7 @@ class Server
         ?string $externalId = null,
         ?int $locationId = null,
         ?array $allowedNodeIds = null,
+        ?bool $isSystem = null,
     ): array {
         [$where, $params] = self::serverListConditions(
             $search,
@@ -876,6 +899,7 @@ class Server
             null,
             $locationId,
             $allowedNodeIds,
+            $isSystem,
         );
         $columns = [];
         foreach (self::STATUS_FILTERS as $key => $condition) {
@@ -1085,6 +1109,7 @@ class Server
         ?string $status,
         ?int $locationId,
         ?array $allowedNodeIds = null,
+        ?bool $isSystem = null,
     ): array {
         $where = [];
         $params = [];
@@ -1100,8 +1125,13 @@ class Server
         }
 
         if ($excludeOwnerId !== null) {
-            $where[] = 'owner_id != :exclude_owner_id';
+            // System servers have no owner (NULL) and are not "owned by" the excluded user either.
+            $where[] = '(owner_id IS NULL OR owner_id != :exclude_owner_id)';
             $params['exclude_owner_id'] = $excludeOwnerId;
+        }
+
+        if ($isSystem !== null) {
+            $where[] = $isSystem ? 'is_system = 1' : 'is_system = 0';
         }
 
         if ($nodeId !== null) {

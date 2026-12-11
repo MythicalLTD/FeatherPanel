@@ -422,8 +422,13 @@ class SftpAuthController
             ];
         }
 
+        // System servers have no owner or subusers; staff access is handled above.
+        if (Server::isSystem($server)) {
+            return [];
+        }
+
         // Check if user is the owner
-        if ($server['owner_id'] == $userId) {
+        if ($server['owner_id'] !== null && (int) $server['owner_id'] === $userId) {
             // Owner gets full permissions
             return [
                 'file.read',

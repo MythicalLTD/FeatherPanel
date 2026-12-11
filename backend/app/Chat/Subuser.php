@@ -90,8 +90,14 @@ class Subuser
             return false;
         }
 
-        // Validate server_id exists
-        if (!Server::getServerById($data['server_id'])) {
+        // Validate server_id exists (system servers never get subusers)
+        $targetServer = Server::getServerById((int) $data['server_id']);
+        if (Server::isSystem($targetServer)) {
+            App::getInstance(true)->getLogger()->error('Refused to add a subuser to system server_id: ' . $data['server_id']);
+
+            return false;
+        }
+        if (!$targetServer) {
             $sanitizedData = self::sanitizeDataForLogging($data);
             App::getInstance(true)->getLogger()->error('Invalid server_id: ' . $data['server_id'] . ' for subuser with data: ' . json_encode($sanitizedData));
 

@@ -31,6 +31,9 @@ class SubuserInvite
     /** @return array{id: int, token: string}|null */
     public static function create(int $serverId, int $createdBy, array $permissions, int $expiresInSeconds, int $maxUses): ?array
     {
+        if (Server::isSystem(Server::getServerById($serverId))) {
+            return null;
+        }
         $token = bin2hex(random_bytes(24));
         try {
             $pdo = Database::getPdoConnection();
@@ -51,6 +54,23 @@ class SubuserInvite
             App::getInstance(true)->getLogger()->error('Failed to create subuser invite: ' . $e->getMessage());
 
             return null;
+        }
+    }
+
+    /** Remove every invite link of a server (used when it becomes a system server). */
+    public static function deleteForServer(int $serverId): bool
+    {
+        if ($serverId <= 0) {
+            return false;
+        }
+        try {
+            $stmt = Database::getPdoConnection()->prepare('DELETE FROM ' . self::$table . ' WHERE server_id = :server_id');
+
+            return $stmt->execute(['server_id' => $serverId]);
+        } catch (\PDOException $e) {
+            App::getInstance(true)->getLogger()->error('Failed to remove subuser invites: ' . $e->getMessage());
+
+            return false;
         }
     }
 

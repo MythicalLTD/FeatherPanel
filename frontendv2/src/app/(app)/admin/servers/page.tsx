@@ -79,6 +79,7 @@ import { TransferServerDialog } from '@/components/admin/TransferServerDialog';
 import { ServerPowerMenu } from '@/components/admin/ServerPowerMenu';
 import { BulkSelectionRow, BulkServerActions } from '@/components/servers/BulkServerActions';
 import { Sensitive } from '@/components/common/Sensitive';
+import { SystemBadge } from '@/components/admin/SystemBadge';
 import { useIpMask } from '@/hooks/useIpMask';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { ServerUsageMeters } from '@/components/admin/ServerUsageMeters';
@@ -105,9 +106,15 @@ const SERVER_STATUS_FILTER_LABELS = {
 type ServerStatusFilter = keyof typeof SERVER_STATUS_FILTER_LABELS;
 const SERVER_STATUS_FILTERS = Object.keys(SERVER_STATUS_FILTER_LABELS) as ServerStatusFilter[];
 
+const SERVER_TYPE_FILTERS = ['all', 'user', 'system'] as const;
+type ServerTypeFilter = (typeof SERVER_TYPE_FILTERS)[number];
+
+const isSystemServer = (server: ApiServer) => Number(server.is_system ?? 0) === 1;
+
 const SERVERS_LIST_FILTERS_DEFAULTS = {
     searchQuery: '',
     statusFilter: 'all' as ServerStatusFilter,
+    typeFilter: 'all' as ServerTypeFilter,
     ownerFilter: '',
     nodeFilter: '',
     realmFilter: '',
@@ -176,6 +183,9 @@ function ServerLiveUsage({
 
 function ServerOwner({ server }: { server: ApiServer }) {
     const { t } = useTranslation();
+    if (isSystemServer(server)) {
+        return <SystemBadge />;
+    }
     if (!server.owner) {
         return <span className='text-muted-foreground text-xs'>{t('ui.admin.servers.system')}</span>;
     }
@@ -217,6 +227,7 @@ export default function ServersPage() {
     const {
         searchQuery,
         statusFilter,
+        typeFilter,
         ownerFilter,
         nodeFilter,
         realmFilter,
@@ -307,6 +318,7 @@ export default function ServersPage() {
                         limit: pageSize,
                         search: debouncedSearchQuery || undefined,
                         status_filter: statusFilter,
+                        is_system: typeFilter === 'all' ? undefined : String(typeFilter === 'system'),
                         owner_id: ownerFilter || undefined,
                         node_id: nodeFilter || undefined,
                         realm_id: realmFilter || undefined,
@@ -346,6 +358,7 @@ export default function ServersPage() {
             pageSize,
             debouncedSearchQuery,
             statusFilter,
+            typeFilter,
             ownerFilter,
             nodeFilter,
             realmFilter,
@@ -661,6 +674,22 @@ export default function ServersPage() {
                                     </option>
                                 );
                             })}
+                        </Select>
+                        <Select
+                            aria-label={t('admin.system_resources.filter_label')}
+                            value={typeFilter}
+                            onChange={(e) => {
+                                const next = e.target.value as ServerTypeFilter;
+                                patchFilters({
+                                    typeFilter: SERVER_TYPE_FILTERS.includes(next) ? next : 'all',
+                                    page: 1,
+                                });
+                            }}
+                            className='bg-background/50 border-border/50 h-11 w-full rounded-xl text-sm sm:w-44'
+                        >
+                            <option value='all'>{t('admin.system_resources.filter_all')}</option>
+                            <option value='user'>{t('admin.system_resources.filter_user')}</option>
+                            <option value='system'>{t('admin.system_resources.filter_system')}</option>
                         </Select>
                         <Select
                             value={`${sortBy}-${sortOrder}`}
@@ -1106,14 +1135,25 @@ export default function ServersPage() {
                                             <RelationCard
                                                 icon={User}
                                                 title={t('admin.servers.details.labels.owner')}
-                                                name={selectedServer?.owner?.username}
+                                                name={
+                                                    selectedServer?.owner?.username ??
+                                                    (selectedServer && isSystemServer(selectedServer)
+                                                        ? t('admin.system_resources.badge')
+                                                        : undefined)
+                                                }
                                                 avatarUrl={resolveAvatarSrc(selectedServer?.owner?.avatar)}
                                                 nameHref={
                                                     selectedServer?.owner?.uuid
                                                         ? `/admin/users/${selectedServer.owner.uuid}/edit`
                                                         : undefined
                                                 }
-                                                detail={privacyMask.text(selectedServer?.owner?.email)}
+                                                detail={
+                                                    selectedServer?.owner
+                                                        ? privacyMask.text(selectedServer.owner.email)
+                                                        : selectedServer && isSystemServer(selectedServer)
+                                                          ? t('admin.system_resources.server_no_owner')
+                                                          : undefined
+                                                }
                                                 secondary={
                                                     selectedServer?.owner?.last_seen
                                                         ? `${t('admin.users.last_seen')}: ${formatRelativeTime(selectedServer.owner.last_seen, dateOpts)}`
