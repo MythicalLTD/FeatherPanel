@@ -37,6 +37,7 @@ export type DaemonFeature =
     | 'container_exec'
     | 'system_logs'
     | 'install_abort'
+    | 'backup_abort'
     | 'directory_download'
     | 'file_op_progress'
     | 'backup_browse'
@@ -52,6 +53,7 @@ export type DaemonFeature =
     | 'cpu_shares'
     | 'allocation_firewall'
     | 'credential_propagation'
+    | 'chunked_upload'
     | 'bandwidth';
 
 export type DaemonCapabilitiesMap = Record<DaemonFeature, boolean>;
@@ -78,8 +80,9 @@ const FEATHERWINGS_CAPS: DaemonCapabilitiesMap = {
     container_exec: true,
     system_logs: false,
     install_abort: false,
+    backup_abort: false,
     directory_download: false,
-    file_op_progress: false,
+    file_op_progress: true,
     backup_browse: false,
     server_script: false,
     ws_live_permissions: false,
@@ -93,6 +96,7 @@ const FEATHERWINGS_CAPS: DaemonCapabilitiesMap = {
     cpu_shares: true,
     allocation_firewall: true,
     credential_propagation: true,
+    chunked_upload: true,
     bandwidth: true,
 };
 
@@ -102,7 +106,7 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     live_config: false,
     host_terminal: false,
     self_update: true,
-    trash: false,
+    trash: true,
     firewall: false,
     fastdl: false,
     diagnostics: false,
@@ -118,6 +122,7 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     container_exec: false,
     system_logs: true,
     install_abort: true,
+    backup_abort: true,
     directory_download: true,
     file_op_progress: true,
     backup_browse: true,
@@ -133,6 +138,7 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     cpu_shares: false,
     allocation_firewall: false,
     credential_propagation: false,
+    chunked_upload: false,
     bandwidth: false,
 };
 
@@ -169,6 +175,48 @@ export function resolveCapabilities(
     daemonType?: string | null,
 ): DaemonCapabilitiesMap {
     return { ...capabilitiesForType(daemonType), ...(caps ?? {}) };
+}
+
+/**
+ * Keep only known feature keys with boolean values from a daemon's live /api/system "features" map
+ * (or a plain list of enabled feature names).
+ */
+export function normalizeLiveFeatures(raw: unknown): Partial<DaemonCapabilitiesMap> {
+    const known = new Set<string>(Object.keys(FEATHERWINGS_CAPS));
+    const out: Partial<DaemonCapabilitiesMap> = {};
+    if (Array.isArray(raw)) {
+        for (const item of raw) {
+            if (typeof item === 'string' && known.has(item)) {
+                out[item as DaemonFeature] = true;
+            }
+        }
+        return out;
+    }
+    if (!raw || typeof raw !== 'object') {
+        return out;
+    }
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+        if (!known.has(key)) continue;
+        if (typeof value === 'boolean') {
+            out[key as DaemonFeature] = value;
+        } else if (value === 1 || value === '1' || value === 'true') {
+            out[key as DaemonFeature] = true;
+        } else if (value === 0 || value === '0' || value === 'false') {
+            out[key as DaemonFeature] = false;
+        }
+    }
+    return out;
+}
+
+/**
+ * Live features reported by the daemon win over the API caps, which win over the static matrix.
+ */
+export function resolveCapabilitiesWithLive(
+    caps: Partial<DaemonCapabilitiesMap> | null | undefined,
+    daemonType?: string | null,
+    liveFeatures?: unknown,
+): DaemonCapabilitiesMap {
+    return { ...resolveCapabilities(caps, daemonType), ...normalizeLiveFeatures(liveFeatures) };
 }
 
 export function defaultDaemonBase(type?: string | null): string {

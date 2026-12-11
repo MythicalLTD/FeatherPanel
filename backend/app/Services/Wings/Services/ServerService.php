@@ -34,6 +34,9 @@ use App\Services\Wings\Exceptions\WingsAuthenticationException;
  */
 class ServerService
 {
+    /** Trash entries fetched per listing from Calagopus wings-rs. */
+    private const CALAGOPUS_TRASH_PAGE_SIZE = 1000;
+
     private WingsConnection $connection;
 
     /**
@@ -532,6 +535,25 @@ class ServerService
             if (!empty($options['trash']) && is_array($options['trash'])) {
                 $data['trash'] = $options['trash'];
             }
+
+            // Calagopus wings-rs moves files to its trash through POST /files/trash instead of a delete flag.
+            if ($this->connection->isWingsRs() && !empty($options['use_trash']) && empty($options['permanent'])) {
+                try {
+                    $response = $this->connection->post("/api/servers/{$serverUuid}/files/trash", [
+                        'root' => $root,
+                        'files' => $files,
+                    ]);
+
+                    return new WingsResponse($response, 200);
+                } catch (WingsRequestException $e) {
+                    // 417: trash is turned off for this server on the daemon, so delete for real.
+                    if ((int) $e->getCode() !== 417) {
+                        throw $e;
+                    }
+                }
+                $data = ['root' => $root, 'files' => $files];
+            }
+
             $response = $this->connection->post("/api/servers/{$serverUuid}/files/delete", $data);
 
             return new WingsResponse($response, 204);
@@ -546,6 +568,12 @@ class ServerService
     public function listTrash(string $serverUuid, int $maxSizeBytes = 0, int $retentionDays = 0): WingsResponse
     {
         try {
+            if ($this->connection->isWingsRs()) {
+                $response = $this->connection->get("/api/servers/{$serverUuid}/files/trash?per_page=" . self::CALAGOPUS_TRASH_PAGE_SIZE);
+
+                return new WingsResponse(self::normalizeCalagopusTrashList($response), 200);
+            }
+
             $query = http_build_query([
                 'max_size_bytes' => $maxSizeBytes,
                 'retention_days' => $retentionDays,
@@ -564,6 +592,15 @@ class ServerService
     public function restoreTrash(string $serverUuid, array $ids, bool $overwrite = false): WingsResponse
     {
         try {
+            if ($this->connection->isWingsRs()) {
+                $response = $this->connection->post("/api/servers/{$serverUuid}/files/trash/restore", [
+                    'entries' => array_map(static fn ($id): array => ['uuid' => (string) $id], array_values($ids)),
+                    'overwrite' => $overwrite,
+                ]);
+
+                return new WingsResponse($response, 200);
+            }
+
             $this->connection->post("/api/servers/{$serverUuid}/files/trash/restore", [
                 'ids' => $ids,
                 'overwrite' => $overwrite,
@@ -583,6 +620,14 @@ class ServerService
     public function deleteTrashEntries(string $serverUuid, array $ids): WingsResponse
     {
         try {
+            if ($this->connection->isWingsRs()) {
+                $response = $this->connection->post("/api/servers/{$serverUuid}/files/trash/purge", [
+                    'entries' => array_values(array_map('strval', $ids)),
+                ]);
+
+                return new WingsResponse($response, 200);
+            }
+
             $response = $this->connection->post("/api/servers/{$serverUuid}/files/trash/delete", [
                 'ids' => $ids,
             ]);
@@ -605,6 +650,129 @@ class ServerService
         } catch (\Exception $e) {
             return new WingsResponse(['error' => $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * Read one trash entry with its restorations (Calagopus wings-rs).
+     */
+    public function getTrashEntry(string $serverUuid, string $entryId): WingsResponse
+    {
+        try {
+            $response = $this->connection->get("/api/servers/{$serverUuid}/files/trash/" . rawurlencode($entryId));
+            $entry = is_array($response['entry'] ?? null) ? $response['entry'] : [];
+
+            return new WingsResponse(['entry' => $entry === [] ? null : self::normalizeCalagopusTrashEntry($entry)], 200);
+        } catch (WingsRequestException $e) {
+            return new WingsResponse(['error' => $e->getMessage()], $e->getCode() > 0 ? $e->getCode() : 500);
+        } catch (\Exception $e) {
+            return new WingsResponse(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Restore paths from inside a trashed folder (Calagopus wings-rs POST /files/trash/{entry}/restore).
+     *
+     * @param list<array{from: string, to?: string|null}> $files
+     */
+    public function restoreTrashEntryFiles(string $serverUuid, string $entryId, array $files, bool $overwrite = false): WingsResponse
+    {
+        try {
+            $payload = [];
+            foreach ($files as $file) {
+                $row = ['from' => (string) $file['from']];
+                if (($file['to'] ?? '') !== '') {
+                    $row['to'] = $file['to'];
+                }
+                $payload[] = $row;
+            }
+            $response = $this->connection->post(
+                "/api/servers/{$serverUuid}/files/trash/" . rawurlencode($entryId) . '/restore',
+                ['files' => $payload, 'overwrite' => $overwrite]
+            );
+
+            return new WingsResponse($response, 200);
+        } catch (WingsRequestException $e) {
+            return new WingsResponse(['error' => $e->getMessage()], $e->getCode() > 0 ? $e->getCode() : 500);
+        } catch (\Exception $e) {
+            return new WingsResponse(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Move earlier partial restorations back into a trash entry (Calagopus wings-rs POST /files/trash/{entry}/return).
+     *
+     * @param list<string> $restorations
+     */
+    public function returnTrashRestorations(string $serverUuid, string $entryId, array $restorations): WingsResponse
+    {
+        try {
+            $response = $this->connection->post(
+                "/api/servers/{$serverUuid}/files/trash/" . rawurlencode($entryId) . '/return',
+                ['restorations' => array_values(array_map('strval', $restorations))]
+            );
+
+            return new WingsResponse($response, 200);
+        } catch (WingsRequestException $e) {
+            return new WingsResponse(['error' => $e->getMessage()], $e->getCode() > 0 ? $e->getCode() : 500);
+        } catch (\Exception $e) {
+            return new WingsResponse(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Map a Calagopus trash listing onto the FeatherWings shape the panel UI reads.
+     *
+     * @param array<string, mixed> $response
+     *
+     * @return array{entries: list<array<string, mixed>>, total_size: int, total: int}
+     */
+    public static function normalizeCalagopusTrashList(array $response): array
+    {
+        $entries = [];
+        $totalSize = 0;
+        foreach (is_array($response['entries'] ?? null) ? $response['entries'] : [] as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $mapped = self::normalizeCalagopusTrashEntry($entry);
+            $totalSize += (int) $mapped['size'];
+            $entries[] = $mapped;
+        }
+
+        return [
+            'entries' => $entries,
+            'total_size' => $totalSize,
+            'total' => (int) ($response['total'] ?? count($entries)),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $entry
+     *
+     * @return array<string, mixed>
+     */
+    public static function normalizeCalagopusTrashEntry(array $entry): array
+    {
+        $path = '/' . ltrim(str_replace('\\', '/', (string) ($entry['path'] ?? '')), '/');
+        $name = (string) ($entry['name'] ?? '');
+        if ($name === '') {
+            $name = basename($path);
+        }
+        $root = rtrim(str_replace('\\', '/', dirname($path)), '/');
+
+        $mapped = [
+            'id' => (string) ($entry['uuid'] ?? $entry['id'] ?? ''),
+            'original_root' => $root === '' ? '/' : $root,
+            'original_name' => $name,
+            'deleted_at' => (string) ($entry['deleted'] ?? $entry['deleted_at'] ?? ''),
+            'size' => (int) ($entry['size'] ?? 0),
+            'is_directory' => (bool) ($entry['directory'] ?? $entry['is_directory'] ?? false),
+        ];
+        if (isset($entry['restorations']) && is_array($entry['restorations'])) {
+            $mapped['restorations'] = array_values(array_filter($entry['restorations'], 'is_array'));
+        }
+
+        return $mapped;
     }
 
     /**

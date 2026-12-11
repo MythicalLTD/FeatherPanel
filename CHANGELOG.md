@@ -4,6 +4,7 @@
 
 ### Added
 - Schedules 2.0: programmable steps (variables, if / else if / else, wait for state or console line with regex captures, HTTP requests, file write / copy / delete / compress / download / edit, startup variables), weekly cron presets, resource and state run conditions, and a step-by-step run history. by @nayskutzu
+- File editor gets File History (revisions, diff, restore) and optional live collaborative editing; the console gets a Command Snippets bar and an install stop button; wings_rs servers get trash entry details, backup browsing and live daemon feature detection. by @nayskutzu
 - Admin → Servers can filter the server list by status (online, offline, suspended, needs reconciliation, active) with a count per status. (#548) by @nayskutzu
 - WebSpace settings get an optional **Performance** card for WebP/AVIF image optimization and cache headers. by @nayskutzu
 - Server creation can pick the least loaded node automatically. by @nayskutzu

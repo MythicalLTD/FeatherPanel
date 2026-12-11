@@ -20,7 +20,7 @@ import { useRouter } from 'next/navigation';
 import type { OnMount } from '@monaco-editor/react';
 import { filesApi, isFileNotFoundError } from '@/lib/files-api';
 import { toast } from 'sonner';
-import { Save, Loader2, Lock, CheckCircle2, Boxes, Monitor, Smartphone, Sparkles } from 'lucide-react';
+import { Save, Loader2, Lock, CheckCircle2, Boxes, Monitor, Smartphone, Sparkles, History, Users } from 'lucide-react';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { useFileEditorEngine } from '@/hooks/useFileEditorEngine';
@@ -46,6 +46,15 @@ import { safeBack } from '@/lib/safe-back';
 import { joinServerFilePath } from '@/lib/server-switch';
 import { AiHelperDialog, useAiHelperAvailable } from '@/components/server/AiHelperDialog';
 import type { AiHelperRequest } from '@/lib/api/aiEditorHelper';
+import { useServer } from '@/contexts/ServerContext';
+import { useSession } from '@/contexts/SessionContext';
+import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
+import { FileHistorySheet } from '@/components/server/files/FileHistorySheet';
+import { CollaborativeFileEditor } from '@/components/server/files/CollaborativeFileEditor';
+import { CollabPresenceBar } from '@/components/server/files/CollabPresenceBar';
+import { useFileCollaboration } from '@/hooks/useFileCollaboration';
+
+const COLLAB_PREF_KEY = 'featherpanel:file-collab-enabled';
 
 export default function FileEditorPage({
     params,
@@ -116,6 +125,44 @@ function FileEditor({
     const canEdit = hasPermission('file.update');
     const canReadContent = hasPermission('file.read-content');
     const aiHelperAvailable = useAiHelperAvailable();
+
+    const { server } = useServer();
+    const { user } = useSession();
+    const historySupported =
+        canReadContent && supportsDaemonFeature(server?.node?.capabilities, 'file_history', server?.node?.daemon_type);
+    const collabSupported =
+        canReadContent &&
+        supportsDaemonFeature(server?.node?.capabilities, 'file_collaboration', server?.node?.daemon_type);
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const [collabEnabled, setCollabEnabled] = useState(false);
+    useEffect(() => {
+        try {
+            setCollabEnabled(window.localStorage.getItem(COLLAB_PREF_KEY) === '1');
+        } catch {
+            // storage unavailable
+        }
+    }, []);
+    const toggleCollab = useCallback(() => {
+        setCollabEnabled((prev) => {
+            const next = !prev;
+            try {
+                window.localStorage.setItem(COLLAB_PREF_KEY, next ? '1' : '0');
+            } catch {
+                // storage unavailable
+            }
+            return next;
+        });
+    }, []);
+    const collabUser = useMemo(
+        () => ({ uuid: String(user?.id ?? ''), name: user?.username || t('files.collab.you') }),
+        [user?.id, user?.username, t],
+    );
+    const collab = useFileCollaboration({
+        enabled: collabEnabled && collabSupported && Boolean(fullPath),
+        path: fullPath,
+        user: collabUser,
+    });
+    const collabActive = collabEnabled && collabSupported && collab.status === 'synced' && collab.session !== null;
 
     const { fetchWidgets, getWidgets } = usePluginWidgets('server-file-editor');
 
@@ -318,9 +365,29 @@ function FileEditor({
         editorDrafts.set(uuidShort, fullPath, content !== originalContent ? content : null);
     }, [content, originalContent, loading, fullPath, uuidShort]);
 
+    // Fall back to normal editing when live collaboration cannot start or drops.
+    useEffect(() => {
+        if (collabEnabled && collabSupported && collab.status === 'error') {
+            toast.warning(t('files.collab.fallback'));
+            setCollabEnabled(false);
+        }
+    }, [collabEnabled, collabSupported, collab.status, t]);
+
+    useEffect(() => {
+        if (collab.lastSavedAt) {
+            setOriginalContent(content);
+            toast.success(t('files.collab.saved'));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [collab.lastSavedAt]);
+
     const handleSave = useCallback(
         async (newContent?: string) => {
             if (!canEdit) return;
+            if (collabActive && newContent === undefined) {
+                if (!collab.save()) toast.error(t('files.editor.save_error'));
+                return;
+            }
 
             const contentToSave = newContent ?? content;
             setSaving(true);
@@ -339,7 +406,7 @@ function FileEditor({
                 setSaving(false);
             }
         },
-        [canEdit, content, uuidShort, fullPath, t],
+        [canEdit, content, uuidShort, fullPath, t, collabActive, collab],
     );
 
     useSaveShortcut(
@@ -347,7 +414,7 @@ function FileEditor({
             void handleSave();
         },
         {
-            enabled: canEdit && content !== originalContent,
+            enabled: canEdit && (collabActive ? collab.dirty : content !== originalContent),
             disabled: saving,
         },
     );
@@ -505,15 +572,42 @@ function FileEditor({
                             fileName={fileName}
                             directory={directory}
                             engineLabel={editorEngineLabel}
-                            dirty={content !== originalContent}
+                            dirty={collabActive ? collab.dirty : content !== originalContent}
                             saving={saving}
                         />
                         <div className='flex flex-wrap items-center gap-2 sm:justify-end sm:gap-3'>
+                            {collabSupported && (
+                                <Button
+                                    size='sm'
+                                    variant={collabEnabled ? 'default' : 'outline'}
+                                    className='gap-2'
+                                    onClick={toggleCollab}
+                                    aria-pressed={collabEnabled}
+                                    data-testid='collab-toggle'
+                                    title={collabEnabled ? t('files.collab.disable') : t('files.collab.enable')}
+                                >
+                                    <Users className='h-4 w-4' />
+                                    <span className='hidden sm:inline'>{t('files.collab.toggle')}</span>
+                                </Button>
+                            )}
+                            {historySupported && (
+                                <Button
+                                    size='sm'
+                                    variant='outline'
+                                    className='gap-2'
+                                    onClick={() => setHistoryOpen(true)}
+                                    data-testid='file-history-open'
+                                >
+                                    <History className='h-4 w-4' />
+                                    <span className='hidden sm:inline'>{t('files.history.open')}</span>
+                                </Button>
+                            )}
                             <Button
                                 size='sm'
                                 variant='outline'
                                 className='gap-2'
                                 onClick={toggleEngine}
+                                disabled={collabActive}
                                 title={
                                     engine === 'monaco'
                                         ? t('files.editor.switch_to_codemirror')
@@ -612,7 +706,7 @@ function FileEditor({
                                 className='bg-primary hover:bg-primary/90 text-primary-foreground transition-all active:scale-95'
                                 size='sm'
                                 onClick={() => handleSave()}
-                                disabled={saving || content === originalContent}
+                                disabled={saving || (collabActive ? !collab.dirty : content === originalContent)}
                             >
                                 {saving ? (
                                     <>
@@ -631,23 +725,64 @@ function FileEditor({
                             </Button>
                         </div>
                     </div>
+                    {collabEnabled && collabSupported && (
+                        <CollabPresenceBar
+                            status={collab.status}
+                            participants={collab.participants}
+                            dirty={collab.dirty}
+                            conflict={collab.conflict !== null}
+                            canEdit={canEdit}
+                            onForceSave={() => collab.save(true)}
+                            onReload={() => collab.reload()}
+                        />
+                    )}
                     <div className='relative h-full min-h-[50vh] w-full flex-1 sm:min-h-0'>
                         <div className='absolute inset-0'>
-                            <FileTextEditor
-                                engine={engine}
-                                fileName={fileName}
-                                path={fullPath}
-                                content={content}
-                                canEdit={canEdit}
-                                theme={theme}
-                                onChange={setContent}
-                                onMonacoMount={handleEditorMount}
-                            />
+                            {collabActive && collab.session ? (
+                                <CollaborativeFileEditor
+                                    key={collab.session.generation}
+                                    session={collab.session}
+                                    fileName={fileName}
+                                    canEdit={canEdit}
+                                    theme={theme}
+                                    onTextChange={setContent}
+                                />
+                            ) : (
+                                <FileTextEditor
+                                    engine={engine}
+                                    fileName={fileName}
+                                    path={fullPath}
+                                    content={content}
+                                    canEdit={canEdit}
+                                    theme={theme}
+                                    onChange={setContent}
+                                    onMonacoMount={handleEditorMount}
+                                />
+                            )}
                         </div>
                     </div>
                 </div>
             )}
             <WidgetRenderer widgets={getWidgets('server-file-editor', 'bottom-of-page')} />
+            {historySupported && (
+                <FileHistorySheet
+                    open={historyOpen}
+                    onOpenChange={setHistoryOpen}
+                    uuidShort={uuidShort}
+                    path={fullPath}
+                    currentContent={content}
+                    canRestore={canEdit}
+                    theme={theme}
+                    onRestored={(restored) => {
+                        if (collabActive) {
+                            collab.reload();
+                        } else {
+                            setContent(restored);
+                            setOriginalContent(restored);
+                        }
+                    }}
+                />
+            )}
             <AiHelperDialog
                 uuidShort={uuidShort}
                 open={aiOpen}

@@ -46,6 +46,8 @@ class DaemonCapabilities
     public const FEATURE_CONTAINER_EXEC = 'container_exec';
     public const FEATURE_SYSTEM_LOGS = 'system_logs';
     public const FEATURE_INSTALL_ABORT = 'install_abort';
+    /** Daemon can abort a running backup (POST /api/servers/{server}/backup/{backup}/abort). */
+    public const FEATURE_BACKUP_ABORT = 'backup_abort';
     public const FEATURE_DIRECTORY_DOWNLOAD = 'directory_download';
     public const FEATURE_FILE_OP_PROGRESS = 'file_op_progress';
     public const FEATURE_BACKUP_BROWSE = 'backup_browse';
@@ -98,6 +100,7 @@ class DaemonCapabilities
         self::FEATURE_CONTAINER_EXEC,
         self::FEATURE_SYSTEM_LOGS,
         self::FEATURE_INSTALL_ABORT,
+        self::FEATURE_BACKUP_ABORT,
         self::FEATURE_DIRECTORY_DOWNLOAD,
         self::FEATURE_FILE_OP_PROGRESS,
         self::FEATURE_BACKUP_BROWSE,
@@ -139,6 +142,7 @@ class DaemonCapabilities
             self::FEATURE_RECONCILE,
             self::FEATURE_DEAUTHORIZE,
             self::FEATURE_CONTAINER_EXEC,
+            self::FEATURE_FILE_OP_PROGRESS,
             self::FEATURE_FILE_HISTORY,
             self::FEATURE_FILE_COLLABORATION,
             self::FEATURE_INSTALL_EXIT_CODE,
@@ -157,6 +161,8 @@ class DaemonCapabilities
             self::FEATURE_ARCHIVE_BROWSE,
             self::FEATURE_SYSTEM_LOGS,
             self::FEATURE_INSTALL_ABORT,
+            self::FEATURE_BACKUP_ABORT,
+            self::FEATURE_TRASH,
             self::FEATURE_DIRECTORY_DOWNLOAD,
             self::FEATURE_FILE_OP_PROGRESS,
             self::FEATURE_BACKUP_BROWSE,
@@ -171,7 +177,18 @@ class DaemonCapabilities
         ],
     ];
 
+    /** @var (callable(array<string, mixed>): mixed)|null */
+    private static $liveFeatureResolver;
+
     private string $type;
+
+    /**
+     * Features reported live by the daemon (GET /api/system "features"), keyed by feature name.
+     * Only keys from ALL_FEATURES are kept; anything not reported falls back to the static matrix.
+     *
+     * @var array<string, bool>
+     */
+    private array $live = [];
 
     private function __construct(string $type)
     {
@@ -188,7 +205,89 @@ class DaemonCapabilities
      */
     public static function fromNode(array $node): self
     {
-        return new self((string) ($node['daemon_type'] ?? self::TYPE_FEATHERWINGS));
+        $caps = new self((string) ($node['daemon_type'] ?? self::TYPE_FEATHERWINGS));
+
+        $raw = $node['live_features'] ?? null;
+        if ($raw === null) {
+            $resolver = self::$liveFeatureResolver ?? [DaemonFeatureProbe::class, 'cachedForNode'];
+            try {
+                $raw = $resolver($node);
+            } catch (\Throwable) {
+                $raw = null;
+            }
+        }
+
+        return $raw === null ? $caps : $caps->withLiveFeatures($raw);
+    }
+
+    /**
+     * Override how fromNode() looks up live daemon features (tests, CLI). Pass null to restore the default cache lookup.
+     *
+     * @param (callable(array<string, mixed>): mixed)|null $resolver
+     */
+    public static function setLiveFeatureResolver(?callable $resolver): void
+    {
+        self::$liveFeatureResolver = $resolver;
+    }
+
+    /**
+     * Return a copy that prefers the features the daemon reported over the static matrix.
+     *
+     * Accepts the daemon map ({"file_op_progress": true}) or a plain list of enabled feature names.
+     */
+    public function withLiveFeatures(mixed $features): self
+    {
+        $copy = clone $this;
+        $copy->live = array_merge($this->live, self::normalizeLiveFeatures($features));
+
+        return $copy;
+    }
+
+    /**
+     * Keep only known feature keys with boolean-ish values.
+     *
+     * @return array<string, bool>
+     */
+    public static function normalizeLiveFeatures(mixed $features): array
+    {
+        if (!is_array($features)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($features as $key => $value) {
+            if (is_int($key)) {
+                if (is_string($value) && in_array($value, self::ALL_FEATURES, true)) {
+                    $out[$value] = true;
+                }
+                continue;
+            }
+            if (!in_array($key, self::ALL_FEATURES, true)) {
+                continue;
+            }
+            if (is_bool($value)) {
+                $out[$key] = $value;
+            } elseif (is_int($value) || (is_string($value) && in_array(strtolower($value), ['0', '1', 'true', 'false'], true))) {
+                $out[$key] = in_array(strtolower((string) $value), ['1', 'true'], true);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Features the daemon reported live (only known keys).
+     *
+     * @return array<string, bool>
+     */
+    public function liveFeatures(): array
+    {
+        return $this->live;
+    }
+
+    public function hasLiveFeatures(): bool
+    {
+        return $this->live !== [];
     }
 
     public static function isValidType(string $type): bool
@@ -218,6 +317,18 @@ class DaemonCapabilities
 
     public function supports(string $feature): bool
     {
+        if (array_key_exists($feature, $this->live)) {
+            return $this->live[$feature];
+        }
+
+        return in_array($feature, self::MATRIX[$this->type] ?? [], true);
+    }
+
+    /**
+     * Static matrix value, ignoring anything the daemon reported live.
+     */
+    public function supportsStatically(string $feature): bool
+    {
         return in_array($feature, self::MATRIX[$this->type] ?? [], true);
     }
 
@@ -226,7 +337,14 @@ class DaemonCapabilities
      */
     public function features(): array
     {
-        return self::MATRIX[$this->type] ?? [];
+        $out = [];
+        foreach (self::ALL_FEATURES as $feature) {
+            if ($this->supports($feature)) {
+                $out[] = $feature;
+            }
+        }
+
+        return $out;
     }
 
     /**

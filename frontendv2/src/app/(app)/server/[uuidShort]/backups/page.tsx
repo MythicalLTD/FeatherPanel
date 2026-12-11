@@ -39,6 +39,7 @@ import {
     Download,
     AlertTriangle,
     Info,
+    FolderOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -49,6 +50,8 @@ import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { DatabaseDumpsPanel } from '@/components/server/backup/DatabaseDumpsPanel';
 import { BackupStorageBadge } from '@/components/server/backup/BackupStorageBadge';
+import { BackupBrowseSheet } from '@/components/server/backup/BackupBrowseSheet';
+import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
 import { cn, formatMib } from '@/lib/utils';
 import { triggerSignedUrlDownload } from '@/lib/trigger-signed-download';
 import { formatBackupLimitLabel, isBackupLimitDisabled } from '@/lib/server-utils';
@@ -122,6 +125,8 @@ export default function ServerBackupsPage() {
     const canRestore = hasPermission('backup.restore');
     const canDownload = hasPermission('backup.download');
     const canDelete = hasPermission('backup.delete');
+    const canBrowseFiles = hasPermission('file.read');
+    const [browseBackup, setBrowseBackup] = useState<BackupItem | null>(null);
 
     const [backups, setBackups] = useState<BackupItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -761,6 +766,21 @@ export default function ServerBackupsPage() {
                                                 },
                                             },
                                             {
+                                                label: t('serverBackups.browse.action'),
+                                                icon: FolderOpen,
+                                                hidden: !(
+                                                    canBrowseFiles &&
+                                                    backup.is_successful === 1 &&
+                                                    !storageGone(backup) &&
+                                                    supportsDaemonFeature(
+                                                        server?.node?.capabilities,
+                                                        'backup_browse',
+                                                        server?.node?.daemon_type,
+                                                    )
+                                                ),
+                                                onClick: () => setBrowseBackup(backup),
+                                            },
+                                            {
                                                 label: t('serverBackups.download'),
                                                 icon: Download,
                                                 hidden: !(
@@ -970,6 +990,14 @@ export default function ServerBackupsPage() {
                         setActionLoading(false);
                     }
                 }}
+            />
+            <BackupBrowseSheet
+                open={browseBackup !== null}
+                onOpenChange={(open) => !open && setBrowseBackup(null)}
+                uuidShort={uuidShort}
+                backupUuid={browseBackup?.uuid ?? null}
+                backupName={browseBackup?.name ?? ''}
+                canDownload={hasPermission('file.read-content')}
             />
             <ServerPageTips page='backups' />
         </div>

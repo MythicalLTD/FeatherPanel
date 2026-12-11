@@ -30,6 +30,8 @@ import { TrashList } from '../components/trash/TrashList';
 import { TrashActionToolbar } from '../components/trash/TrashActionToolbar';
 import { EmptyTrashDialog } from '../components/dialogs/EmptyTrashDialog';
 import { RestoreTrashDialog } from '../components/dialogs/RestoreTrashDialog';
+import { TrashEntryDetailsDialog } from '../components/dialogs/TrashEntryDetailsDialog';
+import type { TrashEntry } from '@/lib/files-api';
 import { ArrowLeft } from 'lucide-react';
 import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
 import { getApiErrorMessage } from '@/lib/api-errors';
@@ -47,6 +49,7 @@ export default function ServerTrashPage({ params }: { params: Promise<{ uuidShor
     const [emptyOpen, setEmptyOpen] = useState(false);
     const [restoreOpen, setRestoreOpen] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [detailEntry, setDetailEntry] = useState<TrashEntry | null>(null);
 
     const trashEnabled =
         isEnabled(settings?.file_trash_enabled) &&
@@ -177,6 +180,16 @@ export default function ServerTrashPage({ params }: { params: Promise<{ uuidShor
                 selectedIds={selected}
                 onToggle={toggleSelect}
                 onToggleAll={toggleSelectAll}
+                onOpenDetails={server?.node?.daemon_type === 'wings_rs' ? setDetailEntry : undefined}
+            />
+
+            <TrashEntryDetailsDialog
+                open={detailEntry !== null}
+                onOpenChange={(open) => !open && setDetailEntry(null)}
+                uuidShort={uuidShort}
+                entry={detailEntry}
+                canRestore={canUpdate}
+                onChanged={() => void refresh()}
             />
 
             <RestoreTrashDialog

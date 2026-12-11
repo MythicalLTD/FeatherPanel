@@ -2902,6 +2902,409 @@ class ServerFilesController
     }
 
     /**
+     * Read one trash entry including its partial restorations (Calagopus wings-rs).
+     */
+    public function getTrashEntry(Request $request, string $serverUuid, string $entryId): Response
+    {
+        try {
+            $user = $this->validateUser($request);
+            $server = $this->validateServer($serverUuid);
+            $node = $this->validateNode($server['node_id']);
+
+            $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::FILE_READ);
+            if ($permissionCheck !== null) {
+                return $permissionCheck;
+            }
+
+            $denied = $this->guardTrashEntryRequest($node, $entryId);
+            if ($denied !== null) {
+                return $denied;
+            }
+
+            $response = $this->createWingsConnection($node)->getServer()->getTrashEntry($server['uuid'], $entryId);
+            if (!$response->isSuccessful()) {
+                return ApiResponse::error('Failed to load trash entry: ' . $response->getError(), 'WINGS_ERROR', $response->getStatusCode());
+            }
+
+            return ApiResponse::success($response->getData(), 'Trash entry loaded');
+        } catch (\Exception $e) {
+            return $this->handleWingsError($e, 'load trash entry');
+        }
+    }
+
+    /**
+     * Restore paths from inside a trashed folder (Calagopus wings-rs).
+     */
+    public function restoreTrashEntryFiles(Request $request, string $serverUuid, string $entryId): Response
+    {
+        try {
+            $user = $this->validateUser($request);
+            $server = $this->validateServer($serverUuid);
+            $node = $this->validateNode($server['node_id']);
+
+            $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::FILE_UPDATE);
+            if ($permissionCheck !== null) {
+                return $permissionCheck;
+            }
+
+            $denied = $this->guardTrashEntryRequest($node, $entryId);
+            if ($denied !== null) {
+                return $denied;
+            }
+
+            $data = $this->validateJsonBody($request, ['files']);
+            $files = [];
+            foreach ($data['files'] as $file) {
+                $from = is_array($file) ? ($file['from'] ?? null) : $file;
+                if (!is_string($from) || trim($from) === '' || str_contains($from, '..')) {
+                    return ApiResponse::error('Each file needs a valid "from" path', 'INVALID_FILES', 400);
+                }
+                $row = ['from' => $from];
+                $to = is_array($file) ? ($file['to'] ?? null) : null;
+                if (is_string($to) && $to !== '') {
+                    if (str_contains($to, '..')) {
+                        return ApiResponse::error('Invalid restore destination', 'INVALID_FILES', 400);
+                    }
+                    $row['to'] = $to;
+                }
+                $files[] = $row;
+            }
+            if ($files === [] || count($files) > 500) {
+                return ApiResponse::error('Provide between 1 and 500 files', 'INVALID_FILES', 400);
+            }
+
+            $overwrite = !empty($data['overwrite']);
+            $response = $this->createWingsConnection($node)->getServer()->restoreTrashEntryFiles($server['uuid'], $entryId, $files, $overwrite);
+            if (!$response->isSuccessful()) {
+                return ApiResponse::error('Failed to restore files: ' . $response->getError(), 'WINGS_ERROR', $response->getStatusCode());
+            }
+
+            $this->logActivity($server, $node, 'trash_restored', [
+                'entry' => $entryId,
+                'files' => array_column($files, 'from'),
+                'count' => count($files),
+            ], $user);
+
+            return ApiResponse::success($response->getData(), 'Files restored successfully');
+        } catch (\Exception $e) {
+            return $this->handleWingsError($e, 'restore trash entry files');
+        }
+    }
+
+    /**
+     * Put earlier partial restorations back into a trash entry (Calagopus wings-rs).
+     */
+    public function returnTrashRestorations(Request $request, string $serverUuid, string $entryId): Response
+    {
+        try {
+            $user = $this->validateUser($request);
+            $server = $this->validateServer($serverUuid);
+            $node = $this->validateNode($server['node_id']);
+
+            $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::FILE_DELETE);
+            if ($permissionCheck !== null) {
+                return $permissionCheck;
+            }
+
+            $denied = $this->guardTrashEntryRequest($node, $entryId);
+            if ($denied !== null) {
+                return $denied;
+            }
+
+            $data = $this->validateJsonBody($request, ['ids']);
+            $ids = [];
+            foreach ($data['ids'] as $id) {
+                if (!is_string($id) || !self::isUuidString($id)) {
+                    return ApiResponse::error('Invalid restoration id', 'INVALID_IDS', 400);
+                }
+                $ids[] = $id;
+            }
+            if ($ids === [] || count($ids) > 500) {
+                return ApiResponse::error('Provide between 1 and 500 restoration ids', 'INVALID_IDS', 400);
+            }
+
+            $response = $this->createWingsConnection($node)->getServer()->returnTrashRestorations($server['uuid'], $entryId, $ids);
+            if (!$response->isSuccessful()) {
+                return ApiResponse::error('Failed to move files back to trash: ' . $response->getError(), 'WINGS_ERROR', $response->getStatusCode());
+            }
+
+            $this->logActivity($server, $node, 'files_trashed', [
+                'entry' => $entryId,
+                'restorations' => $ids,
+                'count' => count($ids),
+            ], $user);
+
+            return ApiResponse::success($response->getData(), 'Files moved back to trash');
+        } catch (\Exception $e) {
+            return $this->handleWingsError($e, 'return trash restorations');
+        }
+    }
+
+    /**
+     * List saved revisions of a file (file history).
+     */
+    public function listFileRevisions(Request $request, string $serverUuid): Response
+    {
+        try {
+            $user = $this->validateUser($request);
+            $server = $this->validateServer($serverUuid);
+            $node = $this->validateNode($server['node_id']);
+
+            $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::FILE_READ_CONTENT);
+            if ($permissionCheck !== null) {
+                return $permissionCheck;
+            }
+
+            if (!DaemonCapabilities::fromNode($node)->supports(DaemonCapabilities::FEATURE_FILE_HISTORY)) {
+                return DaemonCapabilities::unsupportedResponse($node, DaemonCapabilities::FEATURE_FILE_HISTORY);
+            }
+
+            $file = $this->validRevisionFile($request->query->get('file'));
+            if ($file === null) {
+                return ApiResponse::error('Missing or invalid file parameter', 'INVALID_FILE', 400);
+            }
+
+            $response = $this->createWingsConnection($node)->getServer()->getFileRevisions($server['uuid'], $file);
+            if (!$response->isSuccessful()) {
+                return ApiResponse::error('Failed to list file revisions: ' . $response->getError(), 'WINGS_ERROR', $response->getStatusCode());
+            }
+
+            $data = $response->getData();
+
+            return ApiResponse::success([
+                'file' => $file,
+                'revisions' => self::mapFileRevisions(is_array($data) ? ($data['revisions'] ?? []) : []),
+            ], 'File revisions loaded');
+        } catch (\Exception $e) {
+            return $this->handleWingsError($e, 'list file revisions');
+        }
+    }
+
+    /**
+     * Read the contents of one saved file revision.
+     */
+    public function getFileRevision(Request $request, string $serverUuid, string $revisionId): Response
+    {
+        try {
+            $user = $this->validateUser($request);
+            $server = $this->validateServer($serverUuid);
+            $node = $this->validateNode($server['node_id']);
+
+            $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::FILE_READ_CONTENT);
+            if ($permissionCheck !== null) {
+                return $permissionCheck;
+            }
+
+            if (!DaemonCapabilities::fromNode($node)->supports(DaemonCapabilities::FEATURE_FILE_HISTORY)) {
+                return DaemonCapabilities::unsupportedResponse($node, DaemonCapabilities::FEATURE_FILE_HISTORY);
+            }
+
+            $id = ctype_digit($revisionId) ? (int) $revisionId : 0;
+            $file = $this->validRevisionFile($request->query->get('file'));
+            if ($id <= 0 || $file === null) {
+                return ApiResponse::error('Missing or invalid revision', 'INVALID_REVISION', 400);
+            }
+
+            $content = $this->readRevisionContent($node, (string) $server['uuid'], $id, $file);
+            if ($content instanceof Response) {
+                return $content;
+            }
+
+            return ApiResponse::success([
+                'id' => $id,
+                'file' => $file,
+                'content' => $content,
+                'size' => strlen($content),
+            ], 'File revision loaded');
+        } catch (\Exception $e) {
+            return $this->handleWingsError($e, 'load file revision');
+        }
+    }
+
+    /**
+     * Write a saved revision back over the current file.
+     */
+    public function restoreFileRevision(Request $request, string $serverUuid, string $revisionId): Response
+    {
+        try {
+            $user = $this->validateUser($request);
+            $server = $this->validateServer($serverUuid);
+            $node = $this->validateNode($server['node_id']);
+
+            $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::FILE_UPDATE);
+            if ($permissionCheck !== null) {
+                return $permissionCheck;
+            }
+
+            if (!DaemonCapabilities::fromNode($node)->supports(DaemonCapabilities::FEATURE_FILE_HISTORY)) {
+                return DaemonCapabilities::unsupportedResponse($node, DaemonCapabilities::FEATURE_FILE_HISTORY);
+            }
+
+            $data = $this->validateJsonBody($request, ['file']);
+            $id = ctype_digit($revisionId) ? (int) $revisionId : 0;
+            $file = $this->validRevisionFile($data['file']);
+            if ($id <= 0 || $file === null) {
+                return ApiResponse::error('Missing or invalid revision', 'INVALID_REVISION', 400);
+            }
+
+            $content = $this->readRevisionContent($node, (string) $server['uuid'], $id, $file);
+            if ($content instanceof Response) {
+                return $content;
+            }
+
+            $write = $this->createWingsConnection($node)->getServer()->writeFile($server['uuid'], $file, $content);
+            if (!$write->isSuccessful()) {
+                return ApiResponse::error('Failed to restore revision: ' . $write->getError(), 'WINGS_ERROR', $write->getStatusCode());
+            }
+
+            $this->logActivity($server, $node, 'file_revision_restored', [
+                'file' => $file,
+                'revision' => $id,
+            ], $user);
+
+            return ApiResponse::success(['id' => $id, 'file' => $file, 'size' => strlen($content)], 'File revision restored');
+        } catch (\Exception $e) {
+            return $this->handleWingsError($e, 'restore file revision');
+        }
+    }
+
+    /**
+     * Cancel a running background file operation (archive, extract, pull, copy).
+     */
+    public function cancelFileOperation(Request $request, string $serverUuid, string $operationId): Response
+    {
+        try {
+            $user = $this->validateUser($request);
+            $server = $this->validateServer($serverUuid);
+            $node = $this->validateNode($server['node_id']);
+
+            $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::FILE_UPDATE);
+            if ($permissionCheck !== null) {
+                return $permissionCheck;
+            }
+
+            if (!DaemonCapabilities::fromNode($node)->supports(DaemonCapabilities::FEATURE_FILE_OP_PROGRESS)) {
+                return DaemonCapabilities::unsupportedResponse($node, DaemonCapabilities::FEATURE_FILE_OP_PROGRESS);
+            }
+
+            if (preg_match('/^[A-Za-z0-9_-]{1,128}$/', $operationId) !== 1) {
+                return ApiResponse::error('Invalid operation id', 'INVALID_OPERATION', 400);
+            }
+
+            $response = $this->createWingsConnection($node)->getServer()->cancelFileOperation($server['uuid'], $operationId);
+            if (!$response->isSuccessful()) {
+                return ApiResponse::error('Failed to cancel the file operation: ' . $response->getError(), 'WINGS_ERROR', $response->getStatusCode());
+            }
+
+            $this->logActivity($server, $node, 'file_operation_cancelled', ['operation' => $operationId], $user);
+
+            return ApiResponse::success([], 'File operation cancelled');
+        } catch (\Exception $e) {
+            return $this->handleWingsError($e, 'cancel file operation');
+        }
+    }
+
+    /**
+     * @param array<int, mixed> $raw
+     *
+     * @return list<array{id: int, user: array{uuid: string, username: string, avatar: mixed}|null, size: int, is_snapshot: bool, created: string}>
+     */
+    public static function mapFileRevisions(array $raw, ?callable $userLookup = null): array
+    {
+        $lookup = $userLookup ?? static fn (string $uuid): ?array => \App\Chat\User::getUserByUuid($uuid) ?: null;
+        $users = [];
+        $out = [];
+        foreach ($raw as $rev) {
+            if (!is_array($rev)) {
+                continue;
+            }
+            $userPayload = null;
+            $userId = $rev['user'] ?? null;
+            if (is_string($userId) && $userId !== '') {
+                if (!array_key_exists($userId, $users)) {
+                    $found = $lookup($userId);
+                    $users[$userId] = is_array($found) ? [
+                        'uuid' => $userId,
+                        'username' => (string) ($found['username'] ?? ''),
+                        'avatar' => $found['avatar'] ?? null,
+                    ] : null;
+                }
+                $userPayload = $users[$userId];
+            }
+            $created = $rev['created'] ?? $rev['created_at'] ?? '';
+            $out[] = [
+                'id' => (int) ($rev['id'] ?? 0),
+                'user' => $userPayload,
+                'size' => (int) ($rev['size'] ?? 0),
+                'is_snapshot' => (bool) ($rev['is_snapshot'] ?? false),
+                'created' => is_scalar($created) ? (string) $created : '',
+            ];
+        }
+        usort($out, static fn (array $a, array $b): int => $b['id'] <=> $a['id']);
+
+        return $out;
+    }
+
+    public static function isUuidString(string $value): bool
+    {
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) === 1;
+    }
+
+    /**
+     * @param array<string, mixed> $node
+     */
+    private function guardTrashEntryRequest(array $node, string $entryId): ?Response
+    {
+        if (!$this->isFileTrashEnabled()) {
+            return ApiResponse::error('File trash is disabled on this panel', 'TRASH_DISABLED', 403);
+        }
+
+        $caps = DaemonCapabilities::fromNode($node);
+        if (!$caps->supports(DaemonCapabilities::FEATURE_TRASH) || !$caps->isWingsRs()) {
+            return DaemonCapabilities::unsupportedResponse($node, DaemonCapabilities::FEATURE_TRASH);
+        }
+
+        if (!self::isUuidString($entryId)) {
+            return ApiResponse::error('Invalid trash entry id', 'INVALID_ENTRY', 400);
+        }
+
+        return null;
+    }
+
+    private function validRevisionFile(mixed $file): ?string
+    {
+        if (!is_string($file)) {
+            return null;
+        }
+        $file = trim($file);
+        if ($file === '' || strlen($file) > 4096 || str_contains($file, "\0")) {
+            return null;
+        }
+        foreach (explode('/', str_replace('\\', '/', $file)) as $segment) {
+            if ($segment === '..') {
+                return null;
+            }
+        }
+
+        return '/' . ltrim($file, '/');
+    }
+
+    /**
+     * @param array<string, mixed> $node
+     */
+    private function readRevisionContent(array $node, string $serverUuid, int $id, string $file): string | Response
+    {
+        $response = $this->createWingsConnection($node)->getServer()->getFileRevisionContents($serverUuid, $id, $file);
+        if (!$response->isSuccessful()) {
+            $status = $response->getStatusCode();
+
+            return ApiResponse::error('Revision not found', 'REVISION_NOT_FOUND', $status >= 400 && $status < 600 ? $status : 404);
+        }
+
+        return $response->getRawBody();
+    }
+
+    /**
      * Helper method to validate user authentication.
      */
     private function validateUser(Request $request): array

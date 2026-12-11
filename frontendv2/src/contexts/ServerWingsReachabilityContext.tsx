@@ -15,9 +15,18 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useServer } from '@/contexts/ServerContext';
 import { useWingsWebSocket } from '@/hooks/useWingsWebSocket';
+import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
+import { fileOperationsApi } from '@/lib/server-files-extras-api';
+
+export interface WingsSocketMessage {
+    event: string;
+    args?: unknown[];
+}
+
+type WingsMessageListener = (message: WingsSocketMessage) => void;
 
 type WingsReachabilityStatus = 'connecting' | 'connected' | 'disconnected' | 'error' | 'idle';
 
@@ -25,12 +34,18 @@ interface ServerWingsReachabilityContextValue {
     connectionStatus: WingsReachabilityStatus;
     canConnect: boolean;
     isNodeUnreachable: boolean;
+    /** Send a raw event on the shared server socket (collaborative editing). */
+    sendEvent: (event: string, args: string[]) => boolean;
+    /** Listen to socket events the console does not handle itself. Returns an unsubscribe function. */
+    subscribe: (listener: WingsMessageListener) => () => void;
 }
 
 const ServerWingsReachabilityContext = createContext<ServerWingsReachabilityContextValue>({
     connectionStatus: 'idle',
     canConnect: false,
     isNodeUnreachable: false,
+    sendEvent: () => false,
+    subscribe: () => () => undefined,
 });
 
 export function useServerWingsReachability() {
@@ -57,11 +72,40 @@ export function ServerWingsReachabilityProvider({ children }: { children: ReactN
         [setLiveStatus],
     );
 
-    const { connectionStatus, requestStats } = useWingsWebSocket({
-        serverUuid: server?.uuidShort || '',
+    const listenersRef = useRef(new Set<WingsMessageListener>());
+    const handleMessage = useCallback((message: WingsSocketMessage) => {
+        for (const listener of listenersRef.current) {
+            try {
+                listener(message);
+            } catch (error) {
+                console.error('[Wings WS] listener failed', error);
+            }
+        }
+    }, []);
+    const subscribe = useCallback((listener: WingsMessageListener) => {
+        listenersRef.current.add(listener);
+        return () => {
+            listenersRef.current.delete(listener);
+        };
+    }, []);
+
+    const uuidShort = server?.uuidShort || '';
+    const canCancelFileOperations =
+        Boolean(uuidShort) &&
+        hasPermission('file.update') &&
+        supportsDaemonFeature(server?.node?.capabilities, 'file_op_progress', server?.node?.daemon_type);
+    const cancelFileOperation = useCallback(
+        (operationId: string) => fileOperationsApi.cancel(uuidShort, operationId),
+        [uuidShort],
+    );
+
+    const { connectionStatus, requestStats, sendEvent } = useWingsWebSocket({
+        serverUuid: uuidShort,
         connect: canConnect,
         onStatus: handleStatus,
         onStats: handleStats,
+        onMessage: handleMessage,
+        onCancelFileOperation: canCancelFileOperations ? cancelFileOperation : undefined,
     });
 
     // Ask once per connection for the current state; the daemon pushes changes afterwards.
@@ -75,8 +119,10 @@ export function ServerWingsReachabilityProvider({ children }: { children: ReactN
             connectionStatus: status,
             canConnect,
             isNodeUnreachable: canConnect && (connectionStatus === 'disconnected' || connectionStatus === 'error'),
+            sendEvent,
+            subscribe,
         };
-    }, [canConnect, connectionStatus]);
+    }, [canConnect, connectionStatus, sendEvent, subscribe]);
 
     return <ServerWingsReachabilityContext.Provider value={value}>{children}</ServerWingsReachabilityContext.Provider>;
 }

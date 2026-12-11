@@ -1880,6 +1880,7 @@ class NodesController
 
             // Get current Wings version
             $systemInfo = $wings->getSystem()->getSystemInfo();
+            \App\Helpers\DaemonFeatureProbe::remember((int) $node['id'], $systemInfo['features'] ?? null);
             $currentVersion = $systemInfo['version'] ?? '';
 
             if (empty($currentVersion)) {

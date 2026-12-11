@@ -1934,7 +1934,10 @@
             "SPELL_GIT_REPOSITORY_CREATE_FAILED": "Failed to add the Git repository.",
             "SPELL_GIT_REPOSITORY_DELETE_FAILED": "Failed to delete the Git repository.",
             "SPELL_GIT_REPOSITORY_NOT_FOUND": "Git repository not found.",
-            "SPELL_GIT_REPOSITORY_UPDATE_FAILED": "Failed to update the Git repository."
+            "SPELL_GIT_REPOSITORY_UPDATE_FAILED": "Failed to update the Git repository.",
+            "INVALID_ENTRY": "Invalid trash entry",
+            "INVALID_OPERATION": "Invalid file operation",
+            "INVALID_REVISION": "Missing or invalid revision"
         },
         "global": {}
     },
@@ -3670,6 +3673,45 @@
                 "memory": "Memory",
                 "disk": "Disk",
                 "peak": "Peak {value}"
+            },
+            "install_abort": {
+                "title": "Installing server",
+                "description": "The install script is running. You can stop it if it hangs."
+            },
+            "snippets": {
+                "title": "Snippets",
+                "search": "Search snippets",
+                "empty": "No snippets yet. Save commands you run often.",
+                "no_match": "No snippets match.",
+                "add": "New",
+                "manage": "Manage",
+                "manage_title": "Command snippets",
+                "manage_description": "Snippets are saved to your account and shown on every server they apply to.",
+                "run": "Run",
+                "ran": "Sent {name}",
+                "not_connected": "Connect to the console to run snippets.",
+                "edit": "Edit",
+                "delete": "Delete",
+                "delete_title": "Delete snippet",
+                "delete_confirm": "Delete the snippet {name}?",
+                "create_title": "New snippet",
+                "edit_title": "Edit snippet",
+                "form_description": "Each line is sent to the console as its own command.",
+                "name": "Name",
+                "name_placeholder": "e.g. Save world",
+                "command": "Command",
+                "command_placeholder": "save-all",
+                "command_help": "Use one line per command.",
+                "only_this_spell": "Only show on servers with this spell",
+                "only_this_spell_help": "Leave off to show it on every server.",
+                "spell_limited": "Spell only",
+                "required": "Name and command are required",
+                "created": "Snippet saved",
+                "updated": "Snippet updated",
+                "deleted": "Snippet deleted",
+                "save_error": "Could not save the snippet",
+                "delete_error": "Could not delete the snippet",
+                "load_error": "Could not load your snippets"
             }
         },
         "crash": {
@@ -5408,6 +5450,18 @@
             "uncounted": "+{count} on your storage",
             "limitHint": "Backups on your own storage do not count toward this limit, so you can still pick one of your storages.",
             "limitOwnStorageOk": "This server reached its backup limit ({limit}) on the host's storage. You can still back up to your own storage, which does not count toward the limit."
+        },
+        "browse": {
+            "action": "Browse files",
+            "title": "Browse backup",
+            "description": "Files inside {name}. Download single files without restoring the whole backup.",
+            "path": "Backup path",
+            "root": "Backup root",
+            "refresh": "Refresh",
+            "empty": "This folder is empty.",
+            "download": "Download",
+            "load_error": "Could not open the backup. It may still be mounting, try again in a moment.",
+            "download_error": "Could not download this item"
         }
     },
     "serverImport": {
@@ -6936,6 +6990,28 @@
                 "delete_error": "Failed to delete trash items",
                 "emptied": "Trash emptied",
                 "empty_error": "Failed to empty trash"
+            },
+            "entry": {
+                "open": "Details",
+                "title": "Trash entry",
+                "summary": "{kind}, {size}",
+                "kind_file": "File",
+                "kind_folder": "Folder",
+                "partial_title": "Restore part of it",
+                "inner_path": "Path inside the folder",
+                "inner_path_placeholder": "Leave empty to restore everything, e.g. config/server.yml",
+                "destination": "Restore to",
+                "destination_placeholder": "Leave empty for the original location, e.g. /restored",
+                "overwrite": "Overwrite existing files",
+                "restore": "Restore",
+                "restored": "Restored from the trash",
+                "conflicts": "{count} paths already exist and were skipped",
+                "restorations_title": "Earlier restorations",
+                "no_restorations": "Nothing from this entry has been restored yet.",
+                "return": "Move back to trash",
+                "returned": "Moved back to the trash",
+                "return_error": "Could not move the files back to the trash",
+                "load_error": "Could not load the trash entry"
             }
         },
         "archive_browser": {
@@ -8129,6 +8205,49 @@
             "paused": "Paused",
             "resumed": "resumed",
             "eta": "{time} left"
+        },
+        "collab": {
+            "toggle": "Live editing",
+            "enable": "Edit this file together with others in real time",
+            "disable": "Turn off live editing and use the normal editor",
+            "you": "You",
+            "fallback": "Live editing is not available right now, so the normal editor is used.",
+            "saved": "File saved",
+            "status_idle": "Live editing off",
+            "status_connecting": "Connecting to live session...",
+            "status_synced": "Live",
+            "status_offline": "Waiting for the server connection...",
+            "status_error": "Live editing unavailable",
+            "unsaved": "Unsaved changes",
+            "all_saved": "All changes saved",
+            "participants": "{count} editing",
+            "conflict": "The file changed on disk since the live session started. Reload it, or save your version over it.",
+            "reload": "Reload from disk",
+            "force_save": "Save anyway"
+        },
+        "history": {
+            "open": "History",
+            "title": "File history",
+            "description": "Saved revisions of {path}",
+            "count": "{count} revisions",
+            "refresh": "Refresh revisions",
+            "empty": "No saved revisions yet. A revision is kept each time the file is saved.",
+            "snapshot": "Snapshot",
+            "unknown_user": "Unknown",
+            "diff_left": "Revision #{id}",
+            "diff_right": "Current editor content",
+            "select_hint": "Pick a revision to compare it with the current content.",
+            "restore": "Restore this revision",
+            "restore_confirm": "Replace the file with revision #{id}? The current content is kept as a new revision.",
+            "restore_success": "Revision restored",
+            "restore_error": "Could not restore the revision",
+            "load_error": "Could not load the file history",
+            "revision_error": "Could not load this revision"
+        },
+        "operations": {
+            "progress_percent": "File operation running... {percent}%",
+            "cancel": "Cancel",
+            "cancel_failed": "Could not cancel the file operation"
         }
     },
     "admin": {

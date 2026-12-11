@@ -50,6 +50,9 @@ import { useServerResourceHistory } from '@/lib/resource-history';
 import { ResourceTrendStrip } from '@/components/dashboard/ResourceTrends';
 import { ServerResourceGraphs } from '@/components/server/ServerResourceGraphs';
 import { ServerCrashCard } from '@/components/server/ServerCrashCard';
+import { CommandSnippetsBar } from '@/components/server/console/CommandSnippetsBar';
+import { InstallAbortBanner } from '@/components/server/console/InstallAbortBanner';
+import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
 import { emitServerPowerResult, POWER_OPTIMISTIC_STATUS, runServerPowerHooks } from '@/lib/server-power';
 
 interface WingsStats {
@@ -887,6 +890,20 @@ export default function ServerConsolePage() {
                                 </div>
                             </CardContent>
                         </Card>
+                    )}
+
+                    {hasPermission('settings.reinstall') &&
+                        (serverStatus === 'installing' || server.status === 'installing') &&
+                        supportsDaemonFeature(server.node?.capabilities, 'install_abort', server.node?.daemon_type) && (
+                            <InstallAbortBanner uuidShort={serverUuid} />
+                        )}
+
+                    {shouldConnectToWings && hasPermission('control.console') && (
+                        <CommandSnippetsBar
+                            spellUuid={server.spell?.uuid ?? null}
+                            canRun={connectionStatus === 'connected'}
+                            onRun={sendCommand}
+                        />
                     )}
 
                     {shouldConnectToWings && (

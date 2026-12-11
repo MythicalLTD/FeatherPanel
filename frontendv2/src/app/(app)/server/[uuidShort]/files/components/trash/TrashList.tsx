@@ -23,7 +23,7 @@ import { formatDateTimeInTz, formatRelativeTime, parseApiDate } from '@/lib/date
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { FileText, Folder, Loader2, Trash2 } from 'lucide-react';
+import { FileText, Folder, Info, Loader2, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 
 interface TrashListProps {
@@ -32,6 +32,8 @@ interface TrashListProps {
     selectedIds: string[];
     onToggle: (id: string) => void;
     onToggleAll: () => void;
+    /** wings_rs: open the entry details (partial restore, restorations). */
+    onOpenDetails?: (entry: TrashEntry) => void;
 }
 
 function formatPath(entry: TrashEntry): string {
@@ -43,11 +45,14 @@ function TrashRow({
     entry,
     selected,
     onToggle,
+    onOpenDetails,
 }: {
     entry: TrashEntry;
     selected: boolean;
     onToggle: (id: string) => void;
+    onOpenDetails?: (entry: TrashEntry) => void;
 }) {
+    const { t } = useTranslation();
     const dateOpts = useDateFormatOptions();
     const { modifiedRelative, modifiedTitle } = useMemo(() => {
         if (!parseApiDate(entry.deleted_at)) {
@@ -120,12 +125,28 @@ function TrashRow({
                 {modifiedRelative}
             </div>
 
-            <div className='w-9 shrink-0' aria-hidden />
+            {onOpenDetails ? (
+                <button
+                    type='button'
+                    className='text-muted-foreground hover:text-foreground hover:bg-muted flex h-8 w-9 shrink-0 items-center justify-center rounded-lg'
+                    title={t('files.trash.entry.open')}
+                    aria-label={t('files.trash.entry.open')}
+                    data-testid='trash-entry-open'
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenDetails(entry);
+                    }}
+                >
+                    <Info className='h-4 w-4' />
+                </button>
+            ) : (
+                <div className='w-9 shrink-0' aria-hidden />
+            )}
         </div>
     );
 }
 
-export function TrashList({ entries, loading, selectedIds, onToggle, onToggleAll }: TrashListProps) {
+export function TrashList({ entries, loading, selectedIds, onToggle, onToggleAll, onOpenDetails }: TrashListProps) {
     const { t } = useTranslation();
 
     if (loading && entries.length === 0) {
@@ -186,6 +207,7 @@ export function TrashList({ entries, loading, selectedIds, onToggle, onToggleAll
                         entry={entry}
                         selected={selectedIds.includes(entry.id)}
                         onToggle={onToggle}
+                        onOpenDetails={onOpenDetails}
                     />
                 ))}
             </div>

@@ -44,6 +44,7 @@ use App\Helpers\WingsUrlHelper;
 use App\Helpers\PermissionHelper;
 use App\Chat\ServerCustomVariable;
 use App\Helpers\DaemonCapabilities;
+use App\Helpers\DaemonFeatureProbe;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Mail\templates\ServerDeleted;
 use App\Plugins\Events\Events\ServerEvent;
@@ -856,6 +857,8 @@ class ServerUserController
 
         $server['node'] = Node::getNodeById($server['node_id']);
         if (is_array($server['node'])) {
+            // Learn what the daemon reports on /api/system (cached; short timeout on a cold cache).
+            DaemonFeatureProbe::ensureFresh($server['node'], 2);
             $caps = DaemonCapabilities::fromNode($server['node']);
             $server['node']['daemon_type'] = $caps->getType();
             $server['node']['capabilities'] = $caps->toArray();
@@ -892,6 +895,8 @@ class ServerUserController
         }
         $server['spell'] = $spellData ? [
             'id' => $spellData['id'] ?? null,
+            // Command snippets in the console are scoped to spells by uuid.
+            'uuid' => $spellData['uuid'] ?? null,
             'name' => $spellData['name'] ?? null,
             'description' => $spellData['description'] ?? null,
             'banner' => $spellData['banner'] ?? null,
@@ -1157,7 +1162,12 @@ class ServerUserController
             $token = $jwtService->generateWebSocketToken(
                 $server['uuid'],
                 $user['uuid'],
-                $permissions
+                $permissions,
+                [
+                    // Shown to other editors in collaborative file editing.
+                    'user_name' => (string) ($user['username'] ?? $user['uuid'] ?? ''),
+                    'user_avatar' => $user['avatar'] ?? null,
+                ]
             );
 
             return ApiResponse::success([

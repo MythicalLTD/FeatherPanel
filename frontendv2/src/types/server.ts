@@ -15,6 +15,8 @@ by the Free Software Foundation, either version 3 of the License, or
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
+import type { DaemonCapabilitiesMap } from '@/lib/daemonCapabilities';
+
 export interface ServerOwner {
     id: number;
     username: string;
@@ -51,38 +53,8 @@ export interface ServerNode {
     location_id: number;
     location?: ServerLocation;
     daemon_type?: 'featherwings' | 'wings_rs';
-    capabilities?: {
-        core?: boolean;
-        modules?: boolean;
-        live_config?: boolean;
-        host_terminal?: boolean;
-        self_update?: boolean;
-        trash?: boolean;
-        firewall?: boolean;
-        fastdl?: boolean;
-        diagnostics?: boolean;
-        docker?: boolean;
-        docker_disk?: boolean;
-        proxy?: boolean;
-        import?: boolean;
-        share?: boolean;
-        archive_browse?: boolean;
-        file_search?: boolean;
-        reconcile?: boolean;
-        deauthorize?: boolean;
-        container_exec?: boolean;
-        system_logs?: boolean;
-        install_abort?: boolean;
-        directory_download?: boolean;
-        file_op_progress?: boolean;
-        backup_browse?: boolean;
-        server_script?: boolean;
-        ws_live_permissions?: boolean;
-        file_fingerprints?: boolean;
-        paginated_file_list?: boolean;
-        transfer_backups?: boolean;
-        compress_7z?: boolean;
-    };
+    /** Static matrix merged with what the daemon reports live on /api/system. */
+    capabilities?: Partial<DaemonCapabilitiesMap>;
 }
 
 export interface ServerLocation {
@@ -100,6 +72,7 @@ export interface ServerRealm {
 
 export interface ServerSpell {
     id: number;
+    uuid?: string | null;
     name: string;
     description?: string;
     banner?: string;

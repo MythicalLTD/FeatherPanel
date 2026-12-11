@@ -20,6 +20,7 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { postServerPowerAction } from '@/lib/server-power';
+import { parseFileOperationProgress } from '@/lib/server-files-extras-api';
 
 interface WingsMessage {
     event: string;
@@ -99,6 +100,8 @@ interface WingsWebSocketOptions {
     onFileOperation?: (event: FileOperationEvent) => void;
     /** Wings console Tab-completion replies (`command suggestions`). */
     onCommandSuggestions?: (response: CommandSuggestResponse) => void;
+    /** When set, file-operation progress toasts get a Cancel button that calls this. */
+    onCancelFileOperation?: (operationId: string) => Promise<void> | void;
     connect?: boolean;
 }
 
@@ -113,6 +116,8 @@ interface WingsWebSocketReturn {
     reconnect: () => void;
     requestStats: () => void;
     requestLogs: () => void;
+    /** Send a raw websocket event; returns false when the socket is not open. */
+    sendEvent: (event: string, args: string[]) => boolean;
 }
 
 const MAX_RECONNECT_ATTEMPTS = 12;
@@ -136,6 +141,7 @@ export function useWingsWebSocket({
     onTransferStatus,
     onFileOperation,
     onCommandSuggestions,
+    onCancelFileOperation,
     connect: shouldConnect = true,
 }: WingsWebSocketOptions): WingsWebSocketReturn {
     const { t } = useTranslation();
@@ -173,6 +179,10 @@ export function useWingsWebSocket({
 
     // Store callbacks in refs to avoid triggering useEffect on every render
     const onMessageRef = useRef(onMessage);
+    const onCancelFileOperationRef = useRef(onCancelFileOperation);
+    useEffect(() => {
+        onCancelFileOperationRef.current = onCancelFileOperation;
+    }, [onCancelFileOperation]);
     const onStatsRef = useRef(onStats);
     const onStatusRef = useRef(onStatus);
     const onConsoleOutputRef = useRef(onConsoleOutput);
@@ -689,9 +699,30 @@ export function useWingsWebSocket({
                                 const toastId = `file-op-${operationId}`;
                                 if (data.event === 'operation progress') {
                                     trackFileOpToast(toastId);
-                                    toast.loading(tRef.current('files.messages.file_operation_progress'), {
+                                    const progress = parseFileOperationProgress(data.args?.[1]);
+                                    const cancel = onCancelFileOperationRef.current;
+                                    const title =
+                                        progress && progress.percent !== null
+                                            ? tRef.current('files.operations.progress_percent', {
+                                                  percent: String(progress.percent),
+                                              })
+                                            : tRef.current('files.messages.file_operation_progress');
+                                    toast.loading(title, {
                                         id: toastId,
                                         duration: 15000,
+                                        description: progress?.path || undefined,
+                                        action: cancel
+                                            ? {
+                                                  label: tRef.current('files.operations.cancel'),
+                                                  onClick: () => {
+                                                      void Promise.resolve(cancel(operationId)).catch(() => {
+                                                          toast.error(tRef.current('files.operations.cancel_failed'), {
+                                                              id: toastId,
+                                                          });
+                                                      });
+                                                  },
+                                              }
+                                            : undefined,
                                     });
                                 } else if (data.event === 'operation completed') {
                                     untrackFileOpToast(toastId);
@@ -888,6 +919,12 @@ export function useWingsWebSocket({
         }
     }, []);
 
+    const sendEvent = useCallback((event: string, args: string[]): boolean => {
+        if (wsRef.current?.readyState !== WebSocket.OPEN) return false;
+        wsRef.current.send(JSON.stringify({ event, args }));
+        return true;
+    }, []);
+
     const requestLogs = useCallback(() => {
         if (wsRef.current?.readyState === WebSocket.OPEN) {
             wsRef.current.send(
@@ -910,5 +947,6 @@ export function useWingsWebSocket({
         reconnect,
         requestStats,
         requestLogs,
+        sendEvent,
     };
 }
