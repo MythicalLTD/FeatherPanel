@@ -64,12 +64,51 @@ class ServerBandwidthTest extends TestCase
 
         $this->assertSame([
             'rate_limit_mbit' => 100,
+            'rate_limit_in_mbit' => 100,
+            'rate_limit_out_mbit' => 100,
             'quota_bytes' => 2 * 1073741824,
             'quota_period' => 'month',
             'quota_count' => 'out',
             'quota_action' => 'throttle',
             'throttle_mbit' => 5,
+            'bonus_bytes' => 0,
+            'bonus_period' => '',
         ], $block);
+    }
+
+    public function testDirectionLimitsFallBackToTheSharedLimit(): void
+    {
+        $settings = ServerBandwidth::normalizeSettings(self::DEFAULTS);
+
+        $this->assertSame(['in' => 100, 'out' => 100], ServerBandwidth::rateLimitsMbit([], $settings));
+        $this->assertSame(['in' => 250, 'out' => 100], ServerBandwidth::rateLimitsMbit(['bandwidth_rate_limit_in_mbit' => '250', 'bandwidth_rate_limit_out_mbit' => 0], $settings));
+        $this->assertSame(['in' => 0, 'out' => 20], ServerBandwidth::rateLimitsMbit(['bandwidth_rate_limit_mbit' => 0, 'bandwidth_rate_limit_out_mbit' => 20], $settings));
+
+        $block = ServerBandwidth::forWings(['bandwidth_rate_limit_out_mbit' => 30], $settings);
+        $this->assertSame(100, $block['rate_limit_mbit']);
+        $this->assertSame(100, $block['rate_limit_in_mbit']);
+        $this->assertSame(30, $block['rate_limit_out_mbit']);
+    }
+
+    public function testBonusOnlyCountsInItsPeriod(): void
+    {
+        $settings = ServerBandwidth::normalizeSettings(self::DEFAULTS);
+        $ts = gmmktime(12, 0, 0, 12, 11, 2026);
+        $server = ['bandwidth_limit_gb' => 50, 'bandwidth_bonus_gb' => 25, 'bandwidth_bonus_period' => '2026-12'];
+
+        $this->assertSame(25, ServerBandwidth::bonusGb($server, $settings, $ts));
+        $this->assertSame(75, ServerBandwidth::effectiveQuotaGb($server, $settings, $ts));
+        $nextMonth = gmmktime(12, 0, 0, 1, 2, 2027);
+        $this->assertSame(0, ServerBandwidth::bonusGb($server, $settings, $nextMonth), 'the bonus ends with its period');
+        $this->assertSame(50, ServerBandwidth::effectiveQuotaGb($server, $settings, $nextMonth));
+
+        $unlimited = ['bandwidth_limit_gb' => 0, 'bandwidth_bonus_gb' => 25, 'bandwidth_bonus_period' => '2026-12'];
+        $this->assertSame(0, ServerBandwidth::effectiveQuotaGb($unlimited, $settings, $ts), 'a bonus does not give an unlimited server a quota');
+
+        $block = ServerBandwidth::forWings($server, $settings);
+        $this->assertSame(25 * 1073741824, $block['bonus_bytes']);
+        $this->assertSame('2026-12', $block['bonus_period']);
+        $this->assertSame(50 * 1073741824, $block['quota_bytes'], 'Wings adds the bonus itself while its period lasts');
     }
 
     public function testPeriodsAreUtc(): void

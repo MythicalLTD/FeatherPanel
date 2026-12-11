@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { CalendarClock, Gauge, Network, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarClock, Gauge, Gift, Network, TriangleAlert } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { PageCard } from '@/components/featherui/PageCard';
 import { formatBytes } from '@/lib/format';
@@ -37,6 +37,8 @@ export interface BandwidthReport {
         count: 'both' | 'out' | 'in';
         counted_bytes: number;
         quota_bytes: number;
+        /** Bonus traffic included in quota_bytes for this period. */
+        bonus_bytes?: number;
         percent: number | null;
         exceeded: boolean;
         action: 'notify' | 'throttle' | 'stop';
@@ -46,10 +48,26 @@ export interface BandwidthReport {
         mbit: number;
         throttle_mbit: number;
         active_mbit: number | null;
+        in_mbit?: number;
+        out_mbit?: number;
+        active_in_mbit?: number | null;
+        active_out_mbit?: number | null;
         throttled: boolean;
         supported_on_node: boolean | null;
     };
     node: { state: 'ok' | 'unavailable' | 'unsupported' | 'not_checked' };
+}
+
+/** Speed limit in place per direction: what the node reports, or what is configured. 0 = none. */
+export function bandwidthRates(rate: BandwidthReport['rate_limit']): { down: number; up: number } {
+    // A stopped server has nothing in place, so 0 from the node falls back to the configured limit.
+    const pick = (active: number | null | undefined, configured: number) =>
+        active != null && active > 0 ? active : configured;
+    const legacyActive = rate.active_in_mbit == null && rate.active_out_mbit == null ? rate.active_mbit : null;
+    return {
+        down: pick(rate.active_in_mbit ?? legacyActive, rate.in_mbit ?? rate.mbit),
+        up: pick(rate.active_out_mbit ?? legacyActive, rate.out_mbit ?? rate.mbit),
+    };
 }
 
 /** Usage in the current quota period and the speed limit of one server. */
@@ -59,6 +77,9 @@ export function BandwidthPeriodSummary({ report }: { report: BandwidthReport }) 
     const hasQuota = period.quota_bytes > 0;
     const percent = Math.min(100, Math.max(0, period.percent ?? 0));
     const warn = hasQuota && period.warn_percent > 0 && percent >= period.warn_percent;
+    const rates = bandwidthRates(rate);
+    const speed = (mbit: number) =>
+        mbit > 0 ? t('bandwidth.rate.mbit', { value: String(mbit) }) : t('bandwidth.rate.unlimited');
 
     return (
         <div className='grid gap-6 lg:grid-cols-2'>
@@ -87,6 +108,12 @@ export function BandwidthPeriodSummary({ report }: { report: BandwidthReport }) 
                             />
                         </div>
                     )}
+                    {hasQuota && (period.bonus_bytes ?? 0) > 0 && (
+                        <p className='text-primary flex items-center gap-1.5 text-xs'>
+                            <Gift className='h-3.5 w-3.5' />
+                            {t('bandwidth.period.bonus', { bonus: formatBytes(period.bonus_bytes ?? 0, 0) })}
+                        </p>
+                    )}
                     <p className='text-muted-foreground text-xs'>
                         {t(`bandwidth.count.${period.count}`)}
                         {hasQuota && ` · ${t(`bandwidth.action.${period.action}`)}`}
@@ -104,24 +131,38 @@ export function BandwidthPeriodSummary({ report }: { report: BandwidthReport }) 
 
             <PageCard title={t('bandwidth.rate.title')} description={t('bandwidth.rate.description')} icon={Gauge}>
                 <div className='space-y-3'>
-                    <div className='flex items-center gap-3'>
-                        <Network className='text-primary h-5 w-5' />
-                        <span className='text-2xl font-semibold'>
-                            {rate.active_mbit && rate.active_mbit > 0
-                                ? t('bandwidth.rate.mbit', { value: String(rate.active_mbit) })
-                                : rate.mbit > 0
-                                  ? t('bandwidth.rate.mbit', { value: String(rate.mbit) })
-                                  : t('bandwidth.rate.unlimited')}
-                        </span>
-                    </div>
+                    {rates.down === rates.up ? (
+                        <div className='flex items-center gap-3'>
+                            <Network className='text-primary h-5 w-5' />
+                            <span className='text-2xl font-semibold'>{speed(rates.down)}</span>
+                        </div>
+                    ) : (
+                        <div className='grid grid-cols-2 gap-3'>
+                            <div>
+                                <p className='text-muted-foreground flex items-center gap-1 text-xs'>
+                                    <ArrowDown className='h-3.5 w-3.5' />
+                                    {t('bandwidth.rate.download')}
+                                </p>
+                                <p className='text-xl font-semibold'>{speed(rates.down)}</p>
+                            </div>
+                            <div>
+                                <p className='text-muted-foreground flex items-center gap-1 text-xs'>
+                                    <ArrowUp className='h-3.5 w-3.5' />
+                                    {t('bandwidth.rate.upload')}
+                                </p>
+                                <p className='text-xl font-semibold'>{speed(rates.up)}</p>
+                            </div>
+                        </div>
+                    )}
                     {rate.throttled && (
                         <p className='text-sm text-amber-600 dark:text-amber-400'>
                             {t('bandwidth.rate.throttled', { value: String(rate.throttle_mbit) })}
                         </p>
                     )}
-                    {rate.supported_on_node === false && (rate.mbit > 0 || period.action === 'throttle') && (
-                        <p className='text-muted-foreground text-xs'>{t('bandwidth.rate.unsupported_on_node')}</p>
-                    )}
+                    {rate.supported_on_node === false &&
+                        (rates.down > 0 || rates.up > 0 || period.action === 'throttle') && (
+                            <p className='text-muted-foreground text-xs'>{t('bandwidth.rate.unsupported_on_node')}</p>
+                        )}
                 </div>
             </PageCard>
         </div>

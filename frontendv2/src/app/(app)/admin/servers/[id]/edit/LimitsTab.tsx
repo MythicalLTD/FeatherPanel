@@ -113,6 +113,54 @@ export function LimitsTab({ form, setForm }: TabProps) {
                         {t('admin.servers.form.bandwidth_rate_limit_mbit_help')}
                     </p>
                 </div>
+
+                <div className='space-y-3'>
+                    <Label>{t('admin.servers.form.bandwidth_rate_limit_in_mbit')}</Label>
+                    <Input
+                        type='number'
+                        value={form.bandwidth_rate_limit_in_mbit}
+                        onChange={(e) => setForm((prev) => ({ ...prev, bandwidth_rate_limit_in_mbit: e.target.value }))}
+                        min={0}
+                        step={1}
+                        placeholder={t('admin.servers.form.bandwidth_direction_placeholder')}
+                        className='bg-muted/30 h-11'
+                    />
+                    <p className='text-muted-foreground text-xs'>
+                        {t('admin.servers.form.bandwidth_rate_limit_in_mbit_help')}
+                    </p>
+                </div>
+
+                <div className='space-y-3'>
+                    <Label>{t('admin.servers.form.bandwidth_rate_limit_out_mbit')}</Label>
+                    <Input
+                        type='number'
+                        value={form.bandwidth_rate_limit_out_mbit}
+                        onChange={(e) =>
+                            setForm((prev) => ({ ...prev, bandwidth_rate_limit_out_mbit: e.target.value }))
+                        }
+                        min={0}
+                        step={1}
+                        placeholder={t('admin.servers.form.bandwidth_direction_placeholder')}
+                        className='bg-muted/30 h-11'
+                    />
+                    <p className='text-muted-foreground text-xs'>
+                        {t('admin.servers.form.bandwidth_rate_limit_out_mbit_help')}
+                    </p>
+                </div>
+
+                <div className='space-y-3'>
+                    <Label>{t('admin.servers.form.bandwidth_bonus_gb')}</Label>
+                    <Input
+                        type='number'
+                        value={form.bandwidth_bonus_gb}
+                        onChange={(e) => setForm((prev) => ({ ...prev, bandwidth_bonus_gb: e.target.value }))}
+                        min={0}
+                        step={1}
+                        placeholder={t('admin.servers.form.bandwidth_bonus_placeholder')}
+                        className='bg-muted/30 h-11'
+                    />
+                    <p className='text-muted-foreground text-xs'>{t('admin.servers.form.bandwidth_bonus_gb_help')}</p>
+                </div>
             </div>
         </PageCard>
     );

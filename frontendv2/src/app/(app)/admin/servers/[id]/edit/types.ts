@@ -40,6 +40,9 @@ export interface Server {
     bandwidth_limit_gb?: number | null;
     /** NULL = panel default, 0 = no speed limit. */
     bandwidth_rate_limit_mbit?: number | null;
+    bandwidth_rate_limit_in_mbit?: number | null;
+    bandwidth_rate_limit_out_mbit?: number | null;
+    bandwidth_bonus_current_gb?: number | null;
     startup: string;
     image: string;
     skip_scripts: number;
@@ -170,6 +173,9 @@ export interface ServerFormData {
     bandwidth_limit_gb: string;
     /** Speed limit in Mbit/s; '' = panel default, 0 = none. */
     bandwidth_rate_limit_mbit: string;
+    bandwidth_rate_limit_in_mbit: string;
+    bandwidth_rate_limit_out_mbit: string;
+    bandwidth_bonus_gb: string;
 
     // Allocations
     allocation_id: number | null;

@@ -42,3 +42,39 @@ SET @fp_sql = IF(
 PREPARE fp_stmt FROM @fp_sql;
 EXECUTE fp_stmt;
 DEALLOCATE PREPARE fp_stmt;
+
+SET @fp_sql = IF(
+	(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'featherpanel_servers' AND COLUMN_NAME = 'bandwidth_rate_limit_in_mbit') = 0,
+	'ALTER TABLE `featherpanel_servers` ADD COLUMN `bandwidth_rate_limit_in_mbit` INT NULL DEFAULT NULL COMMENT ''Download speed limit in Mbit/s. NULL = same as bandwidth_rate_limit_mbit''',
+	'SELECT 1'
+);
+PREPARE fp_stmt FROM @fp_sql;
+EXECUTE fp_stmt;
+DEALLOCATE PREPARE fp_stmt;
+
+SET @fp_sql = IF(
+	(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'featherpanel_servers' AND COLUMN_NAME = 'bandwidth_rate_limit_out_mbit') = 0,
+	'ALTER TABLE `featherpanel_servers` ADD COLUMN `bandwidth_rate_limit_out_mbit` INT NULL DEFAULT NULL COMMENT ''Upload speed limit in Mbit/s. NULL = same as bandwidth_rate_limit_mbit''',
+	'SELECT 1'
+);
+PREPARE fp_stmt FROM @fp_sql;
+EXECUTE fp_stmt;
+DEALLOCATE PREPARE fp_stmt;
+
+SET @fp_sql = IF(
+	(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'featherpanel_servers' AND COLUMN_NAME = 'bandwidth_bonus_gb') = 0,
+	'ALTER TABLE `featherpanel_servers` ADD COLUMN `bandwidth_bonus_gb` INT NULL DEFAULT NULL COMMENT ''Extra traffic in GB for the period in bandwidth_bonus_period''',
+	'SELECT 1'
+);
+PREPARE fp_stmt FROM @fp_sql;
+EXECUTE fp_stmt;
+DEALLOCATE PREPARE fp_stmt;
+
+SET @fp_sql = IF(
+	(SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'featherpanel_servers' AND COLUMN_NAME = 'bandwidth_bonus_period') = 0,
+	'ALTER TABLE `featherpanel_servers` ADD COLUMN `bandwidth_bonus_period` VARCHAR(10) NULL DEFAULT NULL COMMENT ''Quota period of the bonus: YYYY-MM or YYYY-MM-DD (UTC)''',
+	'SELECT 1'
+);
+PREPARE fp_stmt FROM @fp_sql;
+EXECUTE fp_stmt;
+DEALLOCATE PREPARE fp_stmt;

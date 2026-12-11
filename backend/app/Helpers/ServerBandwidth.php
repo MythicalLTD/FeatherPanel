@@ -114,24 +114,88 @@ class ServerBandwidth
     }
 
     /**
+     * Speed limit per direction in Mbit/s: a server's own download (in) or upload
+     * (out) limit, or its shared speed limit for a direction without one. 0 = none.
+     *
+     * @param array<string, mixed> $server
+     * @param array<string, mixed>|null $settings
+     *
+     * @return array{in: int, out: int}
+     */
+    public static function rateLimitsMbit(array $server, ?array $settings = null): array
+    {
+        $shared = self::rateLimitMbit($server, $settings);
+        $own = static fn (mixed $value): int => $value === null || $value === '' || (int) $value <= 0 ? $shared : (int) $value;
+
+        return [
+            'in' => $own($server['bandwidth_rate_limit_in_mbit'] ?? null),
+            'out' => $own($server['bandwidth_rate_limit_out_mbit'] ?? null),
+        ];
+    }
+
+    /**
+     * Bonus traffic in GB a server has for the period that the timestamp falls
+     * in: 0 when it has none or the bonus was for another period.
+     *
+     * @param array<string, mixed> $server
+     * @param array<string, mixed>|null $settings
+     */
+    public static function bonusGb(array $server, ?array $settings = null, ?int $timestamp = null): int
+    {
+        $settings ??= self::settings();
+        $gb = (int) ($server['bandwidth_bonus_gb'] ?? 0);
+        $period = (string) ($server['bandwidth_bonus_period'] ?? '');
+        if ($gb <= 0 || $period === '' || $period !== self::periodKey((string) $settings['period'], $timestamp)) {
+            return 0;
+        }
+
+        return $gb;
+    }
+
+    /**
+     * Quota in GB for the current period with the bonus included. 0 = unlimited;
+     * a bonus does not give an unlimited server a quota.
+     *
+     * @param array<string, mixed> $server
+     * @param array<string, mixed>|null $settings
+     */
+    public static function effectiveQuotaGb(array $server, ?array $settings = null, ?int $timestamp = null): int
+    {
+        $settings ??= self::settings();
+        $quota = self::quotaGb($server, $settings);
+
+        return $quota > 0 ? $quota + self::bonusGb($server, $settings, $timestamp) : 0;
+    }
+
+    /**
      * The bandwidth block of the server configuration sent to FeatherWings.
      *
      * @param array<string, mixed> $server
      * @param array<string, mixed>|null $settings
      *
-     * @return array{rate_limit_mbit: int, quota_bytes: int, quota_period: string, quota_count: string, quota_action: string, throttle_mbit: int}
+     * The bonus goes with its period, so FeatherWings stops counting it when
+     * that period ends without the panel having to sync again.
+     *
+     * @return array{rate_limit_mbit: int, rate_limit_in_mbit: int, rate_limit_out_mbit: int, quota_bytes: int, quota_period: string, quota_count: string, quota_action: string, throttle_mbit: int, bonus_bytes: int, bonus_period: string}
      */
     public static function forWings(array $server, ?array $settings = null): array
     {
         $settings ??= self::settings();
+        $rates = self::rateLimitsMbit($server, $settings);
+        $bonusGb = max(0, (int) ($server['bandwidth_bonus_gb'] ?? 0));
+        $bonusPeriod = $bonusGb > 0 ? (string) ($server['bandwidth_bonus_period'] ?? '') : '';
 
         return [
             'rate_limit_mbit' => self::rateLimitMbit($server, $settings),
+            'rate_limit_in_mbit' => $rates['in'],
+            'rate_limit_out_mbit' => $rates['out'],
             'quota_bytes' => self::quotaGb($server, $settings) * self::GB,
             'quota_period' => (string) $settings['period'],
             'quota_count' => (string) $settings['count'],
             'quota_action' => (string) $settings['action'],
             'throttle_mbit' => (int) $settings['throttle_mbit'],
+            'bonus_bytes' => $bonusPeriod === '' ? 0 : $bonusGb * self::GB,
+            'bonus_period' => $bonusPeriod,
         ];
     }
 

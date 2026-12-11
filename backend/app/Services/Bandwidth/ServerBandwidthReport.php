@@ -91,7 +91,9 @@ class ServerBandwidthReport
             }
         }
 
-        $quotaBytes = ServerBandwidth::quotaGb($server, $settings) * ServerBandwidth::GB;
+        $bonusBytes = ServerBandwidth::quotaGb($server, $settings) > 0 ? ServerBandwidth::bonusGb($server, $settings, $now) * ServerBandwidth::GB : 0;
+        $quotaBytes = ServerBandwidth::effectiveQuotaGb($server, $settings, $now) * ServerBandwidth::GB;
+        $rates = ServerBandwidth::rateLimitsMbit($server, $settings);
         $counted = ServerBandwidth::counted((string) $settings['count'], $periodUsage['rx_bytes'], $periodUsage['tx_bytes']);
 
         return [
@@ -109,6 +111,7 @@ class ServerBandwidthReport
                 'count' => $settings['count'],
                 'counted_bytes' => $counted,
                 'quota_bytes' => $quotaBytes,
+                'bonus_bytes' => $bonusBytes,
                 'percent' => $quotaBytes > 0 ? round($counted * 100 / $quotaBytes, 1) : null,
                 'exceeded' => $quotaBytes > 0 && $counted >= $quotaBytes,
                 'action' => $settings['action'],
@@ -116,8 +119,12 @@ class ServerBandwidthReport
             ],
             'rate_limit' => [
                 'mbit' => ServerBandwidth::rateLimitMbit($server, $settings),
+                'in_mbit' => $rates['in'],
+                'out_mbit' => $rates['out'],
                 'throttle_mbit' => $settings['throttle_mbit'],
                 'active_mbit' => isset($status['rate_limit']['active_mbit']) ? (int) $status['rate_limit']['active_mbit'] : null,
+                'active_in_mbit' => isset($status['rate_limit']['active']['in_mbit']) ? (int) $status['rate_limit']['active']['in_mbit'] : null,
+                'active_out_mbit' => isset($status['rate_limit']['active']['out_mbit']) ? (int) $status['rate_limit']['active']['out_mbit'] : null,
                 'throttled' => (bool) ($status['rate_limit']['throttled'] ?? false),
                 'supported_on_node' => isset($status['rate_limit']['supported']) ? (bool) $status['rate_limit']['supported'] : null,
             ],

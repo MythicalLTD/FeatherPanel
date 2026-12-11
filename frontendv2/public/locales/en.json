@@ -1875,7 +1875,8 @@
             "NO_VISIBLE_WEB_NODES": "No web nodes are available in your visibility scope.",
             "BANDWIDTH_DISABLED": "Server traffic statistics are turned off on this panel.",
             "INVALID_SERVER_BANDWIDTH_QUOTA": "Traffic quota must be empty (panel default) or a whole number of GB from 0 to 10000000.",
-            "INVALID_SERVER_BANDWIDTH_RATE": "Speed limit must be empty (panel default) or a whole number of Mbit/s from 0 to 100000."
+            "INVALID_SERVER_BANDWIDTH_RATE": "Speed limits must be empty or a whole number of Mbit/s from 0 to 100000.",
+            "INVALID_SERVER_BANDWIDTH_BONUS": "Bonus traffic must be empty or a whole number of GB from 0 to 10000000."
         },
         "global": {}
     },
@@ -10182,7 +10183,15 @@
                 "bandwidth_limit_gb_help": "Empty uses the panel default. 0 means unlimited for this server.",
                 "bandwidth_rate_limit_mbit": "Speed limit (Mbit/s)",
                 "bandwidth_rate_limit_mbit_help": "Empty uses the panel default. 0 means no speed limit for this server.",
-                "bandwidth_default_placeholder": "Panel default"
+                "bandwidth_default_placeholder": "Panel default",
+                "bandwidth_rate_limit_in_mbit": "Download limit (Mbit/s)",
+                "bandwidth_rate_limit_in_mbit_help": "Traffic the server receives. Empty or 0 uses the speed limit above.",
+                "bandwidth_rate_limit_out_mbit": "Upload limit (Mbit/s)",
+                "bandwidth_rate_limit_out_mbit_help": "Traffic the server sends. Empty or 0 uses the speed limit above.",
+                "bandwidth_direction_placeholder": "Same as speed limit",
+                "bandwidth_bonus_gb": "Bonus traffic this period (GB)",
+                "bandwidth_bonus_gb_help": "Extra traffic on top of the quota until the current period ends. It then ends by itself. Has no effect on a server without a quota.",
+                "bandwidth_bonus_placeholder": "No bonus"
             },
             "edit": {
                 "title": "Edit Server",
@@ -22402,7 +22411,8 @@
             "title_day": "Today",
             "since": "Since {date} (UTC)",
             "of_quota": "of {quota}",
-            "no_quota": "No traffic quota"
+            "no_quota": "No traffic quota",
+            "bonus": "Includes {bonus} of bonus traffic for this period"
         },
         "count": {
             "both": "Counts traffic in both directions",
@@ -22425,7 +22435,16 @@
             "mbit": "{value} Mbit/s",
             "unlimited": "No speed limit",
             "throttled": "Throttled to {value} Mbit/s because the quota is used up.",
-            "unsupported_on_node": "This node cannot apply speed limits yet, so only the traffic is counted."
+            "unsupported_on_node": "This node cannot apply speed limits yet, so only the traffic is counted.",
+            "download": "Download",
+            "upload": "Upload"
+        },
+        "console": {
+            "details": "Details",
+            "received": "{value} received",
+            "sent": "{value} sent",
+            "speed": "Speed limit {value}",
+            "speed_split": "Speed limit {down} down, {up} up"
         }
     },
     "serverBandwidth": {

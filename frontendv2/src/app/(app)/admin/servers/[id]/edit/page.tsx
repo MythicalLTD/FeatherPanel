@@ -110,6 +110,9 @@ const initialFormData: ServerFormData = {
     backup_retention_mode: 'inherit',
     bandwidth_limit_gb: '',
     bandwidth_rate_limit_mbit: '',
+    bandwidth_rate_limit_in_mbit: '',
+    bandwidth_rate_limit_out_mbit: '',
+    bandwidth_bonus_gb: '',
     allocation_id: null,
     variables: {},
     mount_ids: [],
@@ -457,6 +460,14 @@ export default function EditServerPage() {
                     bandwidth_limit_gb: server.bandwidth_limit_gb == null ? '' : String(server.bandwidth_limit_gb),
                     bandwidth_rate_limit_mbit:
                         server.bandwidth_rate_limit_mbit == null ? '' : String(server.bandwidth_rate_limit_mbit),
+                    bandwidth_rate_limit_in_mbit:
+                        server.bandwidth_rate_limit_in_mbit == null ? '' : String(server.bandwidth_rate_limit_in_mbit),
+                    bandwidth_rate_limit_out_mbit:
+                        server.bandwidth_rate_limit_out_mbit == null
+                            ? ''
+                            : String(server.bandwidth_rate_limit_out_mbit),
+                    bandwidth_bonus_gb:
+                        server.bandwidth_bonus_current_gb == null ? '' : String(server.bandwidth_bonus_current_gb),
                     allocation_id: server.allocation_id,
                     variables: variablesMap,
                     mount_ids: mountIds,
@@ -1038,6 +1049,11 @@ export default function EditServerPage() {
                 bandwidth_limit_gb: form.bandwidth_limit_gb.trim() === '' ? null : form.bandwidth_limit_gb.trim(),
                 bandwidth_rate_limit_mbit:
                     form.bandwidth_rate_limit_mbit.trim() === '' ? null : form.bandwidth_rate_limit_mbit.trim(),
+                bandwidth_rate_limit_in_mbit:
+                    form.bandwidth_rate_limit_in_mbit.trim() === '' ? null : form.bandwidth_rate_limit_in_mbit.trim(),
+                bandwidth_rate_limit_out_mbit:
+                    form.bandwidth_rate_limit_out_mbit.trim() === '' ? null : form.bandwidth_rate_limit_out_mbit.trim(),
+                bandwidth_bonus_gb: form.bandwidth_bonus_gb.trim() === '' ? null : form.bandwidth_bonus_gb.trim(),
                 allocation_id: form.allocation_id,
                 variables: Object.entries(form.variables)
                     .map(([key, value]) => {

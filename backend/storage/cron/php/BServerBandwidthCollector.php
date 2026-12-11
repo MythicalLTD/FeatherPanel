@@ -82,7 +82,7 @@ class BServerBandwidthCollector implements TimeTask
         $pruned = BandwidthStore::prune();
 
         $pdo = Database::getPdoConnection();
-        $servers = $pdo->query('SELECT id, uuid, uuidShort, name, owner_id, node_id, bandwidth_limit_gb FROM featherpanel_servers WHERE node_id IS NOT NULL')
+        $servers = $pdo->query('SELECT id, uuid, uuidShort, name, owner_id, node_id, bandwidth_limit_gb, bandwidth_bonus_gb, bandwidth_bonus_period FROM featherpanel_servers WHERE node_id IS NOT NULL')
             ->fetchAll(\PDO::FETCH_ASSOC);
         if ($servers === []) {
             MinecraftColorCodeSupport::sendOutputWithNewLine('&7No servers to collect bandwidth for');
@@ -157,7 +157,7 @@ class BServerBandwidthCollector implements TimeTask
     {
         $withQuota = [];
         foreach ($servers as $server) {
-            $quotaGb = ServerBandwidth::quotaGb($server, $settings);
+            $quotaGb = ServerBandwidth::effectiveQuotaGb($server, $settings);
             if ($quotaGb > 0) {
                 $withQuota[(int) $server['id']] = ['server' => $server, 'quota_gb' => $quotaGb];
             }

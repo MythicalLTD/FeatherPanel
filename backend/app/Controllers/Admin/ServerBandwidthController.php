@@ -59,6 +59,9 @@ class ServerBandwidthController
         $report['overrides'] = [
             'bandwidth_limit_gb' => isset($server['bandwidth_limit_gb']) ? (int) $server['bandwidth_limit_gb'] : null,
             'bandwidth_rate_limit_mbit' => isset($server['bandwidth_rate_limit_mbit']) ? (int) $server['bandwidth_rate_limit_mbit'] : null,
+            'bandwidth_rate_limit_in_mbit' => isset($server['bandwidth_rate_limit_in_mbit']) ? (int) $server['bandwidth_rate_limit_in_mbit'] : null,
+            'bandwidth_rate_limit_out_mbit' => isset($server['bandwidth_rate_limit_out_mbit']) ? (int) $server['bandwidth_rate_limit_out_mbit'] : null,
+            'bandwidth_bonus_gb' => ServerBandwidth::bonusGb($server) ?: null,
         ];
         $settings = ServerBandwidth::settings();
         $report['defaults'] = [
