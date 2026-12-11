@@ -177,6 +177,32 @@ class InboxNotifier
         });
     }
 
+    /**
+     * A server used a share of its transfer quota (warn) or all of it (exceeded).
+     * The caller sends each level once per quota period.
+     */
+    public static function serverBandwidth(array $server, int $percent, string $usedGb, string $limitGb, string $period, string $action, string $periodKey): void
+    {
+        self::guard(static function () use ($server, $percent, $usedGb, $limitGb, $period, $action, $periodKey): void {
+            $uuidShort = (string) ($server['uuidShort'] ?? '');
+            self::send(
+                self::serverAudience($server, SubuserPermissions::CONTROL_CONSOLE),
+                UserNotification::KIND_SERVER_BANDWIDTH,
+                [
+                    'server_name' => mb_substr((string) ($server['name'] ?? ''), 0, 120),
+                    'server' => $uuidShort,
+                    'percent' => (string) $percent,
+                    'used_gb' => $usedGb,
+                    'limit_gb' => $limitGb,
+                    'period' => $period === 'day' ? 'day' : 'month',
+                    'action' => $action,
+                ],
+                '/server/' . rawurlencode($uuidShort) . '/bandwidth',
+                'server-bandwidth:' . (int) ($server['id'] ?? 0) . ':' . $periodKey . ':' . ($percent >= 100 ? 'limit' : 'warn')
+            );
+        });
+    }
+
     /** A server that was running before a transfer could not be started on its new node. */
     public static function transferPowerRestoreFailed(array $server): void
     {

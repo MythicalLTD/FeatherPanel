@@ -83,6 +83,36 @@ export function LimitsTab({ form, setForm }: TabProps) {
                         {t('admin.servers.form.backup_retention_mode_help')}
                     </p>
                 </div>
+
+                <div className='space-y-3'>
+                    <Label>{t('admin.servers.form.bandwidth_limit_gb')}</Label>
+                    <Input
+                        type='number'
+                        value={form.bandwidth_limit_gb}
+                        onChange={(e) => setForm((prev) => ({ ...prev, bandwidth_limit_gb: e.target.value }))}
+                        min={0}
+                        step={1}
+                        placeholder={t('admin.servers.form.bandwidth_default_placeholder')}
+                        className='bg-muted/30 h-11'
+                    />
+                    <p className='text-muted-foreground text-xs'>{t('admin.servers.form.bandwidth_limit_gb_help')}</p>
+                </div>
+
+                <div className='space-y-3'>
+                    <Label>{t('admin.servers.form.bandwidth_rate_limit_mbit')}</Label>
+                    <Input
+                        type='number'
+                        value={form.bandwidth_rate_limit_mbit}
+                        onChange={(e) => setForm((prev) => ({ ...prev, bandwidth_rate_limit_mbit: e.target.value }))}
+                        min={0}
+                        step={1}
+                        placeholder={t('admin.servers.form.bandwidth_default_placeholder')}
+                        className='bg-muted/30 h-11'
+                    />
+                    <p className='text-muted-foreground text-xs'>
+                        {t('admin.servers.form.bandwidth_rate_limit_mbit_help')}
+                    </p>
+                </div>
             </div>
         </PageCard>
     );

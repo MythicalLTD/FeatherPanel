@@ -40,6 +40,7 @@ use OpenApi\Attributes as OA;
 use App\Chat\DatabaseInstance;
 use App\Config\ConfigInterface;
 use App\Helpers\WingsUrlHelper;
+use App\Helpers\ServerBandwidth;
 use App\Mail\MailTemplateSupport;
 use App\Services\Quota\DiskQuota;
 use App\Chat\ServerCustomVariable;
@@ -1665,6 +1666,22 @@ class ServersController
             }
         }
 
+        // Bandwidth overrides: null or '' = panel default, 0 = unlimited / no speed limit.
+        $bandwidthFields = [
+            'bandwidth_limit_gb' => [ServerBandwidth::MAX_QUOTA_GB, 'INVALID_SERVER_BANDWIDTH_QUOTA', 'Traffic quota must be empty (panel default) or a whole number of GB from 0 to 10000000'],
+            'bandwidth_rate_limit_mbit' => [ServerBandwidth::MAX_MBIT, 'INVALID_SERVER_BANDWIDTH_RATE', 'Speed limit must be empty (panel default) or a whole number of Mbit/s from 0 to 100000'],
+        ];
+        foreach ($bandwidthFields as $bwField => [$bwMax, $bwCode, $bwMessage]) {
+            if (!array_key_exists($bwField, $data)) {
+                continue;
+            }
+            $parsedBw = ServerBandwidth::parseOverride($data[$bwField], $bwMax);
+            if (!$parsedBw['ok']) {
+                return ApiResponse::error($bwMessage, $bwCode, 400);
+            }
+            $data[$bwField] = $parsedBw['value'];
+        }
+
         // Prevent direct modification of node_id - use server transfer instead
         if (isset($data['node_id'])) {
             return ApiResponse::error('Cannot change node_id directly. Use the server transfer feature to move servers between nodes.', 'NODE_CHANGE_NOT_ALLOWED', 400);
@@ -2242,6 +2259,8 @@ class ServersController
             || isset($data['database_limit'])
             || isset($data['backup_limit'])
             || array_key_exists('backup_retention_mode', $data)
+            || array_key_exists('bandwidth_limit_gb', $data)
+            || array_key_exists('bandwidth_rate_limit_mbit', $data)
             || $mountIdsToSync !== null
             || $spellChanged;
 

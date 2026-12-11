@@ -108,6 +108,8 @@ const initialFormData: ServerFormData = {
     allocation_limit: 1,
     backup_limit: 0,
     backup_retention_mode: 'inherit',
+    bandwidth_limit_gb: '',
+    bandwidth_rate_limit_mbit: '',
     allocation_id: null,
     variables: {},
     mount_ids: [],
@@ -452,6 +454,9 @@ export default function EditServerPage() {
                             : server.backup_retention_mode === 'hard_limit'
                               ? 'hard_limit'
                               : 'inherit',
+                    bandwidth_limit_gb: server.bandwidth_limit_gb == null ? '' : String(server.bandwidth_limit_gb),
+                    bandwidth_rate_limit_mbit:
+                        server.bandwidth_rate_limit_mbit == null ? '' : String(server.bandwidth_rate_limit_mbit),
                     allocation_id: server.allocation_id,
                     variables: variablesMap,
                     mount_ids: mountIds,
@@ -1030,6 +1035,9 @@ export default function EditServerPage() {
                 allocation_limit: form.allocation_limit,
                 backup_limit: form.backup_limit,
                 backup_retention_mode: form.backup_retention_mode === 'inherit' ? null : form.backup_retention_mode,
+                bandwidth_limit_gb: form.bandwidth_limit_gb.trim() === '' ? null : form.bandwidth_limit_gb.trim(),
+                bandwidth_rate_limit_mbit:
+                    form.bandwidth_rate_limit_mbit.trim() === '' ? null : form.bandwidth_rate_limit_mbit.trim(),
                 allocation_id: form.allocation_id,
                 variables: Object.entries(form.variables)
                     .map(([key, value]) => {

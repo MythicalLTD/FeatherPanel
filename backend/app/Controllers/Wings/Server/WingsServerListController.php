@@ -27,6 +27,7 @@ use App\Chat\ServerVariable;
 use App\Helpers\ApiResponse;
 use App\Helpers\AppUrlHelper;
 use OpenApi\Attributes as OA;
+use App\Helpers\ServerBandwidth;
 use App\Chat\ServerCustomVariable;
 use App\Helpers\WingsFileTrashConfig;
 use App\Plugins\Events\Events\WingsEvent;
@@ -378,6 +379,8 @@ class WingsServerListController
                     'manually_stopped' => !empty($server['manually_stopped']),
                     'delay' => (int) ($server['auto_start_delay'] ?? 0),
                 ],
+                // Transfer quota and speed limit; Wings without bandwidth support ignores it.
+                'bandwidth' => ServerBandwidth::forWings($server),
             ];
             $listMounts = Mount::getWingsMountsForServer((int) $server['id']);
             // Always include mounts (even empty): Calagopus wings-rs requires the field.

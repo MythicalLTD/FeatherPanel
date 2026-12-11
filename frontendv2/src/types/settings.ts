@@ -117,6 +117,8 @@ export interface AppSettings {
     file_trash_enabled: string;
     file_trash_max_size_mb: string;
     file_trash_retention_days: string;
+    /** Daily traffic stats and quotas per server (needs FeatherWings). */
+    server_bandwidth_enabled?: string;
     server_proxy_max_per_server: string;
     server_allow_cross_realm_spell_change: string;
     avatar_provider: 'gravatar' | 'panel_logo' | 'ui_avatars' | 'robohash' | 'dicebear' | 'custom';
