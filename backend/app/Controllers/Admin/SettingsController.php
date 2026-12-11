@@ -149,7 +149,6 @@ use Symfony\Component\HttpFoundation\Response;
 ),]
 class SettingsController
 {
-    /** Settings whose value must be one of their declared options. */
     /** Whole-number bandwidth settings and their allowed range. */
     private const SERVER_BANDWIDTH_RANGES = [
         ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB => [0, ServerBandwidth::MAX_QUOTA_GB],
@@ -158,6 +157,7 @@ class SettingsController
         ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT => [0, 100],
     ];
 
+    /** Settings whose value must be one of their declared options. */
     private const STRICT_OPTION_SETTINGS = [
         ConfigInterface::MODULE_GAME_ENABLED,
         ConfigInterface::SERVER_AUTO_NODE_ENABLED,
@@ -5183,12 +5183,15 @@ class SettingsController
             }
 
             // The bandwidth reader clamps these, so a value outside the range would silently become another one.
+            // The submitted value is checked as sent, because numeric normalization would round or
+            // underflow values such as "0.99999999999999999" or "-1e-400" into accepted ones.
             $bandwidthRange = self::SERVER_BANDWIDTH_RANGES[$setting] ?? null;
-            if (
-                $bandwidthRange !== null
-                && (preg_match('/^\d+$/', $stringValue) !== 1 || (int) $stringValue < $bandwidthRange[0] || (int) $stringValue > $bandwidthRange[1])
-            ) {
-                return ApiResponse::error("{$setting} must be a whole number from {$bandwidthRange[0]} to {$bandwidthRange[1]}", 'INVALID_SETTING_VALUE', 400);
+            if ($bandwidthRange !== null) {
+                $whole = self::wholeNumberFromRequest($value);
+                if ($whole === null || $whole < $bandwidthRange[0] || $whole > $bandwidthRange[1]) {
+                    return ApiResponse::error("{$setting} must be a whole number from {$bandwidthRange[0]} to {$bandwidthRange[1]}", 'INVALID_SETTING_VALUE', 400);
+                }
+                $stringValue = (string) $whole;
             }
 
             // Basic validation (use normalized string so 0 / "false" are handled correctly)
@@ -6051,6 +6054,22 @@ class SettingsController
         }
 
         return (string) $value;
+    }
+
+    /**
+     * A whole number as submitted: an integer, or a string of digits only.
+     * Anything else (a float, a sign, an exponent, a decimal point) gives null.
+     */
+    private static function wholeNumberFromRequest(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && preg_match('/^\d{1,18}\z/', $value) === 1) {
+            return (int) $value;
+        }
+
+        return null;
     }
 
     private function settingValueTextLength(string $value): int
