@@ -3,7 +3,7 @@
 ## v1.5.8 STABLE
 
 ### Added
-- Admin → Servers can filter the server list by status. by @nayskutzu
+- Admin → Servers can filter the server list by status (online, offline, suspended, needs reconciliation, active) with a count per status. (#548) by @nayskutzu
 - WebSpace settings get an optional **Performance** card for WebP/AVIF image optimization and cache headers. by @nayskutzu
 - Server creation can pick the least loaded node automatically. by @nayskutzu
 - A new server can be created from a kept backup. by @nayskutzu
