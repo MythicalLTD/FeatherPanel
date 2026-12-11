@@ -43,7 +43,9 @@ export function PageHeader({ title, description, icon: Icon, actions, className 
                     </div>
                 )}
                 <div className='min-w-0 space-y-1'>
-                    <h1 className='text-xl font-semibold tracking-tight sm:text-2xl'>{title}</h1>
+                    <h1 className='text-xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl'>
+                        {title}
+                    </h1>
                     {description && (
                         <div className='text-muted-foreground max-w-3xl text-sm [overflow-wrap:anywhere]'>
                             {description}
