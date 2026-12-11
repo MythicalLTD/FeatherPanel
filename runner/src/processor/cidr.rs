@@ -52,6 +52,90 @@ pub fn format_lxc_net(bridge: &str, ip: &str, cidr: i32, gateway: &str) -> Strin
     }
 }
 
+/// Bridge of a Proxmox network value such as "virtio=AA:BB:CC:DD:EE:FF,bridge=vmbr18,firewall=1".
+pub fn bridge_from_net_config(net: &str) -> Option<String> {
+    net.split(',')
+        .find_map(|part| part.trim().strip_prefix("bridge="))
+        .map(str::trim)
+        .filter(|bridge| !bridge.is_empty())
+        .map(str::to_string)
+}
+
+/// Return a Proxmox network value with its bridge replaced (or added when it has none).
+pub fn replace_net_bridge(net: &str, bridge: &str) -> String {
+    let mut replaced = false;
+    let mut parts: Vec<String> = net
+        .split(',')
+        .filter(|part| !part.trim().is_empty())
+        .map(|part| {
+            if part.trim().starts_with("bridge=") {
+                replaced = true;
+                format!("bridge={}", bridge)
+            } else {
+                part.trim().to_string()
+            }
+        })
+        .collect();
+    if !replaced {
+        parts.push(format!("bridge={}", bridge));
+    }
+    parts.join(",")
+}
+
+fn is_net_key(key: &str) -> bool {
+    key.strip_prefix("net")
+        .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// Bridges of every netN interface in a Proxmox VM config, sorted by key.
+pub fn bridges_from_vm_config(config: &serde_json::Value) -> Vec<(String, String)> {
+    let mut bridges: Vec<(String, String)> = config
+        .as_object()
+        .map(|object| {
+            object
+                .iter()
+                .filter(|(key, _)| is_net_key(key))
+                .filter_map(|(key, value)| {
+                    value
+                        .as_str()
+                        .and_then(bridge_from_net_config)
+                        .map(|bridge| (key.clone(), bridge))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    bridges.sort();
+    bridges
+}
+
+/// Bridges saved in reinstall task meta: the "bridges" map (netN => bridge), plus the singular
+/// "bridge" key for net0 when the map does not name it.
+pub fn bridges_from_meta(meta: &serde_json::Value) -> Vec<(String, String)> {
+    let mut bridges: Vec<(String, String)> = meta["bridges"]
+        .as_object()
+        .map(|object| {
+            object
+                .iter()
+                .filter(|(key, _)| is_net_key(key))
+                .filter_map(|(key, value)| {
+                    value
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|bridge| !bridge.is_empty())
+                        .map(|bridge| (key.clone(), bridge.to_string()))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if !bridges.iter().any(|(key, _)| key == "net0") {
+        if let Some(bridge) = meta["bridge"].as_str().map(str::trim).filter(|b| !b.is_empty()) {
+            bridges.push(("net0".to_string(), bridge.to_string()));
+        }
+    }
+    bridges.sort();
+    bridges
+}
+
 fn decode_optional_int(row: &sqlx::mysql::MySqlRow, col: &str) -> Option<i32> {
     // tinyint UNSIGNED (the real column type)
     if let Ok(v) = row.try_get::<Option<u8>, _>(col) {
@@ -118,5 +202,70 @@ mod tests {
         assert_eq!(cidr_from_json(&json!("27")), 27);
         assert_eq!(cidr_from_json(&json!(null)), 24);
         assert_eq!(cidr_from_json(&json!({})), 24);
+    }
+
+    #[test]
+    fn bridge_is_read_from_net_config() {
+        assert_eq!(
+            bridge_from_net_config("virtio=AA:BB:CC:DD:EE:01,bridge=vmbr18,firewall=1").as_deref(),
+            Some("vmbr18")
+        );
+        assert_eq!(
+            bridge_from_net_config("name=eth0,bridge=vmbr1,ip=10.0.0.2/24").as_deref(),
+            Some("vmbr1")
+        );
+        assert_eq!(bridge_from_net_config("virtio=AA:BB:CC:DD:EE:01"), None);
+        assert_eq!(bridge_from_net_config("virtio,mybridge=vmbr2"), None);
+        assert_eq!(bridge_from_net_config("virtio,bridge="), None);
+    }
+
+    #[test]
+    fn bridge_is_replaced_or_added() {
+        assert_eq!(
+            replace_net_bridge("virtio=AA:BB:CC:DD:EE:01,bridge=vmbr0,firewall=1", "vmbr18"),
+            "virtio=AA:BB:CC:DD:EE:01,bridge=vmbr18,firewall=1"
+        );
+        assert_eq!(
+            replace_net_bridge("virtio=AA:BB:CC:DD:EE:01", "vmbr18"),
+            "virtio=AA:BB:CC:DD:EE:01,bridge=vmbr18"
+        );
+    }
+
+    #[test]
+    fn vm_config_bridges_only_cover_net_interfaces() {
+        let config = json!({
+            "net1": "virtio=AA:BB:CC:DD:EE:02,bridge=vmbr20",
+            "net0": "virtio=AA:BB:CC:DD:EE:01,bridge=vmbr18",
+            "net2": "virtio=AA:BB:CC:DD:EE:03",
+            "netx": "bridge=vmbr1",
+            "description": "bridge=vmbr9",
+            "memory": 2048
+        });
+        assert_eq!(
+            bridges_from_vm_config(&config),
+            vec![
+                ("net0".to_string(), "vmbr18".to_string()),
+                ("net1".to_string(), "vmbr20".to_string())
+            ]
+        );
+        assert!(bridges_from_vm_config(&json!(null)).is_empty());
+    }
+
+    #[test]
+    fn meta_bridges_prefer_the_map_and_fall_back_to_the_single_key() {
+        let meta = json!({"bridge": "vmbr5", "bridges": {"net0": "vmbr18", "net1": "vmbr20", "bogus": "vmbr1", "net2": ""}});
+        assert_eq!(
+            bridges_from_meta(&meta),
+            vec![
+                ("net0".to_string(), "vmbr18".to_string()),
+                ("net1".to_string(), "vmbr20".to_string())
+            ]
+        );
+        assert_eq!(
+            bridges_from_meta(&json!({"bridge": "vmbr5"})),
+            vec![("net0".to_string(), "vmbr5".to_string())]
+        );
+        assert!(bridges_from_meta(&json!({"bridges": []})).is_empty());
+        assert!(bridges_from_meta(&json!({})).is_empty());
     }
 }

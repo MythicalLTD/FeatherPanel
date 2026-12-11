@@ -805,6 +805,33 @@ pub async fn handle_reinstall_task(
     Ok(())
 }
 
+/// Bridges the reinstalled VM must keep, per network interface (netN => bridge).
+///
+/// Taken from the task meta; tasks queued before bridges were recorded fall back to the VM being
+/// replaced, which still exists until the cleanup step.
+async fn saved_reinstall_bridges(
+    meta: &Value,
+    client: &ProxmoxClient,
+    node: &str,
+    vm_type: VmType,
+) -> Vec<(String, String)> {
+    let saved = cidr::bridges_from_meta(meta);
+    if !saved.is_empty() {
+        return saved;
+    }
+    let old_vmid = meta["old_vmid"].as_u64().unwrap_or(0) as u32;
+    if old_vmid == 0 {
+        return saved;
+    }
+    match client.get_vm_config(node, old_vmid, vm_type).await {
+        Ok(config) => cidr::bridges_from_vm_config(&config),
+        Err(e) => {
+            warn!("Could not read the bridges of VM {} before reinstall: {}", old_vmid, e);
+            saved
+        }
+    }
+}
+
 async fn apply_reinstall_config(
     pool: &MySqlPool,
     task_id: &str,
@@ -826,7 +853,16 @@ async fn apply_reinstall_config(
     let cpus = meta["cpus"].as_i64().unwrap_or(1);
     let cores = meta["cores"].as_i64().unwrap_or(1);
     
-    let config = if vm_type.as_str() == "qemu" {
+    let bridges = saved_reinstall_bridges(meta, client, node, vm_type).await;
+    let cloned_config = match client.get_vm_config(node, vmid, vm_type).await {
+        Ok(config) => config,
+        Err(e) => {
+            warn!("Could not read the cloned VM {} config: {}", vmid, e);
+            Value::Null
+        }
+    };
+
+    let mut config = if vm_type.as_str() == "qemu" {
         let ci_user = meta["ci_user"].as_str().unwrap_or("debian");
         let ci_password = meta["ci_password"].as_str().unwrap_or("changeme");
         let root_disk = meta["root_disk"].as_str().unwrap_or("scsi0");
@@ -846,8 +882,18 @@ async fn apply_reinstall_config(
                 ip_address, hostname, user_uuid, chrono::Utc::now().format("%Y-%m-%d %H:%M:%S"))
         })
     } else {
-        let bridge = meta["bridge"].as_str().unwrap_or("vmbr0");
-        let net0 = cidr::format_lxc_net(bridge, ip_address, ip_cidr, gateway);
+        // Keep the bridge of the VM being replaced; the cloned container's own bridge and vmbr0 are fallbacks.
+        let bridge = bridges
+            .iter()
+            .find(|(key, _)| key == "net0")
+            .map(|(_, bridge)| bridge.clone())
+            .or_else(|| {
+                cloned_config["net0"]
+                    .as_str()
+                    .and_then(cidr::bridge_from_net_config)
+            })
+            .unwrap_or_else(|| "vmbr0".to_string());
+        let net0 = cidr::format_lxc_net(&bridge, ip_address, ip_cidr, gateway);
         
         json!({
             "memory": memory,
@@ -861,6 +907,16 @@ async fn apply_reinstall_config(
         })
     };
     
+    if vm_type.as_str() == "qemu" {
+        // Point each cloned interface at the bridge the replaced VM used; the interface itself
+        // (model, MAC) stays as cloned.
+        for (key, bridge) in &bridges {
+            if let Some(current) = cloned_config[key.as_str()].as_str() {
+                config[key.as_str()] = json!(cidr::replace_net_bridge(current, bridge));
+            }
+        }
+    }
+
     client.set_vm_config(node, vmid, vm_type, &config).await?;
     
     // Move to backups step
@@ -1205,6 +1261,17 @@ async fn update_reinstall_db(
             .await?;
         
         info!("✅ Updated VM instance {} with new vmid {}", instance_id, vmid);
+
+        for (network_key, bridge) in cidr::bridges_from_meta(meta) {
+            sqlx::query(
+                "UPDATE featherpanel_vm_instance_ips SET bridge = ? WHERE vm_instance_id = ? AND network_key = ?",
+            )
+            .bind(bridge)
+            .bind(instance_id)
+            .bind(network_key)
+            .execute(pool)
+            .await?;
+        }
     }
     
     advance_step(pool, task_id, "start").await?;
