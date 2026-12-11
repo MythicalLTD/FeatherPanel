@@ -169,12 +169,11 @@ class ServerBandwidth
 
     /**
      * The bandwidth block of the server configuration sent to FeatherWings.
+     * The bonus goes with its period, so FeatherWings stops counting it when
+     * that period ends without the panel having to sync again.
      *
      * @param array<string, mixed> $server
      * @param array<string, mixed>|null $settings
-     *
-     * The bonus goes with its period, so FeatherWings stops counting it when
-     * that period ends without the panel having to sync again.
      *
      * @return array{rate_limit_mbit: int, rate_limit_in_mbit: int, rate_limit_out_mbit: int, quota_bytes: int, quota_period: string, quota_count: string, quota_action: string, throttle_mbit: int, bonus_bytes: int, bonus_period: string}
      */
