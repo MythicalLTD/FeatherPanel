@@ -312,7 +312,7 @@ class RegisterController
 
         if ($user == 1) {
             User::updateUser($userInfo['uuid'], [
-                'role_id' => 4,
+                'role_id' => \App\Helpers\RoleSafeguards::rootRoleId() ?? 4,
             ]);
         }
 

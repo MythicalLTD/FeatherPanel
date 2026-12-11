@@ -134,6 +134,18 @@ class User
             }
         }
 
+        // Without an explicit role the account gets the default registration role
+        // (never a hard-coded id: the seeded roles may have been deleted).
+        if (!isset($insert['role_id']) || (int) $insert['role_id'] <= 0) {
+            $defaultRoleId = \App\Helpers\RoleSafeguards::defaultRegistrationRoleId();
+            if ($defaultRoleId !== null) {
+                if (!in_array('role_id', $fields, true)) {
+                    $fields[] = 'role_id';
+                }
+                $insert['role_id'] = $defaultRoleId;
+            }
+        }
+
         // Handle optional ID for migrations (EXACT same pattern as Location.php)
         // NOTE: ID 1 is reserved for the main user and should be skipped
         $hasId = false;

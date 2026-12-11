@@ -773,7 +773,7 @@ class DatabaseSnapshotsController
                 'last_name' => $userInfo['last_name'],
                 'uuid' => $userInfo['uuid'],
                 'remember_token' => $userInfo['remember_token'] ?? null, // Preserve session token!
-                'role_id' => 4, // Preserve role (default to 4 = User if not set)
+                'role_id' => 4, // Fresh restore re-runs the seed: role 4 is the seeded admin role
                 'first_ip' => $userInfo['first_ip'] ?? null,
                 'last_ip' => $userInfo['last_ip'] ?? null,
             ];
@@ -825,9 +825,9 @@ class DatabaseSnapshotsController
                     return ApiResponse::error('Failed to recreate user after fresh restore', 'USER_RECREATE_FAILED', 500);
                 }
 
-                // If this was the first user (ID 1), ensure they have admin role (role_id 1 = Admin)
+                // If this was the first user (ID 1), ensure they have the root admin role
                 if ($userId == 1) {
-                    User::updateUser($preservedUserData['uuid'], ['role_id' => 4]);
+                    User::updateUser($preservedUserData['uuid'], ['role_id' => \App\Helpers\RoleSafeguards::rootRoleId() ?? 4]);
                 }
 
                 // Make sure to enable developer mode back after restore!
