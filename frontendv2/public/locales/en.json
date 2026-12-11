@@ -9235,6 +9235,8 @@
                 "create_description": "Fill in the details to create a new node.",
                 "edit_title": "Edit Node",
                 "edit_description": "Edit the selected node.",
+                "edit_title_named": "Edit Node - {name}",
+                "edit_description_named": "Edit the selected node - {name}",
                 "basic_details": "Basic Details",
                 "configuration": "Configuration",
                 "network": "Network",

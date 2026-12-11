@@ -576,6 +576,9 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
         () => resolveCapabilities(nodeData?.capabilities, form.daemon_type),
         [nodeData, form.daemon_type],
     );
+    // Show the saved node name in the header so admins can tell which node they are editing.
+    const nodeTitleName = nodeData?.name?.trim() || '';
+
     const tabs = useMemo(
         () => [
             { id: 'details', label: t('admin.node.form.basic_details'), icon: Database },
@@ -631,8 +634,16 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
             />
 
             <PageHeader
-                title={t('admin.node.form.edit_title')}
-                description={t('admin.node.form.edit_description')}
+                title={
+                    nodeTitleName
+                        ? t('admin.node.form.edit_title_named', { name: nodeTitleName })
+                        : t('admin.node.form.edit_title')
+                }
+                description={
+                    nodeTitleName
+                        ? t('admin.node.form.edit_description_named', { name: nodeTitleName })
+                        : t('admin.node.form.edit_description')
+                }
                 icon={Server}
                 actions={
                     <div className='flex flex-wrap gap-2'>

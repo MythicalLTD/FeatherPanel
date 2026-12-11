@@ -11,6 +11,9 @@
 - Nodes get an optional **Allocation firewall** card that opens the host firewall for allocations assigned to a server (FeatherWings only).
 - Node visibility: a role or an admin can be limited to selected Wings, VM and web nodes; nodes outside the selection, and the servers, allocations and database hosts tied to them, are no longer listed or reachable for that admin. (#560) by @Vider06
 
+### Improved
+- The node edit page header shows the node name: "Edit Node - <name>" and "Edit the selected node - <name>".
+
 ### Fixed
 - API keys follow their stored scopes, and only keys created before v1.5.8 can still sign in with their public key (deprecated: shown on the API keys page, can be turned off per key or for the whole panel). (#558) by @redstonerthebest
 - Subusers without startup read no longer receive startup details, and owners keep access after a server transfer. (#556) by @Vider06
