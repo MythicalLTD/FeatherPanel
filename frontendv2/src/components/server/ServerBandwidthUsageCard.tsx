@@ -21,7 +21,7 @@ import axios from 'axios';
 import { Activity, ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { bandwidthRates, type BandwidthReport } from '@/components/bandwidth/BandwidthPeriodSummary';
+import { bandwidthRates, exceededAction, type BandwidthReport } from '@/components/bandwidth/BandwidthPeriodSummary';
 import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
 import { formatBytes } from '@/lib/format';
 import { cn, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
@@ -122,7 +122,9 @@ export default function ServerBandwidthUsageCard({
                     </div>
                 )}
                 {period.exceeded && (
-                    <p className='text-xs text-red-600 dark:text-red-400'>{t(`bandwidth.exceeded.${period.action}`)}</p>
+                    <p className='text-xs text-red-600 dark:text-red-400'>
+                        {t(`bandwidth.exceeded.${exceededAction(period.action, report.rate_limit.throttled)}`)}
+                    </p>
                 )}
             </div>
 

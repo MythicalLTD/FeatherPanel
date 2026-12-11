@@ -58,6 +58,14 @@ export interface BandwidthReport {
     node: { state: 'ok' | 'unavailable' | 'unsupported' | 'not_checked' };
 }
 
+/**
+ * Which used-up message fits. The panel's own totals can reach the quota before the
+ * node lowers the speed, so the slowed-down message waits until the node reports it.
+ */
+export function exceededAction(action: string, throttled: boolean): string {
+    return action === 'throttle' && !throttled ? 'notify' : action;
+}
+
 /** Speed limit in place per direction: what the node reports, or what is configured. 0 = none. */
 export function bandwidthRates(rate: BandwidthReport['rate_limit']): { down: number; up: number } {
     // A stopped server has nothing in place, so 0 from the node falls back to the configured limit.
@@ -122,7 +130,7 @@ export function BandwidthPeriodSummary({ report }: { report: BandwidthReport }) 
                         <div className='flex items-start gap-2 rounded-lg border border-red-500/20 bg-red-500/5 p-3'>
                             <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0 text-red-500' />
                             <p className='text-sm text-red-600 dark:text-red-400'>
-                                {t(`bandwidth.exceeded.${period.action}`)}
+                                {t(`bandwidth.exceeded.${exceededAction(period.action, rate.throttled)}`)}
                             </p>
                         </div>
                     )}

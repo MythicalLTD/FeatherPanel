@@ -60,6 +60,8 @@ export default function ServerBandwidthPage() {
             return;
         }
         let cancelled = false;
+        // The previous range's report would show under the new range while it loads.
+        setReport(null);
         setLoading(true);
         setError(null);
         axios

@@ -22,6 +22,7 @@ use App\Chat\Server;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\ServerBandwidth;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Chat\ServerBandwidth as BandwidthStore;
@@ -52,7 +53,7 @@ class ServerBandwidthController
     public function server(Request $request, int $id): Response
     {
         $server = Server::getServerById($id);
-        if (!$server) {
+        if (!$server || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
         $report = ServerBandwidthReport::build($server, (int) $request->query->get('days', '30'));
@@ -89,10 +90,15 @@ class ServerBandwidthController
     public function overview(Request $request): Response
     {
         $days = max(1, min(self::MAX_OVERVIEW_DAYS, (int) $request->query->get('days', '30')));
+        // Admins limited to some nodes only see the traffic of those nodes.
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
         $nodeId = null;
         $rawNode = $request->query->get('node_id');
         if ($rawNode !== null && $rawNode !== '') {
-            if (!is_numeric($rawNode) || (int) $rawNode <= 0 || Node::getNodeById((int) $rawNode) === null) {
+            if (
+                !is_numeric($rawNode) || (int) $rawNode <= 0 || Node::getNodeById((int) $rawNode) === null
+                || ($allowedNodeIds !== null && !in_array((int) $rawNode, $allowedNodeIds, true))
+            ) {
                 return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
             }
             $nodeId = (int) $rawNode;
@@ -103,7 +109,7 @@ class ServerBandwidthController
         $today = gmdate('Y-m-d', $now);
         $monthStart = gmdate('Y-m-01', $now);
 
-        $daily = BandwidthStore::overallDaily(min($from, $monthStart), $nodeId);
+        $daily = BandwidthStore::overallDaily(min($from, $monthStart), $nodeId, $allowedNodeIds);
         $series = [];
         $total = ['rx_bytes' => 0, 'tx_bytes' => 0];
         $todayTotal = ['rx_bytes' => 0, 'tx_bytes' => 0];
@@ -123,7 +129,7 @@ class ServerBandwidthController
             }
         }
 
-        $nodes = BandwidthStore::perNode($from);
+        $nodes = BandwidthStore::perNode($from, $allowedNodeIds);
         if ($nodeId !== null) {
             $nodes = array_values(array_filter($nodes, static fn (array $n): bool => $n['node_id'] === $nodeId));
         }
@@ -138,7 +144,7 @@ class ServerBandwidthController
             'today' => $todayTotal,
             'this_month' => $monthTotal,
             'nodes' => $nodes,
-            'top_servers' => BandwidthStore::topServers($from, 10, $nodeId),
+            'top_servers' => BandwidthStore::topServers($from, 10, $nodeId, $allowedNodeIds),
             'settings' => ServerBandwidth::settings(),
         ], 'Bandwidth retrieved', 200);
     }

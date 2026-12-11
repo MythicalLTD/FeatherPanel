@@ -179,13 +179,15 @@ class InboxNotifier
 
     /**
      * A server used a share of its transfer quota (warn) or all of it (exceeded).
-     * The caller sends each level once per quota period.
+     * The caller sends each level once per quota period. Returns false when an inbox
+     * row could not be stored, so the caller can send the alert again.
      */
-    public static function serverBandwidth(array $server, int $percent, string $usedGb, string $limitGb, string $period, string $action, string $periodKey): void
+    public static function serverBandwidth(array $server, int $percent, string $usedGb, string $limitGb, string $period, string $action, string $periodKey): bool
     {
-        self::guard(static function () use ($server, $percent, $usedGb, $limitGb, $period, $action, $periodKey): void {
+        try {
             $uuidShort = (string) ($server['uuidShort'] ?? '');
-            self::send(
+
+            return self::send(
                 self::serverAudience($server, SubuserPermissions::CONTROL_CONSOLE),
                 UserNotification::KIND_SERVER_BANDWIDTH,
                 [
@@ -200,7 +202,11 @@ class InboxNotifier
                 '/server/' . rawurlencode($uuidShort) . '/bandwidth',
                 'server-bandwidth:' . (int) ($server['id'] ?? 0) . ':' . $periodKey . ':' . ($percent >= 100 ? 'limit' : 'warn')
             );
-        });
+        } catch (\Throwable $e) {
+            App::getInstance(true)->getLogger()->error('Inbox notification failed: ' . $e->getMessage());
+
+            return false;
+        }
     }
 
     /** A server that was running before a transfer could not be started on its new node. */
@@ -443,12 +449,21 @@ class InboxNotifier
         return array_values($users);
     }
 
-    /** @param array<int, array> $users */
-    private static function send(array $users, string $kind, array $data, string $link, string $groupKey): void
+    /**
+     * Returns false when an inbox row could not be written for one of the users.
+     *
+     * @param array<int, array> $users
+     */
+    private static function send(array $users, string $kind, array $data, string $link, string $groupKey): bool
     {
+        $stored = true;
         foreach ($users as $user) {
             $userId = (int) ($user['id'] ?? 0);
-            if ($userId <= 0 || UserNotification::notify($userId, $kind, $data, $link, $groupKey) === false) {
+            if ($userId <= 0) {
+                continue;
+            }
+            if (UserNotification::notify($userId, $kind, $data, $link, $groupKey) === false) {
+                $stored = false;
                 continue;
             }
             ExternalNotifier::deliver($user, $kind, $data, $link);
@@ -457,6 +472,8 @@ class InboxNotifier
                 Mercure::publish(Mercure::userTopic((string) $user['uuid']), self::REALTIME_TYPE);
             }
         }
+
+        return $stored;
     }
 
     private static function guard(callable $work): void

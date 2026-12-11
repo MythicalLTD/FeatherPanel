@@ -322,6 +322,8 @@ export default function EditServerPage() {
 
     const originalSpellId = useRef<number | null>(null);
     const originalVariables = useRef<Record<string, string>>({});
+    // Bonus traffic is stamped with the period it is saved in, so it is only sent when changed.
+    const originalBonusGb = useRef('');
     const hasInitialLoaded = useRef(false);
     const spellBaselineForMounts = useRef<number | null>(null);
 
@@ -472,6 +474,7 @@ export default function EditServerPage() {
                     variables: variablesMap,
                     mount_ids: mountIds,
                 };
+                originalBonusGb.current = loadedForm.bandwidth_bonus_gb;
                 setForm(loadedForm);
                 setFormBaseline(JSON.stringify(loadedForm));
 
@@ -1053,7 +1056,12 @@ export default function EditServerPage() {
                     form.bandwidth_rate_limit_in_mbit.trim() === '' ? null : form.bandwidth_rate_limit_in_mbit.trim(),
                 bandwidth_rate_limit_out_mbit:
                     form.bandwidth_rate_limit_out_mbit.trim() === '' ? null : form.bandwidth_rate_limit_out_mbit.trim(),
-                bandwidth_bonus_gb: form.bandwidth_bonus_gb.trim() === '' ? null : form.bandwidth_bonus_gb.trim(),
+                ...(form.bandwidth_bonus_gb.trim() !== originalBonusGb.current
+                    ? {
+                          bandwidth_bonus_gb:
+                              form.bandwidth_bonus_gb.trim() === '' ? null : form.bandwidth_bonus_gb.trim(),
+                      }
+                    : {}),
                 allocation_id: form.allocation_id,
                 variables: Object.entries(form.variables)
                     .map(([key, value]) => {

@@ -44,8 +44,15 @@ class ServerBandwidth
         if ($rows === [] || $nodeId <= 0) {
             return 0;
         }
+        $pdo = null;
+        $ownsTransaction = false;
         try {
             $pdo = Database::getPdoConnection();
+            // All chunks or none, so a failed batch is asked for again in full on the next run.
+            $ownsTransaction = !$pdo->inTransaction();
+            if ($ownsTransaction) {
+                $pdo->beginTransaction();
+            }
             $stored = 0;
             foreach (array_chunk($rows, 500) as $chunk) {
                 $values = [];
@@ -65,9 +72,15 @@ class ServerBandwidth
                 $stmt->execute($params);
                 $stored += count($chunk);
             }
+            if ($ownsTransaction) {
+                $pdo->commit();
+            }
 
             return $stored;
         } catch (\PDOException $e) {
+            if ($ownsTransaction && $pdo !== null && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             App::getInstance(true)->getLogger()->error('Failed to record server bandwidth: ' . $e->getMessage());
 
             return 0;
@@ -106,7 +119,7 @@ class ServerBandwidth
      *
      * @return array<int, array{date: string, rx_bytes: int, tx_bytes: int}>
      */
-    public static function overallDaily(string $fromDay, ?int $nodeId = null): array
+    public static function overallDaily(string $fromDay, ?int $nodeId = null, ?array $allowedNodeIds = null): array
     {
         $sql = 'SELECT day, SUM(rx_bytes) AS rx, SUM(tx_bytes) AS tx FROM ' . self::$table . ' WHERE day >= :f';
         $params = ['f' => $fromDay];
@@ -114,6 +127,7 @@ class ServerBandwidth
             $sql .= ' AND node_id = :n';
             $params['n'] = $nodeId;
         }
+        $sql .= self::nodeFilter('node_id', $allowedNodeIds, $params);
 
         return self::select($sql . ' GROUP BY day ORDER BY day ASC', $params);
     }
@@ -158,14 +172,16 @@ class ServerBandwidth
      *
      * @return array<int, array{node_id: int, node_name: string|null, rx_bytes: int, tx_bytes: int}>
      */
-    public static function perNode(string $fromDay): array
+    public static function perNode(string $fromDay, ?array $allowedNodeIds = null): array
     {
+        $params = ['f' => $fromDay];
+        $filter = self::nodeFilter('b.node_id', $allowedNodeIds, $params);
         try {
             $stmt = Database::getPdoConnection()->prepare(
                 'SELECT b.node_id, n.name AS node_name, SUM(b.rx_bytes) AS rx, SUM(b.tx_bytes) AS tx FROM ' . self::$table . ' b'
-                . ' LEFT JOIN featherpanel_nodes n ON n.id = b.node_id WHERE b.day >= :f GROUP BY b.node_id, n.name ORDER BY (SUM(b.rx_bytes) + SUM(b.tx_bytes)) DESC'
+                . ' LEFT JOIN featherpanel_nodes n ON n.id = b.node_id WHERE b.day >= :f' . $filter . ' GROUP BY b.node_id, n.name ORDER BY (SUM(b.rx_bytes) + SUM(b.tx_bytes)) DESC'
             );
-            $stmt->execute(['f' => $fromDay]);
+            $stmt->execute($params);
 
             return array_map(static fn (array $r): array => [
                 'node_id' => (int) $r['node_id'],
@@ -185,7 +201,7 @@ class ServerBandwidth
      *
      * @return array<int, array{server_id: int, uuid_short: string|null, name: string|null, node_id: int|null, rx_bytes: int, tx_bytes: int}>
      */
-    public static function topServers(string $fromDay, int $limit = 10, ?int $nodeId = null): array
+    public static function topServers(string $fromDay, int $limit = 10, ?int $nodeId = null, ?array $allowedNodeIds = null): array
     {
         $limit = max(1, min(100, $limit));
         $where = 'b.day >= :f';
@@ -194,6 +210,7 @@ class ServerBandwidth
             $where .= ' AND b.node_id = :n';
             $params['n'] = $nodeId;
         }
+        $where .= self::nodeFilter('b.node_id', $allowedNodeIds, $params);
         try {
             $stmt = Database::getPdoConnection()->prepare(
                 'SELECT b.server_id, s.uuidShort AS uuid_short, s.name, s.node_id, SUM(b.rx_bytes) AS rx, SUM(b.tx_bytes) AS tx FROM ' . self::$table . ' b'
@@ -257,6 +274,62 @@ class ServerBandwidth
      *
      * @return array<int, array{date: string, rx_bytes: int, tx_bytes: int}>
      */
+    /**
+     * Nodes that stored a day from a UTC day on. A node keeps reporting a server that
+     * moved away until its last counters are stored, so it is still asked for them.
+     *
+     * @return int[]
+     */
+    public static function nodesSince(string $fromDay): array
+    {
+        try {
+            $stmt = Database::getPdoConnection()->prepare('SELECT DISTINCT node_id FROM ' . self::$table . ' WHERE day >= :f');
+            $stmt->execute(['f' => $fromDay]);
+
+            return array_values(array_filter(array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN)), static fn (int $id): bool => $id > 0));
+        } catch (\PDOException $e) {
+            App::getInstance(true)->getLogger()->error('Failed to read bandwidth nodes: ' . $e->getMessage());
+
+            return [];
+        }
+    }
+
+    /** Forget an alert marker, so the alert is sent again on the next run. */
+    public static function clearAlert(int $serverId, string $period, string $level): void
+    {
+        try {
+            Database::getPdoConnection()
+                ->prepare('DELETE FROM ' . self::$alerts . ' WHERE server_id = :s AND period = :p AND level = :l')
+                ->execute(['s' => $serverId, 'p' => $period, 'l' => $level]);
+        } catch (\PDOException $e) {
+            App::getInstance(true)->getLogger()->error('Failed to clear bandwidth alert: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * SQL condition that keeps only the given nodes. Null means every node, an empty list none.
+     *
+     * @param int[]|null $allowedNodeIds
+     * @param array<string, mixed> $params
+     */
+    private static function nodeFilter(string $column, ?array $allowedNodeIds, array &$params): string
+    {
+        if ($allowedNodeIds === null) {
+            return '';
+        }
+        $ids = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return ' AND 1 = 0';
+        }
+        $names = [];
+        foreach ($ids as $i => $id) {
+            $names[] = ':vn' . $i;
+            $params['vn' . $i] = $id;
+        }
+
+        return ' AND ' . $column . ' IN (' . implode(', ', $names) . ')';
+    }
+
     private static function select(string $sql, array $params): array
     {
         try {

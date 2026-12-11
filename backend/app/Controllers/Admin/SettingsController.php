@@ -22,6 +22,7 @@ use App\Chat\Activity;
 use App\Chat\Database;
 use App\Helpers\DemoGuard;
 use App\Helpers\ApiResponse;
+use App\Helpers\ServerBandwidth;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Telemetry\UmamiTelemetry;
@@ -149,6 +150,14 @@ use Symfony\Component\HttpFoundation\Response;
 class SettingsController
 {
     /** Settings whose value must be one of their declared options. */
+    /** Whole-number bandwidth settings and their allowed range. */
+    private const SERVER_BANDWIDTH_RANGES = [
+        ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB => [0, ServerBandwidth::MAX_QUOTA_GB],
+        ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT => [1, ServerBandwidth::MAX_MBIT],
+        ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT => [0, ServerBandwidth::MAX_MBIT],
+        ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT => [0, 100],
+    ];
+
     private const STRICT_OPTION_SETTINGS = [
         ConfigInterface::MODULE_GAME_ENABLED,
         ConfigInterface::SERVER_AUTO_NODE_ENABLED,
@@ -5170,6 +5179,15 @@ class SettingsController
                 && (preg_match('/^\d+$/', $stringValue) !== 1 || (int) $stringValue < 30 || (int) $stringValue > 3600)
             ) {
                 return ApiResponse::error("{$setting} must be a whole number of seconds between 30 and 3600", 'INVALID_SETTING_VALUE', 400);
+            }
+
+            // The bandwidth reader clamps these, so a value outside the range would silently become another one.
+            $bandwidthRange = self::SERVER_BANDWIDTH_RANGES[$setting] ?? null;
+            if (
+                $bandwidthRange !== null
+                && (preg_match('/^\d+$/', $stringValue) !== 1 || (int) $stringValue < $bandwidthRange[0] || (int) $stringValue > $bandwidthRange[1])
+            ) {
+                return ApiResponse::error("{$setting} must be a whole number from {$bandwidthRange[0]} to {$bandwidthRange[1]}", 'INVALID_SETTING_VALUE', 400);
             }
 
             // Basic validation (use normalized string so 0 / "false" are handled correctly)

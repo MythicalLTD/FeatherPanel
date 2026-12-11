@@ -91,6 +91,8 @@ export default function AdminServerBandwidthPage() {
 
     React.useEffect(() => {
         let cancelled = false;
+        // Results of the previous filter would show under the new one while it loads.
+        setData(null);
         setLoading(true);
         setError(null);
         axios

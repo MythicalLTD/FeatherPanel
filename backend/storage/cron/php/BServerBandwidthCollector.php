@@ -73,13 +73,13 @@ class BServerBandwidthCollector implements TimeTask
 
     private function processTask(): void
     {
+        // Stored days still age out while collection is turned off.
+        $pruned = BandwidthStore::prune();
         $settings = ServerBandwidth::settings();
         if (!$settings['enabled']) {
             return;
         }
         MinecraftColorCodeSupport::sendOutputWithNewLine('&aProcessing ServerBandwidthCollector...');
-
-        $pruned = BandwidthStore::prune();
 
         $pdo = Database::getPdoConnection();
         $servers = $pdo->query('SELECT id, uuid, uuidShort, name, owner_id, node_id, bandwidth_limit_gb, bandwidth_bonus_gb, bandwidth_bonus_period FROM featherpanel_servers WHERE node_id IS NOT NULL')
@@ -96,6 +96,11 @@ class BServerBandwidthCollector implements TimeTask
         foreach ($servers as $server) {
             $idByUuid[(string) $server['uuid']] = (int) $server['id'];
             $nodeIds[(int) $server['node_id']] = true;
+        }
+        // Nodes that stored traffic since yesterday are asked too: a node that a server moved
+        // away from keeps the days it counted after its last poll, and this run stores them.
+        foreach (BandwidthStore::nodesSince(gmdate('Y-m-d', time() - 86400)) as $recentNodeId) {
+            $nodeIds[$recentNodeId] = true;
         }
 
         $promises = [];
@@ -183,15 +188,20 @@ class BServerBandwidthCollector implements TimeTask
             if ($level === null || !BandwidthStore::markAlert($serverId, $periodKey, $level)) {
                 continue;
             }
-            InboxNotifier::serverBandwidth(
+            $delivered = InboxNotifier::serverBandwidth(
                 $entry['server'],
-                min(999, $percent),
+                $percent,
                 number_format($counted / ServerBandwidth::GB, 1, '.', ''),
                 (string) $entry['quota_gb'],
                 $period,
                 (string) $settings['action'],
                 $periodKey,
             );
+            if (!$delivered) {
+                // Try again on the next run instead of leaving the alert marked as sent.
+                BandwidthStore::clearAlert($serverId, $periodKey, $level);
+                continue;
+            }
             ++$sent;
         }
 

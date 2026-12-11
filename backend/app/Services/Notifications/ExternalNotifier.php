@@ -210,8 +210,8 @@ class ExternalNotifier
         if ($kind === UserNotification::KIND_SERVER_BANDWIDTH && isset($data['percent'], $data['used_gb'], $data['limit_gb'])) {
             $lines[] = 'Traffic this ' . (($data['period'] ?? 'month') === 'day' ? 'day' : 'month') . ': ' . $data['used_gb'] . ' GB of ' . $data['limit_gb'] . ' GB (' . $data['percent'] . '%)';
             $actions = [
-                'throttle' => 'The server is slowed down until the next period starts.',
-                'stop' => 'The server was stopped and cannot start until the next period starts.',
+                'throttle' => 'The quota policy for this server is to slow it down until the next period starts.',
+                'stop' => 'The quota policy for this server is to stop it until the next period starts.',
             ];
             if ((int) $data['percent'] >= 100 && isset($actions[$data['action'] ?? ''])) {
                 $lines[] = $actions[$data['action']];
