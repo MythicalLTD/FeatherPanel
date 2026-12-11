@@ -26,12 +26,15 @@ use App\Chat\ServerActivity;
 use App\Chat\ServerSchedule;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
+use App\Chat\ServerScheduleRun;
 use App\Config\ConfigInterface;
 use App\Helpers\ScheduleTaskPermissions;
 use App\Plugins\Events\Events\ServerEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\Server\Schedules\ScheduleSteps;
 use App\Plugins\Events\Events\ServerScheduleEvent;
+use App\Services\Server\Schedules\ScheduleConditions;
 use App\Services\Server\ScheduleContainerShellService;
 
 #[OA\Schema(
@@ -410,6 +413,15 @@ class ServerScheduleController
             'only_when_online' => $body['only_when_online'] ?? 0,
             'next_run_at' => $nextRunAt,
         ];
+        if (array_key_exists('conditions', $body)) {
+            [$conditions, $conditionsError] = self::parseConditions($body['conditions']);
+            if ($conditionsError !== null) {
+                return $conditionsError;
+            }
+            if ($conditions !== null) {
+                $scheduleData['conditions'] = $conditions;
+            }
+        }
 
         $scheduleId = ServerSchedule::createSchedule($scheduleData);
         if (!$scheduleId) {
@@ -532,9 +544,22 @@ class ServerScheduleController
             'timezone',
             'only_when_online',
             'is_active',
+            'conditions',
         ]));
         if (empty($body)) {
             return ApiResponse::error('No updatable fields provided', 'INVALID_REQUEST_BODY', 400);
+        }
+
+        // Run conditions are a JSON rule group (or null to remove them), stored as JSON text.
+        $conditionsUpdate = false;
+        $conditionsValue = null;
+        if (array_key_exists('conditions', $body)) {
+            [$conditionsValue, $conditionsError] = self::parseConditions($body['conditions']);
+            if ($conditionsError !== null) {
+                return $conditionsError;
+            }
+            $conditionsUpdate = true;
+            unset($body['conditions']);
         }
 
         foreach ($body as $field => $value) {
@@ -594,8 +619,12 @@ class ServerScheduleController
             $body['next_run_at'] = ServerSchedule::calculateNextRunTime($dayOfWeek, $month, $dayOfMonth, $hour, $minute, null, $timezone);
         }
 
+        if ($conditionsUpdate) {
+            $body['conditions'] = $conditionsValue;
+        }
+
         // Update schedule
-        if (!ServerSchedule::updateSchedule($scheduleId, $body)) {
+        if ($body === [] || !ServerSchedule::updateSchedule($scheduleId, $body)) {
             return ApiResponse::error('Failed to update schedule', 'UPDATE_FAILED', 500);
         }
 
@@ -1187,6 +1216,7 @@ class ServerScheduleController
             'timezone' => $schedule['timezone'] ?? 'UTC',
             'is_active' => (bool) $schedule['is_active'],
             'only_when_online' => (bool) $schedule['only_when_online'],
+            'conditions' => !empty($schedule['conditions']) ? json_decode((string) $schedule['conditions'], true) : null,
             'tasks' => $exportedTasks,
         ], 'Schedule exported successfully', 200);
     }
@@ -1281,15 +1311,32 @@ class ServerScheduleController
             return ApiResponse::error('Invalid cron expression', 'INVALID_CRON_EXPRESSION', 400);
         }
 
+        $importConditions = null;
+        if (isset($body['conditions'])) {
+            [$importConditions, $conditionsError] = self::parseConditions($body['conditions']);
+            if ($conditionsError !== null) {
+                return $conditionsError;
+            }
+        }
+
         $tasks = $body['tasks'] ?? [];
         if (!is_array($tasks)) {
             return ApiResponse::error('Tasks must be an array', 'INVALID_TASKS', 400);
         }
 
-        $validActions = ['power', 'start', 'stop', 'restart', 'kill', 'backup', 'command', 'install', 'update', 'database_backup', 'container_shell'];
+        $validActions = array_merge(['power', 'start', 'stop', 'restart', 'kill', 'backup', 'command', 'install', 'update', 'database_backup', 'container_shell'], ScheduleSteps::PROGRAMMABLE);
         foreach ($tasks as $index => $task) {
-            if (!isset($task['action']) || !in_array($task['action'], $validActions, true)) {
+            if (!is_array($task) || !isset($task['action']) || !in_array($task['action'], $validActions, true)) {
                 return ApiResponse::error("Task at index {$index} has an invalid or missing action", 'INVALID_TASK_ACTION', 400);
+            }
+            if (ScheduleSteps::isProgrammable((string) $task['action'])) {
+                $rawStepPayload = $task['payload'] ?? '';
+                try {
+                    $task['payload'] = ScheduleSteps::normalize((string) $task['action'], is_array($rawStepPayload) ? (string) json_encode($rawStepPayload) : (is_scalar($rawStepPayload) ? (string) $rawStepPayload : ''));
+                } catch (\InvalidArgumentException $e) {
+                    return ApiResponse::error("Task at index {$index}: " . $e->getMessage(), 'INVALID_STEP_PAYLOAD', 400);
+                }
+                $tasks[$index] = $task;
             }
             if (!isset($task['payload']) || !is_scalar($task['payload'])) {
                 return ApiResponse::error("Task at index {$index} is missing payload", 'MISSING_TASK_PAYLOAD', 400);
@@ -1346,7 +1393,7 @@ class ServerScheduleController
             'is_processing' => 0,
             'only_when_online' => isset($body['only_when_online']) ? (int) $body['only_when_online'] : 0,
             'next_run_at' => $nextRunAt,
-        ]);
+        ] + ($importConditions !== null ? ['conditions' => $importConditions] : []));
 
         if (!$scheduleId) {
             return ApiResponse::error('Failed to create schedule', 'CREATION_FAILED', 500);
@@ -1397,6 +1444,65 @@ class ServerScheduleController
             'name' => $body['name'],
             'tasks_imported' => $tasksImported,
         ], 'Schedule imported successfully', 201);
+    }
+
+    #[OA\Get(
+        path: '/api/user/servers/{uuidShort}/schedules/{scheduleId}/runs',
+        summary: 'Schedule run history',
+        description: 'Latest runs of a schedule (newest first) with the step-by-step trace: status, duration, message and the branch taken by if steps.',
+        tags: ['User - Server Schedules'],
+        parameters: [
+            new OA\Parameter(name: 'uuidShort', in: 'path', description: 'Server short UUID', required: true, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'scheduleId', in: 'path', description: 'Schedule ID', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'limit', in: 'query', description: 'Number of runs (1-50, default 20)', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Runs retrieved successfully'),
+            new OA\Response(response: 403, description: 'Forbidden - Missing schedule.read permission'),
+            new OA\Response(response: 404, description: 'Not found - Server or schedule not found'),
+        ]
+    )]
+    public function getScheduleRuns(Request $request, string $serverUuid, int $scheduleId): Response
+    {
+        $server = Server::getServerByUuid($serverUuid);
+        if (!$server) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+        $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::SCHEDULE_READ);
+        if ($permissionCheck !== null) {
+            return $permissionCheck;
+        }
+        $schedule = ServerSchedule::getScheduleById($scheduleId);
+        if (!$schedule || (int) $schedule['server_id'] !== (int) $server['id']) {
+            return ApiResponse::error('Schedule not found', 'SCHEDULE_NOT_FOUND', 404);
+        }
+        $limit = (int) $request->query->get('limit', 20);
+
+        return ApiResponse::success([
+            'runs' => ServerScheduleRun::listForSchedule($scheduleId, $limit > 0 ? $limit : 20),
+        ], 'Schedule runs retrieved successfully', 200);
+    }
+
+    /**
+     * Validate run conditions from a request: null / empty removes them.
+     *
+     * @return array{0: string|null, 1: Response|null} [JSON to store, error response]
+     */
+    private static function parseConditions(mixed $raw): array
+    {
+        if ($raw === null || $raw === '' || (is_array($raw) && ($raw === [] || ($raw['rules'] ?? null) === []))) {
+            return [null, null];
+        }
+        if (is_string($raw)) {
+            $raw = json_decode($raw, true);
+        }
+        try {
+            $normalized = ScheduleConditions::normalize($raw, false);
+        } catch (\InvalidArgumentException $e) {
+            return [null, ApiResponse::error($e->getMessage(), 'INVALID_SCHEDULE_CONDITIONS', 400)];
+        }
+
+        return [(string) json_encode($normalized, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), null];
     }
 
     /**

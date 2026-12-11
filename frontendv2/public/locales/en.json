@@ -5655,7 +5655,60 @@
         "runRegardless": "No, run regardless of server status",
         "runOnlyOnline": "Yes, only run when server is online",
         "cron": "Schedule",
-        "nextRunHeader": "Next run"
+        "nextRunHeader": "Next run",
+        "runs": {
+            "open": "Run history",
+            "title": "Run history",
+            "description": "The latest runs of this schedule with the result of each step.",
+            "descriptionFor": "The latest runs of {name} with the result of each step.",
+            "refresh": "Refresh",
+            "empty": "This schedule has not run yet.",
+            "loadFailed": "Failed to load the run history.",
+            "noSteps": "No steps ran.",
+            "variables": "Variables at the end of the run",
+            "reason": "Reason",
+            "stepCounts": "{ok} ok · {failed} failed · {skipped} skipped",
+            "status": {
+                "running": "Running",
+                "waiting": "Waiting",
+                "completed": "Completed",
+                "partial": "Completed with errors",
+                "failed": "Failed",
+                "skipped": "Skipped",
+                "cancelled": "Stopped"
+            },
+            "branch": {
+                "taken": "Branch taken",
+                "not_taken": "Branch not taken",
+                "skipped": "Skipped",
+                "not_evaluated": "Not checked"
+            },
+            "reasons": {
+                "server_offline": "The server was offline",
+                "conditions_not_met": "The run conditions were not met",
+                "conditions_unavailable": "The server usage could not be read",
+                "stopped_while_running": "The schedule was changed or removed while running",
+                "step_failed": "A step failed"
+            }
+        },
+        "presets": {
+            "title": "Presets",
+            "every5": "Every 5 minutes",
+            "hourly": "Every hour",
+            "daily": "Daily at 04:00",
+            "weekdays": "Weekdays at 06:00",
+            "weeklyMonday": "Weekly, Monday 04:00",
+            "weeklySunday": "Weekly, Sunday 03:00",
+            "weekend": "Weekends at 10:00",
+            "monthly": "Monthly, 1st at 04:00",
+            "dayOfWeekHelp": "Day of week: 0 or 7 is Sunday, 1 is Monday; names such as mon-fri also work."
+        },
+        "conditions": {
+            "enable": "Only run when conditions are met",
+            "help": "Check the server state and CPU, memory or disk usage before each run. A run that does not meet them is skipped and logged.",
+            "badge": "Conditions",
+            "badgeHelp": "This schedule only runs when its conditions are met"
+        }
     },
     "serverTasks": {
         "title": "Schedule Tasks",
@@ -5744,7 +5797,293 @@
         "confirmDeleteDescription": "Are you sure you want to delete the {action} task ({payload})? This action cannot be undone.",
         "confirmDelete": "Delete Task",
         "failedToFetch": "Failed to load tasks.",
-        "noSchedulePermission": "You do not have permission to view schedule tasks."
+        "noSchedulePermission": "You do not have permission to view schedule tasks.",
+        "steps": {
+            "categories": {
+                "power": "Power & console",
+                "flow": "Control flow & variables",
+                "wait": "Wait & watch",
+                "files": "Files",
+                "startup": "Startup & HTTP",
+                "maintenance": "Backups & maintenance"
+            },
+            "actions": {
+                "power": {
+                    "name": "Power",
+                    "description": "Start, stop, restart or kill the server."
+                },
+                "command": {
+                    "name": "Console command",
+                    "description": "Send a command to the server console. Variables are filled in."
+                },
+                "container_shell": {
+                    "name": "Container shell",
+                    "description": "Run a shell command inside the container (docker exec)."
+                },
+                "set_variable": {
+                    "name": "Set variable",
+                    "description": "Store a value, append to it, count up or down, or extract text with a regex."
+                },
+                "if": {
+                    "name": "If",
+                    "description": "Run the following steps only when the conditions are met."
+                },
+                "else_if": {
+                    "name": "Else if",
+                    "description": "Checked when the previous branch did not run."
+                },
+                "else": {
+                    "name": "Else",
+                    "description": "Runs when no earlier branch of the block ran."
+                },
+                "end_if": {
+                    "name": "End if",
+                    "description": "Closes the current if block."
+                },
+                "wait_for_state": {
+                    "name": "Wait for state",
+                    "description": "Wait until the server is running, offline, starting or stopping."
+                },
+                "wait_for_console_line": {
+                    "name": "Wait for console line",
+                    "description": "Wait for a console line containing text or matching a regex, and capture groups."
+                },
+                "file_write": {
+                    "name": "Write file",
+                    "description": "Write or append text to a file."
+                },
+                "file_copy": {
+                    "name": "Copy file",
+                    "description": "Copy a file or folder to another place or name."
+                },
+                "file_delete": {
+                    "name": "Delete files",
+                    "description": "Delete files or folders, optionally into the trash."
+                },
+                "file_compress": {
+                    "name": "Compress files",
+                    "description": "Pack files or folders into an archive."
+                },
+                "file_pull": {
+                    "name": "Download file",
+                    "description": "Download a file from a URL into the server."
+                },
+                "file_patch": {
+                    "name": "Edit file",
+                    "description": "Find and replace text in a file, with plain text or a regex."
+                },
+                "update_startup_variable": {
+                    "name": "Update startup variable",
+                    "description": "Change an editable startup variable of the server."
+                },
+                "http_request": {
+                    "name": "HTTP request",
+                    "description": "Call a URL with headers and a body; the response is stored in variables."
+                },
+                "backup": {
+                    "name": "Backup",
+                    "description": "Create a backup of files, databases or the full server."
+                }
+            },
+            "errors": {
+                "noRules": "Add at least one condition rule.",
+                "invalidSubject": "This condition type is not available here.",
+                "variableName": "Variable names use letters, numbers and underscores and cannot start with a number.",
+                "percentage": "Enter a percentage between 0 and 10000.",
+                "patternRequired": "Enter a text or pattern to look for.",
+                "reservedVariable": "This variable name is built in and cannot be changed.",
+                "number": "Increment and decrement need a number.",
+                "urlRequired": "Enter a URL.",
+                "url": "The URL must start with http:// or https://.",
+                "json": "The body is not valid JSON.",
+                "pathRequired": "Enter at least one path.",
+                "traversal": "Paths cannot contain .. segments.",
+                "searchRequired": "Enter the text to find.",
+                "envName": "Enter the environment variable name, for example SERVER_JARFILE."
+            },
+            "subjects": {
+                "variable": "Variable",
+                "state": "Server state",
+                "cpu_percent": "CPU usage %",
+                "memory_percent": "Memory usage %",
+                "disk_percent": "Disk usage %"
+            },
+            "operators": {
+                "eq": "equals",
+                "neq": "does not equal",
+                "gt": "is greater than",
+                "gte": "is at least",
+                "lt": "is less than",
+                "lte": "is at most",
+                "contains": "contains",
+                "not_contains": "does not contain",
+                "matches": "matches regex",
+                "not_matches": "does not match regex",
+                "empty": "is empty",
+                "not_empty": "is not empty"
+            },
+            "operatorSymbols": {
+                "eq": "=",
+                "neq": "≠",
+                "gt": ">",
+                "gte": "≥",
+                "lt": "<",
+                "lte": "≤",
+                "contains": "contains",
+                "not_contains": "does not contain",
+                "matches": "matches",
+                "not_matches": "does not match",
+                "empty": "is empty",
+                "not_empty": "is not empty"
+            },
+            "or": "or",
+            "and": "and",
+            "states": {
+                "running": "Running",
+                "offline": "Offline",
+                "starting": "Starting",
+                "stopping": "Stopping"
+            },
+            "summary": {
+                "waitState": "until {state} (max {timeout}s)"
+            },
+            "conditions": {
+                "matchPrefix": "Run when",
+                "matchAll": "all rules match",
+                "matchAny": "any rule matches",
+                "matchSuffix": "of the rules below.",
+                "variablePlaceholder": "variable_name",
+                "variable": "Variable name",
+                "regexPlaceholder": "^ok$",
+                "valuePlaceholder": "value",
+                "percentPlaceholder": "80",
+                "value": "Value",
+                "ignoreCase": "Ignore case",
+                "removeRule": "Remove rule",
+                "addRule": "Add rule"
+            },
+            "variables": {
+                "copied": "Copied {name}",
+                "copyFailed": "Could not copy to the clipboard.",
+                "available": "Variables you can use (click to copy)"
+            },
+            "regex": {
+                "tester": "Test the pattern",
+                "samplePlaceholder": "Paste a sample line here",
+                "sample": "Sample text",
+                "browserError": "Your browser cannot read this pattern ({error}). The server uses PCRE and will check it when you save.",
+                "hint": "Enter a pattern and a sample to see the captured groups.",
+                "matched": "Match",
+                "noMatch": "No match"
+            },
+            "setModes": {
+                "set": "Set",
+                "append": "Append",
+                "increment": "Increment",
+                "decrement": "Decrement",
+                "regex_extract": "Extract with regex"
+            },
+            "fields": {
+                "timeout": "Timeout (seconds)",
+                "timeoutHelp": "Between 1 and {max} seconds.",
+                "onTimeout": "When the timeout is reached",
+                "onTimeoutHelp": "Fail the step, or go on and set wait_timed_out to 1.",
+                "onTimeoutFail": "Fail the step",
+                "onTimeoutContinue": "Continue",
+                "variableName": "Variable name",
+                "variableNameHelp": "Use it in later steps as a placeholder, for example in a command.",
+                "variableNamePlaceholder": "restart_count",
+                "mode": "Mode",
+                "source": "Source text",
+                "sourceHelp": "The text the pattern is applied to; usually a variable such as http_body or console_line.",
+                "stepHelp": "The amount to add or subtract (default 1).",
+                "valueHelp": "Text and variables are allowed.",
+                "value": "Value",
+                "valuePlaceholder": "value",
+                "pattern": "Pattern",
+                "patternHelp": "A regular expression without delimiters.",
+                "group": "Group",
+                "ifHelp": "The steps after this one run until the matching else if, else or end if when the conditions are met.",
+                "elseIfHelp": "Checked only when the if and earlier else if steps of this block did not run.",
+                "elseHelp": "The steps after this one run when no earlier branch of the block ran. Close the block with an end if step.",
+                "endIfHelp": "Closes the current if block. Every if needs a matching end if.",
+                "state": "Server state",
+                "stateHelp": "The step finishes as soon as the server reaches this state.",
+                "waitOutputsHelp": "Sets last_state and wait_timed_out.",
+                "matchMode": "Match mode",
+                "matchContains": "Contains text",
+                "matchRegex": "Regular expression",
+                "matchExact": "Exact text",
+                "text": "Text",
+                "consoleRegexHelp": "Capture groups are stored as match_1, match_2 … and named groups under their name.",
+                "consoleTextHelp": "The step finishes when a new console line contains this text.",
+                "ignoreCase": "Ignore case",
+                "includeRecent": "Also check recent lines",
+                "includeRecentHelp": "Look at the lines already in the console when the step starts.",
+                "capturesHelp": "Available after this step: {names}",
+                "method": "Method",
+                "url": "URL",
+                "urlHelp": "Requests to private and local addresses are blocked unless an administrator allows them.",
+                "headers": "Headers",
+                "headerName": "Header name",
+                "headerValue": "Value",
+                "removeHeader": "Remove header",
+                "addHeader": "Add header",
+                "bodyType": "Body",
+                "bodyNone": "No body",
+                "bodyJson": "JSON",
+                "bodyText": "Plain text",
+                "body": "Request body",
+                "bodyHelp": "Variables are filled in before sending.",
+                "failOnError": "Fail on an error status",
+                "failOnErrorHelp": "Fail the step when the response status is 400 or higher.",
+                "httpOutputsHelp": "Sets http_status, http_ok and http_body (first 8 KB of the response).",
+                "path": "File path",
+                "pathHelp": "Relative to the server root.",
+                "writeMode": "Write mode",
+                "overwrite": "Overwrite",
+                "append": "Append",
+                "content": "Content",
+                "contentHelp": "Variables are filled in. Up to 1 MB.",
+                "copySourceHelp": "The file or folder to copy.",
+                "destination": "Destination folder",
+                "destinationHelp": "Leave empty to copy into the same folder.",
+                "newName": "New name",
+                "newNameHelp": "Leave empty to keep the name (a copy suffix is added when needed).",
+                "overwriteExisting": "Overwrite an existing file",
+                "paths": "Paths",
+                "deletePathsHelp": "Files or folders to delete, relative to the server root.",
+                "addPath": "Add path",
+                "removePath": "Remove path",
+                "useTrash": "Move to trash",
+                "useTrashHelp": "Keep the files in the trash so they can be restored, when the node supports it.",
+                "root": "Base folder",
+                "rootHelp": "The folder the files below are in.",
+                "files": "Files and folders",
+                "compressFilesHelp": "Names inside the base folder.",
+                "archiveName": "Archive name",
+                "archiveNameHelp": "Without the extension. Leave empty for an automatic name.",
+                "extension": "Format",
+                "pullUrlHelp": "The file is downloaded by the node. Private and local addresses are blocked unless an administrator allows them.",
+                "directory": "Target folder",
+                "directoryHelp": "Relative to the server root.",
+                "fileName": "File name",
+                "fileNameHelp": "Leave empty to use the name from the URL.",
+                "patchPathHelp": "The file to edit, relative to the server root.",
+                "search": "Find",
+                "patchRegexHelp": "A regular expression; every match is replaced. Start it with (?m) so that ^ and $ match each line.",
+                "patchSearchHelp": "Every occurrence of this text is replaced.",
+                "replace": "Replace with",
+                "patchReplaceRegexHelp": "Use $1, $2 … for groups. Variables are filled in.",
+                "patchReplaceHelp": "Variables are filled in.",
+                "failIfUnchanged": "Fail when nothing was replaced",
+                "envVariable": "Startup variable",
+                "envVariableHelp": "The environment variable name; it must be editable by users.",
+                "envValueHelp": "The new value; it is checked against the variable rules. Variables are filled in."
+            },
+            "conditionBadge": "{count} condition(s)",
+            "settings": "Step settings"
+        }
     },
     "serverSubusers": {
         "title": "Subusers",

@@ -39,6 +39,12 @@ namespace App\Services\Server\ScheduleChain;
  * run took over, the write fails and the tick stops before sending anything.
  *
  * A failed task stops the chain unless that task has continue_on_failure set.
+ *
+ * Programmable steps (Schedules 2.0) pass a {@see ScheduleRunContext} through
+ * the hooks: it carries runtime variables and the if / else nesting between
+ * ticks (chain_state column). A step may throw {@see ScheduleStepDeferred} to be
+ * tried again on a later tick without being counted. Without hooks the runner
+ * behaves exactly as before.
  */
 final class ScheduleChainRunner
 {
@@ -68,15 +74,27 @@ final class ScheduleChainRunner
      * Handle one cron tick for a schedule.
      *
      * @param callable(): array $loadTasks returns the schedule's tasks
-     * @param callable(array): void $executeTask runs one task, throws on failure
+     * @param callable(array, ScheduleRunContext): void $executeTask runs one task with the run context, throws on failure
      * @param callable(array, string): string $nextRunAt next cron occurrence (UTC `Y-m-d H:i:s`) for the schedule after the given reference time
      * @param (callable(array): bool)|null $canStart called before a new run starts; false skips this occurrence
+     * @param array{start?: callable(array): ScheduleRunContext, skips?: callable(array, ScheduleRunContext): bool} $hooks
+     *                                                                                                                     start builds the context of a new run; skips tells whether a task will be skipped (its time_offset is then not waited out)
      *
-     * @return array{status: string, executed: int, failed: int, total: int, ran: list<int>, failed_task_id: int|null}
+     * @return array{status: string, executed: int, failed: int, total: int, ran: list<int>, failed_task_id: int|null, context: ScheduleRunContext|null}
      */
-    public function tick(int $scheduleId, callable $loadTasks, callable $executeTask, callable $nextRunAt, ?callable $canStart = null): array
+    public function tick(int $scheduleId, callable $loadTasks, callable $executeTask, callable $nextRunAt, ?callable $canStart = null, array $hooks = []): array
     {
-        $result = ['status' => self::STATUS_BUSY, 'executed' => 0, 'failed' => 0, 'total' => 0, 'ran' => [], 'failed_task_id' => null];
+        $result = ['status' => self::STATUS_BUSY, 'executed' => 0, 'failed' => 0, 'total' => 0, 'ran' => [], 'failed_task_id' => null, 'context' => null];
+        $persistState = isset($hooks['start']);
+        $skips = $hooks['skips'] ?? null;
+        $ctx = new ScheduleRunContext();
+        $offset = static function (array $task) use (&$ctx, $skips): int {
+            if ($skips !== null && $skips($task, $ctx)) {
+                return 0;
+            }
+
+            return self::offsetOf($task);
+        };
 
         $now = $this->now();
         $token = bin2hex(random_bytes(16));
@@ -107,14 +125,18 @@ final class ScheduleChainRunner
                 // known while the chain is still working through its offsets.
                 $plannedNextRun = $nextRunAt($schedule, (string) ($schedule['next_run_at'] ?? self::format($now)));
                 if ($tasks === []) {
-                    $this->finish($scheduleId, $token, $plannedNextRun, $nextRunAt, $schedule);
+                    $this->finish($scheduleId, $token, $plannedNextRun, $nextRunAt, $schedule, $persistState);
                     $result['status'] = self::STATUS_EMPTY;
 
                     return $result;
                 }
 
                 $done = [];
-                $dueAt = $now + self::offsetOf($tasks[0]);
+                if ($persistState) {
+                    $ctx = ($hooks['start'])($schedule);
+                }
+                $result['context'] = $ctx;
+                $dueAt = $now + $offset($tasks[0]);
                 $this->save($scheduleId, $token, [
                     'is_processing' => 1,
                     'next_run_at' => $plannedNextRun,
@@ -122,10 +144,14 @@ final class ScheduleChainRunner
                     'chain_done_tasks' => '[]',
                     'chain_executed' => 0,
                     'chain_failed' => 0,
-                ]);
+                ] + ($persistState ? ['chain_state' => $ctx->toJson()] : []));
             } else {
                 $plannedNextRun = (string) ($schedule['next_run_at'] ?? '');
                 $done = self::decodeDone($schedule['chain_done_tasks'] ?? null);
+                if ($persistState) {
+                    $ctx = ScheduleRunContext::fromJson($schedule['chain_state'] ?? null);
+                }
+                $result['context'] = $ctx;
                 $dueAt = self::parse((string) $schedule['chain_next_at']);
                 $result['executed'] = (int) ($schedule['chain_executed'] ?? 0);
                 $result['failed'] = (int) ($schedule['chain_failed'] ?? 0);
@@ -134,7 +160,7 @@ final class ScheduleChainRunner
             while (true) {
                 $task = self::nextTask($tasks, $done);
                 if ($task === null) {
-                    $this->finish($scheduleId, $token, $plannedNextRun, $nextRunAt, $schedule);
+                    $this->finish($scheduleId, $token, $plannedNextRun, $nextRunAt, $schedule, $persistState);
                     $result['status'] = self::STATUS_FINISHED;
 
                     return $result;
@@ -155,13 +181,27 @@ final class ScheduleChainRunner
                 $following = self::nextTask($tasks, $done);
                 $this->save($scheduleId, $token, [
                     'chain_done_tasks' => json_encode($done),
-                    'chain_next_at' => self::format($now + ($following !== null ? self::offsetOf($following) : 0)),
+                    'chain_next_at' => self::format($now + ($following !== null ? $offset($following) : 0)),
                     'chain_locked_until' => self::format($now + self::LEASE_SECONDS),
                 ]);
 
                 $ok = true;
                 try {
-                    $executeTask($task);
+                    $executeTask($task, $ctx);
+                } catch (ScheduleStepDeferred $deferred) {
+                    // Not done yet: keep it as the next task and come back on a later tick.
+                    array_pop($done);
+                    $this->save($scheduleId, $token, [
+                        'chain_done_tasks' => json_encode($done),
+                        'chain_next_at' => self::format(max($this->now(), $deferred->retryAt)),
+                        'chain_executed' => $result['executed'],
+                        'chain_failed' => $result['failed'],
+                        'chain_locked_until' => null,
+                        'chain_claim' => null,
+                    ] + ($persistState ? ['chain_state' => $ctx->toJson()] : []));
+                    $result['status'] = self::STATUS_WAITING;
+
+                    return $result;
                 } catch (\Throwable $e) {
                     $ok = false;
                 }
@@ -173,7 +213,7 @@ final class ScheduleChainRunner
                     ++$result['failed'];
                     if (!self::continuesOnFailure($task)) {
                         $result['failed_task_id'] = (int) $task['id'];
-                        $this->finish($scheduleId, $token, $plannedNextRun, $nextRunAt, $schedule);
+                        $this->finish($scheduleId, $token, $plannedNextRun, $nextRunAt, $schedule, $persistState);
                         $result['status'] = self::STATUS_ABORTED;
 
                         return $result;
@@ -181,19 +221,19 @@ final class ScheduleChainRunner
                 }
 
                 if ($following === null) {
-                    $this->finish($scheduleId, $token, $plannedNextRun, $nextRunAt, $schedule);
+                    $this->finish($scheduleId, $token, $plannedNextRun, $nextRunAt, $schedule, $persistState);
                     $result['status'] = self::STATUS_FINISHED;
 
                     return $result;
                 }
 
                 // The next offset counts from when this task finished.
-                $dueAt = $this->now() + self::offsetOf($following);
+                $dueAt = $this->now() + $offset($following);
                 $this->save($scheduleId, $token, [
                     'chain_next_at' => self::format($dueAt),
                     'chain_executed' => $result['executed'],
                     'chain_failed' => $result['failed'],
-                ]);
+                ] + ($persistState ? ['chain_state' => $ctx->toJson()] : []));
             }
         } catch (ScheduleChainLostException) {
             // Deleted, turned off or taken over: stop here, there is nothing of ours to release.
@@ -301,7 +341,7 @@ final class ScheduleChainRunner
      * End the run: clear the chain, store last_run_at and make sure next_run_at
      * is in the future so a long chain does not start again right away.
      */
-    private function finish(int $scheduleId, string $token, string $plannedNextRun, callable $nextRunAt, array $schedule): void
+    private function finish(int $scheduleId, string $token, string $plannedNextRun, callable $nextRunAt, array $schedule, bool $clearState = false): void
     {
         $now = $this->now();
         $nextRun = $plannedNextRun;
@@ -319,6 +359,6 @@ final class ScheduleChainRunner
             'chain_failed' => 0,
             'chain_locked_until' => null,
             'chain_claim' => null,
-        ]);
+        ] + ($clearState ? ['chain_state' => null] : []));
     }
 }

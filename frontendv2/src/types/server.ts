@@ -591,6 +591,8 @@ export interface Schedule {
     is_active: number;
     is_processing: number;
     only_when_online: number;
+    /** JSON run conditions ({ match, rules }), or null when the schedule always runs. */
+    conditions?: string | null;
     last_run_at: string | null;
     next_run_at: string | null;
     created_at: string;
@@ -607,6 +609,8 @@ export interface ScheduleCreateRequest {
     timezone: string;
     only_when_online: number;
     is_active: number;
+    /** Run conditions on server state and resource usage; null removes them. */
+    conditions?: { match: 'all' | 'any'; rules: unknown[] } | null;
 }
 
 export type ScheduleUpdateRequest = ScheduleCreateRequest;

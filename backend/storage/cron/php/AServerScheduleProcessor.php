@@ -41,16 +41,22 @@ use App\Chat\TimedTask;
 use App\Chat\ServerActivity;
 use App\Chat\ServerSchedule;
 use App\Services\Wings\Wings;
+use App\Chat\ServerScheduleRun;
 use App\Config\ConfigInterface;
 use App\Helpers\ScheduleTaskPermissions;
 use App\Services\Backup\BackupFifoEviction;
 use App\Cli\Utils\MinecraftColorCodeSupport;
 use App\Services\Server\LifecycleHookPowerGate;
 use App\Services\Backup\ServerBackupTaskService;
+use App\Services\Server\Schedules\ScheduleProgram;
 use App\Services\Database\ServerDatabaseDumpService;
 use App\Services\Server\LifecycleHookExecutorService;
+use App\Services\Server\Schedules\ScheduleConditions;
 use App\Services\Server\ScheduleContainerShellService;
+use App\Services\Server\ScheduleChain\ScheduleRunContext;
 use App\Services\Server\ScheduleChain\ScheduleChainRunner;
+use App\Services\Server\ScheduleChain\ScheduleStepDeferred;
+use App\Services\Server\Schedules\WingsScheduleStepGateway;
 use App\Services\Server\ScheduleChain\DatabaseScheduleChainStore;
 
 class AServerScheduleProcessor implements TimeTask
@@ -131,18 +137,60 @@ class AServerScheduleProcessor implements TimeTask
             return;
         }
 
+        $node = Node::getNodeById((int) $server['node_id']);
+        $gateway = $node ? new WingsScheduleStepGateway($server, $node) : null;
+        $program = $gateway !== null ? new ScheduleProgram($gateway) : null;
+        $builtins = ScheduleProgram::builtins($server, $schedule, time());
+        $loadedTasks = [];
+        $skipReason = 'server_offline';
+
         $result = $runner->tick(
             $scheduleId,
-            fn (): array => $this->getScheduleTasks($scheduleId),
-            function (array $task) use ($server): void {
+            function () use ($scheduleId, &$loadedTasks): array {
+                $loadedTasks = $this->getScheduleTasks($scheduleId);
+
+                return $loadedTasks;
+            },
+            function (array $task, ?ScheduleRunContext $ctx = null) use ($server, $program, &$builtins): void {
+                $ctx ??= new ScheduleRunContext();
                 try {
-                    $this->executeTask($task, $server);
-                    MinecraftColorCodeSupport::sendOutputWithNewLine('&aExecuted task: ' . $task['action'] . ' (Sequence: ' . $task['sequence_id'] . ')');
+                    if ($program === null) {
+                        throw new \RuntimeException('Node not found for server: ' . $server['name']);
+                    }
+                    // Programmable steps run with the permissions of whoever last set them up, like classic tasks.
+                    if (!ScheduleProgram::skips($task, $ctx) && \App\Services\Server\Schedules\ScheduleSteps::isProgrammable((string) $task['action'])) {
+                        $missingPermission = ScheduleTaskPermissions::missingForCreator($task, (int) $server['id']);
+                        if ($missingPermission !== null) {
+                            throw new \RuntimeException('Task creator no longer has permission ' . $missingPermission);
+                        }
+                    }
+                    $entry = $program->run($task, $ctx, fn (array $classicTask) => $this->executeTask($classicTask, $server), $builtins);
+                } catch (ScheduleStepDeferred $deferred) {
+                    MinecraftColorCodeSupport::sendOutputWithNewLine('&eStep ' . $task['action'] . ' (Sequence: ' . $task['sequence_id'] . ') is still waiting, continuing on a later run');
+
+                    throw $deferred;
                 } catch (\Throwable $e) {
-                    App::getInstance(false, true)->getLogger()->error('Failed to execute task ' . $task['id'] . ': ' . $e->getMessage());
-                    MinecraftColorCodeSupport::sendOutputWithNewLine('&cFailed to execute task: ' . $task['action'] . ' - ' . $e->getMessage());
-                    throw $e;
+                    $entry = [
+                        'task_id' => (int) $task['id'],
+                        'sequence_id' => (int) $task['sequence_id'],
+                        'action' => (string) $task['action'],
+                        'status' => ScheduleProgram::STATUS_FAILED,
+                        'message' => mb_substr($e->getMessage(), 0, 1000),
+                        'branch' => null,
+                        'started_at' => gmdate('Y-m-d H:i:s'),
+                        'duration_ms' => 0,
+                    ];
                 }
+
+                ServerScheduleRun::appendStep($ctx->runId, $entry);
+                if ($entry['status'] === ScheduleProgram::STATUS_FAILED) {
+                    App::getInstance(false, true)->getLogger()->error('Failed to execute task ' . $task['id'] . ': ' . $entry['message']);
+                    MinecraftColorCodeSupport::sendOutputWithNewLine('&cFailed to execute task: ' . $task['action'] . ' - ' . $entry['message']);
+                    throw new \RuntimeException($entry['message']);
+                }
+                MinecraftColorCodeSupport::sendOutputWithNewLine(
+                    ($entry['status'] === ScheduleProgram::STATUS_SKIPPED ? '&7Skipped task: ' : '&aExecuted task: ') . $task['action'] . ' (Sequence: ' . $task['sequence_id'] . ')'
+                );
             },
             // Next occurrence in the schedule's authoring timezone, so e.g.
             // "0 3 * * *" still means 03:00 local even though PHP runs in UTC.
@@ -155,17 +203,69 @@ class AServerScheduleProcessor implements TimeTask
                 $reference,
                 $row['timezone'] ?? 'UTC'
             ),
-            function (array $row) use ($server): bool {
+            function (array $row) use ($server, $gateway, &$skipReason): bool {
                 MinecraftColorCodeSupport::sendOutputWithNewLine('&aProcessing schedule: ' . $row['name'] . ' (ID: ' . $row['id'] . ')');
                 if ((int) $row['only_when_online'] === 1 && !$this->isServerOnline($server)) {
                     MinecraftColorCodeSupport::sendOutputWithNewLine('&eServer is offline, skipping schedule: ' . $row['name']);
+                    $skipReason = 'server_offline';
 
                     return false;
                 }
 
+                $conditions = self::decodeConditions($row['conditions'] ?? null);
+                if ($conditions !== null) {
+                    if ($gateway === null) {
+                        $skipReason = 'conditions_unavailable';
+
+                        return false;
+                    }
+                    $unavailable = false;
+                    $check = ScheduleConditions::evaluate($conditions, [], function () use ($gateway, &$unavailable): array {
+                        try {
+                            return $gateway->resources();
+                        } catch (\Throwable $e) {
+                            $unavailable = true;
+                            throw $e;
+                        }
+                    });
+                    if (!$check['result']) {
+                        MinecraftColorCodeSupport::sendOutputWithNewLine('&eRun conditions not met, skipping schedule: ' . $row['name']);
+                        $skipReason = $unavailable ? 'conditions_unavailable' : 'conditions_not_met';
+
+                        return false;
+                    }
+                }
+
                 return true;
-            }
+            },
+            [
+                'start' => function (array $row) use ($server, &$loadedTasks): ScheduleRunContext {
+                    $ctx = new ScheduleRunContext();
+                    $ctx->runId = ServerScheduleRun::start((int) $row['id'], (int) $server['id'], count($loadedTasks));
+
+                    return $ctx;
+                },
+                'skips' => static fn (array $task, ScheduleRunContext $ctx): bool => ScheduleProgram::skips($task, $ctx),
+            ]
         );
+
+        $runContext = $result['context'] ?? null;
+        $runId = $runContext instanceof ScheduleRunContext ? $runContext->runId : null;
+        $runVars = $runContext instanceof ScheduleRunContext ? $runContext->vars : [];
+        switch ($result['status']) {
+            case ScheduleChainRunner::STATUS_SKIPPED:
+                ServerScheduleRun::start($scheduleId, (int) $server['id'], 0, 'skipped', $skipReason);
+                break;
+            case ScheduleChainRunner::STATUS_LOST:
+                ServerScheduleRun::finish($runId, 'cancelled', $runVars, 'stopped_while_running');
+                break;
+            case ScheduleChainRunner::STATUS_FINISHED:
+                ServerScheduleRun::finish($runId, $result['failed'] > 0 ? 'partial' : 'completed', $runVars);
+                break;
+            case ScheduleChainRunner::STATUS_ABORTED:
+                ServerScheduleRun::finish($runId, 'failed', $runVars, 'step_failed');
+                break;
+        }
 
         switch ($result['status']) {
             case ScheduleChainRunner::STATUS_BUSY:
@@ -183,7 +283,7 @@ class AServerScheduleProcessor implements TimeTask
                     'metadata' => json_encode([
                         'schedule_id' => $scheduleId,
                         'schedule_name' => $schedule['name'],
-                        'reason' => 'server_offline',
+                        'reason' => $skipReason,
                         'next_run_at' => $fresh['next_run_at'] ?? null,
                     ]),
                 ]);
@@ -285,6 +385,23 @@ class AServerScheduleProcessor implements TimeTask
             default:
                 MinecraftColorCodeSupport::sendOutputWithNewLine('&eUnknown task action: ' . $task['action']);
                 break;
+        }
+    }
+
+    /**
+     * Schedule run conditions (JSON rule group), or null when the schedule has none.
+     *
+     * @return array{match: string, rules: list<array<string, mixed>>}|null
+     */
+    private static function decodeConditions(mixed $raw): ?array
+    {
+        if (!is_string($raw) || trim($raw) === '') {
+            return null;
+        }
+        try {
+            return ScheduleConditions::normalize(json_decode($raw, true), false);
+        } catch (\InvalidArgumentException) {
+            return null;
         }
     }
 

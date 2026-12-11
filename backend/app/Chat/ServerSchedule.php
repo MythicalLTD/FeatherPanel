@@ -30,6 +30,8 @@ class ServerSchedule
      */
     private static string $table = 'featherpanel_server_schedules';
 
+    private static ?bool $hasChainState = null;
+
     /**
      * Create a new server schedule.
      *
@@ -303,8 +305,12 @@ class ServerSchedule
      */
     public static function saveChainState(int $id, string $token, array $fields): bool
     {
-        $allowed = ['is_processing', 'next_run_at', 'last_run_at', 'chain_next_at', 'chain_done_tasks', 'chain_executed', 'chain_failed', 'chain_locked_until', 'chain_claim'];
+        $allowed = ['is_processing', 'next_run_at', 'last_run_at', 'chain_next_at', 'chain_done_tasks', 'chain_executed', 'chain_failed', 'chain_locked_until', 'chain_claim', 'chain_state'];
         $fields = array_intersect_key($fields, array_flip($allowed));
+        // chain_state arrives with the programmable steps migration; drop it until that ran.
+        if (array_key_exists('chain_state', $fields) && !self::hasChainStateColumn()) {
+            unset($fields['chain_state']);
+        }
         if ($id <= 0 || $token === '' || $fields === []) {
             return false;
         }
@@ -689,7 +695,7 @@ class ServerSchedule
             && self::validateCronField($hour, 0, 23)
             && self::validateCronField($dayOfMonth, 1, 31)
             && self::validateCronField($month, 1, 12)
-            && self::validateCronField($dayOfWeek, 0, 7);
+            && self::validateCronField(self::normalizeDayOfWeek($dayOfWeek), 0, 7);
     }
 
     /**
@@ -841,11 +847,61 @@ class ServerSchedule
     }
 
     /**
+     * Normalize a day-of-week cron field for weekly schedules: three-letter day names
+     * (MON-SUN, any case) become numbers and Sunday written as 7 becomes 0, so
+     * "0 3 * * 7", "0 3 * * SUN" and "0 3 * * 5-7" all include Sunday.
+     */
+    public static function normalizeDayOfWeek(string $field): string
+    {
+        $field = trim($field);
+        if ($field === '' || $field === '*') {
+            return $field === '' ? '*' : $field;
+        }
+        $names = ['sun' => '0', 'mon' => '1', 'tue' => '2', 'wed' => '3', 'thu' => '4', 'fri' => '5', 'sat' => '6'];
+        $field = (string) preg_replace_callback('/\b(sun|mon|tue|wed|thu|fri|sat)\b/i', static fn (array $m): string => $names[strtolower($m[1])], $field);
+
+        $parts = [];
+        foreach (explode(',', $field) as $token) {
+            $token = trim($token);
+            if ($token === '7') {
+                $parts[] = '0';
+            } elseif (preg_match('/^(\d)-7$/', $token, $m) === 1) {
+                $start = (int) $m[1];
+                if ($start <= 6) {
+                    $parts[] = $start === 6 ? '6' : $start . '-6';
+                }
+                $parts[] = '0';
+            } else {
+                $parts[] = $token;
+            }
+        }
+
+        return implode(',', array_values(array_unique($parts)));
+    }
+
+    /**
+     * Whether the chain_state column (Schedules 2.0 migration) exists. Cached per process.
+     */
+    public static function hasChainStateColumn(): bool
+    {
+        if (self::$hasChainState === null) {
+            try {
+                $columns = array_map(static fn (array $c): string => (string) $c['Field'], self::getColumns());
+                self::$hasChainState = in_array('chain_state', $columns, true);
+            } catch (\Throwable) {
+                return false;
+            }
+        }
+
+        return self::$hasChainState;
+    }
+
+    /**
      * Build cron expression string in minute-hour-dayOfMonth-month-dayOfWeek order.
      */
     private static function formatCronExpression(string $dayOfWeek, string $month, string $dayOfMonth, string $hour, string $minute): string
     {
-        return sprintf('%s %s %s %s %s', $minute, $hour, $dayOfMonth, $month, $dayOfWeek);
+        return sprintf('%s %s %s %s %s', trim($minute), trim($hour), trim($dayOfMonth), trim($month), self::normalizeDayOfWeek($dayOfWeek));
     }
 
     /**
@@ -916,7 +972,7 @@ class ServerSchedule
         $limit = (clone $searchStart)->modify('+4 years');
 
         while ($nextRun <= $limit) {
-            if (self::timeMatchesCron($nextRun, $dayOfWeek, $month, $dayOfMonth, $hour, $minute)) {
+            if (self::timeMatchesCron($nextRun, self::normalizeDayOfWeek($dayOfWeek), $month, $dayOfMonth, $hour, $minute)) {
                 if ($nextRun > $currentTime) {
                     $found = true;
                     break;
@@ -1118,7 +1174,7 @@ class ServerSchedule
      */
     private static function chainResetValues(): array
     {
-        return [
+        $values = [
             'is_processing' => 0,
             'chain_next_at' => null,
             'chain_done_tasks' => null,
@@ -1127,6 +1183,11 @@ class ServerSchedule
             'chain_locked_until' => null,
             'chain_claim' => null,
         ];
+        if (self::hasChainStateColumn()) {
+            $values['chain_state'] = null;
+        }
+
+        return $values;
     }
 
     /**
@@ -1134,6 +1195,7 @@ class ServerSchedule
      */
     private static function chainResetSql(): string
     {
-        return 'chain_next_at = NULL, chain_done_tasks = NULL, chain_executed = 0, chain_failed = 0, chain_locked_until = NULL, chain_claim = NULL';
+        return 'chain_next_at = NULL, chain_done_tasks = NULL, chain_executed = 0, chain_failed = 0, chain_locked_until = NULL, chain_claim = NULL'
+            . (self::hasChainStateColumn() ? ', chain_state = NULL' : '');
     }
 }

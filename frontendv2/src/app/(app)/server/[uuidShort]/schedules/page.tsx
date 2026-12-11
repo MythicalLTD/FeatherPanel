@@ -38,6 +38,8 @@ import {
     Play,
     Download,
     Upload,
+    History,
+    Filter,
 } from 'lucide-react';
 
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
@@ -56,6 +58,7 @@ import { cn, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import type { Schedule, SchedulePagination } from '@/types/server';
 import { safeBack } from '@/lib/safe-back';
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { ScheduleRunsSheet } from '@/components/server/schedule/ScheduleRunsSheet';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { ListPagination } from '@/components/featherui/ListPagination';
 
@@ -102,6 +105,7 @@ export default function ServerSchedulesPage() {
     const [runningNow, setRunningNow] = React.useState<number | null>(null);
     const [exporting, setExporting] = React.useState<number | null>(null);
     const [isImportOpen, setIsImportOpen] = React.useState(false);
+    const [runsSchedule, setRunsSchedule] = React.useState<Schedule | null>(null);
     const [importJson, setImportJson] = React.useState('');
     const [importing, setImporting] = React.useState(false);
     const importFileRef = React.useRef<HTMLInputElement>(null);
@@ -420,6 +424,15 @@ export default function ServerSchedulesPage() {
                                             <Calendar className='h-4 w-4' />
                                         </span>
                                         <p className='truncate font-medium'>{schedule.name}</p>
+                                        {schedule.conditions && (
+                                            <span
+                                                className='text-muted-foreground border-border/60 bg-muted/40 inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px]'
+                                                title={t('serverSchedules.conditions.badgeHelp')}
+                                            >
+                                                <Filter className='h-3 w-3' />
+                                                {t('serverSchedules.conditions.badge')}
+                                            </span>
+                                        )}
                                     </div>
                                 ),
                             },
@@ -499,6 +512,11 @@ export default function ServerSchedulesPage() {
                                         icon: ListTodo,
                                         onClick: () =>
                                             router.push(`/server/${uuidShort}/schedules/${schedule.id}/tasks`),
+                                    },
+                                    {
+                                        label: t('serverSchedules.runs.open'),
+                                        icon: History,
+                                        onClick: () => setRunsSchedule(schedule),
                                     },
                                     {
                                         label: t('serverSchedules.runNow'),
@@ -675,6 +693,17 @@ export default function ServerSchedulesPage() {
                 </div>
             </Dialog>
             <ServerPageTips page='schedules' />
+            {runsSchedule && (
+                <ScheduleRunsSheet
+                    open={!!runsSchedule}
+                    onOpenChange={(open) => {
+                        if (!open) setRunsSchedule(null);
+                    }}
+                    uuidShort={uuidShort}
+                    scheduleId={runsSchedule.id}
+                    scheduleName={runsSchedule.name}
+                />
+            )}
         </div>
     );
 }

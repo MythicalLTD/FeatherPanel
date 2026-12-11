@@ -44,6 +44,20 @@ import {
     validateContainerShellFields,
     type ContainerShellFields,
 } from '@/components/server/schedule/container-shell-payload';
+import { StepActionPicker } from '@/components/server/schedule/StepActionPicker';
+import { StepPayloadFields } from '@/components/server/schedule/StepPayloadFields';
+import { VariableHints } from '@/components/server/schedule/StepHelpers';
+import {
+    ALWAYS_AVAILABLE_VARIABLES,
+    STEP_DEFINITIONS,
+    defaultStepPayload,
+    isProgrammableAction,
+    parseStepPayload,
+    serializeStepPayload,
+    validateStepPayload,
+    variablesBefore,
+    type StepPayload,
+} from '@/components/server/schedule/schedule-steps';
 import { PageLoading } from '@/components/featherui/PageLoading';
 import {
     buildBackupPayload,
@@ -86,23 +100,38 @@ export default function EditTaskPage() {
     });
     const [backup, setBackup] = React.useState<BackupFields>(emptyBackupFields());
     const [containerShell, setContainerShell] = React.useState<ContainerShellFields>(emptyContainerShellFields());
-    const { dirty: unsaved, markClean, restore: restoreSaved } = useFormBaseline({ form, backup, containerShell });
+    const [stepPayload, setStepPayload] = React.useState<StepPayload>({});
+    const [allTasks, setAllTasks] = React.useState<Task[]>([]);
+    const {
+        dirty: unsaved,
+        markClean,
+        restore: restoreSaved,
+    } = useFormBaseline({
+        form,
+        backup,
+        containerShell,
+        stepPayload,
+    });
     const { getWidgets, fetchWidgets } = usePluginWidgets('server-tasks-edit');
 
     // Container Shell runs arbitrary commands in the container: it needs the admin switch and console access.
     const containerShellAvailable =
         settings?.server_lifecycle_hooks_container_shell_enabled === 'true' && hasPermission('control.console');
-    const actionOptions = React.useMemo(() => {
-        const options = [
-            { id: 'power', name: t('serverTasks.actionPower') },
-            { id: 'backup', name: t('serverTasks.actionBackup') },
-            { id: 'command', name: t('serverTasks.actionCommand') },
-        ];
-        if (containerShellAvailable || form.action === CONTAINER_SHELL_ACTION) {
-            options.push({ id: CONTAINER_SHELL_ACTION, name: t('serverTasks.actionContainerShell') });
-        }
-        return options;
-    }, [t, containerShellAvailable, form.action]);
+    const availableActions = React.useMemo(
+        () =>
+            STEP_DEFINITIONS.map((d) => d.action).filter(
+                (action) =>
+                    action !== CONTAINER_SHELL_ACTION ||
+                    containerShellAvailable ||
+                    form.action === CONTAINER_SHELL_ACTION,
+            ),
+        [containerShellAvailable, form.action],
+    );
+    const availableVariables = React.useMemo(
+        () => [...new Set([...ALWAYS_AVAILABLE_VARIABLES, ...variablesBefore(allTasks, form.sequence_id)])],
+        [allTasks, form.sequence_id],
+    );
+    const programmable = isProgrammableAction(form.action);
 
     React.useEffect(() => {
         fetchWidgets();
@@ -151,8 +180,10 @@ export default function EditTaskPage() {
                 });
                 setBackup(parseBackupFields(task.action, task.payload || ''));
                 setContainerShell(parseContainerShellFields(task.payload || ''));
+                setStepPayload(isProgrammableAction(task.action) ? parseStepPayload(task.action, task.payload) : {});
                 markClean();
                 setTaskCount(tasksRes.data?.data?.data?.length || 1);
+                setAllTasks(tasksRes.data?.data?.data || []);
                 if (databasesRes.data?.success && databasesRes.data?.data) {
                     setDatabases(databasesRes.data.data.data || []);
                 }
@@ -192,6 +223,14 @@ export default function EditTaskPage() {
                 return;
             }
             payload = buildContainerShellPayload(containerShell);
+        }
+        if (isProgrammableAction(action)) {
+            const stepError = validateStepPayload(action, stepPayload);
+            if (stepError) {
+                toast.error(t(stepError));
+                return;
+            }
+            payload = serializeStepPayload(action, stepPayload);
         }
         setSaving(true);
         try {
@@ -282,19 +321,19 @@ export default function EditTaskPage() {
                         </div>
                     </div>
 
-                    <div className='grid gap-6 sm:grid-cols-2'>
+                    <div className='space-y-6'>
                         <div className='space-y-2.5'>
                             <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
                                 {t('serverTasks.action')} <span className='text-primary'>*</span>
                             </Label>
-                            <HeadlessSelect
+                            <StepActionPicker
                                 value={form.action}
-                                onChange={(val) => {
-                                    const action = String(val);
+                                onChange={(action) => {
                                     setForm({ ...form, action, payload: '' });
                                     setBackup(emptyBackupFields());
+                                    setStepPayload(defaultStepPayload(action));
                                 }}
-                                options={actionOptions}
+                                available={availableActions}
                                 disabled={saving}
                             />
                         </div>
@@ -322,7 +361,11 @@ export default function EditTaskPage() {
                         </div>
                         <div className='space-y-0.5'>
                             <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                {form.action === 'backup' ? t('serverTasks.backupSettings') : t('serverTasks.payload')}
+                                {form.action === 'backup'
+                                    ? t('serverTasks.backupSettings')
+                                    : programmable
+                                      ? t(`serverTasks.steps.actions.${form.action}.name`)
+                                      : t('serverTasks.payload')}
                             </h2>
                             <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
                                 {t('ui.server.schedules.tasks.edit.configuration')}
@@ -330,7 +373,15 @@ export default function EditTaskPage() {
                         </div>
                     </div>
 
-                    {form.action === 'power' ? (
+                    {programmable ? (
+                        <StepPayloadFields
+                            action={form.action}
+                            value={stepPayload}
+                            onChange={setStepPayload}
+                            variables={availableVariables}
+                            disabled={saving}
+                        />
+                    ) : form.action === 'power' ? (
                         <div className='space-y-2.5'>
                             <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
                                 {t('serverTasks.payload')} <span className='text-primary'>*</span>
@@ -377,6 +428,9 @@ export default function EditTaskPage() {
                                 required={form.action === 'command'}
                                 disabled={saving}
                             />
+                            {form.action === 'command' && (
+                                <VariableHints variables={availableVariables} className='pt-2' />
+                            )}
                         </div>
                     )}
                 </FormSection>
@@ -442,6 +496,7 @@ export default function EditTaskPage() {
                     setForm(saved.form);
                     setBackup(saved.backup);
                     setContainerShell(saved.containerShell);
+                    setStepPayload(saved.stepPayload);
                 }}
             />
         </div>

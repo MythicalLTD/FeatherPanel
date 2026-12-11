@@ -33,7 +33,7 @@ import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { useSettings } from '@/contexts/SettingsContext';
-import type { Database, TaskCreateRequest } from '@/types/server';
+import type { Database, Task, TaskCreateRequest } from '@/types/server';
 import { safeBack } from '@/lib/safe-back';
 import { BackupTaskFields } from '@/components/server/backup/BackupTaskFields';
 import { buildBackupPayload, emptyBackupFields, type BackupFields } from '@/components/server/backup/backup-payload';
@@ -45,6 +45,19 @@ import {
     validateContainerShellFields,
     type ContainerShellFields,
 } from '@/components/server/schedule/container-shell-payload';
+import { StepActionPicker } from '@/components/server/schedule/StepActionPicker';
+import { StepPayloadFields } from '@/components/server/schedule/StepPayloadFields';
+import { VariableHints } from '@/components/server/schedule/StepHelpers';
+import {
+    ALWAYS_AVAILABLE_VARIABLES,
+    STEP_DEFINITIONS,
+    defaultStepPayload,
+    isProgrammableAction,
+    serializeStepPayload,
+    validateStepPayload,
+    variablesBefore,
+    type StepPayload,
+} from '@/components/server/schedule/schedule-steps';
 import { PageLoading } from '@/components/featherui/PageLoading';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
@@ -69,8 +82,10 @@ export default function CreateTaskPage() {
     });
     const [backup, setBackup] = React.useState<BackupFields>(emptyBackupFields());
     const [containerShell, setContainerShell] = React.useState<ContainerShellFields>(emptyContainerShellFields());
+    const [stepPayload, setStepPayload] = React.useState<StepPayload>({});
+    const [existingTasks, setExistingTasks] = React.useState<Task[]>([]);
     const { dirty: unsaved, restore: restoreSaved } = useFormBaseline(
-        { form, backup, containerShell },
+        { form, backup, containerShell, stepPayload },
         { trackFromStart: true },
     );
     const { getWidgets, fetchWidgets } = usePluginWidgets('server-tasks-new');
@@ -78,17 +93,18 @@ export default function CreateTaskPage() {
     // Container Shell runs arbitrary commands in the container: it needs the admin switch and console access.
     const containerShellAvailable =
         settings?.server_lifecycle_hooks_container_shell_enabled === 'true' && hasPermission('control.console');
-    const actionOptions = React.useMemo(() => {
-        const options = [
-            { id: 'power', name: t('serverTasks.actionPower') },
-            { id: 'backup', name: t('serverTasks.actionBackup') },
-            { id: 'command', name: t('serverTasks.actionCommand') },
-        ];
-        if (containerShellAvailable) {
-            options.push({ id: CONTAINER_SHELL_ACTION, name: t('serverTasks.actionContainerShell') });
-        }
-        return options;
-    }, [t, containerShellAvailable]);
+    const availableActions = React.useMemo(
+        () =>
+            STEP_DEFINITIONS.map((d) => d.action).filter(
+                (action) => action !== CONTAINER_SHELL_ACTION || containerShellAvailable,
+            ),
+        [containerShellAvailable],
+    );
+    const availableVariables = React.useMemo(
+        () => [...new Set([...ALWAYS_AVAILABLE_VARIABLES, ...variablesBefore(existingTasks, null)])],
+        [existingTasks],
+    );
+    const programmable = isProgrammableAction(form.action);
 
     React.useEffect(() => {
         fetchWidgets();
@@ -119,6 +135,24 @@ export default function CreateTaskPage() {
         loadDatabases();
     }, [uuidShort]);
 
+    React.useEffect(() => {
+        const loadTasks = async () => {
+            if (!uuidShort || !scheduleId) return;
+            try {
+                const { data } = await axios.get<{ success: boolean; data: { data: Task[] } }>(
+                    `/api/user/servers/${uuidShort}/schedules/${scheduleId}/tasks`,
+                    { params: { page: 1, per_page: 100 } },
+                );
+                if (data?.success && data?.data) {
+                    setExistingTasks(data.data.data || []);
+                }
+            } catch (error) {
+                console.error('Failed to fetch tasks:', error);
+            }
+        };
+        loadTasks();
+    }, [uuidShort, scheduleId]);
+
     const handleCreate = async (e?: React.FormEvent) => {
         e?.preventDefault();
         let payload = form.payload;
@@ -143,6 +177,14 @@ export default function CreateTaskPage() {
                 return;
             }
             payload = buildContainerShellPayload(containerShell);
+        }
+        if (programmable) {
+            const stepError = validateStepPayload(form.action, stepPayload);
+            if (stepError) {
+                toast.error(t(stepError));
+                return;
+            }
+            payload = serializeStepPayload(form.action, stepPayload);
         }
         setSaving(true);
         try {
@@ -236,15 +278,14 @@ export default function CreateTaskPage() {
                         <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
                             {t('serverTasks.action')} <span className='text-primary'>*</span>
                         </Label>
-                        <HeadlessSelect
+                        <StepActionPicker
                             value={form.action}
-                            onChange={(val) => {
-                                const action = String(val);
+                            onChange={(action) => {
                                 setForm({ ...form, action, payload: '' });
                                 setBackup(emptyBackupFields());
+                                setStepPayload(defaultStepPayload(action));
                             }}
-                            options={actionOptions}
-                            placeholder={t('serverTasks.selectActionType')}
+                            available={availableActions}
                             disabled={saving}
                         />
                     </div>
@@ -257,7 +298,11 @@ export default function CreateTaskPage() {
                         </div>
                         <div className='space-y-0.5'>
                             <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                {form.action === 'backup' ? t('serverTasks.backupSettings') : t('serverTasks.payload')}
+                                {form.action === 'backup'
+                                    ? t('serverTasks.backupSettings')
+                                    : programmable
+                                      ? t(`serverTasks.steps.actions.${form.action}.name`)
+                                      : t('serverTasks.payload')}
                             </h2>
                             <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
                                 {t('ui.server.schedules.tasks.new.configuration')}
@@ -265,7 +310,15 @@ export default function CreateTaskPage() {
                         </div>
                     </div>
 
-                    {form.action === 'power' ? (
+                    {programmable ? (
+                        <StepPayloadFields
+                            action={form.action}
+                            value={stepPayload}
+                            onChange={setStepPayload}
+                            variables={availableVariables}
+                            disabled={saving}
+                        />
+                    ) : form.action === 'power' ? (
                         <div className='space-y-2.5'>
                             <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
                                 {t('serverTasks.payload')} <span className='text-primary'>*</span>
@@ -321,6 +374,9 @@ export default function CreateTaskPage() {
                                     ? t('serverTasks.commandHelp')
                                     : t('serverTasks.additionalDataHelp')}
                             </p>
+                            {form.action === 'command' && (
+                                <VariableHints variables={availableVariables} className='pt-2' />
+                            )}
                         </div>
                     )}
                 </FormSection>
@@ -386,6 +442,7 @@ export default function CreateTaskPage() {
                     setForm(saved.form);
                     setBackup(saved.backup);
                     setContainerShell(saved.containerShell);
+                    setStepPayload(saved.stepPayload);
                 }}
                 saveLabel={t('common.create')}
             />

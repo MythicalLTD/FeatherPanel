@@ -18,6 +18,7 @@
 namespace App\Helpers;
 
 use App\SubuserPermissions;
+use App\Services\Server\Schedules\ScheduleSteps;
 
 /**
  * The subuser permissions a schedule task needs, based on what the task does when it runs.
@@ -67,7 +68,7 @@ final class ScheduleTaskPermissions
             case 'update':
                 return [SubuserPermissions::SETTINGS_REINSTALL];
             default:
-                return [];
+                return ScheduleSteps::requiredPermissions($action);
         }
     }
 

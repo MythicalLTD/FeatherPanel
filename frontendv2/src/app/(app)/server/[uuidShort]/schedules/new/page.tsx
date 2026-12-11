@@ -38,6 +38,8 @@ import { useUserTimezone } from '@/contexts/PreferencesContext';
 import type { ScheduleCreateRequest } from '@/types/server';
 import { safeBack } from '@/lib/safe-back';
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { CronPresetButtons, ScheduleRunConditionsField } from '@/components/server/schedule/ScheduleFormExtras';
+import { validateConditionGroup, type ConditionGroup } from '@/components/server/schedule/schedule-steps';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
@@ -64,6 +66,7 @@ export default function CreateSchedulePage() {
         timezone: userTimezone || 'UTC',
         only_when_online: 0,
         is_active: 1,
+        conditions: null,
     });
     const { dirty: unsaved, restore: restoreForm } = useFormBaseline(formData, { trackFromStart: true });
 
@@ -88,6 +91,13 @@ export default function CreateSchedulePage() {
         if (!formData.name.trim()) {
             toast.error(t('serverSchedules.nameRequired'));
             return;
+        }
+        if (formData.conditions) {
+            const conditionError = validateConditionGroup(formData.conditions as ConditionGroup, false);
+            if (conditionError) {
+                toast.error(t(conditionError));
+                return;
+            }
         }
 
         setSaving(true);
@@ -306,6 +316,12 @@ export default function CreateSchedulePage() {
 
                     <p className='text-muted-foreground text-xs'>{t('serverSchedules.cronHelp')}</p>
 
+                    <CronPresetButtons
+                        values={formData}
+                        onApply={(values) => setFormData({ ...formData, ...values })}
+                        disabled={saving}
+                    />
+
                     <div className='space-y-2.5'>
                         <Label
                             htmlFor='schedule-timezone'
@@ -358,6 +374,12 @@ export default function CreateSchedulePage() {
                                 {t('serverSchedules.onlyWhenOnlineHelp')}
                             </p>
                         </div>
+
+                        <ScheduleRunConditionsField
+                            value={(formData.conditions as ConditionGroup | null | undefined) ?? null}
+                            onChange={(conditions) => setFormData({ ...formData, conditions })}
+                            disabled={saving}
+                        />
 
                         <div className='space-y-2.5'>
                             <Label htmlFor='schedule-enabled' className='text-sm font-medium'>

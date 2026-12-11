@@ -30,6 +30,7 @@ use App\Plugins\Events\Events\ServerEvent;
 use Symfony\Component\HttpFoundation\Request;
 use App\Plugins\Events\Events\ServerTaskEvent;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\Server\Schedules\ScheduleSteps;
 use App\Services\Server\ScheduleContainerShellService;
 
 #[OA\Schema(
@@ -390,6 +391,13 @@ class TaskController
             if ($payload === '') {
                 return ApiResponse::error('Missing required field: payload', 'MISSING_REQUIRED_FIELD', 400);
             }
+        } elseif (ScheduleSteps::isProgrammable($action)) {
+            // Programmable steps carry a JSON payload; accept it as a string or an object.
+            try {
+                $payload = ScheduleSteps::normalize($action, is_array($rawPayload) ? (string) json_encode($rawPayload) : (is_string($rawPayload) ? $rawPayload : ''));
+            } catch (\InvalidArgumentException $e) {
+                return ApiResponse::error($e->getMessage(), 'INVALID_STEP_PAYLOAD', 400);
+            }
         } else {
             $payload = is_string($rawPayload) ? $payload : '';
         }
@@ -595,6 +603,8 @@ class TaskController
                 $body['payload'] = '';
             } elseif (is_string($payloadValue)) {
                 $body['payload'] = trim($payloadValue);
+            } elseif (is_array($payloadValue) && ScheduleSteps::isProgrammable((string) ($body['action'] ?? $task['action']))) {
+                $body['payload'] = (string) json_encode($payloadValue);
             } else {
                 return ApiResponse::error('Invalid payload value', 'INVALID_PAYLOAD', 400);
             }
@@ -602,6 +612,13 @@ class TaskController
 
         $finalAction = $body['action'] ?? $task['action'];
         $finalPayload = (string) (array_key_exists('payload', $body) ? $body['payload'] : ($task['payload'] ?? ''));
+        if (ScheduleSteps::isProgrammable((string) $finalAction)) {
+            try {
+                $finalPayload = ScheduleSteps::normalize((string) $finalAction, $finalPayload);
+            } catch (\InvalidArgumentException $e) {
+                return ApiResponse::error($e->getMessage(), 'INVALID_STEP_PAYLOAD', 400);
+            }
+        }
         foreach (ScheduleTaskPermissions::required((string) $finalAction, $finalPayload) as $requiredPermission) {
             $actionPermissionCheck = $this->checkPermission($request, $server, $requiredPermission);
             if ($actionPermissionCheck !== null) {
