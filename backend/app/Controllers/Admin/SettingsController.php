@@ -24,6 +24,7 @@ use App\Helpers\DemoGuard;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
+use App\Helpers\ServerBandwidth;
 use App\Telemetry\UmamiTelemetry;
 use App\Mail\MailTemplateRenderer;
 use App\CloudFlare\CloudFlareRealIP;
@@ -148,6 +149,14 @@ use Symfony\Component\HttpFoundation\Response;
 ),]
 class SettingsController
 {
+    /** Whole-number bandwidth settings and their allowed range. */
+    private const SERVER_BANDWIDTH_RANGES = [
+        ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB => [0, ServerBandwidth::MAX_QUOTA_GB],
+        ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT => [1, ServerBandwidth::MAX_MBIT],
+        ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT => [0, ServerBandwidth::MAX_MBIT],
+        ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT => [0, 100],
+    ];
+
     /** Settings whose value must be one of their declared options. */
     private const STRICT_OPTION_SETTINGS = [
         ConfigInterface::MODULE_GAME_ENABLED,
@@ -183,6 +192,10 @@ class SettingsController
         ConfigInterface::VDS_BANDWIDTH_ENABLED,
         ConfigInterface::VDS_BANDWIDTH_COUNT,
         ConfigInterface::VDS_BANDWIDTH_ACTION,
+        ConfigInterface::SERVER_BANDWIDTH_ENABLED,
+        ConfigInterface::SERVER_BANDWIDTH_PERIOD,
+        ConfigInterface::SERVER_BANDWIDTH_COUNT,
+        ConfigInterface::SERVER_BANDWIDTH_ACTION,
         ConfigInterface::VDS_SUSPEND_SHOW_REASON,
         ConfigInterface::VDS_EXPIRY_STOP_VM,
         ConfigInterface::VDS_PLACEMENT_STRATEGY,
@@ -537,6 +550,14 @@ class SettingsController
                 ConfigInterface::FILE_TRASH_ENABLED,
                 ConfigInterface::FILE_TRASH_MAX_SIZE_MB,
                 ConfigInterface::FILE_TRASH_RETENTION_DAYS,
+                ConfigInterface::SERVER_BANDWIDTH_ENABLED,
+                ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB,
+                ConfigInterface::SERVER_BANDWIDTH_PERIOD,
+                ConfigInterface::SERVER_BANDWIDTH_COUNT,
+                ConfigInterface::SERVER_BANDWIDTH_ACTION,
+                ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT,
+                ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT,
+                ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT,
             ],
         ],
         'chatbot' => [
@@ -922,6 +943,94 @@ class SettingsController
                 'validation' => 'nullable|string|max:200',
                 'options' => [],
                 'category' => 'vds',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_ENABLED => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_ENABLED,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_ENABLED, 'true'),
+                'description' => 'Collect the daily network traffic of game servers from FeatherWings (every 15 minutes) and show it to admins and server owners. Quotas and speed limits below are sent to Wings either way; nodes need a FeatherWings version with bandwidth support.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|in:true,false',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB, '0'),
+                'description' => 'Default transfer quota per server and period in GB. 0 = unlimited. Can be overridden per server.',
+                'type' => 'number',
+                'required' => true,
+                'placeholder' => '0',
+                'validation' => 'required|integer|min:0|max:10000000',
+                'options' => [],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_PERIOD => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_PERIOD,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_PERIOD, 'month'),
+                'description' => 'Quota period: calendar month or day (both in UTC). The quota resets when the next period starts.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'month',
+                'validation' => 'required|string|in:month,day',
+                'options' => ['month', 'day'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_COUNT => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_COUNT,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_COUNT, 'both'),
+                'description' => 'Which traffic counts towards the quota: both directions, outbound only (sent by the server) or inbound only.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'both',
+                'validation' => 'required|string|in:both,out,in',
+                'options' => ['both', 'out', 'in'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_ACTION => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_ACTION,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_ACTION, 'notify'),
+                'description' => 'What happens when a server uses up its quota: notify the owner, throttle it to the speed below, or stop it (it cannot start again until the next period). Throttle and stop end automatically when the next period starts.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'notify',
+                'validation' => 'required|string|in:notify,throttle,stop',
+                'options' => ['notify', 'throttle', 'stop'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT, '10'),
+                'description' => 'Network speed (Mbit/s, each direction) applied by the throttle action. Needs tc, ip and nsenter on the node.',
+                'type' => 'number',
+                'required' => true,
+                'placeholder' => '10',
+                'validation' => 'required|integer|min:1|max:100000',
+                'options' => [],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT, '0'),
+                'description' => 'Default permanent speed limit per server in Mbit/s, each direction. 0 = none. Can be overridden per server. Needs tc, ip and nsenter on the node.',
+                'type' => 'number',
+                'required' => true,
+                'placeholder' => '0',
+                'validation' => 'required|integer|min:0|max:100000',
+                'options' => [],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT, '80'),
+                'description' => 'Notify the server owner when this percentage of the quota is used. 0 = no early warning.',
+                'type' => 'number',
+                'required' => true,
+                'placeholder' => '80',
+                'validation' => 'required|integer|min:0|max:100',
+                'options' => [],
+                'category' => 'servers',
             ],
             ConfigInterface::VDS_BANDWIDTH_ENABLED => [
                 'name' => ConfigInterface::VDS_BANDWIDTH_ENABLED,
@@ -5016,7 +5125,8 @@ class SettingsController
             }
         }
 
-        // Validate and update each setting
+        // Validate every setting first and save nothing until all of them are valid.
+        $valuesToSave = [];
         foreach ($data as $setting => $value) {
             if (!is_string($setting) || !isset($this->settings[$setting])) {
                 return ApiResponse::error(
@@ -5072,6 +5182,18 @@ class SettingsController
                 return ApiResponse::error("{$setting} must be a whole number of seconds between 30 and 3600", 'INVALID_SETTING_VALUE', 400);
             }
 
+            // The bandwidth reader clamps these, so a value outside the range would silently become another one.
+            // The submitted value is checked as sent, because numeric normalization would round or
+            // underflow values such as "0.99999999999999999" or "-1e-400" into accepted ones.
+            $bandwidthRange = self::SERVER_BANDWIDTH_RANGES[$setting] ?? null;
+            if ($bandwidthRange !== null) {
+                $whole = self::wholeNumberFromRequest($value);
+                if ($whole === null || $whole < $bandwidthRange[0] || $whole > $bandwidthRange[1]) {
+                    return ApiResponse::error("{$setting} must be a whole number from {$bandwidthRange[0]} to {$bandwidthRange[1]}", 'INVALID_SETTING_VALUE', 400);
+                }
+                $stringValue = (string) $whole;
+            }
+
             // Basic validation (use normalized string so 0 / "false" are handled correctly)
             if ($settingConfig['required'] && $stringValue === '') {
                 return ApiResponse::error(
@@ -5094,6 +5216,12 @@ class SettingsController
                 );
             }
 
+            $valuesToSave[$setting] = $stringValue;
+        }
+
+        // Every submitted value is valid: save them only now, so that a rejected
+        // request leaves all settings as they were.
+        foreach ($valuesToSave as $setting => $stringValue) {
             $app->getLogger()->debug(
                 "Updating setting: {$setting} with value: " .
                     ($this->isSensitiveSetting($setting)
@@ -5101,7 +5229,6 @@ class SettingsController
                         : $stringValue),
             );
 
-            // Update the setting
             if ($app->getConfig()->setSetting($setting, $stringValue)) {
                 $updatedSettings[] = $setting;
             } else {
@@ -5927,6 +6054,22 @@ class SettingsController
         }
 
         return (string) $value;
+    }
+
+    /**
+     * A whole number as submitted: an integer, or a string of digits only.
+     * Anything else (a float, a sign, an exponent, a decimal point) gives null.
+     */
+    private static function wholeNumberFromRequest(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && preg_match('/^\d{1,18}\z/', $value) === 1) {
+            return (int) $value;
+        }
+
+        return null;
     }
 
     private function settingValueTextLength(string $value): int

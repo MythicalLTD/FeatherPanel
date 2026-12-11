@@ -51,7 +51,8 @@ export type DaemonFeature =
     | 'install_exit_code'
     | 'cpu_shares'
     | 'allocation_firewall'
-    | 'credential_propagation';
+    | 'credential_propagation'
+    | 'bandwidth';
 
 export type DaemonCapabilitiesMap = Record<DaemonFeature, boolean>;
 
@@ -92,6 +93,7 @@ const FEATHERWINGS_CAPS: DaemonCapabilitiesMap = {
     cpu_shares: true,
     allocation_firewall: true,
     credential_propagation: true,
+    bandwidth: true,
 };
 
 const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
@@ -131,6 +133,7 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     cpu_shares: false,
     allocation_firewall: false,
     credential_propagation: false,
+    bandwidth: false,
 };
 
 export function normalizeDaemonType(type?: string | null): DaemonType {

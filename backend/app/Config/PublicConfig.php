@@ -193,6 +193,7 @@ class PublicConfig extends ConfigFactory
             ConfigInterface::FILE_TRASH_ENABLED => 'false',
             ConfigInterface::FILE_TRASH_MAX_SIZE_MB => '512',
             ConfigInterface::FILE_TRASH_RETENTION_DAYS => '30',
+            ConfigInterface::SERVER_BANDWIDTH_ENABLED => 'true',
 
             // User related settings
             ConfigInterface::AVATAR_PROVIDER => 'gravatar',

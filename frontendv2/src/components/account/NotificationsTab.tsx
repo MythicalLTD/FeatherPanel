@@ -40,6 +40,7 @@ type EventKey =
     | 'file_transfer'
     | 'resource_limit'
     | 'transfer_power'
+    | 'server_bandwidth'
     | 'vds_down'
     | 'vds_high_cpu'
     | 'vds_backup_failed'
@@ -67,6 +68,7 @@ const EVENTS: EventKey[] = [
     'file_transfer',
     'resource_limit',
     'transfer_power',
+    'server_bandwidth',
     'vds_down',
     'vds_high_cpu',
     'vds_backup_failed',
@@ -92,6 +94,7 @@ const DEFAULTS: NotificationSettings = {
         file_transfer: true,
         resource_limit: true,
         transfer_power: true,
+        server_bandwidth: true,
         vds_down: true,
         vds_high_cpu: true,
         vds_backup_failed: true,

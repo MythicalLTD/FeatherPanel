@@ -340,6 +340,7 @@ export const CATEGORY_GROUPS: Record<string, SettingsGroupDef[]> = {
             match: (key) => starts('server_auto_start_')(key) || key === 'server_allow_user_auto_start',
         },
         { id: 'trash', icon: Trash2, master: 'file_trash_enabled', match: starts('file_trash_') },
+        { id: 'bandwidth', icon: Network, master: 'server_bandwidth_enabled', match: starts('server_bandwidth_') },
     ],
     chatbot: [
         {

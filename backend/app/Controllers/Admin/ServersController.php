@@ -40,6 +40,7 @@ use OpenApi\Attributes as OA;
 use App\Chat\DatabaseInstance;
 use App\Config\ConfigInterface;
 use App\Helpers\WingsUrlHelper;
+use App\Helpers\ServerBandwidth;
 use App\Mail\MailTemplateSupport;
 use App\Services\Quota\DiskQuota;
 use App\Chat\ServerCustomVariable;
@@ -587,6 +588,8 @@ class ServersController
         $attachedMounts = Mount::getMountsAttachedToServer((int) $server['id']);
         $server['mounts'] = $attachedMounts;
         $server['mount_ids'] = array_map(static fn (array $m): int => (int) $m['id'], $attachedMounts);
+        // Bonus traffic still valid in the current quota period (an older bonus has ended).
+        $server['bandwidth_bonus_current_gb'] = ServerBandwidth::bonusGb($server) ?: null;
 
         // Add SFTP information (similar to user controller)
         $sftpHost = Node::getSftpHostname($server['node']);
@@ -1665,6 +1668,38 @@ class ServersController
             }
         }
 
+        // Bandwidth overrides: null or '' = panel default, 0 = unlimited / no speed limit.
+        $bandwidthFields = [
+            'bandwidth_limit_gb' => [ServerBandwidth::MAX_QUOTA_GB, 'INVALID_SERVER_BANDWIDTH_QUOTA', 'Traffic quota must be empty (panel default) or a whole number of GB from 0 to 10000000'],
+            'bandwidth_rate_limit_mbit' => [ServerBandwidth::MAX_MBIT, 'INVALID_SERVER_BANDWIDTH_RATE', 'Speed limit must be empty (panel default) or a whole number of Mbit/s from 0 to 100000'],
+            'bandwidth_rate_limit_in_mbit' => [ServerBandwidth::MAX_MBIT, 'INVALID_SERVER_BANDWIDTH_RATE', 'Download limit must be empty (same as the speed limit) or a whole number of Mbit/s from 0 to 100000'],
+            'bandwidth_rate_limit_out_mbit' => [ServerBandwidth::MAX_MBIT, 'INVALID_SERVER_BANDWIDTH_RATE', 'Upload limit must be empty (same as the speed limit) or a whole number of Mbit/s from 0 to 100000'],
+            'bandwidth_bonus_gb' => [ServerBandwidth::MAX_QUOTA_GB, 'INVALID_SERVER_BANDWIDTH_BONUS', 'Bonus traffic must be empty or a whole number of GB from 0 to 10000000'],
+        ];
+        foreach ($bandwidthFields as $bwField => [$bwMax, $bwCode, $bwMessage]) {
+            if (!array_key_exists($bwField, $data)) {
+                continue;
+            }
+            $parsedBw = ServerBandwidth::parseOverride($data[$bwField], $bwMax);
+            if (!$parsedBw['ok']) {
+                return ApiResponse::error($bwMessage, $bwCode, 400);
+            }
+            $data[$bwField] = $parsedBw['value'];
+        }
+        // A direction limit of 0 means the same as the shared speed limit, stored as NULL.
+        foreach (['bandwidth_rate_limit_in_mbit', 'bandwidth_rate_limit_out_mbit'] as $bwField) {
+            if (array_key_exists($bwField, $data) && $data[$bwField] === 0) {
+                $data[$bwField] = null;
+            }
+        }
+        // Bonus traffic is for the current quota period only and ends with it.
+        unset($data['bandwidth_bonus_period']);
+        if (array_key_exists('bandwidth_bonus_gb', $data)) {
+            $bonusGb = (int) ($data['bandwidth_bonus_gb'] ?? 0);
+            $data['bandwidth_bonus_gb'] = $bonusGb > 0 ? $bonusGb : null;
+            $data['bandwidth_bonus_period'] = $bonusGb > 0 ? ServerBandwidth::periodKey((string) ServerBandwidth::settings()['period']) : null;
+        }
+
         // Prevent direct modification of node_id - use server transfer instead
         if (isset($data['node_id'])) {
             return ApiResponse::error('Cannot change node_id directly. Use the server transfer feature to move servers between nodes.', 'NODE_CHANGE_NOT_ALLOWED', 400);
@@ -2242,6 +2277,11 @@ class ServersController
             || isset($data['database_limit'])
             || isset($data['backup_limit'])
             || array_key_exists('backup_retention_mode', $data)
+            || array_key_exists('bandwidth_limit_gb', $data)
+            || array_key_exists('bandwidth_rate_limit_mbit', $data)
+            || array_key_exists('bandwidth_rate_limit_in_mbit', $data)
+            || array_key_exists('bandwidth_rate_limit_out_mbit', $data)
+            || array_key_exists('bandwidth_bonus_gb', $data)
             || $mountIdsToSync !== null
             || $spellChanged;
 

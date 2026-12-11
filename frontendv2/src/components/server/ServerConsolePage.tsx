@@ -41,6 +41,7 @@ import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { PluginSlot } from '@/components/plugins/PluginSlot';
 import PlayerStatusWidget from '@/components/server/PlayerStatusWidget';
+import ServerBandwidthUsageCard from '@/components/server/ServerBandwidthUsageCard';
 import { toast } from 'sonner';
 import { copyToClipboard } from '@/lib/utils';
 import { getApiErrorMessageFromPayload } from '@/lib/api-errors';
@@ -947,6 +948,8 @@ export default function ServerConsolePage() {
                     )}
 
                     <PlayerStatusWidget uuidShort={serverUuid} />
+
+                    <ServerBandwidthUsageCard uuidShort={serverUuid} node={server.node} />
 
                     <WidgetRenderer widgets={getWidgets('server-console', 'under-server-info-cards')} />
                 </div>

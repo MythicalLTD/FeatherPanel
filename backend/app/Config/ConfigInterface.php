@@ -577,6 +577,22 @@ interface ConfigInterface
     public const VDS_BANDWIDTH_ACTION = 'vds_bandwidth_action';
     public const VDS_BANDWIDTH_THROTTLE_MBIT = 'vds_bandwidth_throttle_mbit';
     public const VDS_BANDWIDTH_WARN_PERCENT = 'vds_bandwidth_warn_percent';
+    /** Collect daily game server traffic from FeatherWings and show it to admins and owners. */
+    public const SERVER_BANDWIDTH_ENABLED = 'server_bandwidth_enabled';
+    /** Default transfer quota per server and period in GB (0 = unlimited). Overridable per server. */
+    public const SERVER_BANDWIDTH_QUOTA_GB = 'server_bandwidth_quota_gb';
+    /** Quota period: month (calendar month, UTC) or day (UTC day). */
+    public const SERVER_BANDWIDTH_PERIOD = 'server_bandwidth_period';
+    /** Traffic that counts towards the quota: both, out or in. */
+    public const SERVER_BANDWIDTH_COUNT = 'server_bandwidth_count';
+    /** What happens when the quota is used up: notify, throttle or stop. */
+    public const SERVER_BANDWIDTH_ACTION = 'server_bandwidth_action';
+    /** Speed (Mbit/s) applied by the throttle action. */
+    public const SERVER_BANDWIDTH_THROTTLE_MBIT = 'server_bandwidth_throttle_mbit';
+    /** Default permanent speed limit per server in Mbit/s (0 = none). Overridable per server. */
+    public const SERVER_BANDWIDTH_RATE_LIMIT_MBIT = 'server_bandwidth_rate_limit_mbit';
+    /** Notify the owner when this percentage of the quota is used (0 = no early warning). */
+    public const SERVER_BANDWIDTH_WARN_PERCENT = 'server_bandwidth_warn_percent';
     public const VDS_FIREWALL_ENABLED = 'vds_firewall_enabled';
     public const VDS_FIREWALL_MAX_RULES = 'vds_firewall_max_rules';
     public const VDS_FIREWALL_ALLOW_POLICY = 'vds_firewall_allow_policy';

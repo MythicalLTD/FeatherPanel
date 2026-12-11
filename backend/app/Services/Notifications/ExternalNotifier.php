@@ -41,6 +41,7 @@ class ExternalNotifier
         'backup_failed' => [UserNotification::KIND_BACKUP_FAILED],
         'file_transfer' => [UserNotification::KIND_FILE_TRANSFER_COMPLETED, UserNotification::KIND_FILE_TRANSFER_FAILED],
         'resource_limit' => [UserNotification::KIND_RESOURCE_LIMIT],
+        'server_bandwidth' => [UserNotification::KIND_SERVER_BANDWIDTH],
         'transfer_power' => [UserNotification::KIND_TRANSFER_POWER_FAILED],
         'vds_down' => [UserNotification::KIND_VDS_DOWN],
         'vds_high_cpu' => [UserNotification::KIND_VDS_HIGH_CPU],
@@ -62,6 +63,7 @@ class ExternalNotifier
         UserNotification::KIND_FILE_TRANSFER_COMPLETED => 'File transfer completed',
         UserNotification::KIND_FILE_TRANSFER_FAILED => 'File transfer failed',
         UserNotification::KIND_RESOURCE_LIMIT => 'Server near its resource limit',
+        UserNotification::KIND_SERVER_BANDWIDTH => 'Server traffic quota',
         UserNotification::KIND_TRANSFER_POWER_FAILED => 'Server could not be started after transfer',
         UserNotification::KIND_VDS_DOWN => 'VDS went down',
         UserNotification::KIND_VDS_HIGH_CPU => 'VDS CPU usage is high',
@@ -82,6 +84,7 @@ class ExternalNotifier
         UserNotification::KIND_BACKUP_FAILED => 0xEF4444,
         UserNotification::KIND_FILE_TRANSFER_FAILED => 0xEF4444,
         UserNotification::KIND_RESOURCE_LIMIT => 0xF59E0B,
+        UserNotification::KIND_SERVER_BANDWIDTH => 0xF59E0B,
         UserNotification::KIND_TRANSFER_POWER_FAILED => 0xEF4444,
         UserNotification::KIND_VDS_DOWN => 0xEF4444,
         UserNotification::KIND_VDS_HIGH_CPU => 0xF59E0B,
@@ -202,6 +205,16 @@ class ExternalNotifier
             $lines[] = 'Traffic this month: ' . $data['used_gb'] . ' GB of ' . $data['limit_gb'] . ' GB (' . $data['percent'] . '%)';
             if (!empty($data['action_label'])) {
                 $lines[] = $data['action_label'];
+            }
+        }
+        if ($kind === UserNotification::KIND_SERVER_BANDWIDTH && isset($data['percent'], $data['used_gb'], $data['limit_gb'])) {
+            $lines[] = 'Traffic this ' . (($data['period'] ?? 'month') === 'day' ? 'day' : 'month') . ': ' . $data['used_gb'] . ' GB of ' . $data['limit_gb'] . ' GB (' . $data['percent'] . '%)';
+            $actions = [
+                'throttle' => 'The quota policy for this server is to slow it down until the next period starts.',
+                'stop' => 'The quota policy for this server is to stop it until the next period starts.',
+            ];
+            if ((int) $data['percent'] >= 100 && isset($actions[$data['action'] ?? ''])) {
+                $lines[] = $actions[$data['action']];
             }
         }
         if ($kind === UserNotification::KIND_VDS_BACKUP_FAILED && !empty($data['error'])) {

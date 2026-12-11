@@ -66,6 +66,8 @@ class DaemonCapabilities
     public const FEATURE_CREDENTIAL_PROPAGATION = 'credential_propagation';
     /** Daemon serves resumable chunked uploads on /upload/chunk. */
     public const FEATURE_CHUNKED_UPLOAD = 'chunked_upload';
+    /** Daemon keeps daily traffic per server (/api/system/bandwidth) and enforces the config's bandwidth block. */
+    public const FEATURE_BANDWIDTH = 'bandwidth';
 
     /** @var list<string> */
     public const VALID_TYPES = [
@@ -112,6 +114,7 @@ class DaemonCapabilities
         self::FEATURE_ALLOC_FIREWALL,
         self::FEATURE_CREDENTIAL_PROPAGATION,
         self::FEATURE_CHUNKED_UPLOAD,
+        self::FEATURE_BANDWIDTH,
     ];
 
     /** @var array<string, list<string>> */
@@ -143,6 +146,7 @@ class DaemonCapabilities
             self::FEATURE_ALLOC_FIREWALL,
             self::FEATURE_CREDENTIAL_PROPAGATION,
             self::FEATURE_CHUNKED_UPLOAD,
+            self::FEATURE_BANDWIDTH,
         ],
         self::TYPE_WINGS_RS => [
             self::FEATURE_CORE,

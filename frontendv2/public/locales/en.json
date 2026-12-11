@@ -1872,7 +1872,11 @@
             "INVALID_ROLE_ID": "The selected role ID is invalid.",
             "INVALID_SUBJECT_TYPE": "The policy subject type is invalid.",
             "NO_VISIBLE_NODES": "No eligible nodes are available in your visibility scope.",
-            "NO_VISIBLE_WEB_NODES": "No web nodes are available in your visibility scope."
+            "NO_VISIBLE_WEB_NODES": "No web nodes are available in your visibility scope.",
+            "BANDWIDTH_DISABLED": "Server traffic statistics are turned off on this panel.",
+            "INVALID_SERVER_BANDWIDTH_QUOTA": "Traffic quota must be empty (panel default) or a whole number of GB from 0 to 10000000.",
+            "INVALID_SERVER_BANDWIDTH_RATE": "Speed limits must be empty or a whole number of Mbit/s from 0 to 100000.",
+            "INVALID_SERVER_BANDWIDTH_BONUS": "Bonus traffic must be empty or a whole number of GB from 0 to 10000000."
         },
         "global": {}
     },
@@ -3107,7 +3111,8 @@
                 "webspace_backup_completed": "Web hosting backup completed",
                 "webspace_backup_failed": "Web hosting backup failed",
                 "webspace_limit": "Web hosting near its disk, traffic or memory limit",
-                "webspace_malware": "Malware found on web hosting"
+                "webspace_malware": "Malware found on web hosting",
+                "server_bandwidth": "Server traffic quota"
             },
             "save": "Save",
             "saved": "Notification settings saved",
@@ -4226,7 +4231,9 @@
             "vdsIsos": "VDS ISO Library",
             "inactiveServers": "Inactive Servers",
             "observability": "Observability",
-            "webhooks": "Webhooks"
+            "webhooks": "Webhooks",
+            "bandwidth": "Traffic",
+            "serverBandwidth": "Server Traffic"
         }
     },
     "adminWingsBackups": {
@@ -4669,7 +4676,8 @@
                 "webspace_backup_completed": "Web hosting backup completed",
                 "webspace_backup_failed": "Web hosting backup failed",
                 "webspace_limit": "Web hosting near its limit",
-                "webspace_malware": "Malware found"
+                "webspace_malware": "Malware found",
+                "server_bandwidth": "Server traffic quota"
             },
             "bodies": {
                 "ticket_reply": "New reply on \"{ticket}\".",
@@ -4693,7 +4701,8 @@
                 "webspace_backup_completed": "A backup of {webspace} finished.",
                 "webspace_backup_failed": "A backup of {webspace} failed: {error}",
                 "webspace_limit": "{webspace} uses {percent}% of its {resource} limit.",
-                "webspace_malware": "The last scan of {webspace} found {files} infected file(s)."
+                "webspace_malware": "The last scan of {webspace} found {files} infected file(s).",
+                "server_bandwidth": "{server} used {percent}% of its traffic quota ({used_gb} GB of {limit_gb} GB)."
             },
             "metrics": {
                 "cpu": "CPU",
@@ -10169,7 +10178,20 @@
                     "created": "Server created successfully!",
                     "created_on_node": "Server created on {node}.",
                     "create_failed": "Failed to create server"
-                }
+                },
+                "bandwidth_limit_gb": "Traffic quota (GB)",
+                "bandwidth_limit_gb_help": "Empty uses the panel default. 0 means unlimited for this server.",
+                "bandwidth_rate_limit_mbit": "Speed limit (Mbit/s)",
+                "bandwidth_rate_limit_mbit_help": "Empty uses the panel default. 0 means no speed limit for this server.",
+                "bandwidth_default_placeholder": "Panel default",
+                "bandwidth_rate_limit_in_mbit": "Download limit (Mbit/s)",
+                "bandwidth_rate_limit_in_mbit_help": "Traffic the server receives. Empty or 0 uses the speed limit above.",
+                "bandwidth_rate_limit_out_mbit": "Upload limit (Mbit/s)",
+                "bandwidth_rate_limit_out_mbit_help": "Traffic the server sends. Empty or 0 uses the speed limit above.",
+                "bandwidth_direction_placeholder": "Same as speed limit",
+                "bandwidth_bonus_gb": "Bonus traffic this period (GB)",
+                "bandwidth_bonus_gb_help": "Extra traffic on top of the quota until the current period ends. It then ends by itself. Has no effect on a server without a quota.",
+                "bandwidth_bonus_placeholder": "No bonus"
             },
             "edit": {
                 "title": "Edit Server",
@@ -13247,6 +13269,52 @@
                 "vds_schedules_max_keep": {
                     "label": "Schedule snapshot keep",
                     "description": "Maximum automatic snapshots a snapshot schedule may keep (still limited by the VDS snapshot limit)."
+                },
+                "server_bandwidth_enabled": {
+                    "label": "Server traffic statistics",
+                    "description": "Collect daily network traffic for every game server from FeatherWings nodes (every 15 minutes) and show it to owners and admins. Limits below only apply while this is on."
+                },
+                "server_bandwidth_quota_gb": {
+                    "label": "Default traffic quota (GB)",
+                    "description": "Traffic each server may use per quota period. 0 = unlimited. Can be overridden per server in its Limits tab."
+                },
+                "server_bandwidth_period": {
+                    "label": "Quota period",
+                    "description": "How often usage resets. Periods follow UTC days and months.",
+                    "options": {
+                        "month": "Monthly",
+                        "day": "Daily"
+                    }
+                },
+                "server_bandwidth_count": {
+                    "label": "Counted traffic",
+                    "description": "Which traffic counts towards the quota.",
+                    "options": {
+                        "both": "Both directions",
+                        "out": "Outbound only",
+                        "in": "Inbound only"
+                    }
+                },
+                "server_bandwidth_action": {
+                    "label": "Over-quota action",
+                    "description": "What happens when a server uses its whole quota: notify only, slow it down to the throttle speed, or stop it and refuse starts. Lifted automatically when the next period starts or the quota is raised.",
+                    "options": {
+                        "notify": "Notify only",
+                        "throttle": "Throttle speed",
+                        "stop": "Stop the server"
+                    }
+                },
+                "server_bandwidth_throttle_mbit": {
+                    "label": "Throttle speed (Mbit/s)",
+                    "description": "Speed applied in both directions to a server that is over its quota when the action is Throttle."
+                },
+                "server_bandwidth_rate_limit_mbit": {
+                    "label": "Default speed limit (Mbit/s)",
+                    "description": "Permanent speed cap per server in each direction. 0 = no cap. Needs tc, ip and nsenter on the node. Can be overridden per server."
+                },
+                "server_bandwidth_warn_percent": {
+                    "label": "Quota warning (%)",
+                    "description": "Notify the owner when this share of the quota is used. 0 = no early warning."
                 }
             },
             "category_select": "Settings category",
@@ -13611,6 +13679,10 @@
                     "other": {
                         "title": "Other",
                         "description": "Remaining server settings."
+                    },
+                    "bandwidth": {
+                        "title": "Traffic",
+                        "description": "Daily traffic statistics, quotas and speed limits for game servers (FeatherWings only)."
                     }
                 },
                 "chatbot": {
@@ -22320,5 +22392,88 @@
         "title": "Two-factor authentication will soon be required",
         "description": "Set up 2FA before {date} to keep access to your account.",
         "action": "Set up 2FA"
+    },
+    "bandwidth": {
+        "range_days": "{days} days",
+        "utc_note": "Days are counted in UTC.",
+        "node_unavailable": "The node could not be reached just now, so this shows the traffic collected up to the last check.",
+        "total_in": "Received in this range",
+        "total_out": "Sent in this range",
+        "in_value": "In {value}",
+        "out_value": "Out {value}",
+        "chart": {
+            "in": "In",
+            "out": "Out",
+            "empty": "No traffic recorded in this range yet."
+        },
+        "period": {
+            "title_month": "This month",
+            "title_day": "Today",
+            "since": "Since {date} (UTC)",
+            "of_quota": "of {quota}",
+            "no_quota": "No traffic quota",
+            "bonus": "Includes {bonus} of bonus traffic for this period"
+        },
+        "count": {
+            "both": "Counts traffic in both directions",
+            "out": "Counts outbound traffic only",
+            "in": "Counts inbound traffic only"
+        },
+        "action": {
+            "notify": "Owners are notified at the limit",
+            "throttle": "Speed is reduced at the limit",
+            "stop": "The server is stopped at the limit"
+        },
+        "exceeded": {
+            "notify": "The traffic quota for this period is used up.",
+            "throttle": "The traffic quota for this period is used up, so the speed is reduced until the next period.",
+            "stop": "The traffic quota for this period is used up, so the server cannot start until the next period."
+        },
+        "rate": {
+            "title": "Speed limit",
+            "description": "Maximum network speed in each direction.",
+            "mbit": "{value} Mbit/s",
+            "unlimited": "No speed limit",
+            "throttled": "Throttled to {value} Mbit/s because the quota is used up.",
+            "unsupported_on_node": "This node cannot apply speed limits yet, so only the traffic is counted.",
+            "download": "Download",
+            "upload": "Upload"
+        },
+        "console": {
+            "details": "Details",
+            "received": "{value} received",
+            "sent": "{value} sent",
+            "speed": "Speed limit {value}",
+            "speed_split": "Speed limit {down} down, {up} up"
+        }
+    },
+    "serverBandwidth": {
+        "title": "Traffic",
+        "description": "Network traffic of this server per day and against its quota.",
+        "dailyTitle": "Daily traffic",
+        "fetchError": "Could not load traffic statistics.",
+        "featureDisabled": "Traffic statistics are not available",
+        "featureDisabledDescription": "Your administrator has turned them off, or this server's node does not support them."
+    },
+    "adminServerBandwidth": {
+        "title": "Server Traffic",
+        "subtitle": "Network traffic of all game servers per day, per node and per server.",
+        "fetchError": "Could not load traffic statistics.",
+        "disabled_note": "Traffic statistics are turned off in Settings, so no new traffic is being collected.",
+        "node_filter": "Filter by node",
+        "all_nodes": "All nodes",
+        "node_fallback": "Node #{id}",
+        "today": "Today (UTC)",
+        "this_month": "This month (UTC)",
+        "range_total": "Last {days} days",
+        "daily_title": "Daily traffic",
+        "per_node": "Per node",
+        "per_node_description": "Traffic in the selected range for each node.",
+        "top_servers": "Busiest servers",
+        "top_servers_description": "The ten servers with the most traffic in the selected range.",
+        "col_node": "Node",
+        "col_server": "Server",
+        "deleted_server": "Deleted server #{id}",
+        "hidden_server": "Server #{id} (now on another node)"
     }
 }

@@ -212,6 +212,18 @@ const buildAdminNavigationItems = (
             group: 'servers',
         },
         {
+            id: 'admin-server-bandwidth',
+            module: 'game',
+            name: t('navigation.items.serverBandwidth'),
+            title: t('navigation.items.serverBandwidth'),
+            url: '/admin/server-bandwidth',
+            icon: Network,
+            isActive: false,
+            category: 'admin',
+            permission: Permissions.ADMIN_SERVERS_VIEW,
+            group: 'servers',
+        },
+        {
             id: 'admin-vm-instances',
             module: 'vds',
             name: t('navigation.items.virtualServersVds'),
@@ -1113,6 +1125,19 @@ export const getServerNavigationItems = (
             category: 'server',
             group: 'networking',
             permission: 'settings.reinstall',
+        });
+    }
+
+    if (isEnabledUnlessExplicitlyFalse(settings?.server_bandwidth_enabled) && supports('bandwidth')) {
+        items.push({
+            id: 'server-bandwidth',
+            name: t('navigation.items.bandwidth'),
+            title: t('navigation.items.bandwidth'),
+            url: `/server/${serverUuid}/bandwidth`,
+            icon: Activity,
+            isActive: false,
+            category: 'server',
+            group: 'networking',
         });
     }
 

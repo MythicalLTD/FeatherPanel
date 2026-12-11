@@ -62,6 +62,7 @@ type InboxKind =
     | 'vds_high_cpu'
     | 'vds_backup_failed'
     | 'vds_bandwidth'
+    | 'server_bandwidth'
     | 'vds_expiring'
     | 'storage_disconnected'
     | 'webspace_installed'
@@ -105,6 +106,7 @@ const KIND_ICONS: Record<InboxKind, { icon: ComponentType<LucideProps>; tone: st
     vds_high_cpu: { icon: Gauge, tone: 'text-amber-500 bg-amber-500/10' },
     vds_backup_failed: { icon: ArchiveX, tone: 'text-red-500 bg-red-500/10' },
     vds_bandwidth: { icon: Gauge, tone: 'text-amber-500 bg-amber-500/10' },
+    server_bandwidth: { icon: Gauge, tone: 'text-amber-500 bg-amber-500/10' },
     vds_expiring: { icon: CalendarClock, tone: 'text-orange-500 bg-orange-500/10' },
     storage_disconnected: { icon: CloudOff, tone: 'text-red-500 bg-red-500/10' },
     webspace_installed: { icon: Globe, tone: 'text-emerald-500 bg-emerald-500/10' },
@@ -131,6 +133,7 @@ const KIND_TITLES: Record<InboxKind, string> = {
     vds_high_cpu: 'navbar.inbox.kinds.vds_high_cpu',
     vds_backup_failed: 'navbar.inbox.kinds.vds_backup_failed',
     vds_bandwidth: 'navbar.inbox.kinds.vds_bandwidth',
+    server_bandwidth: 'navbar.inbox.kinds.server_bandwidth',
     vds_expiring: 'navbar.inbox.kinds.vds_expiring',
     storage_disconnected: 'navbar.inbox.kinds.storage_disconnected',
     webspace_installed: 'navbar.inbox.kinds.webspace_installed',
@@ -157,6 +160,7 @@ const KIND_BODIES: Record<Exclude<InboxKind, 'announcement'>, string> = {
     vds_high_cpu: 'navbar.inbox.bodies.vds_high_cpu',
     vds_backup_failed: 'navbar.inbox.bodies.vds_backup_failed',
     vds_bandwidth: 'navbar.inbox.bodies.vds_bandwidth',
+    server_bandwidth: 'navbar.inbox.bodies.server_bandwidth',
     vds_expiring: 'navbar.inbox.bodies.vds_expiring',
     storage_disconnected: 'navbar.inbox.bodies.storage_disconnected',
     webspace_installed: 'navbar.inbox.bodies.webspace_installed',
@@ -184,6 +188,8 @@ function bodyParams(item: InboxItem): Record<string, string> {
         target: d.target_name ?? '',
         files: d.count ?? '',
         percent: d.percent ?? '',
+        used_gb: d.used_gb ?? '',
+        limit_gb: d.limit_gb ?? '',
         vds: d.vds_name ?? '',
         webspace: d.webspace_name ?? '',
         resource: d.resource ?? '',
