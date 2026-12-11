@@ -38,6 +38,9 @@ class InboxNotifier
     /** Resource limit alerts repeat at most every six hours per server and metric. */
     public const RESOURCE_ALERT_COOLDOWN = 6 * 3600;
 
+    /** Crash alerts repeat at most every thirty minutes per server and user. */
+    public const CRASH_ALERT_COOLDOWN = 30 * 60;
+
     /** A staff reply on someone's ticket (internal notes never notify). */
     public static function ticketReply(array $ticket, array $message, ?string $replierUuid): void
     {
@@ -131,20 +134,29 @@ class InboxNotifier
         });
     }
 
-    /** Wings reported a crash: owner and subusers with console access. Repeats fold into one unread item. */
+    /**
+     * Wings reported a crash: owner and subusers with console access. Each user hears about
+     * a server at most once per CRASH_ALERT_COOLDOWN, so duplicate or rapid reports never
+     * repeat the inbox item, the email or the Discord message.
+     */
     public static function serverCrashed(array $server): void
     {
         self::guard(static function () use ($server): void {
             $uuidShort = (string) ($server['uuidShort'] ?? '');
-            self::send(
+            $groupKey = 'crash:' . (int) ($server['id'] ?? 0);
+            $audience = array_values(array_filter(
                 self::serverAudience($server, SubuserPermissions::CONTROL_CONSOLE),
+                static fn (array $user): bool => !UserNotification::sentWithin((int) $user['id'], $groupKey, self::CRASH_ALERT_COOLDOWN)
+            ));
+            self::send(
+                $audience,
                 UserNotification::KIND_SERVER_CRASHED,
                 [
                     'server_name' => mb_substr((string) ($server['name'] ?? ''), 0, 120),
                     'server' => $uuidShort,
                 ],
                 '/server/' . rawurlencode($uuidShort),
-                'crash:' . (int) ($server['id'] ?? 0)
+                $groupKey
             );
         });
     }

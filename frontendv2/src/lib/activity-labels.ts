@@ -104,3 +104,35 @@ export function activityLabel(name: string, t: Translate): string {
     }
     return capitalize(humanize(words));
 }
+
+/**
+ * Activity context as readable text. Newer rows store a sentence and pass through unchanged;
+ * older rows stored a JSON object such as {"identifier":"demo"}, which is turned into
+ * "demo" (or "key: value" pairs when there is more than the identifier).
+ */
+export function formatActivityContext(context: unknown): string {
+    if (context === null || context === undefined) return '';
+    if (typeof context !== 'string') {
+        return typeof context === 'object' ? formatContextObject(context) : String(context);
+    }
+    const trimmed = context.trim();
+    if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return context;
+    try {
+        const parsed: unknown = JSON.parse(trimmed);
+        return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+            ? formatContextObject(parsed)
+            : context;
+    } catch {
+        return context;
+    }
+}
+
+function formatContextObject(value: object): string {
+    const entries = Object.entries(value as Record<string, unknown>).filter(
+        ([, item]) => item !== null && item !== undefined && item !== '',
+    );
+    if (entries.length === 0) return '';
+    const text = (item: unknown) => (typeof item === 'object' ? JSON.stringify(item) : String(item));
+    if (entries.length === 1 && entries[0][0] === 'identifier') return text(entries[0][1]);
+    return entries.map(([key, item]) => key.replace(/_/g, ' ') + ': ' + text(item)).join(', ');
+}

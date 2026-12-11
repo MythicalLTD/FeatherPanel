@@ -30,6 +30,7 @@
 - Custom variables can no longer take a name the new spell defines. by @nayskutzu
 - Schedule tasks are skipped when their subuser no longer holds the permission they need. by @nayskutzu
 - A reinstalled VDS keeps the network bridge of the VM it replaces instead of falling back to vmbr0. (#563)
+- Crash emails are only sent for a server the panel had as running or starting, at most once per 30 minutes per server, and plugin actions in Recent Activity read as plain sentences. by @nayskutzu
 
 
 ## v1.5.7 STABLE

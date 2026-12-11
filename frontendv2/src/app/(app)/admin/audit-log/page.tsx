@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { formatDateInTz } from '@/lib/dateUtils';
+import { formatActivityContext } from '@/lib/activity-labels';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { DataTable } from '@/components/featherui/DataTable';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
@@ -289,7 +290,7 @@ export default function AuditLogPage() {
                             key: 'context',
                             header: t('admin.audit_log.context'),
                             className: 'text-muted-foreground max-w-[22rem] truncate',
-                            cell: (row) => row.context,
+                            cell: (row) => formatActivityContext(row.context),
                         },
                         {
                             key: 'ip',
@@ -306,7 +307,9 @@ export default function AuditLogPage() {
                                     {targetLabel(row.target)}
                                 </span>
                             </div>
-                            <p className='text-muted-foreground truncate text-sm'>{row.context}</p>
+                            <p className='text-muted-foreground truncate text-sm'>
+                                {formatActivityContext(row.context)}
+                            </p>
                             <p className='text-muted-foreground text-xs'>
                                 {actorLabel(row) ?? userLabel(row)} · {formatDateInTz(row.created_at, dateOpts)}
                             </p>
@@ -360,7 +363,7 @@ export default function AuditLogPage() {
                                 <div className='fp-surface-inset rounded-xl border p-3'>
                                     <dt className='text-muted-foreground text-xs'>{t('admin.audit_log.context')}</dt>
                                     <dd className='mt-1 text-sm break-words whitespace-pre-wrap'>
-                                        {selected.context || '-'}
+                                        {formatActivityContext(selected.context) || '-'}
                                     </dd>
                                 </div>
                             </dl>
