@@ -440,7 +440,7 @@ class SftpAuthController
         }
 
         // Subuser permissions mapping → SFTP file permissions
-        $subuser = Subuser::getSubuserByUserAndServer($userId, $serverId);
+        $subuser = \App\Helpers\TeamAccess::effectiveSubuserRow($userId, $serverId);
         if ($subuser) {
             $rawPermissions = $subuser['permissions'] ?? '[]';
             $perms = is_array($rawPermissions) ? $rawPermissions : (json_decode($rawPermissions, true) ?: []);

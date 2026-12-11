@@ -360,6 +360,7 @@ class SubuserPermissionChecker
             ? (self::$subuserResolver)($userId, $serverId)
             : Subuser::getSubuserByUserAndServer($userId, $serverId);
 
-        return $row ?: null;
+        // Servers shared with a team act like a subuser entry for its active members.
+        return TeamAccess::merge($row ?: null, TeamAccess::serverGrant($userId, $serverId), $userId, $serverId);
     }
 }

@@ -180,6 +180,28 @@ class DashboardOverviewController
             }
         }
 
+        // Servers shared with the user's teams: team permissions merge into the subuser list.
+        $teamGrants = \App\Helpers\TeamAccess::serverGrantsForUser($userId);
+        $teamOnly = [];
+        foreach ($teamGrants as $id => $grant) {
+            if (array_key_exists($id, $permissions)) {
+                if ($permissions[$id] !== null) {
+                    $permissions[$id] = array_values(array_unique(array_merge($permissions[$id], $grant['permissions'])));
+                }
+                continue;
+            }
+            $teamOnly[] = $id;
+        }
+        if ($teamOnly !== []) {
+            foreach (Server::getServersByIds($teamOnly) as $id => $server) {
+                if (Server::isSystem($server)) {
+                    continue;
+                }
+                $servers[] = $server;
+                $permissions[(int) $id] = $teamGrants[(int) $id]['permissions'];
+            }
+        }
+
         return [$servers, $permissions];
     }
 

@@ -248,6 +248,8 @@ export interface Server {
     // Access control
     is_subuser: boolean;
     subuser_permissions?: string[];
+    /** Teams granting access to this server (empty or missing when access is personal or via subuser). */
+    team_access?: { uuid: string; name: string }[];
 
     // Additional metadata
     docker_image?: string;

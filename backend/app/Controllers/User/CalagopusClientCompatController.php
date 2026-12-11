@@ -1407,7 +1407,24 @@ class CalagopusClientCompatController
             }
         }
 
-        $all = array_merge($owned, $subuserServers);
+        $listed = [];
+        foreach (array_merge($owned, $subuserServers) as $row) {
+            $listed[(int) $row['id']] = true;
+        }
+        $teamServers = [];
+        $teamIds = array_values(array_filter(
+            array_keys(\App\Helpers\TeamAccess::serverGrantsForUser((int) $user['id'])),
+            static fn (int $id): bool => !isset($listed[$id])
+        ));
+        if ($teamIds !== []) {
+            foreach (Server::getServersByIds($teamIds) as $row) {
+                if (!Server::isSystem($row)) {
+                    $teamServers[] = $row;
+                }
+            }
+        }
+
+        $all = array_merge($owned, $subuserServers, $teamServers);
         $seen = [];
         $unique = [];
         foreach ($all as $server) {
@@ -1469,7 +1486,7 @@ class CalagopusClientCompatController
 
         $permissions = ['*'];
         if (!$isOwner) {
-            $subuser = Subuser::getSubuserByUserAndServer((int) $user['id'], (int) $server['id']);
+            $subuser = \App\Helpers\TeamAccess::effectiveSubuserRow((int) $user['id'], (int) $server['id']);
             $permissions = [];
             if ($subuser) {
                 $decoded = json_decode($subuser['permissions'] ?? '[]', true);
@@ -1586,7 +1603,7 @@ class CalagopusClientCompatController
             return $this->intersectApiServerPermissions($request, $full);
         }
 
-        $subuser = Subuser::getSubuserByUserAndServer((int) $user['id'], (int) $server['id']);
+        $subuser = \App\Helpers\TeamAccess::effectiveSubuserRow((int) $user['id'], (int) $server['id']);
         if (!$subuser) {
             return $this->intersectApiServerPermissions($request, ['websocket.connect']);
         }

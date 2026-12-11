@@ -1895,7 +1895,38 @@
             "API_KEY_EXPIRED": "This API key has expired",
             "API_KEY_PERMISSIONS_EMPTY": "Select at least one permission for a scoped API key",
             "INVALID_API_KEY_PERMISSIONS": "permissions must be a list of permission nodes",
-            "INVALID_DESCRIPTION": "Description must be at most 1000 characters"
+            "INVALID_DESCRIPTION": "Description must be at most 1000 characters",
+            "TEAM_NOT_FOUND": "Team not found.",
+            "TEAM_LIMIT_REACHED": "You reached the maximum number of teams you can own.",
+            "TEAM_CREATE_FAILED": "The team could not be created.",
+            "TEAM_NOTHING_TO_UPDATE": "Nothing to update.",
+            "TEAM_OWNER_ONLY": "Only the team owner can do this.",
+            "TEAM_DELETE_FAILED": "The team could not be deleted.",
+            "TEAM_TRANSFER_TARGET_INVALID": "Ownership can only go to an active team member.",
+            "TEAM_OWNER_CANNOT_LEAVE": "The owner cannot leave the team. Transfer ownership or delete it.",
+            "TEAM_INVITE_NOT_FOUND": "Invite not found.",
+            "TEAM_INVITE_IDENTIFIER_REQUIRED": "Enter an email or username.",
+            "TEAM_INVITE_USER_NOT_FOUND": "No user with that email or username.",
+            "TEAM_MEMBER_EXISTS": "This user is already a member or has a pending invite.",
+            "TEAM_MEMBER_LIMIT_REACHED": "This team reached its member limit.",
+            "TEAM_INVITE_FAILED": "The invite could not be sent.",
+            "TEAM_MEMBER_NOT_FOUND": "Member not found.",
+            "TEAM_CANNOT_EDIT_SELF": "You cannot change your own membership.",
+            "TEAM_HIERARCHY_DENIED": "You can only manage members and roles ranked below you.",
+            "TEAM_PERMISSION_DENIED": "You do not have permission to do this in this team.",
+            "TEAM_ROLE_LIMIT_REACHED": "This team reached its role limit.",
+            "TEAM_ROLE_CREATE_FAILED": "The role could not be created.",
+            "TEAM_ROLE_NOT_FOUND": "Role not found.",
+            "TEAM_PERMISSION_NOT_GRANTABLE": "You can only grant permissions you hold yourself.",
+            "TEAM_INVALID_PERMISSIONS": "One or more permissions are invalid.",
+            "TEAM_ROLE_NAME_INVALID": "Role names must be 1 to 64 characters.",
+            "TEAM_ROLE_PRIORITY_INVALID": "The rank must be a whole number below your own rank.",
+            "TEAM_NAME_INVALID": "Team names must be 1 to 64 characters.",
+            "TEAM_DESCRIPTION_INVALID": "The description can be at most 500 characters.",
+            "TEAM_SERVER_NOT_FOUND": "Server not found.",
+            "TEAM_SERVER_NOT_OWNED": "You can only add servers you fully control.",
+            "TEAM_SERVER_ALREADY_ATTACHED": "This server is already in the team.",
+            "TEAM_SERVER_LIMIT_REACHED": "This team reached its server limit."
         },
         "global": {}
     },
@@ -3661,7 +3692,8 @@
             "close": "Close",
             "retry": "Try again",
             "error": "The AI helper failed. Check that the chatbot is enabled with a real provider."
-        }
+        },
+        "teamAccess": "Team: {{team}}"
     },
     "serverConsole": {
         "subuserNoAccess": "Woah you are a subuser but it looks like you have acess to nothing :( contact your friend :))",
@@ -4302,7 +4334,8 @@
             "observability": "Observability",
             "webhooks": "Webhooks",
             "bandwidth": "Traffic",
-            "serverBandwidth": "Server Traffic"
+            "serverBandwidth": "Server Traffic",
+            "teams": "Teams"
         }
     },
     "adminWingsBackups": {
@@ -6330,6 +6363,10 @@
                     "delete": {
                         "name": "Delete",
                         "description": "Allows a user to remove databases from the system."
+                    },
+                    "viewPassword": {
+                        "name": "View Password",
+                        "description": "Allows a user to view database passwords."
                     }
                 }
             },
@@ -6366,6 +6403,10 @@
                     "reinstall": {
                         "name": "Reinstall",
                         "description": "Allows a user to trigger a server reinstallation."
+                    },
+                    "changeEgg": {
+                        "name": "Change Egg",
+                        "description": "Allows a user to change the server egg."
                     }
                 }
             },
@@ -22992,5 +23033,209 @@
         "col_server": "Server",
         "deleted_server": "Deleted server #{id}",
         "hidden_server": "Server #{id} (now on another node)"
+    },
+    "teams": {
+        "title": "Teams",
+        "description": "Group people together and share servers with them using roles and permissions.",
+        "create": "Create team",
+        "createTitle": "Create a team",
+        "createDescription": "You become the owner. Default roles (Manager, Operator, Viewer) are added for you.",
+        "createSuccess": "Team created",
+        "createFailed": "Failed to create team",
+        "loadFailed": "Failed to load teams",
+        "emptyTitle": "No teams yet",
+        "emptyDescription": "Create a team to share servers with friends or staff.",
+        "owner": "Owner",
+        "noRole": "No role",
+        "memberCount": "{{count}} member(s)",
+        "serverCount": "{{count}} server(s)",
+        "open": "Open",
+        "noDescription": "No description",
+        "notFoundTitle": "Team not found",
+        "notFoundDescription": "This team does not exist or you are not a member of it.",
+        "backToTeams": "Back to teams",
+        "editTitle": "Edit team",
+        "editDescription": "Change the team name and description.",
+        "updated": "Team updated",
+        "updateFailed": "Failed to update team",
+        "transfer": "Transfer ownership",
+        "transferTitle": "Transfer ownership",
+        "transferDescription": "The new owner gets full control of the team. You stay in the team with the highest role.",
+        "transferTo": "New owner",
+        "transferChoose": "Choose a member",
+        "transferSuccess": "Ownership transferred",
+        "transferFailed": "Failed to transfer ownership",
+        "deleteTitle": "Delete team",
+        "deleteDescription": "Delete {{name}}? Members lose access to all servers shared through this team. Servers themselves are not affected.",
+        "deleteSuccess": "Team deleted",
+        "deleteFailed": "Failed to delete team",
+        "leave": "Leave team",
+        "leaveTitle": "Leave team",
+        "leaveDescription": "Leave {{name}}? You lose access to the servers shared through this team.",
+        "leaveSuccess": "You left the team",
+        "leaveFailed": "Failed to leave team",
+        "permissionLocked": "You cannot grant this permission because you do not hold it.",
+        "fields": {
+            "name": "Team name",
+            "namePlaceholder": "My crew",
+            "description": "Description",
+            "descriptionPlaceholder": "What is this team for?"
+        },
+        "tabs": {
+            "overview": "Overview",
+            "members": "Members",
+            "roles": "Roles & presets",
+            "activity": "Activity"
+        },
+        "overview": {
+            "owner": "Owner",
+            "yourRole": "Your role",
+            "members": "Members",
+            "servers": "Servers"
+        },
+        "invites": {
+            "title": "You have {{count}} pending team invite(s)",
+            "from": "Invited by {{user}}",
+            "fromWithRole": "Invited by {{user}} as {{role}}",
+            "accept": "Accept",
+            "decline": "Decline",
+            "accepted": "Invite accepted",
+            "declined": "Invite declined",
+            "respondFailed": "Failed to respond to the invite"
+        },
+        "members": {
+            "title": "Members",
+            "description": "Invite people and assign them a role. You can only manage members ranked below you.",
+            "invite": "Invite member",
+            "inviteTitle": "Invite a member",
+            "editTitle": "Edit {{user}}",
+            "editorDescription": "Pick a role and optionally add extra permissions for this member.",
+            "identifier": "Email or username",
+            "identifierPlaceholder": "user@example.com",
+            "role": "Role",
+            "useCustom": "Add extra permissions",
+            "sendInvite": "Send invite",
+            "invited": "Invite sent to {{user}}",
+            "inviteFailed": "Failed to send invite",
+            "updated": "Member updated",
+            "updateFailed": "Failed to update member",
+            "remove": "Remove",
+            "removeTitle": "Remove member",
+            "cancelInviteTitle": "Cancel invite",
+            "removeDescription": "Remove {{user}} from the team? They lose access to the team servers.",
+            "removed": "Member removed",
+            "inviteCancelled": "Invite cancelled",
+            "removeFailed": "Failed to remove member",
+            "edit": "Edit member",
+            "pending": "Pending",
+            "you": "You",
+            "customCount": "+{{count}} extra",
+            "ownerHint": "Has every permission in this team",
+            "invitedBy": "Invited by {{user}} {{time}}",
+            "joined": "Joined {{time}}"
+        },
+        "roles": {
+            "title": "Roles & presets",
+            "description": "Roles bundle permissions. A higher rank can manage lower ranks, never equal or higher ones.",
+            "create": "Create role",
+            "createTitle": "Create role",
+            "editTitle": "Edit role",
+            "name": "Role name",
+            "namePlaceholder": "Moderator",
+            "rankLabel": "Rank",
+            "rankInvalid": "Rank must be a whole number below your own rank",
+            "rankHint": "Your rank is {{rank}}. New roles must rank below it, and you can only grant permissions you hold.",
+            "rankHintOwner": "As the owner you can create roles of any rank with any permission.",
+            "makeDefault": "Default role for new invites",
+            "rank": "Rank {{rank}}",
+            "default": "Default",
+            "summary": "{{permissions}} permission(s) · {{members}} member(s)",
+            "locked": "Above your rank",
+            "optionLabel": "{{name}} (rank {{rank}})",
+            "created": "Role created",
+            "createFailed": "Failed to create role",
+            "updated": "Role updated",
+            "updateFailed": "Failed to update role",
+            "deleteTitle": "Delete role",
+            "deleteDescription": "Delete the role {{name}}? Members with this role keep only their extra permissions.",
+            "deleted": "Role deleted",
+            "deleteFailed": "Failed to delete role"
+        },
+        "servers": {
+            "title": "Servers",
+            "description": "Servers shared with this team. Members get access according to their role.",
+            "attach": "Add server",
+            "attachTitle": "Add a server",
+            "attachDescription": "Only servers you own can be added to a team.",
+            "server": "Server",
+            "choose": "Choose a server",
+            "noneAvailable": "You have no servers that can be added.",
+            "attached": "Server added",
+            "attachFailed": "Failed to add server",
+            "loadAvailableFailed": "Failed to load your servers",
+            "detach": "Remove",
+            "detachTitle": "Remove server",
+            "detachDescription": "Remove {{server}} from this team? Members lose access through the team.",
+            "detached": "Server removed",
+            "detachFailed": "Failed to remove server",
+            "emptyTitle": "No servers yet",
+            "emptyDescription": "Add one of your servers to share it with the team.",
+            "subtitle": "Owner {{owner}} · {{node}}",
+            "addedBy": "Added by {{user}}",
+            "console": "Open"
+        },
+        "activity": {
+            "title": "Activity",
+            "description": "Everything that happened in this team.",
+            "emptyTitle": "No activity yet",
+            "loadFailed": "Failed to load activity",
+            "someone": "Someone"
+        },
+        "permissionGroup": {
+            "name": "Team"
+        },
+        "permissions": {
+            "settingsUpdate": {
+                "name": "Edit team",
+                "description": "Change the team name and description."
+            },
+            "membersInvite": {
+                "name": "Invite members",
+                "description": "Invite new people to the team."
+            },
+            "membersManage": {
+                "name": "Manage members",
+                "description": "Change roles of and remove lower ranked members."
+            },
+            "rolesManage": {
+                "name": "Manage roles",
+                "description": "Create, edit and delete lower ranked roles."
+            },
+            "serversManage": {
+                "name": "Manage servers",
+                "description": "Add and remove team servers."
+            },
+            "activityRead": {
+                "name": "View activity",
+                "description": "See the team activity feed."
+            }
+        },
+        "events": {
+            "team_created": "{{actor}} created the team {{name}}",
+            "team_updated": "{{actor}} updated the team settings",
+            "team_ownership_transferred": "{{actor}} transferred ownership to {{to}}",
+            "member_invited": "{{actor}} invited {{username}} as {{role}}",
+            "member_joined": "{{username}} joined the team",
+            "member_declined": "{{username}} declined the invite",
+            "member_left": "{{username}} left the team",
+            "member_updated": "{{actor}} changed {{username}} from {{from_role}} to {{role}}",
+            "member_removed": "{{actor}} removed {{username}}",
+            "member_invite_cancelled": "{{actor}} cancelled the invite for {{username}}",
+            "role_created": "{{actor}} created the role {{name}} (rank {{priority}})",
+            "role_updated": "{{actor}} updated the role {{name}} (rank {{priority}})",
+            "role_deleted": "{{actor}} deleted the role {{name}}",
+            "server_attached": "{{actor}} added the server {{server}}",
+            "server_detached": "{{actor}} removed the server {{server}}"
+        }
     }
 }

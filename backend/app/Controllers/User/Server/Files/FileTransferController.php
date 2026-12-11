@@ -53,6 +53,11 @@ class FileTransferController
                 $servers[$sid] = $s;
             }
         }
+        foreach (array_keys(\App\Helpers\TeamAccess::serverGrantsForUser((int) $user['id'])) as $sid) {
+            if (!isset($servers[$sid]) && ($s = Server::getServerById($sid))) {
+                $servers[$sid] = $s;
+            }
+        }
 
         $out = [];
         foreach ($servers as $sid => $s) {

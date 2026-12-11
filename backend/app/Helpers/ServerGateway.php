@@ -20,7 +20,6 @@ namespace App\Helpers;
 use App\Chat\User;
 use App\Chat\Server;
 use App\Permissions;
-use App\Chat\Subuser;
 
 class ServerGateway
 {
@@ -65,9 +64,7 @@ class ServerGateway
             return true;
         }
 
-        // Subuser membership check
-        $subuser = Subuser::getSubuserByUserAndServer((int) $user['id'], (int) $server['id']);
-
-        return $subuser !== null;
+        // Subuser membership, or access through a team the server is shared with
+        return TeamAccess::effectiveSubuserRow((int) $user['id'], (int) $server['id']) !== null;
     }
 }

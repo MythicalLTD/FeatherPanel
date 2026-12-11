@@ -1215,6 +1215,17 @@ const buildMainNavigationItems = (
             group: 'overview',
         },
         {
+            id: 'teams',
+            module: 'game',
+            name: t('navigation.items.teams'),
+            title: t('navigation.items.teams'),
+            url: '/dashboard/teams',
+            icon: Users,
+            isActive: false,
+            category: 'main',
+            group: 'overview',
+        },
+        {
             id: 'kept-backups',
             module: 'game',
             name: t('navigation.items.keptBackups'),
