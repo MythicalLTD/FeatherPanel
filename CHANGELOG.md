@@ -15,6 +15,7 @@
 - Default roles can be deleted, with anti-lockout safeguards (last role, own role, last admin.root role, registration default, moving assigned users) and permission hierarchy checks for role changes. by @nayskutzu
 - API keys can be limited to selected permissions, an expiration date and an IP allowlist, and show when and from where they were last used; existing keys keep working unchanged. by @nayskutzu
 - **Teams**: share servers with a group of users through ranked roles and presets, member invites and a team activity feed; shared servers show a team badge. by @nayskutzu
+- Spell configurations: scoped overrides (config files, startup, image, variables, features) for selected realms, spells, locations or nodes, with a preview; and custom Git repositories that sync egg files for browsing, import and update. by @nayskutzu
 
 ### Improved
 - The node edit page header shows the node name: "Edit Node - <name>" and "Edit the selected node - <name>".

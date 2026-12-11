@@ -30,9 +30,11 @@ use OpenApi\Attributes as OA;
 use App\Helpers\ServerBandwidth;
 use App\Chat\ServerCustomVariable;
 use App\Helpers\WingsFileTrashConfig;
+use App\Chat\SpellConfigurationOverride;
 use App\Plugins\Events\Events\WingsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\Spells\SpellConfigurationResolver;
 
 #[OA\Schema(
     schema: 'RemoteServersResponse',
@@ -149,6 +151,9 @@ class WingsServerListController
         $allocationsById = Allocation::getAllocationsByIds(array_keys($allocationIds));
         $allocationsByServerId = Allocation::getByServerIds($serverIds);
 
+        // Spell configurations are loaded once for the whole page
+        $spellConfigurations = SpellConfigurationOverride::enabled();
+
         // Build the response data
         $data = [];
         foreach ($servers as $server) {
@@ -167,6 +172,8 @@ class WingsServerListController
 
                 return $spellsById[$id];
             });
+            $scoped = SpellConfigurationResolver::forServer($spell, $server, $node, $spellConfigurations);
+            $spell = $scoped['spell'];
 
             // Get all allocations for this server
             $allAllocations = $allocationsByServerId[(int) $server['id']] ?? [];
@@ -181,6 +188,9 @@ class WingsServerListController
             }
 
             $environment = ServerCustomVariable::mergeInto($environment, (int) $server['id'], (int) $server['spell_id']);
+            if ($scoped['environment'] !== []) {
+                $environment = array_replace($environment, $scoped['environment']);
+            }
 
             // Add default environment variables
             $environment['P_SERVER_LOCATION'] = $node['location_id'] ?? '';
@@ -195,7 +205,9 @@ class WingsServerListController
 
             // Parse spell startup configuration (from spell.startup field)
             // Prefer server-specific startup command if set, otherwise fallback to spell startup
-            if (!empty($server['startup'])) {
+            if ($scoped['startup'] !== null) {
+                $startupCommand = $scoped['startup'] . ' # Added by FeatherPanel (Spell Configuration)';
+            } elseif (!empty($server['startup'])) {
                 $startupCommand = $server['startup'] . ' # Added by FeatherPanel (Server Startup)';
             } elseif (!empty($spell['startup'])) {
                 $startupCommand = $spell['startup'] . ' # Added by FeatherPanel (Spell Startup)';
@@ -242,6 +254,9 @@ class WingsServerListController
                 if ($resolvedImage !== null) {
                     $dockerImage = $resolvedImage;
                 }
+            }
+            if ($scoped['docker_image'] !== null) {
+                $dockerImage = $scoped['docker_image'];
             }
 
             // Parse spell config files

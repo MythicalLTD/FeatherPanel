@@ -1926,7 +1926,15 @@
             "TEAM_SERVER_NOT_FOUND": "Server not found.",
             "TEAM_SERVER_NOT_OWNED": "You can only add servers you fully control.",
             "TEAM_SERVER_ALREADY_ATTACHED": "This server is already in the team.",
-            "TEAM_SERVER_LIMIT_REACHED": "This team reached its server limit."
+            "TEAM_SERVER_LIMIT_REACHED": "This team reached its server limit.",
+            "SPELL_CONFIGURATION_CREATE_FAILED": "Failed to create the spell configuration.",
+            "SPELL_CONFIGURATION_DELETE_FAILED": "Failed to delete the spell configuration.",
+            "SPELL_CONFIGURATION_NOT_FOUND": "Spell configuration not found.",
+            "SPELL_CONFIGURATION_UPDATE_FAILED": "Failed to update the spell configuration.",
+            "SPELL_GIT_REPOSITORY_CREATE_FAILED": "Failed to add the Git repository.",
+            "SPELL_GIT_REPOSITORY_DELETE_FAILED": "Failed to delete the Git repository.",
+            "SPELL_GIT_REPOSITORY_NOT_FOUND": "Git repository not found.",
+            "SPELL_GIT_REPOSITORY_UPDATE_FAILED": "Failed to update the Git repository."
         },
         "global": {}
     },
@@ -4335,7 +4343,9 @@
             "webhooks": "Webhooks",
             "bandwidth": "Traffic",
             "serverBandwidth": "Server Traffic",
-            "teams": "Teams"
+            "teams": "Teams",
+            "spellConfigurations": "Spell Configurations",
+            "spellRepositories": "Spell Git Repositories"
         }
     },
     "adminWingsBackups": {
@@ -18266,6 +18276,246 @@
             "filter_all": "All owners",
             "filter_user": "User owned",
             "filter_system": "System only"
+        },
+        "spellConfigurations": {
+            "title": "Spell Configurations",
+            "subtitle": "Scoped overrides that apply on top of a spell for the servers they match.",
+            "create": "New configuration",
+            "edit": "Edit configuration",
+            "delete": "Delete",
+            "badges": {
+                "disabled": "Disabled",
+                "global": "All servers",
+                "priority": "Priority {priority}",
+                "realms": "Realms: {names}",
+                "spells": "Spells: {names}",
+                "locations": "Locations: {names}",
+                "nodes": "Nodes: {names}"
+            },
+            "deleteDialog": {
+                "title": "Delete configuration",
+                "description": "Delete \"{name}\"? Matching servers go back to their spell defaults on their next config sync."
+            },
+            "empty": {
+                "title": "No spell configurations yet",
+                "description": "Create a configuration to override config files, startup, image, variables or features for selected realms, spells, locations or nodes."
+            },
+            "form": {
+                "createTitle": "New spell configuration",
+                "editTitle": "Edit spell configuration",
+                "description": "Pick where this configuration applies and what it overrides. Empty fields keep the spell value.",
+                "name": "Name",
+                "descriptionField": "Description",
+                "priority": "Priority",
+                "priorityHint": "Lower numbers apply first; higher numbers win when two configurations set the same field.",
+                "enabled": "Enabled",
+                "enabledHint": "Disabled configurations are ignored by servers and previews.",
+                "scopeTitle": "Scope",
+                "scopeDescription": "Leave a list empty to match everything for that selector. All non-empty selectors must match.",
+                "overridesTitle": "Overrides",
+                "overridesDescription": "JSON objects are merged into the spell value; set a key to null to remove it.",
+                "configFiles": "Config files (JSON)",
+                "configFilesHint": "Merged into the spell's config file parser rules, per file.",
+                "configStartup": "Startup detection (JSON)",
+                "configStartupHint": "Merged into the spell's startup detection settings.",
+                "configLogs": "Logs (JSON)",
+                "configLogsHint": "Merged into the spell's log settings.",
+                "configStop": "Stop command",
+                "startupOverride": "Startup command",
+                "startupOverrideHint": "Replaces the server's startup command when set.",
+                "dockerImage": "Docker image",
+                "environment": "Environment variables (JSON)",
+                "environmentHint": "Key/value pairs applied after server variables.",
+                "features": "Features (JSON array)",
+                "featuresHint": "Replaces the spell's feature list when set.",
+                "jsonObjectError": "Enter valid JSON of the expected type.",
+                "submitCreate": "Create configuration",
+                "submitUpdate": "Save changes"
+            },
+            "help": {
+                "priority": {
+                    "title": "Priority order",
+                    "description": "Matching configurations apply in priority order, then by creation order. Later ones overwrite earlier ones field by field."
+                },
+                "scopes": {
+                    "title": "Scopes",
+                    "description": "A configuration matches a server when its realm, spell, location and node are all in the selected lists. Empty lists match everything."
+                }
+            },
+            "messages": {
+                "created": "Configuration created",
+                "updated": "Configuration updated",
+                "deleted": "Configuration deleted",
+                "invalidJson": "Fix the JSON fields before saving.",
+                "fetchFailed": "Failed to load spell configurations",
+                "saveFailed": "Failed to save the configuration",
+                "deleteFailed": "Failed to delete the configuration",
+                "previewFailed": "Failed to build the preview"
+            },
+            "preview": {
+                "open": "Preview",
+                "run": "Run preview",
+                "title": "Configuration preview",
+                "description": "See the effective values a server would receive with the current configurations.",
+                "draft": "Preview draft",
+                "draftDescription": "Includes this unsaved draft as if it were saved.",
+                "spell": "Spell",
+                "node": "Node",
+                "location": "Location",
+                "serverId": "Server ID (optional)",
+                "anyNode": "Any node",
+                "anyLocation": "Any location",
+                "targetHint": "A server ID takes its spell, node and location from that server.",
+                "applied": "Applied:",
+                "noneApplied": "No configuration matches this target.",
+                "field": "Field",
+                "base": "Spell value",
+                "effective": "Effective value",
+                "notSet": "Not set",
+                "fields": {
+                    "configFiles": "Config files",
+                    "configStartup": "Startup detection",
+                    "configLogs": "Logs",
+                    "stop": "Stop command",
+                    "startup": "Startup command",
+                    "image": "Docker image",
+                    "environment": "Environment",
+                    "features": "Features"
+                }
+            },
+            "scope": {
+                "any": "Any",
+                "clear": "Clear",
+                "empty": "Nothing found",
+                "search": "Search…",
+                "selectedCount": "{count} selected",
+                "realms": "Realms",
+                "realmsHint": "Empty matches every realm.",
+                "spells": "Spells",
+                "spellsHint": "Empty matches every spell.",
+                "locations": "Locations",
+                "locationsHint": "Empty matches every location.",
+                "nodes": "Nodes",
+                "nodesHint": "Empty matches every node."
+            },
+            "summary": {
+                "configFiles": "Config files",
+                "startupDetection": "Startup detection",
+                "logs": "Logs",
+                "stop": "Stop command",
+                "startup": "Startup command",
+                "image": "Docker image",
+                "environment": "Environment",
+                "features": "Features",
+                "none": "No overrides"
+            }
+        },
+        "spellRepositories": {
+            "title": "Spell Git Repositories",
+            "subtitle": "Pull eggs from your own Git repositories and import or update them as spells.",
+            "create": "Add repository",
+            "edit": "Edit repository",
+            "delete": "Delete",
+            "sync": "Sync",
+            "browse": "Browse eggs",
+            "lastSynced": "Last synced {date}",
+            "neverSynced": "Not synced yet",
+            "status": {
+                "ok": "Synced",
+                "error": "Sync failed",
+                "never": "Never synced"
+            },
+            "badges": {
+                "eggs": "{count} eggs",
+                "autoSync": "Auto-sync every {minutes} min"
+            },
+            "auth": {
+                "none": "Public",
+                "http_token": "HTTPS token",
+                "http_basic": "HTTPS login",
+                "ssh_key": "SSH key"
+            },
+            "empty": {
+                "title": "No Git repositories yet",
+                "description": "Add a Git repository that contains egg JSON or YAML files to browse and import them."
+            },
+            "help": {
+                "sync": {
+                    "title": "Syncing",
+                    "description": "A sync makes a shallow copy of the branch and scans it for egg files. Auto-sync runs from the panel cron at the chosen interval."
+                },
+                "credentials": {
+                    "title": "Credentials",
+                    "description": "Tokens, passwords and SSH keys are stored encrypted and are never shown again after saving."
+                }
+            },
+            "form": {
+                "createTitle": "Add Git repository",
+                "editTitle": "Edit Git repository",
+                "description": "Point FeatherPanel at a Git repository and branch that holds egg files.",
+                "name": "Name",
+                "descriptionField": "Description",
+                "url": "Repository URL",
+                "urlHint": "HTTPS or SSH URL, for example https://github.com/org/eggs.git",
+                "urlHintLocal": "HTTPS, SSH or local path URL (local paths are allowed on this panel).",
+                "branch": "Branch",
+                "authTitle": "Authentication",
+                "username": "Username",
+                "usernameOptional": "Username (optional)",
+                "token": "Access token",
+                "password": "Password",
+                "privateKey": "Private key",
+                "secretHint": "Stored encrypted. It is never shown again after saving.",
+                "secretKeep": "A secret is saved. Leave empty to keep it, or enter a new one to replace it.",
+                "hostKey": "SSH host key",
+                "hostKeyHint": "known_hosts line(s) for the server. Leave empty to accept the key on first connect.",
+                "autoSync": "Auto-sync",
+                "autoSyncHint": "Sync this repository automatically from the panel cron.",
+                "interval": "Interval (minutes)",
+                "submitCreate": "Add repository",
+                "submitUpdate": "Save changes"
+            },
+            "browser": {
+                "title": "Eggs in {name}",
+                "description": "Select eggs to import as new spells or update the spells they are linked to.",
+                "realm": "Realm for new spells",
+                "mode": "Import mode",
+                "modeAuto": "Update matching spells, create the rest",
+                "modeCreate": "Always create new spells",
+                "empty": "No eggs found. Sync the repository first.",
+                "selectAll": "Select all",
+                "localSpell": "Local spell: {name}",
+                "import": "Import selected ({count})"
+            },
+            "eggStatus": {
+                "new": "New",
+                "matched": "Matches a local spell",
+                "imported": "Up to date",
+                "update_available": "Update available"
+            },
+            "result": {
+                "created": "Created as a new spell",
+                "updated": "Spell updated",
+                "unchanged": "Already up to date"
+            },
+            "deleteDialog": {
+                "title": "Delete repository",
+                "description": "Delete \"{name}\"? Spells already imported stay in place."
+            },
+            "messages": {
+                "created": "Repository added",
+                "updated": "Repository updated",
+                "deleted": "Repository deleted",
+                "synced": "Sync finished: {count} eggs found",
+                "imported": "{count} egg(s) processed",
+                "importPartial": "{count} egg(s) could not be imported",
+                "fetchFailed": "Failed to load Git repositories",
+                "saveFailed": "Failed to save the repository",
+                "deleteFailed": "Failed to delete the repository",
+                "syncFailed": "Sync failed",
+                "eggsFailed": "Failed to load the repository eggs",
+                "importFailed": "Import failed"
+            }
         }
     },
     "webSpaces": {

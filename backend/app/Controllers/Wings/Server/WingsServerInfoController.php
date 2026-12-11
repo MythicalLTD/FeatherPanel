@@ -32,6 +32,7 @@ use App\Helpers\WingsFileTrashConfig;
 use App\Plugins\Events\Events\WingsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\Spells\SpellConfigurationResolver;
 
 #[OA\Schema(
     schema: 'WingsServerConfig',
@@ -172,6 +173,10 @@ class WingsServerInfoController
             return ApiResponse::error('Spell not found', 'SPELL_NOT_FOUND', 404);
         }
 
+        // Spell configurations matching this server (none configured: the spell is unchanged)
+        $scoped = SpellConfigurationResolver::forServer($spell, $server, $node);
+        $spell = $scoped['spell'];
+
         // Get realm information
         $realm = Realm::getById($server['realms_id']);
         if (!$realm) {
@@ -188,6 +193,9 @@ class WingsServerInfoController
         }
 
         $environment = ServerCustomVariable::mergeInto($environment, (int) $server['id'], (int) $server['spell_id']);
+        if ($scoped['environment'] !== []) {
+            $environment = array_replace($environment, $scoped['environment']);
+        }
 
         // Add default environment variables based on database fields
         $environment['P_SERVER_LOCATION'] = $node['location_id'] ?? '';
@@ -202,7 +210,9 @@ class WingsServerInfoController
 
         // Parse spell startup configuration (from spell.startup field)
         // Prefer server-specific startup command if set, otherwise fallback to spell startup
-        if (!empty($server['startup'])) {
+        if ($scoped['startup'] !== null) {
+            $startupCommand = $scoped['startup'] . ' # Added by FeatherPanel (Spell Configuration)';
+        } elseif (!empty($server['startup'])) {
             $startupCommand = $server['startup'] . ' # Added by FeatherPanel (Server Startup)';
         } elseif (!empty($spell['startup'])) {
             $startupCommand = $spell['startup'] . ' # Added by FeatherPanel (Spell Startup)';
@@ -251,6 +261,9 @@ class WingsServerInfoController
             if ($resolvedImage !== null) {
                 $dockerImage = $resolvedImage;
             }
+        }
+        if ($scoped['docker_image'] !== null) {
+            $dockerImage = $scoped['docker_image'];
         }
 
         // Parse spell config files
