@@ -44,12 +44,16 @@ class ServerBandwidth
         if ($rows === [] || $nodeId <= 0) {
             return 0;
         }
-        $pdo = null;
-        $ownsTransaction = false;
         try {
             $pdo = Database::getPdoConnection();
-            // All chunks or none, so a failed batch is asked for again in full on the next run.
-            $ownsTransaction = !$pdo->inTransaction();
+        } catch (\PDOException $e) {
+            App::getInstance(true)->getLogger()->error('Failed to record server bandwidth: ' . $e->getMessage());
+
+            return 0;
+        }
+        // All chunks or none, so a failed batch is asked for again in full on the next run.
+        $ownsTransaction = !$pdo->inTransaction();
+        try {
             if ($ownsTransaction) {
                 $pdo->beginTransaction();
             }
@@ -78,8 +82,12 @@ class ServerBandwidth
 
             return $stored;
         } catch (\PDOException $e) {
-            if ($ownsTransaction && $pdo !== null && $pdo->inTransaction()) {
-                $pdo->rollBack();
+            if ($ownsTransaction) {
+                try {
+                    $pdo->rollBack();
+                } catch (\PDOException) {
+                    // No transaction is left to roll back.
+                }
             }
             App::getInstance(true)->getLogger()->error('Failed to record server bandwidth: ' . $e->getMessage());
 
