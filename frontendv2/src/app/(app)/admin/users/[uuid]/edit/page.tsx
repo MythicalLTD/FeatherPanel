@@ -195,6 +195,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
     const [ownedServers, setOwnedServers] = useState<Server[]>([]);
     const [ownedVms, setOwnedVms] = useState<VmInstance[]>([]);
     const [ownedWebSpaces, setOwnedWebSpaces] = useState<WebSpaceRow[]>([]);
+    const [webSpacesState, setWebSpacesState] = useState<'idle' | 'ok' | 'failed' | 'forbidden'>('idle');
     const [activeTab, setActiveTab] = useState<UserTabTarget>('servers');
     const tabsAnchorRef = useRef<HTMLDivElement>(null);
     const [verifyingEmail, setVerifyingEmail] = useState(false);
@@ -250,7 +251,23 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
     });
     const { dirty: unsaved, commit: commitForm, restore: restoreForm } = useFormBaseline(editForm);
 
-    const fetchUser = async () => {
+    const loadWebSpaces = async (ownerId: number | undefined) => {
+        if (typeof ownerId !== 'number') {
+            setOwnedWebSpaces([]);
+            setWebSpacesState('ok');
+            return;
+        }
+        try {
+            const { data } = await axios.get('/api/admin/webspaces', { params: { owner_id: ownerId, limit: 50 } });
+            setOwnedWebSpaces(data?.data?.webspaces || []);
+            setWebSpacesState('ok');
+        } catch (error) {
+            setOwnedWebSpaces([]);
+            setWebSpacesState(axios.isAxiosError(error) && error.response?.status === 403 ? 'forbidden' : 'failed');
+        }
+    };
+
+    const fetchUser = async (keepDraft = false) => {
         setLoading(true);
         try {
             const { data } = await axios.get(`/api/admin/users/${resolvedParams.uuid}`);
@@ -292,8 +309,10 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                 password: '',
                 webspace_limit: String(apiUser.webspace_limit ?? 0),
             };
-            setEditForm(loadedForm);
-            commitForm(loadedForm);
+            if (!keepDraft) {
+                setEditForm(loadedForm);
+                commitForm(loadedForm);
+            }
 
             try {
                 const serversRes = await axios.get(`/api/admin/users/${resolvedParams.uuid}/servers`, {
@@ -313,18 +332,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                 setOwnedVms([]);
             }
 
-            try {
-                if (typeof apiUser.id === 'number') {
-                    const spacesRes = await axios.get('/api/admin/webspaces', {
-                        params: { owner_id: apiUser.id, limit: 50 },
-                    });
-                    setOwnedWebSpaces(spacesRes.data?.data?.webspaces || []);
-                } else {
-                    setOwnedWebSpaces([]);
-                }
-            } catch {
-                setOwnedWebSpaces([]);
-            }
+            await loadWebSpaces(apiUser.id);
 
             try {
                 const altsRes = await axios.get(`/api/admin/users/${resolvedParams.uuid}/potential-alts`);
@@ -368,7 +376,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                 toast.success(t('admin.users.edit.potential_alts.clear_user_success'));
                 setPotentialAlts([]);
                 setAltSourceDevices([]);
-                await fetchUser();
+                await fetchUser(true);
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.users.edit.potential_alts.clear_failed'));
             }
@@ -433,7 +441,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                 });
                 if (data?.success) {
                     toast.success(t('admin.users.messages.unbanned'));
-                    await fetchUser();
+                    await fetchUser(true);
                 } else {
                     toast.error(getApiErrorMessageFromPayload(data, t, 'admin.users.messages.ban_failed'));
                 }
@@ -491,7 +499,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                     }
                 }
                 setBanDialogOpen(false);
-                await fetchUser();
+                await fetchUser(true);
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.users.messages.ban_failed'));
             }
@@ -536,7 +544,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
             });
             if (data?.success) {
                 toast.success(t('admin.users.messages.2fa_disabled'));
-                await fetchUser();
+                await fetchUser(true);
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.users.messages.2fa_failed'));
             }
@@ -560,7 +568,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
             });
             if (data?.success) {
                 toast.success(t('admin.users.messages.discord_unlinked'));
-                await fetchUser();
+                await fetchUser(true);
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.users.messages.discord_failed'));
             }
@@ -608,7 +616,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
             const { data } = await axios.post(`/api/admin/users/${user.uuid}/verify-email`);
             if (data?.success) {
                 toast.success(t('admin.users.messages.force_verify_email_success'));
-                await fetchUser();
+                await fetchUser(true);
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.users.messages.force_verify_email_failed'));
             }
@@ -657,7 +665,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
             const { data } = await axios.post(`/api/admin/users/${user.uuid}/mails/${mail.id}/resend`);
             if (data?.success) {
                 toast.success(t('admin.users.edit.mails.resend_success'));
-                await fetchUser();
+                await fetchUser(true);
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.users.edit.mails.resend_failed'));
             }
@@ -691,7 +699,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                 toast.success(t('admin.users.messages.email_sent'));
                 setSendEmailOpen(false);
                 setSendEmailData({ subject: '', body: '' });
-                await fetchUser();
+                await fetchUser(true);
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.users.messages.email_send_failed'));
             }
@@ -1476,7 +1484,22 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                     {ownedWebSpaces.length === 0 ? (
                                         <tr>
                                             <td colSpan={4} className='text-muted-foreground p-6 text-center'>
-                                                {t('admin.users.edit.webspaces.empty')}
+                                                {webSpacesState === 'forbidden' ? (
+                                                    t('admin.users.edit.webspaces.no_access')
+                                                ) : webSpacesState === 'failed' ? (
+                                                    <div className='flex flex-col items-center gap-2'>
+                                                        <span>{t('admin.users.edit.webspaces.load_failed')}</span>
+                                                        <Button
+                                                            size='sm'
+                                                            variant='outline'
+                                                            onClick={() => loadWebSpaces(user?.id)}
+                                                        >
+                                                            {t('admin.users.edit.webspaces.retry')}
+                                                        </Button>
+                                                    </div>
+                                                ) : webSpacesState === 'ok' ? (
+                                                    t('admin.users.edit.webspaces.empty')
+                                                ) : null}
                                             </td>
                                         </tr>
                                     ) : (
@@ -1508,6 +1531,9 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                                     <Button
                                                         size='sm'
                                                         variant='ghost'
+                                                        aria-label={t('admin.users.edit.webspaces.edit', {
+                                                            name: space.name,
+                                                        })}
                                                         onClick={() =>
                                                             router.push(`/admin/webspaces/${space.uuid}/edit`)
                                                         }

@@ -12370,7 +12370,11 @@
                     "domains": "Domains",
                     "status": "Status",
                     "actions": "Actions",
-                    "empty": "This user does not own any web spaces."
+                    "empty": "This user does not own any web spaces.",
+                    "load_failed": "Could not load web spaces.",
+                    "no_access": "You do not have access to view web spaces.",
+                    "retry": "Retry",
+                    "edit": "Edit web space {name}"
                 },
                 "overview": {
                     "servers": "Servers",

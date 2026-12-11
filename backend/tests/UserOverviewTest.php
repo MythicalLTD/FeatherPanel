@@ -41,6 +41,15 @@ class UserOverviewTest extends TestCase
     /** @var list<string> */
     private array $ldapUuids = [];
 
+    /** @var list<int> */
+    private array $serverIds = [];
+
+    /** @var list<int> */
+    private array $vmIds = [];
+
+    /** @var list<int> */
+    private array $spaceIds = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -54,6 +63,18 @@ class UserOverviewTest extends TestCase
     {
         $id = (int) $this->user['id'];
         $uuid = (string) $this->user['uuid'];
+        foreach ($this->serverIds as $serverId) {
+            $this->pdo->prepare('DELETE FROM featherpanel_server_subusers WHERE server_id = :id')->execute(['id' => $serverId]);
+            $this->pdo->prepare('DELETE FROM featherpanel_servers WHERE id = :id')->execute(['id' => $serverId]);
+        }
+        foreach ($this->vmIds as $vmId) {
+            $this->pdo->prepare('DELETE FROM featherpanel_vm_subusers WHERE vm_instance_id = :id')->execute(['id' => $vmId]);
+            $this->pdo->prepare('DELETE FROM featherpanel_vm_instances WHERE id = :id')->execute(['id' => $vmId]);
+        }
+        foreach ($this->spaceIds as $spaceId) {
+            $this->pdo->prepare('DELETE FROM featherpanel_webspace_subusers WHERE webspace_id = :id')->execute(['id' => $spaceId]);
+            $this->pdo->prepare('DELETE FROM featherpanel_webspaces WHERE id = :id')->execute(['id' => $spaceId]);
+        }
         $this->pdo->prepare('DELETE FROM featherpanel_user_ssh_keys WHERE user_id = :id')->execute(['id' => $id]);
         $this->pdo->prepare('DELETE FROM featherpanel_user_sso_identities WHERE user_id = :id')->execute(['id' => $id]);
         $this->pdo->prepare('DELETE FROM featherpanel_user_sessions WHERE user_id = :id')->execute(['id' => $id]);
@@ -95,17 +116,88 @@ class UserOverviewTest extends TestCase
         $this->pdo->prepare('INSERT INTO featherpanel_activity (user_uuid, name, context, ip_address) VALUES (:uuid, :name, :context, :ip)')
             ->execute(['uuid' => $uuid, 'name' => 'login', 'context' => 'test', 'ip' => '127.0.0.1']);
 
-        $session = $this->pdo->prepare('INSERT INTO featherpanel_user_sessions (user_id, token_hash, account_token_hash, ip_address, user_agent, revoked_at) VALUES (:id, :token, :account, :ip, :agent, :revoked)');
-        $session->execute(['id' => $id, 'token' => hash('sha256', 'a' . $this->suffix), 'account' => hash('sha256', 'b' . $this->suffix), 'ip' => '127.0.0.1', 'agent' => 'phpunit', 'revoked' => null]);
-        $session->execute(['id' => $id, 'token' => hash('sha256', 'c' . $this->suffix), 'account' => hash('sha256', 'd' . $this->suffix), 'ip' => '127.0.0.1', 'agent' => 'phpunit', 'revoked' => '2026-01-01 00:00:00']);
+        $token = 'account-token-' . $this->suffix;
+        $session = $this->pdo->prepare('INSERT INTO featherpanel_user_sessions (user_id, token_hash, account_token_hash, ip_address, user_agent, revoked_at, created_at) VALUES (:id, :token, :account, :ip, :agent, :revoked, :created)');
+        $now = gmdate('Y-m-d H:i:s');
+        // "a" is older than the session lifetime, "b" is revoked, "c" belongs to an earlier account token, "d" is active.
+        $rows = [
+            ['a', $token, null, gmdate('Y-m-d H:i:s', time() - 40 * 86400)],
+            ['b', $token, $now, $now],
+            ['c', 'older-token', null, $now],
+            ['d', $token, null, $now],
+        ];
+        foreach ($rows as [$label, $accountToken, $revoked, $created]) {
+            $session->execute([
+                'id' => $id,
+                'token' => hash('sha256', $label . $this->suffix),
+                'account' => hash('sha256', $accountToken),
+                'ip' => '127.0.0.1',
+                'agent' => 'phpunit',
+                'revoked' => $revoked,
+                'created' => $created,
+            ]);
+        }
 
-        $counts = UserOverviewService::build($this->user)['counts'];
+        $counts = UserOverviewService::build($this->user, [], $token)['counts'];
 
         $this->assertSame(1, $counts['ssh_keys']);
         $this->assertSame(1, $counts['mails']);
         $this->assertSame(1, $counts['activities']);
-        $this->assertSame(1, $counts['sessions']);
+        $this->assertSame(1, $counts['sessions'], 'only fresh, unrevoked sessions of the current account token count');
         $this->assertSame(0, $counts['servers_owned']);
+    }
+
+    public function testNodeScopeLimitsOwnedAndSharedResourceCounts(): void
+    {
+        $id = (int) $this->user['id'];
+        $uuid = (string) $this->user['uuid'];
+        $nodeA = 910000 + random_int(1, 4000);
+        $nodeB = $nodeA + 5000;
+        $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+
+        foreach ([$nodeA, $nodeB] as $index => $node) {
+            $short = substr(bin2hex(random_bytes(4)), 0, 8);
+            $this->pdo->prepare('INSERT INTO featherpanel_servers (uuid, uuidShort, node_id, name, owner_id, memory, swap, disk, io, cpu, allocation_id, realms_id, spell_id, startup, image) VALUES (:uuid, :short, :node, :name, :owner, 1, 0, 1, 500, 0, :alloc, 1, 1, :startup, :image)')
+                ->execute(['uuid' => $this->uuid(), 'short' => $short, 'node' => $node, 'name' => 'scope-' . $index, 'owner' => $id, 'alloc' => $node + $index, 'startup' => 'x', 'image' => 'x']);
+            $serverId = (int) $this->pdo->lastInsertId();
+            $this->serverIds[] = $serverId;
+            $this->pdo->prepare('INSERT INTO featherpanel_server_subusers (user_id, server_id, permissions) VALUES (:user, :server, :perm)')
+                ->execute(['user' => $id, 'server' => $serverId, 'perm' => '[]']);
+
+            $this->pdo->prepare('INSERT INTO featherpanel_vm_instances (vmid, vm_node_id, user_uuid) VALUES (:vmid, :node, :uuid)')
+                ->execute(['vmid' => $node, 'node' => $node, 'uuid' => $uuid]);
+            $vmId = (int) $this->pdo->lastInsertId();
+            $this->vmIds[] = $vmId;
+            $this->pdo->prepare('INSERT INTO featherpanel_vm_subusers (user_id, vm_instance_id, permissions) VALUES (:user, :vm, :perm)')
+                ->execute(['user' => $id, 'vm' => $vmId, 'perm' => '[]']);
+
+            $this->pdo->prepare('INSERT INTO featherpanel_webspaces (uuid, uuidShort, name, web_node_id, webplate_id, owner_id) VALUES (:uuid, :short, :name, :node, 1, :owner)')
+                ->execute(['uuid' => $this->uuid(), 'short' => $short, 'name' => 'scope-' . $index, 'node' => $node, 'owner' => $id]);
+            $spaceId = (int) $this->pdo->lastInsertId();
+            $this->spaceIds[] = $spaceId;
+            $this->pdo->prepare('INSERT INTO featherpanel_webspace_subusers (user_id, webspace_id, permissions) VALUES (:user, :space, :perm)')
+                ->execute(['user' => $id, 'space' => $spaceId, 'perm' => '[]']);
+        }
+
+        $keys = ['servers_owned', 'servers_subuser', 'vds_owned', 'vds_subuser', 'webspaces_owned', 'webspaces_subuser'];
+
+        $everything = UserOverviewService::build($this->user)['counts'];
+        foreach ($keys as $key) {
+            $this->assertSame(2, $everything[$key], $key . ' without a node scope');
+        }
+
+        $oneNode = UserOverviewService::build($this->user, ['wings' => [$nodeA], 'vm' => [$nodeA], 'web' => [$nodeA]])['counts'];
+        foreach ($keys as $key) {
+            $this->assertSame(1, $oneNode[$key], $key . ' limited to one node');
+        }
+
+        $noNodes = UserOverviewService::build($this->user, ['wings' => [], 'vm' => [$nodeB], 'web' => null])['counts'];
+        $this->assertSame(0, $noNodes['servers_owned']);
+        $this->assertSame(0, $noNodes['servers_subuser']);
+        $this->assertSame(1, $noNodes['vds_owned']);
+        $this->assertSame(1, $noNodes['vds_subuser']);
+        $this->assertSame(2, $noNodes['webspaces_owned']);
+        $this->assertSame(2, $noNodes['webspaces_subuser']);
     }
 
     public function testIdentitiesAndProviderNamesAreResolved(): void
@@ -135,6 +227,7 @@ class UserOverviewTest extends TestCase
     public function testShowReturnsOverviewWithoutSecretFields(): void
     {
         $request = Request::create('/api/admin/users/' . $this->user['uuid'], 'GET');
+        $request->attributes->set('user', $this->user);
         $response = (new UsersController())->show($request, (string) $this->user['uuid']);
         $payload = json_decode((string) $response->getContent(), true);
 
@@ -155,6 +248,7 @@ class UserOverviewTest extends TestCase
         $this->pdo->prepare('UPDATE featherpanel_users SET external_id = :ext WHERE id = :id')->execute(['ext' => $external, 'id' => $this->user['id']]);
 
         $request = Request::create('/api/admin/users/external/' . $external, 'GET');
+        $request->attributes->set('user', $this->user);
         $response = (new UsersController())->showByExternalId($request, $external);
         $payload = json_decode((string) $response->getContent(), true);
 
