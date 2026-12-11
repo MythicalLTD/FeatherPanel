@@ -12233,14 +12233,20 @@
                 "unlink_discord": "Unlink Discord",
                 "loading": "Loading user...",
                 "error": "Failed to load user",
-                "badges": {},
+                "badges": {
+                    "locked": "Locked",
+                    "deleted": "Deleted",
+                    "deletion_pending": "Deletion scheduled",
+                    "email_verified": "Email verified"
+                },
                 "tabs": {
                     "servers": "Servers",
                     "vds": "VDS",
                     "activities": "Activities",
                     "potential_alts": "Potential Alts",
                     "mails": "Mails",
-                    "sessions": "Sessions"
+                    "sessions": "Sessions",
+                    "webspaces": "Web spaces"
                 },
                 "form": {
                     "title": "User Details",
@@ -12254,7 +12260,10 @@
                     "password": "Password",
                     "password_placeholder": "Leave blank to keep current password",
                     "password_help": "Leave completely blank to keep the current password.",
-                    "save": "Save Changes"
+                    "save": "Save Changes",
+                    "webspace_limit_hint": "0 = unlimited",
+                    "optional": "Optional",
+                    "external_id_placeholder": "e.g. billing ID"
                 },
                 "account_info": {
                     "title": "Account Information",
@@ -12265,7 +12274,13 @@
                     "last_ip": "Last IP",
                     "first_ip": "First IP",
                     "discord_user": "Discord User",
-                    "discord_id": "Discord ID"
+                    "discord_id": "Discord ID",
+                    "locale": "Language",
+                    "password": "Password",
+                    "password_set": "Set",
+                    "password_not_set": "Not set",
+                    "deletion_requested": "Deletion requested",
+                    "deletion_scheduled": "Deletion scheduled"
                 },
                 "actions": {
                     "title": "Actions",
@@ -12384,6 +12399,56 @@
                     "twoFaOn": "2FA enabled",
                     "twoFaOff": "2FA not enabled",
                     "twoFaRequired": "2FA required by policy"
+                },
+                "webspaces": {
+                    "title": "Owned web spaces",
+                    "viewAll": "View all web spaces",
+                    "name": "Name",
+                    "domains": "Domains",
+                    "status": "Status",
+                    "actions": "Actions",
+                    "empty": "This user does not own any web spaces.",
+                    "load_failed": "Could not load web spaces.",
+                    "no_access": "You do not have access to view web spaces.",
+                    "retry": "Retry",
+                    "edit": "Edit web space {name}"
+                },
+                "overview": {
+                    "servers": "Servers",
+                    "vds": "VDS",
+                    "webspaces": "Web spaces",
+                    "sessions": "Sessions",
+                    "devices": "Devices",
+                    "activities": "Activities",
+                    "mails": "Mails",
+                    "tickets": "Tickets",
+                    "ssh_keys": "SSH keys",
+                    "api_keys": "API keys",
+                    "passkeys": "Passkeys",
+                    "notifications_unread": "Unread alerts",
+                    "shared": "+{count} shared",
+                    "also": "Also linked:",
+                    "app_authorizations": "{count} app authorizations",
+                    "storage_destinations": "{count} storage destinations",
+                    "command_snippets": "{count} command snippets",
+                    "chat_conversations": "{count} AI chats",
+                    "data_exports": "{count} data exports",
+                    "push_subscriptions": "{count} push subscriptions"
+                },
+                "linked": {
+                    "title": "Sign-in and linked accounts",
+                    "source": "Account source",
+                    "two_factor": "Two-factor",
+                    "two_factor_on": "Enabled",
+                    "two_factor_off": "Not enabled",
+                    "two_factor_blocked": "Blocked",
+                    "passkeys": "{count} passkeys",
+                    "email": "Email",
+                    "verify_email": "Mark verified",
+                    "discord": "Discord",
+                    "discord_not_linked": "Not linked",
+                    "sso_identities": "Single sign-on identities",
+                    "sso_last_login": "last sign-in {date}"
                 }
             },
             "servers": {

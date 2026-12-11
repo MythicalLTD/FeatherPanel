@@ -48,6 +48,7 @@ use App\Helpers\ModerationReasonHelper;
 use App\Mail\templates\AccountUnBanned;
 use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\UserEvent;
+use App\Services\User\UserOverviewService;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Services\Webhooks\WebhookDispatcher;
 use Symfony\Component\HttpFoundation\Request;
@@ -78,6 +79,7 @@ use App\Services\Servers\UserServerAccessRevoker;
         ], description: 'User role information'),
         new OA\Property(property: 'activities', type: 'array', items: new OA\Items(type: 'object'), description: 'User activities'),
         new OA\Property(property: 'mails', type: 'array', items: new OA\Items(ref: '#/components/schemas/UserMail'), description: 'User mail history (subject, status and date; open one mail with /api/admin/users/{uuid}/mails/{id})'),
+        new OA\Property(property: 'overview', type: 'object', description: 'Counts of linked resources (servers, VDS, web spaces, keys, sessions, tickets and more), linked sign-in identities and the names of the linked OIDC / LDAP providers'),
     ]
 )]
 #[OA\Schema(
@@ -497,6 +499,7 @@ class UsersController
         ];
 
         $user['email_verified'] = !isset($user['mail_verify']) || trim((string) $user['mail_verify']) === '';
+        $accountToken = (string) ($user['remember_token'] ?? '');
         $user = User::stripSensitiveFields($user);
 
         $user['activities'] = array_map(function ($activity) use ($app) {
@@ -516,7 +519,8 @@ class UsersController
         }
 
         $user = ModerationReasonHelper::enrichUserBanMetadata($user);
-        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at']);
+        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at', 'deletion_requested_at', 'deletion_scheduled_at']);
+        $user = self::withOverview($user, $request->attributes->get('user'), $accountToken);
 
         return ApiResponse::success(['user' => $user, 'roles' => $rolesMap], 'User fetched successfully', 200);
     }
@@ -585,6 +589,7 @@ class UsersController
         ];
 
         $user['email_verified'] = !isset($user['mail_verify']) || trim((string) $user['mail_verify']) === '';
+        $accountToken = (string) ($user['remember_token'] ?? '');
         $user = User::stripSensitiveFields($user);
 
         $user['activities'] = array_map(function ($activity) use ($app) {
@@ -605,7 +610,8 @@ class UsersController
         }
 
         $user = ModerationReasonHelper::enrichUserBanMetadata($user);
-        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at']);
+        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at', 'deletion_requested_at', 'deletion_scheduled_at']);
+        $user = self::withOverview($user, $request->attributes->get('user'), $accountToken);
 
         return ApiResponse::success(['user' => $user, 'roles' => $rolesMap], 'User fetched successfully', 200);
     }
@@ -2371,6 +2377,28 @@ class UsersController
         $app->getLogger()->info('User ' . $user['uuid'] . ' unbanned by ' . ($request->attributes->get('user')['uuid'] ?? 'unknown'));
 
         return ApiResponse::success([], 'User unbanned successfully', 200);
+    }
+
+    /**
+     * Attach the linked-resource overview and drop internal-only columns from an admin user payload.
+     *
+     * Resource counts only include the nodes the acting admin may see.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>
+     */
+    private static function withOverview(array $user, mixed $actor, string $accountToken): array
+    {
+        unset($user['email_login_expires'], $user['two_fa_last_timestep'], $user['account_deletion_otp_expires']);
+        $actor = is_array($actor) ? $actor : null;
+        $user['overview'] = UserOverviewService::build($user, [
+            'wings' => NodeVisibilityService::getEffectiveAllowedNodeIds($actor, 'wings'),
+            'vm' => NodeVisibilityService::getEffectiveAllowedNodeIds($actor, 'vm'),
+            'web' => NodeVisibilityService::getEffectiveAllowedNodeIds($actor, 'web'),
+        ], $accountToken);
+
+        return $user;
     }
 
     /**

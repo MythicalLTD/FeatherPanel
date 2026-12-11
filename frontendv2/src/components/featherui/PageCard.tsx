@@ -29,6 +29,8 @@ interface PageCardProps {
     variant?: 'default' | 'danger' | 'warning';
     className?: string;
     action?: React.ReactNode;
+    /** Tighter padding and header for dense pages. */
+    compact?: boolean;
 }
 
 const variantStyles = {
@@ -66,6 +68,7 @@ export function PageCard({
     variant = 'default',
     className,
     action,
+    compact = false,
 }: PageCardProps) {
     const styles = variantStyles[variant];
 
@@ -73,7 +76,8 @@ export function PageCard({
         <div
             id={id}
             className={cn(
-                'fp-surface relative space-y-5 overflow-visible rounded-xl border p-4 sm:p-6',
+                'fp-surface relative overflow-visible rounded-xl border',
+                compact ? 'space-y-3 p-3 sm:p-4' : 'space-y-5 p-4 sm:p-6',
                 styles.surface,
                 className,
             )}
@@ -87,12 +91,18 @@ export function PageCard({
                     )}
                 />
             )}
-            <div className='relative flex min-w-0 flex-wrap items-start justify-between gap-3 border-b border-[var(--fp-surface-border)] pb-4'>
+            <div
+                className={cn(
+                    'relative flex min-w-0 flex-wrap items-start justify-between gap-3 border-b border-[var(--fp-surface-border)]',
+                    compact ? 'pb-2.5' : 'pb-4',
+                )}
+            >
                 <div className='flex min-w-48 flex-1 items-center gap-3'>
                     {(Icon || iconSrc) && (
                         <div
                             className={cn(
-                                'flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg p-2',
+                                'flex shrink-0 items-center justify-center overflow-hidden rounded-lg',
+                                compact ? 'h-7 w-7 p-1.5' : 'h-9 w-9 p-2',
                                 styles.iconTile,
                             )}
                         >
@@ -100,12 +110,19 @@ export function PageCard({
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={iconSrc} alt={title} className='h-full w-full object-contain' />
                             ) : (
-                                Icon && <Icon className={cn('h-5 w-5', styles.iconColor)} />
+                                Icon && <Icon className={cn(compact ? 'h-4 w-4' : 'h-5 w-5', styles.iconColor)} />
                             )}
                         </div>
                     )}
                     <div className='min-w-0 flex-1 space-y-0.5'>
-                        <h2 className={cn('text-base font-semibold tracking-tight', styles.title)} title={title}>
+                        <h2
+                            className={cn(
+                                compact ? 'text-sm' : 'text-base',
+                                'font-semibold tracking-tight',
+                                styles.title,
+                            )}
+                            title={title}
+                        >
                             <OverflowText>{title}</OverflowText>
                         </h2>
                         {description && (

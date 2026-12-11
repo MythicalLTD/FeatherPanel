@@ -15,6 +15,7 @@
 
 ### Improved
 - The node edit page header shows the node name: "Edit Node - <name>" and "Edit the selected node - <name>".
+- The admin Edit User page is more compact and shows resource counts, linked sign-in methods, account dates and addresses in one view, with a Web spaces tab. by @nayskutzu
 
 ### Fixed
 - API keys follow their stored scopes, and only keys created before v1.5.8 can still sign in with their public key (deprecated: shown on the API keys page, can be turned off per key or for the whole panel). (#558) by @redstonerthebest
