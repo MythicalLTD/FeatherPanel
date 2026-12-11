@@ -27,6 +27,7 @@ use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Helpers\SafeUrlFetcher;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\Server\CrashPolicy;
 use App\Services\Spells\EggImportParser;
 use App\Plugins\Events\Events\SpellsEvent;
 use App\Services\Spells\EggImportException;
@@ -478,6 +479,13 @@ class SpellsController
             }
         }
 
+        // Crash policy: null inherits the default
+        try {
+            $data = array_merge($data, CrashPolicy::normalize($data));
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'INVALID_CRASH_POLICY', 400);
+        }
+
         // Validate integer fields
         $integerFields = ['config_from', 'copy_script_from'];
         foreach ($integerFields as $field) {
@@ -658,6 +666,13 @@ class SpellsController
             if (isset($data[$field]) && !is_bool($data[$field]) && !in_array($data[$field], [0, 1, '0', '1'])) {
                 return ApiResponse::error("$field must be a boolean", 'INVALID_DATA_TYPE');
             }
+        }
+
+        // Crash policy: null inherits the default
+        try {
+            $data = array_merge($data, CrashPolicy::normalize($data));
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'INVALID_CRASH_POLICY', 400);
         }
 
         // Validate integer fields

@@ -28,6 +28,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\ServerGateway;
 use App\Helpers\PermissionHelper;
+use App\Helpers\UserIgnoredFiles;
 use App\Plugins\Events\Events\WingsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -199,12 +200,18 @@ class SftpAuthController
                 ]
             );
 
-            // Return success response in exact schema format
-            return ApiResponse::sendManualResponse([
+            // Return success response in exact schema format; ignored_files only for subusers that have patterns.
+            $body = [
                 'server' => $server['uuid'],
                 'user' => $user['uuid'],
                 'permissions' => $permissions,
-            ], 200);
+            ];
+            $ignoredFiles = UserIgnoredFiles::forUser((int) $user['id'], (int) $server['id']);
+            if ($ignoredFiles !== []) {
+                $body['ignored_files'] = $ignoredFiles;
+            }
+
+            return ApiResponse::sendManualResponse($body, 200);
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('SFTP auth error: ' . $e->getMessage());
 

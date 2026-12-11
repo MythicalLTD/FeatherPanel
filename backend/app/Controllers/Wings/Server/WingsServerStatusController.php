@@ -22,6 +22,7 @@ use App\Chat\Node;
 use App\Chat\Server;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
+use App\Services\Server\CrashPolicy;
 use App\Plugins\Events\Events\WingsEvent;
 use App\Services\Server\ServerCrashRecorder;
 use App\Services\Notifications\InboxNotifier;
@@ -188,8 +189,13 @@ class WingsServerStatusController
         // A crash only counts when the panel still had the server as running/starting.
         $previousState = is_array($data['data'] ?? null) ? (string) ($data['data']['previous_state'] ?? '') : '';
         if (ServerCrashRecorder::isCrash($oldState, $state, $previousState)) {
-            ServerCrashRecorder::record($server, $node);
-            InboxNotifier::serverCrashed($server);
+            $report = is_array($data['data'] ?? null) ? $data['data'] : [];
+            $exitCode = isset($report['exit_code']) && is_numeric($report['exit_code']) ? (int) $report['exit_code'] : null;
+            $oomKilled = isset($report['oom_killed']) ? (bool) $report['oom_killed'] : null;
+            ServerCrashRecorder::record($server, $node, $exitCode, $oomKilled, $previousState);
+            if (CrashPolicy::alertEnabled($server)) {
+                InboxNotifier::serverCrashed($server);
+            }
             try {
                 (new LifecycleHookExecutorService())->executeForServerCrash($server, $node);
             } catch (\Throwable $e) {

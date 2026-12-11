@@ -34,6 +34,7 @@ use App\Services\Wings\Services\JwtService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Plugins\Events\Events\ServerFilesEvent;
+use App\Controllers\User\Server\GuardsUserIgnoredFiles;
 use App\Controllers\User\Server\CheckSubuserPermissionsTrait;
 
 #[OA\Schema(
@@ -135,7 +136,10 @@ use App\Controllers\User\Server\CheckSubuserPermissionsTrait;
 )]
 class ServerFilesController
 {
-    use CheckSubuserPermissionsTrait;
+    use CheckSubuserPermissionsTrait {
+        checkPermission as private checkSubuserPermission;
+    }
+    use GuardsUserIgnoredFiles;
 
     private const MAX_LIST_ITEMS = 250;
 
@@ -264,6 +268,8 @@ class ServerFilesController
                     return $name !== '' && mb_stripos($name, $needle) !== false;
                 }));
             }
+
+            $contents = $this->filterIgnoredEntries($request, $server, $path, $contents);
 
             $total = count($contents);
             $limited = $total > self::MAX_LIST_ITEMS;
@@ -427,6 +433,7 @@ class ServerFilesController
                 $results = [];
             }
 
+            $results = $this->filterIgnoredEntries($request, $server, (string) $filters['directory'], array_is_list($results) ? $results : []);
             $results = array_values(array_slice($results, 0, self::MAX_LIST_ITEMS));
 
             return ApiResponse::success($results, 'File search completed successfully');
@@ -953,7 +960,12 @@ class ServerFilesController
 
             $this->logActivity($server, $node, 'trash_listed', [], $user);
 
-            return ApiResponse::success($response->getData(), 'Trash listed successfully');
+            $trash = $response->getData();
+            if (is_array($trash) && isset($trash['entries']) && is_array($trash['entries'])) {
+                $trash['entries'] = $this->filterIgnoredEntries($request, $server, '/', $trash['entries']);
+            }
+
+            return ApiResponse::success($trash, 'Trash listed successfully');
         } catch (\Exception $e) {
             return $this->handleWingsError($e, 'list trash');
         }
@@ -982,6 +994,9 @@ class ServerFilesController
             $data = $this->validateJsonBody($request, ['ids']);
             $overwrite = isset($data['overwrite']) && (bool) $data['overwrite'];
             $wings = $this->createWingsConnection($node);
+            if ($this->trashHasHiddenEntries($request, $server, $wings, is_array($data['ids']) ? $data['ids'] : null)) {
+                return $this->ignoredFilesDenied();
+            }
             $response = $wings->getServer()->restoreTrash($server['uuid'], $data['ids'], $overwrite);
 
             if (!$response->isSuccessful()) {
@@ -1021,6 +1036,9 @@ class ServerFilesController
 
             $data = $this->validateJsonBody($request, ['ids']);
             $wings = $this->createWingsConnection($node);
+            if ($this->trashHasHiddenEntries($request, $server, $wings, is_array($data['ids']) ? $data['ids'] : null)) {
+                return $this->ignoredFilesDenied();
+            }
             $response = $wings->getServer()->deleteTrashEntries($server['uuid'], $data['ids']);
 
             if (!$response->isSuccessful()) {
@@ -1059,6 +1077,9 @@ class ServerFilesController
             }
 
             $wings = $this->createWingsConnection($node);
+            if ($this->trashHasHiddenEntries($request, $server, $wings, null)) {
+                return $this->ignoredFilesDenied();
+            }
             $response = $wings->getServer()->emptyTrash($server['uuid']);
 
             if (!$response->isSuccessful()) {
@@ -1505,6 +1526,9 @@ class ServerFilesController
             // Return immediately to client, then process in background
             // This matches how Pterodactyl/Pelican handle it - they return instantly
 
+            // ignored_files of the user, applied by daemons that support it (others were refused above).
+            $userIgnored = $this->daemonAppliesIgnoredFiles($server) ? $this->userIgnoredPatterns($request, $server) : [];
+
             // Return immediately to avoid Cloudflare 504 timeout
             // Continue processing in background after response is sent
             ignore_user_abort(true);
@@ -1531,7 +1555,7 @@ class ServerFilesController
             // Now process compression in background (after response sent)
             try {
                 $wings = $this->createWingsConnection($node);
-                $wingsResponse = $wings->getServer()->compressFiles($server['uuid'], $data['root'], $data['files'], $name, $extension);
+                $wingsResponse = $wings->getServer()->compressFiles($server['uuid'], $data['root'], $data['files'], $name, $extension, null, null, $userIgnored);
 
                 if (!$wingsResponse->isSuccessful()) {
                     $error = $wingsResponse->getError();
@@ -1639,7 +1663,8 @@ class ServerFilesController
             // ServerService handles the timeout per-request (15 minutes like pelican)
             // Large archives over 4GB can take significant time to decompress
             $wings = $this->createWingsConnection($node);
-            $response = $wings->getServer()->decompressArchive($server['uuid'], $data['file'], $data['root']);
+            $userIgnored = $this->daemonAppliesIgnoredFiles($server) ? $this->userIgnoredPatterns($request, $server) : [];
+            $response = $wings->getServer()->decompressArchive($server['uuid'], $data['file'], $data['root'], null, null, $userIgnored);
 
             if (!$response->isSuccessful()) {
                 $error = $response->getError();
@@ -1776,7 +1801,8 @@ class ServerFilesController
             $destination = ($destRaw === '' || $destRaw === '/') ? '' : ltrim($this->normalizeDirectoryPath($destRaw), '/');
 
             $wings = $this->createWingsConnection($node);
-            $response = $wings->getServer()->extractArchiveSelection($server['uuid'], $root, $file, $destination, $entries);
+            $userIgnored = $this->daemonAppliesIgnoredFiles($server) ? $this->userIgnoredPatterns($request, $server) : [];
+            $response = $wings->getServer()->extractArchiveSelection($server['uuid'], $root, $file, $destination, $entries, null, $userIgnored);
 
             if (!$response->isSuccessful()) {
                 $error = $response->getError();
@@ -2522,6 +2548,9 @@ class ServerFilesController
 
             // Combine path and filename
             $fullPath = rtrim($path, '/') . '/' . $filename;
+            if ($this->userIgnoredFiles($request, $server)->matches($fullPath)) {
+                return $this->ignoredFilesDenied();
+            }
 
             // Proxied uploads can be large; use a longer Wings timeout than the default 30s.
             $wings = $this->createWingsConnection($node, 300);
@@ -2632,7 +2661,7 @@ class ServerFilesController
                 $expiresIn
             );
 
-            $ignoredFiles = Spell::resolveFileDenylist($server);
+            $ignoredFiles = array_values(array_unique(array_merge(Spell::resolveFileDenylist($server), $this->userIgnoredPatterns($request, $server))));
             $jwtToken = $jwtService->generateFileUploadToken($server['uuid'], $user['uuid'], '', $ignoredFiles);
             $uploadUrl = rtrim($wingsBaseUrl, '/') . '/upload/file?token=' . $jwtToken;
 
@@ -2734,7 +2763,12 @@ class ServerFilesController
                 $expiresIn
             );
 
-            $downloadUrl = $jwtService->generateDirectoryDownloadUrl($server['uuid'], $user['uuid'], $path);
+            // Hidden paths inside the directory are left out by daemons that apply ignored_files.
+            $userIgnored = $this->userIgnoredPatterns($request, $server);
+            if ($userIgnored !== [] && !$this->daemonAppliesIgnoredFiles($server) && $this->userIgnoredFiles($request, $server)->mayContain($path)) {
+                return $this->ignoredFilesDenied();
+            }
+            $downloadUrl = $jwtService->generateDirectoryDownloadUrl($server['uuid'], $user['uuid'], $path, $userIgnored);
 
             $this->logActivity($server, $node, 'directory_downloaded', [
                 'path' => $path,
@@ -2882,7 +2916,7 @@ class ServerFilesController
                 $wingsBaseUrl
             );
 
-            $jwtToken = $jwtService->generateFileDownloadToken($server['uuid'], $user['uuid'], $path);
+            $jwtToken = $jwtService->generateFileDownloadToken($server['uuid'], $user['uuid'], $path, $this->userIgnoredPatterns($request, $server));
             $baseUrl = rtrim($wingsBaseUrl, '/');
             $encodedFilePath = urlencode($path);
             $downloadUrl = "{$baseUrl}/download/file?token={$jwtToken}&server={$server['uuid']}&file={$encodedFilePath}";
@@ -2921,6 +2955,14 @@ class ServerFilesController
                 return $denied;
             }
 
+            // The inside of a trashed folder is not filtered, so users with hidden file patterns cannot open it.
+            if (
+                !$this->userIgnoredFiles($request, $server)->isEmpty()
+                || $this->trashHasHiddenEntries($request, $server, $this->createWingsConnection($node), [$entryId])
+            ) {
+                return $this->ignoredFilesDenied();
+            }
+
             $response = $this->createWingsConnection($node)->getServer()->getTrashEntry($server['uuid'], $entryId);
             if (!$response->isSuccessful()) {
                 return ApiResponse::error('Failed to load trash entry: ' . $response->getError(), 'WINGS_ERROR', $response->getStatusCode());
@@ -2950,6 +2992,14 @@ class ServerFilesController
             $denied = $this->guardTrashEntryRequest($node, $entryId);
             if ($denied !== null) {
                 return $denied;
+            }
+
+            // The inside of a trashed folder is not filtered, so users with hidden file patterns cannot open it.
+            if (
+                !$this->userIgnoredFiles($request, $server)->isEmpty()
+                || $this->trashHasHiddenEntries($request, $server, $this->createWingsConnection($node), [$entryId])
+            ) {
+                return $this->ignoredFilesDenied();
             }
 
             $data = $this->validateJsonBody($request, ['files']);
@@ -3009,6 +3059,14 @@ class ServerFilesController
             $denied = $this->guardTrashEntryRequest($node, $entryId);
             if ($denied !== null) {
                 return $denied;
+            }
+
+            // The inside of a trashed folder is not filtered, so users with hidden file patterns cannot open it.
+            if (
+                !$this->userIgnoredFiles($request, $server)->isEmpty()
+                || $this->trashHasHiddenEntries($request, $server, $this->createWingsConnection($node), [$entryId])
+            ) {
+                return $this->ignoredFilesDenied();
             }
 
             $data = $this->validateJsonBody($request, ['ids']);
@@ -3251,6 +3309,16 @@ class ServerFilesController
     }
 
     /**
+     * Subuser permission check plus the user's ignored_files patterns for the paths
+     * in the request.
+     */
+    protected function checkPermission(Request $request, array $server, string $permission): ?Response
+    {
+        return $this->checkSubuserPermission($request, $server, $permission)
+            ?? $this->guardIgnoredFiles($request, $server, $permission);
+    }
+
+    /**
      * @param array<string, mixed> $node
      */
     private function guardTrashEntryRequest(array $node, string $entryId): ?Response
@@ -3442,8 +3510,40 @@ class ServerFilesController
     }
 
     /**
-     * Helper method to get path from query parameters.
+     * Whether trash entries (all of them, or the given ids) include one the user may not see.
+     *
+     * @param array<mixed>|null $ids
      */
+    private function trashHasHiddenEntries(Request $request, array $server, Wings $wings, ?array $ids): bool
+    {
+        if ($this->userIgnoredFiles($request, $server)->isEmpty()) {
+            return false;
+        }
+        $limits = $this->getTrashLimits();
+        $response = $wings->getServer()->listTrash($server['uuid'], (int) $limits['max_size_bytes'], (int) $limits['retention_days']);
+        if (!$response->isSuccessful()) {
+            return true;
+        }
+        $data = $response->getData();
+        $entries = is_array($data) && isset($data['entries']) && is_array($data['entries']) ? $data['entries'] : [];
+        $visible = [];
+        foreach ($this->filterIgnoredEntries($request, $server, '/', $entries) as $entry) {
+            if (is_array($entry) && isset($entry['id'])) {
+                $visible[(string) $entry['id']] = true;
+            }
+        }
+        if ($ids === null) {
+            return count($visible) !== count($entries);
+        }
+        foreach ($ids as $id) {
+            if (!is_scalar($id) || !isset($visible[(string) $id])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function getPathFromQuery(string $default = '/'): string
     {
         $path = $_GET['path'] ?? null;

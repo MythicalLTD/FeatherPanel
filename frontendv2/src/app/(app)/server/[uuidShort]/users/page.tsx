@@ -37,10 +37,12 @@ import {
     Lock,
     Loader2,
     CheckCircle2,
+    EyeOff,
 } from 'lucide-react';
 
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
+import { Textarea } from '@/components/featherui/Textarea';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
@@ -98,8 +100,14 @@ export default function ServerSubusersPage() {
     const [availablePermissions, setAvailablePermissions] = React.useState<string[]>([]);
     const [groupedPermissions, setGroupedPermissions] = React.useState<Record<string, { permissions: string[] }>>({});
     const [selectedPermissions, setSelectedPermissions] = React.useState<string[]>([]);
+    const [ignoredText, setIgnoredText] = React.useState('');
     const sortedPermissions = React.useMemo(() => [...selectedPermissions].sort(), [selectedPermissions]);
-    const { dirty: permissionsDirty, commit: commitPermissions } = useFormBaseline(sortedPermissions);
+    const permissionsForm = React.useMemo(
+        () => ({ permissions: sortedPermissions, ignored: ignoredText }),
+        [sortedPermissions, ignoredText],
+    );
+    const { dirty: permissionsDirty, commit: commitPermissions } = useFormBaseline(permissionsForm);
+    const ignoredPatternCount = countIgnoredPatterns(ignoredText);
     const guardPermissionsClose = useDiscardConfirm(
         isPermissionsOpen && permissionsDirty,
         t('common.unsavedChanges.leaveConfirm'),
@@ -194,8 +202,10 @@ export default function ServerSubusersPage() {
 
     const openPermissionsDialog = async (sub: Subuser) => {
         setSelectedSubuser(sub);
+        const ignored = (sub.ignored_files || []).join('\n');
         setSelectedPermissions(sub.permissions || []);
-        commitPermissions([...(sub.permissions || [])].sort());
+        setIgnoredText(ignored);
+        commitPermissions({ permissions: [...(sub.permissions || [])].sort(), ignored });
         setPermissionsLoadingData(true);
         setIsPermissionsOpen(true);
 
@@ -221,6 +231,7 @@ export default function ServerSubusersPage() {
         try {
             const { data } = await axios.patch(`/api/user/servers/${uuidShort}/subusers/${selectedSubuser.id}`, {
                 permissions: selectedPermissions,
+                ignored_files: ignoredText.split('\n'),
             });
             if (data?.success) {
                 toast.success(t('serverSubusers.updateSuccess'));
@@ -451,6 +462,7 @@ export default function ServerSubusersPage() {
                                                 <Users className='h-4 w-4' />
                                             </span>
                                             <p className='truncate font-medium'>{sub.username || sub.email}</p>
+                                            <IgnoredFilesBadge count={sub.ignored_files?.length ?? 0} />
                                         </div>
                                     ),
                                 },
@@ -463,7 +475,10 @@ export default function ServerSubusersPage() {
                             ]}
                             mobileCard={(sub) => (
                                 <div className='min-w-0 space-y-1'>
-                                    <p className='truncate font-medium'>{sub.username || sub.email}</p>
+                                    <p className='flex min-w-0 items-center gap-2'>
+                                        <span className='truncate font-medium'>{sub.username || sub.email}</span>
+                                        <IgnoredFilesBadge count={sub.ignored_files?.length ?? 0} />
+                                    </p>
                                     <p className='text-muted-foreground flex items-center gap-1.5 truncate text-xs'>
                                         <Mail className='h-3 w-3' />
                                         <Sensitive>{sub.email}</Sensitive>
@@ -740,6 +755,35 @@ export default function ServerSubusersPage() {
                         </>
                     )}
 
+                    {!permissionsLoadingData && (
+                        <div className='fp-surface space-y-3 rounded-xl border p-5' data-testid='subuser-ignored-files'>
+                            <div className='flex items-start justify-between gap-3'>
+                                <div className='space-y-1'>
+                                    <label
+                                        htmlFor='subuser-ignored-files'
+                                        className='flex items-center gap-2 text-sm font-semibold'
+                                    >
+                                        <EyeOff className='text-primary h-4 w-4' />
+                                        {t('serverSubusers.ignoredFiles.title')}
+                                    </label>
+                                    <p className='text-muted-foreground text-xs'>
+                                        {t('serverSubusers.ignoredFiles.description')}
+                                    </p>
+                                </div>
+                                <IgnoredFilesBadge count={ignoredPatternCount} />
+                            </div>
+                            <Textarea
+                                id='subuser-ignored-files'
+                                value={ignoredText}
+                                onChange={(e) => setIgnoredText(e.target.value)}
+                                placeholder={t('serverSubusers.ignoredFiles.placeholder')}
+                                className='min-h-[110px] font-mono text-xs'
+                                spellCheck={false}
+                            />
+                            <p className='text-muted-foreground text-xs'>{t('serverSubusers.ignoredFiles.help')}</p>
+                        </div>
+                    )}
+
                     <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-2xl border px-5 py-4 text-xs font-semibold'>
                         <Shield className='h-4 w-4' />
                         {selectedPermissions.length} {t('serverSubusers.permissionsSelected')}
@@ -775,5 +819,28 @@ export default function ServerSubusersPage() {
             <WidgetRenderer widgets={getWidgets('server-users', 'bottom-of-page')} />
             <ServerPageTips page='users' />
         </div>
+    );
+}
+
+/** Patterns that count: blank lines and # comments are ignored. */
+function countIgnoredPatterns(text: string): number {
+    return text.split('\n').filter((line) => {
+        const trimmed = line.trim();
+        return trimmed !== '' && !trimmed.startsWith('#');
+    }).length;
+}
+
+function IgnoredFilesBadge({ count }: { count: number }) {
+    const { t } = useTranslation();
+    if (count <= 0) return null;
+    return (
+        <span
+            className='border-border/60 bg-muted/40 text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium'
+            title={t('serverSubusers.ignoredFiles.badgeTitle')}
+            data-testid='subuser-ignored-badge'
+        >
+            <EyeOff className='h-3 w-3' />
+            {t('serverSubusers.ignoredFiles.badge', { count: String(count) })}
+        </span>
     );
 }

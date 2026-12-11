@@ -21,6 +21,7 @@ use App\Chat\Node;
 use App\Chat\Mount;
 use App\Chat\Realm;
 use App\Chat\Spell;
+use App\Chat\Device;
 use App\Chat\Server;
 use App\Chat\Allocation;
 use App\Chat\ServerVariable;
@@ -29,6 +30,7 @@ use App\Helpers\AppUrlHelper;
 use OpenApi\Attributes as OA;
 use App\Helpers\ServerBandwidth;
 use App\Chat\ServerCustomVariable;
+use App\Services\Server\CrashPolicy;
 use App\Helpers\WingsFileTrashConfig;
 use App\Chat\SpellConfigurationOverride;
 use App\Plugins\Events\Events\WingsEvent;
@@ -383,8 +385,6 @@ class WingsServerListController
                     'requires_rebuild' => false,
                 ],
                 'file_trash' => WingsFileTrashConfig::forWings(),
-                // Crash auto restart is opt-out per server; Wings skips the restart when false.
-                'crash_detection_enabled' => (int) ($server['crash_auto_restart'] ?? 1) === 1,
                 'fastdl' => [
                     'enabled' => !empty($server['fastdl_enabled']),
                     'directory' => (string) ($server['fastdl_directory'] ?? 'fastdl'),
@@ -400,6 +400,13 @@ class WingsServerListController
             $listMounts = Mount::getWingsMountsForServer((int) $server['id']);
             // Always include mounts (even empty): Calagopus wings-rs requires the field.
             $settingsInner['mounts'] = $listMounts;
+            // Crash auto restart (crash_detection_enabled) and restart limits from the crash policy.
+            $settingsInner = CrashPolicy::applyToWingsPayload($settingsInner, $server, $spell ?: null);
+            // Host devices are only sent when the server has any.
+            $settingsInnerDevices = Device::getWingsDevicesForServer((int) $server['id'], (int) $server['node_id']);
+            if ($settingsInnerDevices !== []) {
+                $settingsInner['devices'] = $settingsInnerDevices;
+            }
 
             // Build server configuration
             $serverConfig = [

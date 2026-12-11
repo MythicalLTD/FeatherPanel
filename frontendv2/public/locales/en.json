@@ -1949,7 +1949,16 @@
             "INVALID_SORT_ORDER": "The sort order must be a positive number.",
             "OAUTH_ROLE_MAPPING_NOT_FOUND": "That role mapping no longer exists.",
             "SERVER_GROUP_NOT_FOUND": "That server group no longer exists.",
-            "TABLE_NOT_FOUND": "That table no longer exists."
+            "TABLE_NOT_FOUND": "That table no longer exists.",
+            "CRASH_NOT_FOUND": "That crash was not found.",
+            "DEVICE_ATTACH_FAILED": "The device could not be added.",
+            "DEVICE_CREATE_FAILED": "The device could not be created.",
+            "DEVICE_DELETE_FAILED": "The device could not be deleted.",
+            "DEVICE_DETACH_FAILED": "The device could not be removed.",
+            "DEVICE_NAME_TAKEN": "A device with this name already exists.",
+            "DEVICE_NOT_FOUND": "That device was not found.",
+            "DEVICES_UNSUPPORTED": "The node of this server cannot add devices yet.",
+            "FILE_NOT_AVAILABLE": "This file is not available to you."
         },
         "global": {}
     },
@@ -3737,7 +3746,8 @@
             "autoRestartOff": "Automatic restart after a crash is off",
             "syncPending": "Saved. The node could not be reached, so it applies on the next sync.",
             "saveFailed": "Could not update crash settings",
-            "settingsTitle": "Crash detection"
+            "settingsTitle": "Crash detection",
+            "viewHistory": "Crash history"
         },
         "aiHelper": {
             "title": "AI helper",
@@ -4432,7 +4442,9 @@
             "teams": "Teams",
             "spellConfigurations": "Spell Configurations",
             "spellRepositories": "Spell Git Repositories",
-            "oauthRoleMappings": "OAuth Role Mappings"
+            "oauthRoleMappings": "OAuth Role Mappings",
+            "devices": "Devices",
+            "crashHistory": "Crash history"
         }
     },
     "adminWingsBackups": {
@@ -6674,6 +6686,14 @@
             "acceptTitle": "Server invite",
             "acceptBody": "{user} invited you to {server} with these permissions:",
             "accept": "Accept invite"
+        },
+        "ignoredFiles": {
+            "title": "Hidden files",
+            "description": "Files and folders this user cannot see, open or change, one pattern per line.",
+            "placeholder": "*.env\nconfig/secrets/\n!config/secrets/public.yml",
+            "help": "Uses .gitignore syntax: * matches within a folder, ** across folders, a trailing / matches folders only, and ! brings back a match. Lines starting with # are notes.",
+            "badge": "{count} hidden",
+            "badgeTitle": "Hidden file patterns"
         }
     },
     "serverStartup": {
@@ -14803,13 +14823,7 @@
             "info": {
                 "title": "Excluded Data",
                 "description": "The following items are excluded from migration to ensure a clean import.",
-                "items": [
-                    null,
-                    null,
-                    null,
-                    null,
-                    null
-                ],
+                "items": [null, null, null, null, null],
                 "footer": "Excluding this data significantly reduces migration time."
             },
             "create_key": {
@@ -14825,12 +14839,7 @@
                 "creating": "Creating..."
             },
             "warning_dialog": {
-                "items": [
-                    null,
-                    null,
-                    null,
-                    null
-                ]
+                "items": [null, null, null, null]
             },
             "visibility": {
                 "hide": "Hide importer",
@@ -16330,6 +16339,21 @@
                 "sources": {
                     "title": "Sources & compatibility",
                     "description": "Use our cross-compatible spells repo (FeatherPanel ↔ Pterodactyl) or bring your own JSON-defined spells. Import locally or host them in your own repository."
+                }
+            },
+            "crashPolicy": {
+                "title": "Crash policy",
+                "description": "Defaults for servers using this spell. A server can override each setting.",
+                "notSet": "Not set (default)",
+                "nodeDefault": "Node default",
+                "invalid": "Crash policy values must be whole numbers within their limits",
+                "hint": "Maximum restarts: 0 to 1000 (0 means unlimited). Window and cooldown: 0 to 604800 seconds. Leave a field empty to use the default.",
+                "fields": {
+                    "crash_auto_restart": "Restart automatically",
+                    "crash_alert_enabled": "Crash alerts",
+                    "crash_max_restarts": "Maximum restarts",
+                    "crash_window_seconds": "Restart window (seconds)",
+                    "crash_cooldown_seconds": "Cooldown (seconds)"
                 }
             }
         },
@@ -18798,6 +18822,61 @@
             "deleteConfirm": "The rule {claim} = {value} is removed. Users keep the role they already have.",
             "emptyTitle": "No role mappings yet",
             "emptyDescription": "Add a rule to give OAuth and OIDC users a role from their provider's claims."
+        },
+        "devices": {
+            "title": "Devices",
+            "description": "Host devices that can be passed into servers, such as /dev/net/tun or /dev/fuse.",
+            "create": "Add device",
+            "createTitle": "Add device",
+            "editTitle": "Edit device",
+            "sheetDescription": "The device is added to servers on the selected nodes. Changes apply the next time each server starts.",
+            "searchPlaceholder": "Search devices...",
+            "emptyTitle": "No devices",
+            "emptyDescription": "Add a device to let servers use hardware or kernel features of the node.",
+            "fetchFailed": "Could not load devices",
+            "saveFailed": "Could not save the device",
+            "deleteFailed": "Could not delete the device",
+            "attachFailed": "Could not add the device to the server",
+            "detachFailed": "Could not remove the device from the server",
+            "formRequired": "Name and host path are required",
+            "saved": "Device saved",
+            "deleted": "Device deleted",
+            "serverAttached": "Device added to the server",
+            "serverDetached": "Device removed from the server",
+            "nodeUnsupported": "Saved, but the node of this server cannot add devices until it is updated.",
+            "presets": "Presets",
+            "nodeCount": "Nodes: {count}",
+            "serverCount": "Servers: {count}",
+            "userAttachable": "Users can add",
+            "adminOnly": "Admin only",
+            "nodesTitle": "Nodes",
+            "nodesHelp": "The device is only available on the selected nodes.",
+            "nodeFilterPlaceholder": "Filter nodes...",
+            "noNodes": "No nodes found",
+            "serversTitle": "Servers",
+            "serversHelp": "Servers that use this device. Only servers on a selected node can be added.",
+            "noServers": "No servers use this device yet.",
+            "serverSearchPlaceholder": "Search servers to add...",
+            "serverNodeNotEnabled": "Not enabled on this server's node",
+            "attach": "Add",
+            "detach": "Remove",
+            "form": {
+                "name": "Name",
+                "hostPath": "Host path",
+                "containerPath": "Path in the container",
+                "containerPathPlaceholder": "Same as the host path",
+                "permissions": "Access",
+                "permissionsHelp": "What the server may do with the device.",
+                "description": "Description",
+                "userAttachable": "Users can add this device",
+                "userAttachableHelp": "Server owners and subusers with the reinstall permission can turn it on for their server when it runs on a selected node."
+            },
+            "permissionOptions": {
+                "r": "Read (r)",
+                "rw": "Read and write (rw)",
+                "rm": "Read and create nodes (rm)",
+                "rwm": "Read, write and create nodes (rwm)"
+            }
         }
     },
     "webSpaces": {
@@ -23769,5 +23848,88 @@
             "server_attached": "{{actor}} added the server {{server}}",
             "server_detached": "{{actor}} removed the server {{server}}"
         }
+    },
+    "serverCrashes": {
+        "title": "Crash history",
+        "description": "Every time this server stopped unexpectedly, with the console output from just before it.",
+        "noAccess": "You do not have permission to view the crash history of this server.",
+        "fetchError": "Could not load the crash history",
+        "listTitle": "Recent crashes",
+        "listDescription": "The latest {count} crashes are kept.",
+        "empty": "No crashes recorded. This server has not stopped unexpectedly.",
+        "oomBadge": "Out of memory",
+        "restartedBadge": "Restarted",
+        "exitCode": "Exit code {code}",
+        "viewLog": "View log",
+        "noLog": "No log",
+        "logTitle": "Console output before the crash",
+        "clear": "Clear history",
+        "clearTitle": "Clear crash history?",
+        "clearDescription": "All recorded crashes of this server are removed. This cannot be undone.",
+        "cleared": "Crash history cleared",
+        "clearFailed": "Could not clear the crash history",
+        "reasons": {
+            "out_of_memory": "Ran out of memory",
+            "signal": "Stopped by a signal",
+            "exit_code": "Exited with an error",
+            "unexpected_stop": "Stopped unexpectedly"
+        },
+        "stats": {
+            "total": "Total crashes",
+            "last24h": "Last 24 hours",
+            "oom": "Out of memory",
+            "autoRestarted": "Restarted automatically"
+        },
+        "settings": {
+            "title": "Crash settings",
+            "description": "How the node reacts when this server crashes. Settings without an override use the value from the spell, or the default.",
+            "loadFailed": "Could not load crash settings",
+            "saved": "Crash settings saved",
+            "on": "On",
+            "off": "Off",
+            "unlimited": "Unlimited",
+            "nodeDefault": "Node default",
+            "seconds": "{count} seconds",
+            "sourceServer": "Overridden",
+            "sourceSpell": "From spell",
+            "sourceDefault": "Default",
+            "inheritedValue": "Inherited value: {value}",
+            "inheritOption": "Inherit ({value})",
+            "inheritPlaceholder": "Inherit ({value})",
+            "reset": "Reset to inherited value",
+            "fields": {
+                "auto_restart": {
+                    "label": "Restart automatically",
+                    "description": "Start the server again after it crashes."
+                },
+                "max_restarts": {
+                    "label": "Maximum restarts",
+                    "description": "How many automatic restarts are allowed within the window. 0 means unlimited."
+                },
+                "window_seconds": {
+                    "label": "Restart window",
+                    "description": "Seconds over which restarts are counted. After a quiet period this long the count starts over."
+                },
+                "cooldown_seconds": {
+                    "label": "Cooldown",
+                    "description": "Seconds that must pass between two crashes for the server to be restarted again."
+                },
+                "alert_enabled": {
+                    "label": "Crash alerts",
+                    "description": "Notify the owner by email and in the inbox when the server crashes."
+                }
+            }
+        }
+    },
+    "serverDevices": {
+        "title": "Devices",
+        "description": "Host devices your server can use, such as a network tunnel or FUSE.",
+        "unsupported": "The node of this server cannot add devices yet. Ask your administrator to update it.",
+        "adminManaged": "Added by an administrator",
+        "restartHint": "Changes apply the next time the server starts.",
+        "attached": "Device added",
+        "detached": "Device removed",
+        "syncPending": "Saved. The node could not be reached, so it applies on the next sync.",
+        "saveFailed": "Could not change the device"
     }
 }

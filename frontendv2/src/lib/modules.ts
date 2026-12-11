@@ -56,6 +56,7 @@ const MODULE_ROUTES: { prefix: string; module: PanelModule }[] = [
     { prefix: '/admin/realms', module: 'game' },
     { prefix: '/admin/spells', module: 'game' },
     { prefix: '/admin/mounts', module: 'game' },
+    { prefix: '/admin/devices', module: 'game' },
     { prefix: '/admin/wings-backups', module: 'game' },
     { prefix: '/admin/server-backups', module: 'game' },
     { prefix: '/dashboard/kept-backups', module: 'game' },

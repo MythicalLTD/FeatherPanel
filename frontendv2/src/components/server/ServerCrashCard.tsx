@@ -18,7 +18,8 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react';
+import Link from 'next/link';
+import { History, RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Switch } from '@/components/ui/switch';
@@ -169,6 +170,12 @@ export function ServerCrashCard({
                         {t('servers.aiHelper.explainCrash')}
                     </Button>
                 )}
+                <Button size='sm' variant='ghost' className='gap-2' asChild>
+                    <Link href={`/server/${encodeURIComponent(uuidShort)}/crashes`}>
+                        <History className='h-4 w-4' />
+                        {t('servers.crash.viewHistory')}
+                    </Link>
+                </Button>
                 <AutoRestartSwitch uuidShort={uuidShort} info={info} onChange={setInfo} disabled={!canToggle} />
                 <AiHelperDialog
                     uuidShort={uuidShort}
@@ -188,7 +195,18 @@ export function CrashAutoRestartSetting({ uuidShort, canToggle }: { uuidShort: s
     const { info, setInfo } = useCrashInfo(uuidShort);
     if (!info) return null;
     return (
-        <PageCard title={t('servers.crash.settingsTitle')} icon={RotateCcw}>
+        <PageCard
+            title={t('servers.crash.settingsTitle')}
+            icon={RotateCcw}
+            action={
+                <Button size='sm' variant='ghost' className='gap-2' asChild>
+                    <Link href={`/server/${encodeURIComponent(uuidShort)}/crashes`}>
+                        <History className='h-4 w-4' />
+                        {t('servers.crash.viewHistory')}
+                    </Link>
+                </Button>
+            }
+        >
             <AutoRestartSwitch uuidShort={uuidShort} info={info} onChange={setInfo} disabled={!canToggle} />
         </PageCard>
     );

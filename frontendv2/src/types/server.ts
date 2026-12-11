@@ -664,6 +664,8 @@ export interface Subuser {
     username?: string;
     email: string;
     permissions: string[];
+    /** Paths this subuser cannot see or open (gitignore-style patterns). */
+    ignored_files?: string[];
     created_at: string;
     updated_at: string;
 }

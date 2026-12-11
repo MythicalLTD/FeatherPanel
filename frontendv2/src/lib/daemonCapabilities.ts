@@ -43,6 +43,9 @@ export type DaemonFeature =
     | 'backup_browse'
     | 'server_script'
     | 'ws_live_permissions'
+    | 'user_ignored_files'
+    | 'device_passthrough'
+    | 'crash_policy'
     | 'file_fingerprints'
     | 'paginated_file_list'
     | 'transfer_backups'
@@ -86,6 +89,9 @@ const FEATHERWINGS_CAPS: DaemonCapabilitiesMap = {
     backup_browse: false,
     server_script: false,
     ws_live_permissions: false,
+    user_ignored_files: false,
+    device_passthrough: false,
+    crash_policy: false,
     file_fingerprints: false,
     paginated_file_list: false,
     transfer_backups: false,
@@ -128,6 +134,9 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     backup_browse: true,
     server_script: true,
     ws_live_permissions: true,
+    user_ignored_files: false,
+    device_passthrough: false,
+    crash_policy: false,
     file_fingerprints: true,
     paginated_file_list: true,
     transfer_backups: true,

@@ -80,6 +80,8 @@ import {
     Radar,
     Webhook,
     GitBranch,
+    History,
+    Cpu,
 } from 'lucide-react';
 import { isEnabled, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { supportsDaemonFeature, type DaemonFeature } from '@/lib/daemonCapabilities';
@@ -433,6 +435,18 @@ const buildAdminNavigationItems = (
             title: t('navigation.items.mounts'),
             url: '/admin/mounts',
             icon: HardDrive,
+            isActive: false,
+            category: 'admin',
+            permission: Permissions.ADMIN_NODES_VIEW,
+            group: 'infrastructure',
+        },
+        {
+            id: 'admin-devices',
+            module: 'game',
+            name: t('navigation.items.devices'),
+            title: t('navigation.items.devices'),
+            url: '/admin/devices',
+            icon: Cpu,
             isActive: false,
             category: 'admin',
             permission: Permissions.ADMIN_NODES_VIEW,
@@ -990,6 +1004,17 @@ export const getServerNavigationItems = (
             category: 'server',
             group: 'management',
             permission: 'activity.read',
+        },
+        {
+            id: 'server-crashes',
+            name: t('navigation.items.crashHistory'),
+            title: t('navigation.items.crashHistory'),
+            url: `/server/${serverUuid}/crashes`,
+            icon: History,
+            isActive: false,
+            category: 'server',
+            group: 'management',
+            permission: 'control.console',
         },
 
         {

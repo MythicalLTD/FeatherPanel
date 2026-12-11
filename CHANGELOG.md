@@ -18,6 +18,7 @@
 - **Teams**: share servers with a group of users through ranked roles and presets, member invites and a team activity feed; shared servers show a team badge. by @nayskutzu
 - Spell configurations: scoped overrides (config files, startup, image, variables, features) for selected realms, spells, locations or nodes, with a preview; and custom Git repositories that sync egg files for browsing, import and update. by @nayskutzu
 - Server databases get a table browser, dashboard server groups are saved to the account, admins can map OAuth / OIDC claims to roles and retry failed backup deletions in bulk, and new password hashes use Argon2id (existing bcrypt passwords keep working and upgrade on sign-in). by @nayskutzu
+- Servers get a **Crash history** page (latest 100 crashes with exit code, out of memory badge and console log) and per-server crash settings that inherit from the spell, subusers can get hidden file patterns, and admins can pass host devices such as `/dev/net/tun` into servers from **Admin → Devices**. by @nayskutzu
 
 ### Improved
 - The node edit page header shows the node name: "Edit Node - <name>" and "Edit the selected node - <name>".

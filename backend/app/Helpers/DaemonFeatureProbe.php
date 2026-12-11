@@ -33,6 +33,12 @@ class DaemonFeatureProbe
     /** Minutes before a failed or empty probe is retried. */
     public const RETRY_MINUTES = 2;
 
+    public const USER_IGNORED_FILES = DaemonCapabilities::FEATURE_USER_IGNORED_FILES;
+
+    public const DEVICE_PASSTHROUGH = DaemonCapabilities::FEATURE_DEVICE_PASSTHROUGH;
+
+    public const CRASH_POLICY = DaemonCapabilities::FEATURE_CRASH_POLICY;
+
     private const CACHE_PREFIX = 'daemon_live_features:';
 
     /** @var array<int, array{features: array<string, bool>|null, at: int}> */
@@ -83,6 +89,22 @@ class DaemonFeatureProbe
         }
 
         return self::remember($nodeId, is_array($info) ? ($info['features'] ?? null) : null);
+    }
+
+    /**
+     * True when the node is a FeatherWings daemon that reports the feature. Older daemons
+     * never report these features, so they are treated as not supporting them.
+     *
+     * @param array<string, mixed> $node
+     */
+    public static function has(array $node, string $feature): bool
+    {
+        if (!DaemonCapabilities::fromNode($node)->isFeatherWings()) {
+            return false;
+        }
+        self::ensureFresh($node, 3);
+
+        return DaemonCapabilities::fromNode($node)->supports($feature);
     }
 
     /**

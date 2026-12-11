@@ -39,6 +39,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Server\LifecycleHookPowerGate;
 use App\Services\Server\LifecycleHookExecutorService;
+use App\Controllers\User\Server\GuardsUserIgnoredFiles;
 use App\Controllers\User\Server\CheckSubuserPermissionsTrait;
 
 /**
@@ -48,7 +49,10 @@ use App\Controllers\User\Server\CheckSubuserPermissionsTrait;
  */
 class CalagopusClientCompatController
 {
-    use CheckSubuserPermissionsTrait;
+    use CheckSubuserPermissionsTrait {
+        checkPermission as private checkSubuserPermission;
+    }
+    use GuardsUserIgnoredFiles;
 
     private const DEFAULT_MAX_VIEW_SIZE = 10 * 1024 * 1024;
     private const DEFAULT_MAX_SEARCH_SIZE = 5 * 1024 * 1024;
@@ -141,10 +145,10 @@ class CalagopusClientCompatController
                 (string) $server['uuid'],
                 (string) $user['uuid'],
                 $permissions,
-                [
+                array_merge([
                     'user_name' => (string) ($user['username'] ?? $user['uuid'] ?? ''),
                     'user_avatar' => $user['avatar'] ?? null,
-                ]
+                ], ($ignoredFiles = $this->userIgnoredPatterns($request, $server)) !== [] ? ['ignored_files' => $ignoredFiles] : [])
             );
 
             return $this->json([
@@ -169,6 +173,9 @@ class CalagopusClientCompatController
         $server = $this->resolveAccessibleServer($user, $uuid);
         if ($server === null) {
             return $this->error('Server not found', 404);
+        }
+        if (($hidden = $this->guardIgnoredFiles($request, $server, SubuserPermissions::FILE_READ)) !== null) {
+            return $hidden;
         }
 
         $node = Node::getNodeById((int) $server['node_id']);
@@ -217,6 +224,10 @@ class CalagopusClientCompatController
                 }
             }
 
+            $visible = $this->filterIgnoredEntries($request, $server, $directory, $entriesRaw);
+            $total -= count($entriesRaw) - count($visible);
+            $entriesRaw = $visible;
+
             $mapped = [];
             foreach ($entriesRaw as $entry) {
                 if (is_array($entry)) {
@@ -253,6 +264,9 @@ class CalagopusClientCompatController
         $server = $this->resolveAccessibleServer($user, $uuid);
         if ($server === null) {
             return $this->error('Server not found', 404);
+        }
+        if (($hidden = $this->guardIgnoredFiles($request, $server, SubuserPermissions::FILE_READ)) !== null) {
+            return $hidden;
         }
 
         $file = (string) $request->query->get('file', '');
@@ -453,6 +467,9 @@ class CalagopusClientCompatController
         if ($server === null) {
             return $this->error('Server not found', 404);
         }
+        if (($hidden = $this->guardIgnoredFiles($request, $server, SubuserPermissions::FILE_READ)) !== null) {
+            return $hidden;
+        }
 
         $node = Node::getNodeById((int) $server['node_id']);
         if (!$node) {
@@ -468,7 +485,7 @@ class CalagopusClientCompatController
                 $wingsBaseUrl,
                 $expiresIn
             );
-            $ignored = Spell::resolveFileDenylist($server);
+            $ignored = array_values(array_unique(array_merge(Spell::resolveFileDenylist($server), $this->userIgnoredPatterns($request, $server))));
             $token = $jwtService->generateFileUploadToken((string) $server['uuid'], (string) $user['uuid'], '', $ignored);
             $url = rtrim($wingsBaseUrl, '/') . '/upload/file?token=' . $token;
 
@@ -491,6 +508,9 @@ class CalagopusClientCompatController
         $server = $this->resolveAccessibleServer($user, $uuid);
         if ($server === null) {
             return $this->error('Server not found', 404);
+        }
+        if (($hidden = $this->guardIgnoredFiles($request, $server, SubuserPermissions::FILE_READ)) !== null) {
+            return $hidden;
         }
 
         $root = (string) $request->query->get('root', '/');
@@ -525,7 +545,10 @@ class CalagopusClientCompatController
                 AppUrlHelper::wingsRemoteUrl(),
                 $wingsBaseUrl
             );
-            $token = $jwtService->generateFileDownloadToken((string) $server['uuid'], (string) $user['uuid'], $path);
+            if ($this->userIgnoredFiles($request, $server)->matches($path)) {
+                return $this->ignoredFilesDenied();
+            }
+            $token = $jwtService->generateFileDownloadToken((string) $server['uuid'], (string) $user['uuid'], $path, $this->userIgnoredPatterns($request, $server));
             $url = rtrim($wingsBaseUrl, '/') . '/download/file?token=' . $token
                 . '&server=' . urlencode((string) $server['uuid'])
                 . '&file=' . urlencode($path);
@@ -678,6 +701,9 @@ class CalagopusClientCompatController
         if ($server === null) {
             return $this->error('Server not found', 404);
         }
+        if (($hidden = $this->guardIgnoredFiles($request, $server, SubuserPermissions::FILE_READ)) !== null) {
+            return $hidden;
+        }
 
         $node = Node::getNodeById((int) $server['node_id']);
         if (!$node) {
@@ -708,6 +734,8 @@ class CalagopusClientCompatController
                 }
             }
 
+            $rawEntries = $this->filterIgnoredEntries($request, $server, '/', array_values($rawEntries));
+
             $entries = [];
             foreach ($rawEntries as $entry) {
                 if (is_array($entry)) {
@@ -734,6 +762,9 @@ class CalagopusClientCompatController
         $server = $this->resolveAccessibleServer($user, $uuid);
         if ($server === null) {
             return $this->error('Server not found', 404);
+        }
+        if (($hidden = $this->guardIgnoredFiles($request, $server, SubuserPermissions::FILE_READ)) !== null) {
+            return $hidden;
         }
 
         $file = (string) $request->query->get('file', '');
@@ -806,6 +837,9 @@ class CalagopusClientCompatController
         $server = $this->resolveAccessibleServer($user, $uuid);
         if ($server === null) {
             return $this->error('Server not found', 404);
+        }
+        if (($hidden = $this->guardIgnoredFiles($request, $server, SubuserPermissions::FILE_READ)) !== null) {
+            return $hidden;
         }
 
         $revisionId = (int) $id;
@@ -885,7 +919,8 @@ class CalagopusClientCompatController
                 is_string($data['name'] ?? null) ? $data['name'] : '',
                 $data['format'],
                 null,
-                false
+                false,
+                $this->daemonAppliesIgnoredFiles($server) ? $this->userIgnoredPatterns($request, $server) : []
             );
             if (!$response->isSuccessful()) {
                 return $this->error('Failed to compress files: ' . $response->getError(), $response->getStatusCode() ?: 500);
@@ -939,7 +974,8 @@ class CalagopusClientCompatController
                 $data['file'],
                 (string) ($data['root'] ?? '/'),
                 null,
-                false
+                false,
+                $this->daemonAppliesIgnoredFiles($server) ? $this->userIgnoredPatterns($request, $server) : []
             );
             if (!$response->isSuccessful()) {
                 return $this->error('Failed to decompress archive: ' . $response->getError(), $response->getStatusCode() ?: 500);
@@ -1380,6 +1416,16 @@ class CalagopusClientCompatController
     /**
      * @return array<string, mixed>|null
      */
+    /**
+     * Subuser permission check plus the user's ignored_files patterns for the paths
+     * in the request.
+     */
+    protected function checkPermission(Request $request, array $server, string $permission): ?Response
+    {
+        return $this->checkSubuserPermission($request, $server, $permission)
+            ?? $this->guardIgnoredFiles($request, $server, $permission);
+    }
+
     private function user(Request $request): ?array
     {
         $user = $request->attributes->get('user');

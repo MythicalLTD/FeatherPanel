@@ -818,6 +818,7 @@ class ServerService
         string $extension = 'tar.gz',
         ?int $timeout = null,
         ?bool $foreground = null,
+        array $ignoredFiles = [],
     ): WingsResponse {
         try {
             // Ensure $files is an array
@@ -863,6 +864,9 @@ class ServerService
             if ($foreground !== null) {
                 $data['foreground'] = $foreground;
             }
+            if ($ignoredFiles !== []) {
+                $data['ignored_files'] = array_values($ignoredFiles);
+            }
 
             // Use 15 minute timeout for archive operations (like pelican) if not specified
             $requestTimeout = $timeout ?? (60 * 15);
@@ -888,6 +892,7 @@ class ServerService
         string $root,
         ?int $timeout = null,
         ?bool $foreground = null,
+        array $ignoredFiles = [],
     ): WingsResponse {
         try {
             $data = [
@@ -896,6 +901,9 @@ class ServerService
             ];
             if ($foreground !== null) {
                 $data['foreground'] = $foreground;
+            }
+            if ($ignoredFiles !== []) {
+                $data['ignored_files'] = array_values($ignoredFiles);
             }
 
             // Use 15 minute timeout for archive operations (like pelican) if not specified
@@ -920,6 +928,7 @@ class ServerService
         string $destination,
         array $entries,
         ?int $timeout = null,
+        array $ignoredFiles = [],
     ): WingsResponse {
         try {
             $data = [
@@ -928,6 +937,9 @@ class ServerService
                 'destination' => $destination,
                 'entries' => array_values($entries),
             ];
+            if ($ignoredFiles !== []) {
+                $data['ignored_files'] = array_values($ignoredFiles);
+            }
 
             $requestTimeout = $timeout ?? (60 * 15);
             $response = $this->connection->post("/api/servers/{$serverUuid}/files/archive/extract", $data, [], 3, $requestTimeout);

@@ -25,6 +25,8 @@ use App\Chat\ServerActivity;
 use App\Helpers\ApiResponse;
 use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
+use App\Chat\ServerCrashHistory;
+use App\Services\Server\CrashPolicy;
 use App\Services\Server\ServerCrashRecorder;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -84,15 +86,7 @@ class ServerCrashController
         }
 
         // Wings reads the setting from the server configuration: sync so it applies now.
-        $synced = false;
-        $node = Node::getNodeById((int) $server['node_id']);
-        if ($node) {
-            try {
-                $synced = Wings::fromNode($node, 10)->getServer()->syncServer((string) $server['uuid'])->isSuccessful();
-            } catch (\Throwable $e) {
-                App::getInstance(true)->getLogger()->warning('Crash auto restart sync failed for ' . $server['uuid'] . ': ' . $e->getMessage());
-            }
-        }
+        $synced = self::syncWings($server);
 
         $user = $request->attributes->get('user');
         ServerActivity::createActivity([
@@ -132,12 +126,217 @@ class ServerCrashController
         return ApiResponse::success(self::payload($server), 'Crash dismissed', 200);
     }
 
+    #[OA\Get(
+        path: '/api/user/servers/{uuidShort}/crashes',
+        summary: 'Crash history of a server',
+        tags: ['User - Servers'],
+        parameters: [
+            new OA\Parameter(name: 'uuidShort', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'page', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Crash history and stats')]
+    )]
+    public function history(Request $request, string $uuidShort): Response
+    {
+        $server = Server::getServerByUuidShort($uuidShort);
+        if (!$server) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+        if ($denied = $this->checkPermission($request, $server, SubuserPermissions::CONTROL_CONSOLE)) {
+            return $denied;
+        }
+        $page = max(1, (int) $request->query->get('page', 1));
+        $perPage = max(1, min(100, (int) $request->query->get('per_page', 20)));
+        $list = ServerCrashHistory::listForServer((int) $server['id'], $page, $perPage);
+
+        return ApiResponse::success([
+            'crashes' => $list['items'],
+            'pagination' => [
+                'current_page' => $page,
+                'per_page' => $perPage,
+                'total' => $list['total'],
+                'total_pages' => max(1, (int) ceil($list['total'] / $perPage)),
+            ],
+            'stats' => ServerCrashHistory::stats((int) $server['id']),
+            'keep' => ServerCrashHistory::KEEP,
+        ], 'Crash history retrieved', 200);
+    }
+
+    #[OA\Get(
+        path: '/api/user/servers/{uuidShort}/crashes/{id}',
+        summary: 'One crash with its console lines',
+        tags: ['User - Servers'],
+        parameters: [
+            new OA\Parameter(name: 'uuidShort', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Crash'), new OA\Response(response: 404, description: 'Not found')]
+    )]
+    public function crash(Request $request, string $uuidShort, int $id): Response
+    {
+        $server = Server::getServerByUuidShort($uuidShort);
+        if (!$server) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+        if ($denied = $this->checkPermission($request, $server, SubuserPermissions::CONTROL_CONSOLE)) {
+            return $denied;
+        }
+        $crash = ServerCrashHistory::getForServer((int) $server['id'], $id);
+        if (!$crash) {
+            return ApiResponse::error('Crash not found', 'CRASH_NOT_FOUND', 404);
+        }
+
+        return ApiResponse::success(['crash' => $crash], 'Crash retrieved', 200);
+    }
+
+    #[OA\Delete(
+        path: '/api/user/servers/{uuidShort}/crashes',
+        summary: 'Clear the crash history',
+        tags: ['User - Servers'],
+        parameters: [new OA\Parameter(name: 'uuidShort', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        responses: [new OA\Response(response: 200, description: 'Cleared')]
+    )]
+    public function clearHistory(Request $request, string $uuidShort): Response
+    {
+        $server = Server::getServerByUuidShort($uuidShort);
+        if (!$server) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+        if ($denied = $this->checkPermission($request, $server, SubuserPermissions::CONTROL_RESTART)) {
+            return $denied;
+        }
+        $deleted = ServerCrashHistory::clearForServer((int) $server['id']);
+        $user = $request->attributes->get('user');
+        ServerActivity::createActivity([
+            'server_id' => $server['id'],
+            'node_id' => $server['node_id'],
+            'user_id' => $user['id'] ?? null,
+            'ip' => $user['last_ip'] ?? null,
+            'event' => 'server:crash_history.cleared',
+            'metadata' => json_encode(['deleted' => $deleted]),
+        ]);
+
+        return ApiResponse::success(['deleted' => $deleted], 'Crash history cleared', 200);
+    }
+
+    #[OA\Get(
+        path: '/api/user/servers/{uuidShort}/crash-settings',
+        summary: 'Crash policy of a server with where each value comes from',
+        tags: ['User - Servers'],
+        parameters: [new OA\Parameter(name: 'uuidShort', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        responses: [new OA\Response(response: 200, description: 'Crash settings')]
+    )]
+    public function getSettings(Request $request, string $uuidShort): Response
+    {
+        $server = Server::getServerByUuidShort($uuidShort);
+        if (!$server) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+        if ($denied = $this->checkPermission($request, $server, SubuserPermissions::CONTROL_CONSOLE)) {
+            return $denied;
+        }
+
+        return ApiResponse::success(self::settingsPayload($server), 'Crash settings retrieved', 200);
+    }
+
+    #[OA\Patch(
+        path: '/api/user/servers/{uuidShort}/crash-settings',
+        summary: 'Override or reset crash policy settings of a server (null inherits the spell value)',
+        tags: ['User - Servers'],
+        parameters: [new OA\Parameter(name: 'uuidShort', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(content: new OA\JsonContent(properties: [
+            new OA\Property(property: 'auto_restart', type: 'boolean', nullable: true),
+            new OA\Property(property: 'max_restarts', type: 'integer', nullable: true),
+            new OA\Property(property: 'window_seconds', type: 'integer', nullable: true),
+            new OA\Property(property: 'cooldown_seconds', type: 'integer', nullable: true),
+            new OA\Property(property: 'alert_enabled', type: 'boolean', nullable: true),
+        ])),
+        responses: [new OA\Response(response: 200, description: 'Updated'), new OA\Response(response: 400, description: 'Invalid value')]
+    )]
+    public function updateSettings(Request $request, string $uuidShort): Response
+    {
+        $server = Server::getServerByUuidShort($uuidShort);
+        if (!$server) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+        if ($denied = $this->checkPermission($request, $server, SubuserPermissions::CONTROL_RESTART)) {
+            return $denied;
+        }
+        $body = json_decode($request->getContent(), true);
+        if (!is_array($body)) {
+            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        }
+        $input = [];
+        foreach ($body as $key => $value) {
+            $column = 'crash_' . $key;
+            if (!is_string($key) || !isset(CrashPolicy::FIELDS[$column])) {
+                return ApiResponse::error('Unknown crash setting: ' . $key, 'INVALID_CRASH_SETTING', 400);
+            }
+            $input[$column] = $value;
+        }
+        if ($input === []) {
+            return ApiResponse::error('No settings provided', 'NO_DATA_PROVIDED', 400);
+        }
+        try {
+            $update = CrashPolicy::normalize($input);
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error(str_replace('crash_', '', $e->getMessage()), 'INVALID_CRASH_SETTING', 400);
+        }
+        if (!Server::updateServerById((int) $server['id'], $update)) {
+            return ApiResponse::error('Failed to update the server', 'UPDATE_FAILED', 500);
+        }
+        $server = array_merge($server, $update);
+        $synced = self::syncWings($server);
+
+        $user = $request->attributes->get('user');
+        ServerActivity::createActivity([
+            'server_id' => $server['id'],
+            'node_id' => $server['node_id'],
+            'user_id' => $user['id'] ?? null,
+            'ip' => $user['last_ip'] ?? null,
+            'event' => 'server:crash_settings.update',
+            'metadata' => json_encode(['changes' => CrashPolicy::publicKeys($update), 'synced' => $synced]),
+        ]);
+
+        return ApiResponse::success(self::settingsPayload($server) + ['synced' => $synced], 'Crash settings updated', 200);
+    }
+
+    private static function settingsPayload(array $server): array
+    {
+        $resolved = CrashPolicy::resolve($server);
+
+        return [
+            'values' => CrashPolicy::publicKeys($resolved['values']),
+            'sources' => CrashPolicy::publicKeys($resolved['sources']),
+            'server' => CrashPolicy::publicKeys($resolved['server']),
+            'spell' => CrashPolicy::publicKeys($resolved['spell']),
+            'defaults' => CrashPolicy::publicKeys(CrashPolicy::DEFAULTS),
+            'limits' => CrashPolicy::publicKeys(CrashPolicy::LIMITS),
+        ];
+    }
+
+    private static function syncWings(array $server): bool
+    {
+        $node = Node::getNodeById((int) $server['node_id']);
+        if (!$node) {
+            return false;
+        }
+        try {
+            return Wings::fromNode($node, 10)->getServer()->syncServer((string) $server['uuid'])->isSuccessful();
+        } catch (\Throwable $e) {
+            App::getInstance(true)->getLogger()->warning('Crash settings sync failed for ' . $server['uuid'] . ': ' . $e->getMessage());
+
+            return false;
+        }
+    }
+
     private static function payload(array $server): array
     {
         $at = $server['last_crash_at'] ?? null;
 
         return [
-            'auto_restart' => (int) ($server['crash_auto_restart'] ?? 1) === 1,
+            'auto_restart' => CrashPolicy::autoRestart($server),
             'last_crash' => $at ? [
                 'at' => date(DATE_ATOM, (int) strtotime((string) $at)),
                 'lines' => ServerCrashRecorder::decode($server['last_crash_log'] ?? null),

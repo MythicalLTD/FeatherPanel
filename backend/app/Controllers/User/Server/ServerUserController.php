@@ -42,6 +42,7 @@ use App\Chat\DatabaseInstance;
 use App\Config\ConfigInterface;
 use App\Helpers\WingsUrlHelper;
 use App\Helpers\PermissionHelper;
+use App\Helpers\UserIgnoredFiles;
 use App\Chat\ServerCustomVariable;
 use App\Helpers\DaemonCapabilities;
 use App\Helpers\DaemonFeatureProbe;
@@ -1159,6 +1160,8 @@ class ServerUserController
             $permissions = $this->getUserServerPermissions($user['id'], $server['id'], $user['uuid']);
 
             // Generate JWT token for WebSocket authentication
+            // ignored_files of a subuser travel with the token for the console file features.
+            $ignoredFiles = UserIgnoredFiles::forUser((int) $user['id'], (int) $server['id']);
             $token = $jwtService->generateWebSocketToken(
                 $server['uuid'],
                 $user['uuid'],
@@ -1167,7 +1170,7 @@ class ServerUserController
                     // Shown to other editors in collaborative file editing.
                     'user_name' => (string) ($user['username'] ?? $user['uuid'] ?? ''),
                     'user_avatar' => $user['avatar'] ?? null,
-                ]
+                ] + ($ignoredFiles !== [] ? ['ignored_files' => $ignoredFiles] : [])
             );
 
             return ApiResponse::success([

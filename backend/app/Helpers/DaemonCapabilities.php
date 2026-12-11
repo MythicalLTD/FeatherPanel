@@ -53,6 +53,12 @@ class DaemonCapabilities
     public const FEATURE_BACKUP_BROWSE = 'backup_browse';
     public const FEATURE_SERVER_SCRIPT = 'server_script';
     public const FEATURE_WS_LIVE_PERMISSIONS = 'ws_live_permissions';
+    /** Daemon hides per-user ignored_files patterns in listings, reads, writes and archives. Reported live only. */
+    public const FEATURE_USER_IGNORED_FILES = 'user_ignored_files';
+    /** Daemon maps the devices of a server to its container. Reported live only. */
+    public const FEATURE_DEVICE_PASSTHROUGH = 'device_passthrough';
+    /** Daemon applies the crash policy sent with a server. Reported live only. */
+    public const FEATURE_CRASH_POLICY = 'crash_policy';
     public const FEATURE_FILE_FINGERPRINTS = 'file_fingerprints';
     public const FEATURE_PAGINATED_FILE_LIST = 'paginated_file_list';
     public const FEATURE_TRANSFER_BACKUPS = 'transfer_backups';
@@ -106,6 +112,9 @@ class DaemonCapabilities
         self::FEATURE_BACKUP_BROWSE,
         self::FEATURE_SERVER_SCRIPT,
         self::FEATURE_WS_LIVE_PERMISSIONS,
+        self::FEATURE_USER_IGNORED_FILES,
+        self::FEATURE_DEVICE_PASSTHROUGH,
+        self::FEATURE_CRASH_POLICY,
         self::FEATURE_FILE_FINGERPRINTS,
         self::FEATURE_PAGINATED_FILE_LIST,
         self::FEATURE_TRANSFER_BACKUPS,

@@ -39,6 +39,13 @@ import { SpellInheritanceField } from '@/components/admin/SpellInheritanceField'
 import { SpellConfigField } from '@/components/admin/SpellConfigField';
 import { spellConfigPayload } from '@/lib/spellConfig';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
+import {
+    EMPTY_SPELL_CRASH_POLICY,
+    SpellCrashPolicyCard,
+    spellCrashPolicyPayload,
+    spellCrashPolicyValid,
+    type SpellCrashPolicyForm,
+} from '@/components/admin/spells/SpellCrashPolicyCard';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
 
 interface Realm {
@@ -85,6 +92,7 @@ export default function CreateSpellPage() {
     const [defaultDockerImage, setDefaultDockerImage] = useState('');
     const [features, setFeatures] = useState<string[]>([]);
     const [inheritFeatures, setInheritFeatures] = useState(false);
+    const [crashPolicy, setCrashPolicy] = useState<SpellCrashPolicyForm>(EMPTY_SPELL_CRASH_POLICY);
 
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-spells-create');
 
@@ -110,6 +118,11 @@ export default function CreateSpellPage() {
             toast.error(t('admin.spells.messages.name_realm_required'));
             return;
         }
+        if (!spellCrashPolicyValid(crashPolicy)) {
+            toast.error(t('admin.spells.crashPolicy.invalid'));
+            setActiveTab('features');
+            return;
+        }
 
         setSaving(true);
         try {
@@ -129,6 +142,7 @@ export default function CreateSpellPage() {
                 docker_images: JSON.stringify(dockerImagesObj),
                 default_docker_image: defaultDockerImage || null,
                 features: form.config_from && inheritFeatures ? null : JSON.stringify(features),
+                ...spellCrashPolicyPayload(crashPolicy),
             });
 
             toast.success(t('admin.spells.messages.created'));
@@ -406,6 +420,7 @@ export default function CreateSpellPage() {
                             </div>
                         </div>
                     </PageCard>
+                    <SpellCrashPolicyCard value={crashPolicy} onChange={setCrashPolicy} />
                 </TabsContent>
 
                 <TabsContent value='config' className='space-y-4'>

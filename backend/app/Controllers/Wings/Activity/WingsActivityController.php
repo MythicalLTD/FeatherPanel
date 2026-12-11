@@ -25,6 +25,7 @@ use App\Permissions;
 use App\Chat\ServerActivity;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
+use App\Chat\ServerCrashHistory;
 use App\Helpers\PermissionHelper;
 use App\Plugins\Events\Events\WingsEvent;
 use Symfony\Component\HttpFoundation\Request;
@@ -224,6 +225,9 @@ class WingsActivityController
 
                 // Store activity log
                 $activityId = ServerActivity::createActivity($activityData);
+                if ($event === 'server:crashed' && is_array($metadata)) {
+                    self::markCrashRestarted((int) $server['id'], $timestampObj, $metadata);
+                }
                 if ($activityId) {
                     ++$processedCount;
                 } else {
@@ -265,5 +269,23 @@ class WingsActivityController
                 'errors' => $errors,
             ]
         );
+    }
+
+    /**
+     * Wings logs server:crashed when it restarts a crashed server: mark the matching
+     * crash history row as restarted.
+     *
+     * @param array<string, mixed> $metadata
+     */
+    private static function markCrashRestarted(int $serverId, \DateTimeInterface $at, array $metadata): void
+    {
+        try {
+            $ts = min($at->getTimestamp(), time());
+            $exitCode = isset($metadata['exit_code']) && is_numeric($metadata['exit_code']) ? (int) $metadata['exit_code'] : null;
+            $oom = isset($metadata['oomkilled']) ? (bool) $metadata['oomkilled'] : null;
+            ServerCrashHistory::markAutoRestarted($serverId, date('Y-m-d H:i:s', $ts - 900), $exitCode, $oom);
+        } catch (\Throwable $e) {
+            App::getInstance(true)->getLogger()->warning('Could not update crash history: ' . $e->getMessage());
+        }
     }
 }

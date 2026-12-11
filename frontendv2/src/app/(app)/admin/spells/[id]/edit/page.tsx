@@ -54,6 +54,14 @@ import { SpellVersionsPanel } from '@/components/admin/spell-versions/SpellVersi
 import { spellConfigPayload, spellConfigText } from '@/lib/spellConfig';
 import { isEnabled } from '@/lib/utils';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
+import {
+    EMPTY_SPELL_CRASH_POLICY,
+    SpellCrashPolicyCard,
+    spellCrashPolicyFromSpell,
+    spellCrashPolicyPayload,
+    spellCrashPolicyValid,
+    type SpellCrashPolicyForm,
+} from '@/components/admin/spells/SpellCrashPolicyCard';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
 
 interface Variable {
@@ -124,11 +132,12 @@ export default function EditSpellPage() {
     const [defaultDockerImage, setDefaultDockerImage] = useState('');
     const [features, setFeatures] = useState<string[]>([]);
     const [inheritFeatures, setInheritFeatures] = useState(false);
+    const [crashPolicy, setCrashPolicy] = useState<SpellCrashPolicyForm>(EMPTY_SPELL_CRASH_POLICY);
     const {
         dirty: unsaved,
         markClean,
         restore: restoreSaved,
-    } = useFormBaseline({ form, dockerImages, defaultDockerImage, features, inheritFeatures });
+    } = useFormBaseline({ form, dockerImages, defaultDockerImage, features, inheritFeatures, crashPolicy });
 
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-spells-edit');
 
@@ -166,6 +175,7 @@ export default function EditSpellPage() {
                     startup: spell.startup || '',
                 });
                 setInheritFeatures(spell.features == null && !!spell.config_from);
+                setCrashPolicy(spellCrashPolicyFromSpell(spell));
 
                 try {
                     const dockerImagesData = spell.docker_images || '{}';
@@ -216,6 +226,11 @@ export default function EditSpellPage() {
     }, [spellId, loading, t, reloadKey]);
 
     const handleSave = async () => {
+        if (!spellCrashPolicyValid(crashPolicy)) {
+            toast.error(t('admin.spells.crashPolicy.invalid'));
+            setActiveTab('features');
+            return;
+        }
         setSaving(true);
         try {
             const dockerImagesObj = dockerImages.reduce(
@@ -234,6 +249,7 @@ export default function EditSpellPage() {
                 docker_images: JSON.stringify(dockerImagesObj),
                 default_docker_image: defaultDockerImage || null,
                 features: form.config_from && inheritFeatures ? null : JSON.stringify(features),
+                ...spellCrashPolicyPayload(crashPolicy),
             });
 
             toast.success(t('admin.spells.messages.updated'));
@@ -594,6 +610,7 @@ export default function EditSpellPage() {
                             </div>
                         </div>
                     </PageCard>
+                    <SpellCrashPolicyCard value={crashPolicy} onChange={setCrashPolicy} />
                 </TabsContent>
 
                 <TabsContent value='config' className='space-y-4'>
@@ -1155,6 +1172,7 @@ export default function EditSpellPage() {
                     setDefaultDockerImage(saved.defaultDockerImage);
                     setFeatures(saved.features);
                     setInheritFeatures(saved.inheritFeatures);
+                    setCrashPolicy(saved.crashPolicy);
                 }}
             />
         </div>

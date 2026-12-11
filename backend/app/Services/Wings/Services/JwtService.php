@@ -206,18 +206,23 @@ class JwtService
      *
      * @return string The JWT token
      */
-    public function generateFileDownloadToken(string $serverUuid, string $userUuid, string $filePath): string
+    public function generateFileDownloadToken(string $serverUuid, string $userUuid, string $filePath, array $ignoredFiles = []): string
     {
+        $claims = [
+            'scope' => NodeJwtScope::FileDownload->value,
+            'file_path' => $filePath,
+        ];
+        if ($ignoredFiles !== []) {
+            $claims['ignored_files'] = array_values($ignoredFiles);
+        }
+
         return $this->tokenGenerator->generateWingsApiToken(
             $serverUuid,
             $userUuid,
             [],
             $this->panelUrl,
             $this->wingsUrl,
-            [
-                'scope' => NodeJwtScope::FileDownload->value,
-                'file_path' => $filePath,
-            ]
+            $claims
         );
     }
 
@@ -265,7 +270,7 @@ class JwtService
      *
      * @return string The JWT token
      */
-    public function generateDirectoryDownloadToken(string $serverUuid, string $userUuid, string $directoryPath): string
+    public function generateDirectoryDownloadToken(string $serverUuid, string $userUuid, string $directoryPath, array $ignoredFiles = []): string
     {
         return $this->tokenGenerator->generateDirectoryDownloadToken(
             $serverUuid,
@@ -273,16 +278,17 @@ class JwtService
             $directoryPath,
             '',
             $this->panelUrl,
-            $this->wingsUrl
+            $this->wingsUrl,
+            $ignoredFiles
         );
     }
 
     /**
      * Build a signed Wings URL for directory download.
      */
-    public function generateDirectoryDownloadUrl(string $serverUuid, string $userUuid, string $directoryPath): string
+    public function generateDirectoryDownloadUrl(string $serverUuid, string $userUuid, string $directoryPath, array $ignoredFiles = []): string
     {
-        $token = $this->generateDirectoryDownloadToken($serverUuid, $userUuid, $directoryPath);
+        $token = $this->generateDirectoryDownloadToken($serverUuid, $userUuid, $directoryPath, $ignoredFiles);
         $baseUrl = rtrim($this->wingsUrl, '/');
         $encodedPath = urlencode($directoryPath);
 
