@@ -48,7 +48,6 @@ import { useFeatherOsSidebarShortcut } from '@/hooks/useFeatherOsSidebarShortcut
 import { readSidebarCollapsed, subscribeSidebarCollapsed } from '@/lib/sidebarChrome';
 import { getDesktopSidebarPanelClass, getDesktopSidebarShellClass, getSidebarSurfaceClass } from '@/lib/sidebarLayout';
 import { runPluginJs } from '@/lib/run-plugin-js';
-import { PoweredByFeatherPanel } from '@/components/branding/PoweredByFeatherPanel';
 import { shouldShowVersion } from '@/lib/branding';
 import { SidebarBottomDock } from '@/components/sidebar/SidebarBottomDock';
 import { SidebarCollapseToggle } from '@/components/sidebar/SidebarCollapseToggle';
@@ -905,11 +904,6 @@ function SidebarContent({
                                     : undefined
                             }
                         />
-                    )}
-                    {!collapsed && (
-                        <div className={cn(isClassicChrome ? 'p-3 pt-0' : 'p-2 pt-0')}>
-                            <PoweredByFeatherPanel variant='sidebar' className='px-1' />
-                        </div>
                     )}
                 </div>
             )}

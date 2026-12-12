@@ -21,7 +21,6 @@ import { usePathname } from 'next/navigation';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
-import { PoweredByFeatherPanel } from '@/components/branding/PoweredByFeatherPanel';
 import { ConfiguredLinks } from '@/components/branding/ConfiguredLinks';
 import { usePluginPublicPages } from '@/hooks/usePluginPublicPages';
 
@@ -156,7 +155,6 @@ export default function PublicSiteShell({ children, fillViewport = false }: Publ
                             </div>
                             <div className='flex flex-col items-start gap-3 md:items-end'>
                                 <ConfiguredLinks variant='footer' />
-                                <PoweredByFeatherPanel variant='footer' className='md:text-right' />
                             </div>
                         </div>
                     </div>
