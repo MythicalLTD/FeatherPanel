@@ -54,6 +54,8 @@ export const ANALYTICS_ROUTES = [
     '/admin/analytics/tickets',
     '/dashboard/knowledgebase',
     '/admin/inactive-servers',
+    '/admin/private-networks',
+    '/dashboard/networks',
     '/admin/analytics/system',
     '/admin/backup-schedules',
     '/admin/cloud-management',

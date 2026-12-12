@@ -59,6 +59,8 @@ class DaemonCapabilities
     public const FEATURE_DEVICE_PASSTHROUGH = 'device_passthrough';
     /** Daemon applies the crash policy sent with a server. Reported live only. */
     public const FEATURE_CRASH_POLICY = 'crash_policy';
+    /** Daemon attaches servers to FeatherProxy private networks. Reported live only. */
+    public const FEATURE_PRIVATE_NETWORKS = 'private_networks';
     public const FEATURE_FILE_FINGERPRINTS = 'file_fingerprints';
     public const FEATURE_PAGINATED_FILE_LIST = 'paginated_file_list';
     public const FEATURE_TRANSFER_BACKUPS = 'transfer_backups';
@@ -115,6 +117,7 @@ class DaemonCapabilities
         self::FEATURE_USER_IGNORED_FILES,
         self::FEATURE_DEVICE_PASSTHROUGH,
         self::FEATURE_CRASH_POLICY,
+        self::FEATURE_PRIVATE_NETWORKS,
         self::FEATURE_FILE_FINGERPRINTS,
         self::FEATURE_PAGINATED_FILE_LIST,
         self::FEATURE_TRANSFER_BACKUPS,

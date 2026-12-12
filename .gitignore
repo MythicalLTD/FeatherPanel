@@ -57,6 +57,8 @@ backend/tests/*
 !backend/tests/Vm/*.php
 !backend/tests/Teams/
 !backend/tests/Teams/*.php
+!backend/tests/FeatherProxy/
+!backend/tests/FeatherProxy/*.php
 !backend/tests/fixtures/
 !backend/tests/fixtures/**
 runner/async-runner.out

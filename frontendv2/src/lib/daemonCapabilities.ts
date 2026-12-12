@@ -46,6 +46,7 @@ export type DaemonFeature =
     | 'user_ignored_files'
     | 'device_passthrough'
     | 'crash_policy'
+    | 'private_networks'
     | 'file_fingerprints'
     | 'paginated_file_list'
     | 'transfer_backups'
@@ -92,6 +93,7 @@ const FEATHERWINGS_CAPS: DaemonCapabilitiesMap = {
     user_ignored_files: false,
     device_passthrough: false,
     crash_policy: false,
+    private_networks: false,
     file_fingerprints: false,
     paginated_file_list: false,
     transfer_backups: false,
@@ -137,6 +139,7 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     user_ignored_files: false,
     device_passthrough: false,
     crash_policy: false,
+    private_networks: false,
     file_fingerprints: true,
     paginated_file_list: true,
     transfer_backups: true,

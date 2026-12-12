@@ -453,6 +453,18 @@ const buildAdminNavigationItems = (
             group: 'infrastructure',
         },
         {
+            id: 'admin-private-networks',
+            module: 'game',
+            name: t('navigation.items.privateNetworks'),
+            title: t('navigation.items.privateNetworks'),
+            url: '/admin/private-networks',
+            icon: Network,
+            isActive: false,
+            category: 'admin',
+            permission: Permissions.ADMIN_NODES_VIEW,
+            group: 'infrastructure',
+        },
+        {
             id: 'admin-node-databases',
             name: t('navigation.items.nodeDatabases'),
             title: t('navigation.items.nodeDatabases'),
@@ -1296,6 +1308,17 @@ const buildMainNavigationItems = (
                   },
               ]
             : []),
+        {
+            id: 'private-networks',
+            module: 'game',
+            name: t('navigation.items.privateNetworks'),
+            title: t('navigation.items.privateNetworks'),
+            url: '/dashboard/networks',
+            icon: Network,
+            isActive: false,
+            category: 'main',
+            group: 'overview',
+        },
         {
             id: 'kept-backups',
             module: 'game',

@@ -106,6 +106,7 @@ export const TEAM_PERMISSIONS = {
     MEMBERS_MANAGE: 'team.members.manage',
     ROLES_MANAGE: 'team.roles.manage',
     SERVERS_MANAGE: 'team.servers.manage',
+    NETWORKS_MANAGE: 'team.networks.manage',
     ACTIVITY_READ: 'team.activity.read',
 } as const;
 
