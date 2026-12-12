@@ -20,6 +20,7 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import ThemeCustomizer from '@/components/layout/ThemeCustomizer';
 import { PanelBrandingFooter } from '@/components/branding/PanelBrandingFooter';
+import { PoweredByFeatherPanel } from '@/components/branding/PoweredByFeatherPanel';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { parseAuthFooterStyle, parseAuthTemplate, parseAuthVisualPreset } from '@/lib/authPageConfig';
@@ -145,6 +146,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
                         </div>
                         {footerStyle !== 'hidden' ? (
                             <PanelBrandingFooter
+                                showSourceLink
                                 appName={appName}
                                 className={cn('text-left', footerStyle === 'minimal' && 'opacity-70')}
                             />
@@ -204,6 +206,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
                     </div>
                     {footerStyle !== 'hidden' ? (
                         <PanelBrandingFooter
+                            showSourceLink
                             appName={appName}
                             className={cn(
                                 'mx-auto mt-6 w-full max-w-md shrink-0 pb-2 text-center sm:mt-8',
@@ -211,7 +214,10 @@ export default function AuthShell({ children }: { children: ReactNode }) {
                                 showAside && 'lg:hidden',
                             )}
                         />
-                    ) : null}
+                    ) : (
+                        // Footer hidden by the admin: keep the AGPL source link, discreetly.
+                        <PoweredByFeatherPanel variant='inline' className='mx-auto mt-6 pb-2 text-center opacity-70' />
+                    )}
                 </section>
             </main>
         </div>

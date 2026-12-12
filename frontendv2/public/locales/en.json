@@ -2058,7 +2058,7 @@
     "branding": {
         "running_on": "Running on {name} {version}",
         "copyright": "{company}",
-        "powered_by": "Source code (AGPL-3.0)"
+        "powered_by": "License & source code"
     },
     "links": {
         "aria_label": "Panel links",
@@ -4610,7 +4610,7 @@
         "copyEmail": "Copy email",
         "showEmail": "Show email",
         "hideEmail": "Hide email",
-        "poweredBy": "source code",
+        "poweredBy": "license & source code",
         "localStorageMenu": "Browser storage",
         "localStorageDefaultAppName": "Hosting panel",
         "localStorageTitle": "{appName} browser storage",

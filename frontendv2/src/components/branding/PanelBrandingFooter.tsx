@@ -26,15 +26,17 @@ import { getConfiguredLinks } from '@/lib/configured-links';
 interface PanelBrandingFooterProps {
     appName?: string;
     className?: string;
+    /** Show the AGPL source code link (login screens). */
+    showSourceLink?: boolean;
 }
 
-export function PanelBrandingFooter({ appName, className }: PanelBrandingFooterProps) {
+export function PanelBrandingFooter({ appName, className, showSourceLink = false }: PanelBrandingFooterProps) {
     const { settings, core } = useSettings();
     const { t } = useTranslation();
     const showBranding = shouldShowPoweredBy(settings);
     const configuredLinks = getConfiguredLinks(settings, t);
 
-    if (!showBranding && configuredLinks.length === 0) {
+    if (!showBranding && configuredLinks.length === 0 && !showSourceLink) {
         return null;
     }
 
@@ -49,7 +51,6 @@ export function PanelBrandingFooter({ appName, className }: PanelBrandingFooterP
                     <p className='mb-2 font-medium'>
                         {t('branding.running_on', { name: displayName, version }).trim()}
                     </p>
-                    <PoweredByFeatherPanel variant='inline' className='mb-2' />
                     <a
                         href={FEATHERPANEL_MARKETING_URL}
                         target='_blank'
@@ -68,6 +69,7 @@ export function PanelBrandingFooter({ appName, className }: PanelBrandingFooterP
                     </a>
                 </>
             ) : null}
+            {showSourceLink ? <PoweredByFeatherPanel variant='inline' className='mt-2 opacity-70' /> : null}
         </div>
     );
 }
