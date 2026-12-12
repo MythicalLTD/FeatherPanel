@@ -43,6 +43,7 @@ import {
     XCircle,
     Clock,
     Table2,
+    Settings2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -68,8 +69,19 @@ import { ListPagination } from '@/components/featherui/ListPagination';
 
 /** The table browser supports MySQL-compatible hosts only. */
 function isBrowsableDatabase(db: Database): boolean {
+    if (db.feathernest) {
+        return db.feathernest.browsable && db.feathernest.engine !== 'postgresql';
+    }
     const type = (db.database_type ?? 'mysql').toLowerCase();
     return type === 'mysql' || type === 'mariadb';
+}
+
+/** Export, import and the query runner need an SQL database the panel can reach. */
+function isSqlDatabase(db: Database): boolean {
+    if (db.feathernest) {
+        return db.feathernest.browsable;
+    }
+    return true;
 }
 
 export default function ServerDatabasesPage() {
@@ -708,6 +720,13 @@ export default function ServerDatabasesPage() {
                                 <RowActionsMenu
                                     items={[
                                         {
+                                            label: t('serverDatabases.instance.manage'),
+                                            icon: Settings2,
+                                            onClick: () =>
+                                                router.push(`/server/${uuidShort}/databases/${db.id}/instance`),
+                                            hidden: !canRead || !db.feathernest,
+                                        },
+                                        {
                                             label: t('serverDatabases.browse'),
                                             icon: Table2,
                                             onClick: () =>
@@ -729,27 +748,30 @@ export default function ServerDatabasesPage() {
                                             label: 'phpMyAdmin',
                                             icon: ExternalLink,
                                             onClick: () => handlePhpMyAdmin(db),
-                                            hidden: !canViewPassword || !phpMyAdminInstalled,
+                                            hidden:
+                                                !canViewPassword ||
+                                                !phpMyAdminInstalled ||
+                                                (!!db.feathernest && !isBrowsableDatabase(db)),
                                         },
                                         {
                                             label: t('serverDatabases.exportSql'),
                                             icon: exportingId === db.id ? Loader2 : Download,
                                             onClick: () => handleExportDatabase(db),
                                             disabled: exportingId === db.id,
-                                            hidden: !canViewPassword,
+                                            hidden: !canViewPassword || !isSqlDatabase(db),
                                             separated: true,
                                         },
                                         {
                                             label: t('serverDatabases.importSql'),
                                             icon: Upload,
                                             onClick: () => openImportDialog(db),
-                                            hidden: !canViewPassword,
+                                            hidden: !canViewPassword || !isSqlDatabase(db),
                                         },
                                         {
                                             label: t('serverDatabases.runQuery'),
                                             icon: Terminal,
                                             onClick: () => openQueryDialog(db),
-                                            hidden: !canViewPassword,
+                                            hidden: !canViewPassword || !isSqlDatabase(db),
                                         },
                                         {
                                             label: t('serverDatabases.confirmDelete'),

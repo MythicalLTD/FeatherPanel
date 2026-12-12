@@ -108,6 +108,22 @@ return function (RouteCollection $routes): void {
 
     App::getInstance(true)->registerAdminRoute(
         $routes,
+        'admin-databases-feathernest-status',
+        '/api/admin/databases/{id}/feathernest',
+        function (Request $request, array $args) {
+            $id = $args['id'] ?? null;
+            if (!$id || !is_numeric($id)) {
+                return ApiResponse::error('Missing or invalid ID', 'INVALID_ID', 400);
+            }
+
+            return (new DatabasesController())->featherNestStatus($request, (int) $id);
+        },
+        Permissions::ADMIN_DATABASES_VIEW,
+        ['GET']
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
         'admin-databases-health-check',
         '/api/admin/databases/{id}/health',
         function (Request $request, array $args) {

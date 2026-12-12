@@ -122,7 +122,7 @@ class ServerDatabase
         }
 
         // Add optional fields if provided
-        $optionalFields = ['remote', 'max_connections', 'created_at', 'updated_at'];
+        $optionalFields = ['remote', 'max_connections', 'created_at', 'updated_at', 'nest_instance_id', 'nest_engine', 'nest_host', 'nest_port', 'nest_exposure', 'nest_limits'];
         foreach ($optionalFields as $field) {
             if (isset($data[$field])) {
                 $insert[$field] = $data[$field];
@@ -357,7 +357,10 @@ class ServerDatabase
 
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT sd.*, s.name as server_name, s.uuid as server_uuid, 
-                       dh.name as database_host_name, dh.database_type, dh.database_host, dh.database_port
+                       dh.name as database_host_name, dh.database_type as database_host_type,
+                       COALESCE(sd.nest_engine, dh.database_type) as database_type,
+                       COALESCE(sd.nest_host, dh.database_host) as database_host,
+                       COALESCE(sd.nest_port, dh.database_port) as database_port
                 FROM ' . self::$table . ' sd
                 LEFT JOIN featherpanel_servers s ON sd.server_id = s.id
                 LEFT JOIN featherpanel_databases dh ON sd.database_host_id = dh.id
@@ -379,7 +382,10 @@ class ServerDatabase
 
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT sd.*, s.name as server_name, s.uuid as server_uuid, 
-                       dh.name as database_host_name, dh.database_type, dh.database_host, dh.database_port
+                       dh.name as database_host_name, dh.database_type as database_host_type,
+                       COALESCE(sd.nest_engine, dh.database_type) as database_type,
+                       COALESCE(sd.nest_host, dh.database_host) as database_host,
+                       COALESCE(sd.nest_port, dh.database_port) as database_port
                 FROM ' . self::$table . ' sd
                 LEFT JOIN featherpanel_servers s ON sd.server_id = s.id
                 LEFT JOIN featherpanel_databases dh ON sd.database_host_id = dh.id
@@ -402,7 +408,10 @@ class ServerDatabase
 
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT sd.*, s.name as server_name, s.uuid as server_uuid, 
-                       dh.name as database_host_name, dh.database_type, dh.database_host, dh.database_port
+                       dh.name as database_host_name, dh.database_type as database_host_type,
+                       COALESCE(sd.nest_engine, dh.database_type) as database_type,
+                       COALESCE(sd.nest_host, dh.database_host) as database_host,
+                       COALESCE(sd.nest_port, dh.database_port) as database_port
                 FROM ' . self::$table . ' sd
                 LEFT JOIN featherpanel_servers s ON sd.server_id = s.id
                 LEFT JOIN featherpanel_databases dh ON sd.database_host_id = dh.id

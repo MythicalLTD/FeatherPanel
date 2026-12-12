@@ -61,6 +61,7 @@ use Symfony\Component\HttpFoundation\Request;
 use App\Services\Notifications\WarningService;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Placement\NodePlacementService;
+use App\Services\FeatherNest\FeatherNestInstances;
 use App\Services\Subdomain\SubdomainCleanupService;
 
 #[OA\Schema(
@@ -4057,6 +4058,12 @@ class ServersController
 
             App::getInstance(true)->getLogger()->info('Cleaning up ' . count($databases) . ' databases for server ID: ' . $serverId);
 
+            // FeatherNest instances are removed on their node (with a sweep per node).
+            $server = Server::getServerById($serverId);
+            if ($server) {
+                FeatherNestInstances::cleanupServer($server);
+            }
+
             foreach ($databases as $database) {
                 try {
                     // Get database host info
@@ -4067,7 +4074,9 @@ class ServersController
                     }
 
                     // Delete database and user from the database host
-                    $this->deleteDatabaseFromHost($databaseHost, $database['database'], $database['username']);
+                    if (!FeatherNestInstances::isNestRow($database)) {
+                        $this->deleteDatabaseFromHost($databaseHost, $database['database'], $database['username']);
+                    }
 
                     // Delete server database record
                     if (!ServerDatabase::deleteServerDatabase($database['id'])) {

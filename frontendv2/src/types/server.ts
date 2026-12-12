@@ -289,6 +289,57 @@ export interface Database {
     database_port?: number;
     database_type?: string;
     host_name?: string;
+    /** Set when the database is a dedicated FeatherNest instance. */
+    feathernest?: FeatherNestInstanceView;
+}
+
+export type FeatherNestEngine = 'mariadb' | 'mysql' | 'postgresql' | 'redis' | 'mongodb';
+
+export interface FeatherNestLimits {
+    cpu: number;
+    memory: number;
+    disk: number;
+    pids?: number;
+}
+
+export interface FeatherNestInstanceStats {
+    status: string;
+    health: string;
+    cpu_percent: number;
+    memory_bytes: number;
+    memory_limit_bytes: number;
+    disk_bytes: number;
+    disk_limit_bytes: number;
+    network_rx_bytes: number;
+    network_tx_bytes: number;
+    uptime_seconds: number;
+}
+
+export interface FeatherNestInstanceView {
+    instance_id: string;
+    engine: FeatherNestEngine;
+    exposure: 'public' | 'private';
+    host: string;
+    port: number;
+    uri: string;
+    limits: FeatherNestLimits | null;
+    browsable: boolean;
+    state?: string | null;
+    state_reason?: string | null;
+    image?: string | null;
+    stats?: FeatherNestInstanceStats | null;
+    backups?: number;
+}
+
+export interface FeatherNestBackup {
+    id: string;
+    engine: string;
+    size: number;
+    checksum: string;
+    location: string;
+    created_at: string;
+    completed: boolean;
+    error?: string;
 }
 
 export interface DatabaseHost {
@@ -298,6 +349,12 @@ export interface DatabaseHost {
     database_host: string;
     database_subdomain?: string | null;
     database_port: number;
+    /** Present on FeatherNest nodes: what a server user may pick. */
+    feathernest?: {
+        engines: FeatherNestEngine[];
+        exposure: 'public' | 'private';
+        default_limits: FeatherNestLimits;
+    };
 }
 
 export interface DatabasesResponse {
