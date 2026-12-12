@@ -21,6 +21,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
@@ -122,6 +124,7 @@ function NodeHealth({ node, health, daemon }: { node: Node; health: string; daem
 
 export default function NodesPage() {
     const { t } = useTranslation();
+    const { settings } = useSettings();
     const privacyMask = useIpMask();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -147,6 +150,7 @@ export default function NodesPage() {
     const { summaries: daemonHealth } = useDaemonHealthSummaries(
         'wings',
         nodes.map((node) => node.id),
+        isEnabledUnlessExplicitlyFalse(settings?.node_daemon_health_enabled),
     );
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
     const [deleting, setDeleting] = useState(false);

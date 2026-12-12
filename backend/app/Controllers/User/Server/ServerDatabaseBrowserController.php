@@ -23,6 +23,7 @@ use App\SubuserPermissions;
 use App\Chat\ServerActivity;
 use App\Chat\ServerDatabase;
 use App\Helpers\ApiResponse;
+use App\Helpers\FeatureFlags;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -204,6 +205,11 @@ class ServerDatabaseBrowserController
      */
     private function run(Request $request, array $server, int $databaseId, string $permission, callable $fn): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::DATABASE_BROWSER);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $denied = $this->checkPermission($request, $server, $permission);
         if ($denied !== null) {
             return $denied;

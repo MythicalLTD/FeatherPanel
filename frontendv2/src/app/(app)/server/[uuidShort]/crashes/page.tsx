@@ -31,7 +31,8 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { CrashSettingsCard } from '@/components/server/CrashSettingsCard';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { safeBack } from '@/lib/safe-back';
-import { cn } from '@/lib/utils';
+import { cn, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
+import { useSettings } from '@/contexts/SettingsContext';
 
 interface CrashRow {
     id: number;
@@ -69,6 +70,8 @@ export default function ServerCrashHistoryPage() {
     const router = useRouter();
     const uuidShort = params.uuidShort as string;
     const { t, locale } = useTranslation();
+    const { settings } = useSettings();
+    const historyEnabled = isEnabledUnlessExplicitlyFalse(settings?.server_crash_history_enabled);
     const { loading: permissionsLoading, hasPermission } = useServerPermissions(uuidShort);
     const canView = hasPermission('control.console');
     const canManage = hasPermission('control.restart');
@@ -97,9 +100,14 @@ export default function ServerCrashHistoryPage() {
     }, [base, page, t]);
 
     React.useEffect(() => {
-        if (permissionsLoading || !canView) return;
+        if (permissionsLoading || !canView || !historyEnabled) return;
         void load();
-    }, [permissionsLoading, canView, load]);
+    }, [permissionsLoading, canView, historyEnabled, load]);
+
+    // The crash history can be switched off by an admin: go back to the server console.
+    React.useEffect(() => {
+        if (settings && !historyEnabled) router.replace(`/server/${uuidShort}`);
+    }, [settings, historyEnabled, router, uuidShort]);
 
     const openLog = async (row: CrashRow) => {
         setDetail(row);

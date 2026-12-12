@@ -28,6 +28,7 @@ use App\TeamPermissions;
 use App\Chat\TeamActivity;
 use App\Helpers\TeamAccess;
 use App\Helpers\ApiResponse;
+use App\Helpers\FeatureFlags;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Helpers\SubuserPermissionChecker;
 use Symfony\Component\HttpFoundation\Request;
@@ -46,6 +47,11 @@ class TeamController
 
     public function index(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $this->user($request);
         $teams = [];
         foreach (Team::listForUser((int) $user['id']) as $row) {
@@ -73,6 +79,11 @@ class TeamController
 
     public function invites(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $this->user($request);
 
         return ApiResponse::success(['invites' => $this->presentInvites((int) $user['id'])], 'Invites fetched');
@@ -80,6 +91,11 @@ class TeamController
 
     public function store(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $this->user($request);
         $body = $this->body($request);
         $fields = $this->validateTeamFields($body, true);
@@ -111,6 +127,11 @@ class TeamController
 
     public function show(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -121,6 +142,11 @@ class TeamController
 
     public function update(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -145,6 +171,11 @@ class TeamController
 
     public function destroy(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -174,6 +205,11 @@ class TeamController
 
     public function transfer(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -203,6 +239,11 @@ class TeamController
 
     public function leave(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -219,6 +260,11 @@ class TeamController
 
     public function respondInvite(Request $request, string $uuid, bool $accept): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $this->user($request);
         $team = Team::getByUuid($uuid);
         $member = $team ? TeamMember::getByTeamAndUser((int) $team['id'], (int) $user['id']) : null;
@@ -239,6 +285,11 @@ class TeamController
 
     public function inviteMember(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -298,6 +349,11 @@ class TeamController
 
     public function updateMember(Request $request, string $uuid, int $memberId): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -348,6 +404,11 @@ class TeamController
 
     public function removeMember(Request $request, string $uuid, int $memberId): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -383,6 +444,11 @@ class TeamController
 
     public function roles(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -393,6 +459,11 @@ class TeamController
 
     public function createRole(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -419,6 +490,11 @@ class TeamController
 
     public function updateRole(Request $request, string $uuid, int $roleId): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -459,6 +535,11 @@ class TeamController
 
     public function deleteRole(Request $request, string $uuid, int $roleId): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -487,6 +568,11 @@ class TeamController
 
     public function servers(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -497,6 +583,11 @@ class TeamController
 
     public function availableServers(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -519,6 +610,11 @@ class TeamController
 
     public function attachServer(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -551,6 +647,11 @@ class TeamController
 
     public function detachServer(Request $request, string $uuid, string $serverShort): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;
@@ -585,6 +686,11 @@ class TeamController
 
     public function activity(Request $request, string $uuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::TEAMS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $ctx = $this->context($request, $uuid);
         if ($ctx instanceof Response) {
             return $ctx;

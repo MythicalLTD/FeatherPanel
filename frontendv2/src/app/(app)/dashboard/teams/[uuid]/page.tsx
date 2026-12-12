@@ -55,6 +55,8 @@ import { TeamMembersTab } from '@/components/teams/TeamMembersTab';
 import { TeamRolesTab } from '@/components/teams/TeamRolesTab';
 import { TeamActivityTab } from '@/components/teams/TeamActivityTab';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { TEAM_PERMISSIONS, teamCan, type TeamDetail } from '@/lib/teams';
 
@@ -75,6 +77,13 @@ function StatTile({ icon: Icon, label, value }: { icon: typeof Users; label: str
 export default function TeamDetailPage() {
     const { t } = useTranslation();
     const router = useRouter();
+    const { settings } = useSettings();
+    const teamsEnabled = isEnabledUnlessExplicitlyFalse(settings?.teams_enabled);
+
+    // Teams can be switched off by an admin: go back to the dashboard.
+    useEffect(() => {
+        if (settings && !teamsEnabled) router.replace('/dashboard');
+    }, [settings, teamsEnabled, router]);
     const params = useParams<{ uuid: string }>();
     const uuid = String(params?.uuid ?? '');
     const [detail, setDetail] = useState<TeamDetail | null>(null);

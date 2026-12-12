@@ -25,6 +25,7 @@ use App\Chat\MailHost;
 use App\Helpers\DemoGuard;
 use App\Helpers\ApiResponse;
 use App\Helpers\AppUrlHelper;
+use App\Helpers\FeatureFlags;
 use OpenApi\Attributes as OA;
 use App\Helpers\WingsUrlHelper;
 use App\Chat\NodeMetricsSetting;
@@ -788,6 +789,11 @@ class WebNodesController
 
     public function diagnostics(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DIAGNOSTICS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $webNode = WebNode::getWebNodeById($id);
         if (!$webNode) {
             return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
@@ -815,6 +821,11 @@ class WebNodesController
 
     public function systemLogs(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_SYSTEM_LOGS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $webNode = WebNode::getWebNodeById($id);
         if (!$webNode) {
             return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);

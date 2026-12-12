@@ -25,7 +25,7 @@ const POLL_MS = 30000;
  * Health badges for a page of nodes, read from the daemons' /health/ready via the panel
  * (cached server side). Polls while the page is visible.
  */
-export function useDaemonHealthSummaries(kind: DaemonKind, ids: number[]) {
+export function useDaemonHealthSummaries(kind: DaemonKind, ids: number[], enabled = true) {
     const [summaries, setSummaries] = useState<Record<number, DaemonHealthSummary>>({});
     const [loading, setLoading] = useState(false);
     const key = ids.join(',');
@@ -34,7 +34,7 @@ export function useDaemonHealthSummaries(kind: DaemonKind, ids: number[]) {
 
     const load = useCallback(async () => {
         const seq = ++seqRef.current;
-        if (key === '') {
+        if (key === '' || !enabled) {
             setSummaries({});
             return;
         }
@@ -54,7 +54,7 @@ export function useDaemonHealthSummaries(kind: DaemonKind, ids: number[]) {
         } finally {
             if (seqRef.current === seq) setLoading(false);
         }
-    }, [kind, key]);
+    }, [kind, key, enabled]);
 
     useEffect(() => {
         void load();

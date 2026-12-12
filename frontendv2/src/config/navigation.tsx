@@ -1005,17 +1005,21 @@ export const getServerNavigationItems = (
             group: 'management',
             permission: 'activity.read',
         },
-        {
-            id: 'server-crashes',
-            name: t('navigation.items.crashHistory'),
-            title: t('navigation.items.crashHistory'),
-            url: `/server/${serverUuid}/crashes`,
-            icon: History,
-            isActive: false,
-            category: 'server',
-            group: 'management',
-            permission: 'control.console',
-        },
+        ...(isEnabledUnlessExplicitlyFalse(settings?.server_crash_history_enabled)
+            ? [
+                  {
+                      id: 'server-crashes',
+                      name: t('navigation.items.crashHistory'),
+                      title: t('navigation.items.crashHistory'),
+                      url: `/server/${serverUuid}/crashes`,
+                      icon: History,
+                      isActive: false,
+                      category: 'server' as const,
+                      group: 'management',
+                      permission: 'control.console',
+                  },
+              ]
+            : []),
 
         {
             id: 'server-files',
@@ -1277,17 +1281,21 @@ const buildMainNavigationItems = (
             category: 'main',
             group: 'overview',
         },
-        {
-            id: 'teams',
-            module: 'game',
-            name: t('navigation.items.teams'),
-            title: t('navigation.items.teams'),
-            url: '/dashboard/teams',
-            icon: Users,
-            isActive: false,
-            category: 'main',
-            group: 'overview',
-        },
+        ...(isEnabledUnlessExplicitlyFalse(settings?.teams_enabled)
+            ? [
+                  {
+                      id: 'teams',
+                      module: 'game' as const,
+                      name: t('navigation.items.teams'),
+                      title: t('navigation.items.teams'),
+                      url: '/dashboard/teams',
+                      icon: Users,
+                      isActive: false,
+                      category: 'main' as const,
+                      group: 'overview',
+                  },
+              ]
+            : []),
         {
             id: 'kept-backups',
             module: 'game',
@@ -1361,7 +1369,10 @@ const buildMainNavigationItems = (
         });
     }
 
-    if (isEnabled(settings?.status_page_enabled)) {
+    if (
+        isEnabled(settings?.status_page_enabled) &&
+        isEnabledUnlessExplicitlyFalse(settings?.user_node_viewer_enabled)
+    ) {
         items.push({
             id: 'status',
             name: t('navigation.items.status'),

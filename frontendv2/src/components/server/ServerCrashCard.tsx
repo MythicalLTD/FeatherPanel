@@ -24,6 +24,8 @@ import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Switch } from '@/components/ui/switch';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { AiHelperDialog, useAiHelperAvailable } from '@/components/server/AiHelperDialog';
 import type { AiHelperRequest } from '@/lib/api/aiEditorHelper';
@@ -115,6 +117,8 @@ export function ServerCrashCard({
     canToggle: boolean;
 }) {
     const { t, locale } = useTranslation();
+    const { settings } = useSettings();
+    const historyEnabled = isEnabledUnlessExplicitlyFalse(settings?.server_crash_history_enabled);
     const { info, setInfo, url } = useCrashInfo(uuidShort, status);
     const aiHelperAvailable = useAiHelperAvailable();
     const [aiOpen, setAiOpen] = useState(false);
@@ -170,12 +174,14 @@ export function ServerCrashCard({
                         {t('servers.aiHelper.explainCrash')}
                     </Button>
                 )}
-                <Button size='sm' variant='ghost' className='gap-2' asChild>
-                    <Link href={`/server/${encodeURIComponent(uuidShort)}/crashes`}>
-                        <History className='h-4 w-4' />
-                        {t('servers.crash.viewHistory')}
-                    </Link>
-                </Button>
+                {historyEnabled && (
+                    <Button size='sm' variant='ghost' className='gap-2' asChild>
+                        <Link href={`/server/${encodeURIComponent(uuidShort)}/crashes`}>
+                            <History className='h-4 w-4' />
+                            {t('servers.crash.viewHistory')}
+                        </Link>
+                    </Button>
+                )}
                 <AutoRestartSwitch uuidShort={uuidShort} info={info} onChange={setInfo} disabled={!canToggle} />
                 <AiHelperDialog
                     uuidShort={uuidShort}
@@ -192,6 +198,8 @@ export function ServerCrashCard({
 /** Settings page card with the auto restart toggle. */
 export function CrashAutoRestartSetting({ uuidShort, canToggle }: { uuidShort: string; canToggle: boolean }) {
     const { t } = useTranslation();
+    const { settings } = useSettings();
+    const historyEnabled = isEnabledUnlessExplicitlyFalse(settings?.server_crash_history_enabled);
     const { info, setInfo } = useCrashInfo(uuidShort);
     if (!info) return null;
     return (
@@ -199,12 +207,14 @@ export function CrashAutoRestartSetting({ uuidShort, canToggle }: { uuidShort: s
             title={t('servers.crash.settingsTitle')}
             icon={RotateCcw}
             action={
-                <Button size='sm' variant='ghost' className='gap-2' asChild>
-                    <Link href={`/server/${encodeURIComponent(uuidShort)}/crashes`}>
-                        <History className='h-4 w-4' />
-                        {t('servers.crash.viewHistory')}
-                    </Link>
-                </Button>
+                historyEnabled ? (
+                    <Button size='sm' variant='ghost' className='gap-2' asChild>
+                        <Link href={`/server/${encodeURIComponent(uuidShort)}/crashes`}>
+                            <History className='h-4 w-4' />
+                            {t('servers.crash.viewHistory')}
+                        </Link>
+                    </Button>
+                ) : undefined
             }
         >
             <AutoRestartSwitch uuidShort={uuidShort} info={info} onChange={setInfo} disabled={!canToggle} />

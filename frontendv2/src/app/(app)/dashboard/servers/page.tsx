@@ -20,7 +20,8 @@ import { useState, useEffect, Fragment, useCallback, useRef } from 'react';
 
 import { Server, ServerFolder } from '@/types/server';
 
-import { cn } from '@/lib/utils';
+import { cn, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
+import { useSettings } from '@/contexts/SettingsContext';
 import { serversApi } from '@/lib/servers-api';
 import { useServersWebSocket } from '@/hooks/useServersWebSocket';
 import { useFavoriteServerUuids } from '@/hooks/useFavoriteServerUuids';
@@ -110,7 +111,9 @@ export default function ServersPage() {
         unassignServer,
     } = useFolders();
 
-    const { groups: serverGroups, setGroups: setServerGroups } = useServerGroups();
+    const { settings } = useSettings();
+    const serverGroupsEnabled = isEnabledUnlessExplicitlyFalse(settings?.server_groups_enabled);
+    const { groups: serverGroups, setGroups: setServerGroups } = useServerGroups(serverGroupsEnabled);
     const [activeGroupId, setActiveGroupId] = useState<number | null>(null);
     const [isGroupsDialogOpen, setIsGroupsDialogOpen] = useState(false);
 
@@ -755,13 +758,15 @@ export default function ServersPage() {
                         </div>
                     ) : (
                         <>
-                            <ServerGroupsBar
-                                groups={serverGroups}
-                                activeGroupId={activeGroup ? activeGroup.id : null}
-                                onSelect={setActiveGroupId}
-                                onManage={() => setIsGroupsDialogOpen(true)}
-                                t={t}
-                            />
+                            {serverGroupsEnabled && (
+                                <ServerGroupsBar
+                                    groups={serverGroups}
+                                    activeGroupId={activeGroup ? activeGroup.id : null}
+                                    onSelect={setActiveGroupId}
+                                    onManage={() => setIsGroupsDialogOpen(true)}
+                                    t={t}
+                                />
+                            )}
                             <TabGroup
                                 selectedIndex={viewMode === 'all' ? 0 : 1}
                                 onChange={(index) => setViewMode(index === 0 ? 'all' : 'folders')}
@@ -1015,13 +1020,15 @@ export default function ServersPage() {
                 </>
             )}
 
-            <ServerGroupsDialog
-                open={isGroupsDialogOpen}
-                onClose={() => setIsGroupsDialogOpen(false)}
-                groups={serverGroups}
-                onGroupsChange={setServerGroups}
-                t={t}
-            />
+            {serverGroupsEnabled && (
+                <ServerGroupsDialog
+                    open={isGroupsDialogOpen}
+                    onClose={() => setIsGroupsDialogOpen(false)}
+                    groups={serverGroups}
+                    onGroupsChange={setServerGroups}
+                    t={t}
+                />
+            )}
 
             <FolderDialog
                 isOpen={isFolderDialogOpen}

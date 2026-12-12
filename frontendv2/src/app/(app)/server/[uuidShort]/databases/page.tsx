@@ -50,7 +50,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { appendPmaAuthParams, preparePmaAuthContext, storePmaAuthContext } from '@/lib/pma-auth-context';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
-import { cn, copyToClipboard as copyUtil } from '@/lib/utils';
+import { cn, copyToClipboard as copyUtil, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
@@ -712,7 +712,12 @@ export default function ServerDatabasesPage() {
                                             icon: Table2,
                                             onClick: () =>
                                                 router.push(`/server/${uuidShort}/databases/${db.id}/browse`),
-                                            hidden: !canRead || !isBrowsableDatabase(db),
+                                            hidden:
+                                                !canRead ||
+                                                !isBrowsableDatabase(db) ||
+                                                !isEnabledUnlessExplicitlyFalse(
+                                                    settings?.server_database_browser_enabled,
+                                                ),
                                         },
                                         {
                                             label: t('serverDatabases.view'),

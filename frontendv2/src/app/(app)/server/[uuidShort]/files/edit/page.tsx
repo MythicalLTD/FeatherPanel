@@ -30,6 +30,8 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { Button } from '@/components/featherui/Button';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { FileTextEditor } from '@/components/server/files/FileTextEditor';
 import { EditorTabs, editorDrafts, editorTabs, queueFileSave } from '@/components/server/files/EditorTabs';
@@ -128,10 +130,14 @@ function FileEditor({
 
     const { server } = useServer();
     const { user } = useSession();
+    const { settings } = useSettings();
     const historySupported =
-        canReadContent && supportsDaemonFeature(server?.node?.capabilities, 'file_history', server?.node?.daemon_type);
+        canReadContent &&
+        isEnabledUnlessExplicitlyFalse(settings?.server_file_history_enabled) &&
+        supportsDaemonFeature(server?.node?.capabilities, 'file_history', server?.node?.daemon_type);
     const collabSupported =
         canReadContent &&
+        isEnabledUnlessExplicitlyFalse(settings?.server_file_collaboration_enabled) &&
         supportsDaemonFeature(server?.node?.capabilities, 'file_collaboration', server?.node?.daemon_type);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [collabEnabled, setCollabEnabled] = useState(false);

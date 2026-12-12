@@ -14083,6 +14083,54 @@
                     "label": "Schedule snapshot keep",
                     "description": "Maximum automatic snapshots a snapshot schedule may keep (still limited by the VDS snapshot limit)."
                 },
+                "node_viewer_enabled": {
+                    "label": "Node viewer",
+                    "description": "Show the utilization, Docker disk usage and system information tabs on admin node pages. When off, the tabs are hidden and their data is refused."
+                },
+                "node_daemon_health_enabled": {
+                    "label": "Node daemon health",
+                    "description": "Show the daemon health panel, badges and live metrics for game and web nodes."
+                },
+                "node_diagnostics_enabled": {
+                    "label": "Node diagnostics",
+                    "description": "Show the diagnostics report of game and web nodes, including the diagnostics section of the admin logs page."
+                },
+                "node_system_logs_enabled": {
+                    "label": "Node system logs",
+                    "description": "Show the system log viewer of game and web nodes."
+                },
+                "user_node_viewer_enabled": {
+                    "label": "User node viewer",
+                    "description": "Show the node status page (node health, load usage and map) to users and visitors. The status page switch must be on as well."
+                },
+                "server_database_browser_enabled": {
+                    "label": "Database table browser",
+                    "description": "Let users browse and edit tables and rows of their server databases from the panel."
+                },
+                "server_file_history_enabled": {
+                    "label": "File history",
+                    "description": "Show saved revisions, diff and restore in the server file editor."
+                },
+                "server_file_collaboration_enabled": {
+                    "label": "Live collaborative editing",
+                    "description": "Allow several users to edit the same file live in the server file editor."
+                },
+                "server_command_snippets_enabled": {
+                    "label": "Command snippets",
+                    "description": "Show the saved command snippets bar in the server console."
+                },
+                "server_crash_history_enabled": {
+                    "label": "Crash history",
+                    "description": "Show the crash history viewer of servers. Crash alerts and auto restart keep working."
+                },
+                "teams_enabled": {
+                    "label": "Teams",
+                    "description": "Let users create and manage teams. Access already granted through existing teams is not removed."
+                },
+                "server_groups_enabled": {
+                    "label": "Server groups",
+                    "description": "Let users organize their servers into groups on the dashboard."
+                },
                 "server_bandwidth_enabled": {
                     "label": "Server traffic statistics",
                     "description": "Collect daily network traffic for every game server from FeatherWings nodes (every 15 minutes) and show it to owners and admins. Limits below only apply while this is on."
@@ -14484,6 +14532,18 @@
                     "auto_start": {
                         "title": "Auto-start",
                         "description": "Restart servers when a node reconnects."
+                    },
+                    "node_viewers": {
+                        "title": "Node viewers",
+                        "description": "Admin node tabs (utilization, Docker, system, health, diagnostics, logs) and the user node status page."
+                    },
+                    "server_tools": {
+                        "title": "Server tools",
+                        "description": "Database table browser, file history, live editing, command snippets and crash history."
+                    },
+                    "user_features": {
+                        "title": "User features",
+                        "description": "Teams and dashboard server groups."
                     },
                     "trash": {
                         "title": "File trash",

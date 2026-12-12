@@ -354,7 +354,7 @@ export default function StatusPage() {
                 }
             } catch (err: unknown) {
                 // A disabled status page is a setting, not a failure: show the notice and stop polling.
-                if (getApiErrorCode(err) === 'STATUS_PAGE_DISABLED') {
+                if (getApiErrorCode(err) === 'STATUS_PAGE_DISABLED' || getApiErrorCode(err) === 'FEATURE_DISABLED') {
                     setDisabled(true);
                     return;
                 }
