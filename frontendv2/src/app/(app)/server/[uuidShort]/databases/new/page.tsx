@@ -37,6 +37,14 @@ import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-err
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
 
+const ENGINE_LABELS: Record<string, string> = {
+    mariadb: 'MariaDB',
+    mysql: 'MySQL',
+    postgresql: 'PostgreSQL',
+    redis: 'Redis',
+    mongodb: 'MongoDB',
+};
+
 export default function CreateDatabasePage() {
     const { uuidShort } = useParams() as { uuidShort: string };
     const router = useRouter();
@@ -54,6 +62,7 @@ export default function CreateDatabasePage() {
         database_name: '',
         remote: '%',
         max_connections: 0,
+        engine: '',
     });
     const { dirty: unsaved, markClean, restore: restoreForm } = useFormBaseline(form, { trackFromStart: true });
 
@@ -103,6 +112,11 @@ export default function CreateDatabasePage() {
         load();
     }, [uuidShort, t, markClean]);
 
+    const selectedHost = availableHosts.find((h) => String(h.id) === form.database_host_id);
+    const nestEngines = selectedHost?.feathernest?.engines ?? [];
+    const isNestHost = nestEngines.length > 0;
+    const engine = isNestHost && nestEngines.includes(form.engine as never) ? form.engine : (nestEngines[0] ?? '');
+
     const limitReached = !!server && server.database_limit > 0 && databaseCount >= server.database_limit;
     const databasesDisabled = !!server && server.database_limit === 0;
 
@@ -125,15 +139,28 @@ export default function CreateDatabasePage() {
 
         setSaving(true);
         try {
-            const { data } = await axios.post(`/api/user/servers/${uuidShort}/databases`, {
-                database_host_id: Number(form.database_host_id),
-                database_name: form.database_name.trim(),
-                remote: form.remote.trim() || '%',
-                max_connections: Number(form.max_connections) || 0,
-            });
+            const { data } = await axios.post(
+                `/api/user/servers/${uuidShort}/databases`,
+                isNestHost
+                    ? {
+                          database_host_id: Number(form.database_host_id),
+                          database_name: form.database_name.trim(),
+                          engine,
+                      }
+                    : {
+                          database_host_id: Number(form.database_host_id),
+                          database_name: form.database_name.trim(),
+                          remote: form.remote.trim() || '%',
+                          max_connections: Number(form.max_connections) || 0,
+                      },
+            );
             if (data?.success) {
                 toast.success(t('serverDatabases.createSuccess'));
-                router.push(`/server/${uuidShort}/databases`);
+                router.push(
+                    isNestHost && data.data?.id
+                        ? `/server/${uuidShort}/databases/${data.data.id}/instance`
+                        : `/server/${uuidShort}/databases`,
+                );
             } else {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'serverDatabases.createFailed'));
             }
@@ -242,7 +269,9 @@ export default function CreateDatabasePage() {
                             onChange={(val) => setForm({ ...form, database_host_id: String(val) })}
                             options={availableHosts.map((h) => ({
                                 id: String(h.id),
-                                name: `${h.name} (${h.database_type}) - ${h.database_subdomain || h.database_host}:${h.database_port}`,
+                                name: h.feathernest
+                                    ? `${h.name} (${t('serverDatabases.instance.dedicatedHost')})`
+                                    : `${h.name} (${h.database_type}) - ${h.database_subdomain || h.database_host}:${h.database_port}`,
                             }))}
                             placeholder={
                                 availableHosts.length === 0
@@ -289,7 +318,26 @@ export default function CreateDatabasePage() {
                         <p className='text-muted-foreground ml-1 text-xs'>{t('serverDatabases.databaseNameHelp')}</p>
                     </div>
 
-                    <div className='grid grid-cols-1 gap-5 md:grid-cols-2'>
+                    {isNestHost && (
+                        <div className='space-y-2.5'>
+                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                {t('serverDatabases.instance.engine')} <span className='text-primary'>*</span>
+                            </Label>
+                            <HeadlessSelect
+                                value={engine}
+                                onChange={(val) => setForm({ ...form, engine: String(val) })}
+                                options={nestEngines.map((e) => ({ id: e, name: ENGINE_LABELS[e] ?? e }))}
+                                disabled={saving || databasesDisabled || limitReached}
+                            />
+                            <p className='text-muted-foreground ml-1 text-xs'>
+                                {selectedHost?.feathernest?.exposure === 'private'
+                                    ? t('serverDatabases.instance.engineHelpPrivate')
+                                    : t('serverDatabases.instance.engineHelp')}
+                            </p>
+                        </div>
+                    )}
+
+                    <div className={isNestHost ? 'hidden' : 'grid grid-cols-1 gap-5 md:grid-cols-2'}>
                         <div className='space-y-2.5'>
                             <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
                                 {t('serverDatabases.remoteAccess')}
