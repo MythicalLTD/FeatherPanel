@@ -381,7 +381,7 @@ class CloudManagementController
             $config->setSetting(ConfigInterface::FEATHERCLOUD_RELINK_PENDING_AT, gmdate('c'));
 
             // Get panel information
-            $panelName = $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel');
+            $panelName = $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames');
             // app_url may exist in DB as an empty string, which bypasses the default argument to getSetting()
             $panelUrl = trim((string) ($config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems') ?? ''));
             if ($panelUrl === '') {

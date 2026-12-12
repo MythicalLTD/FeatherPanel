@@ -1339,11 +1339,11 @@ class SettingsController
                 'name' => ConfigInterface::APP_NAME,
                 'value' => $this->app
                     ->getConfig()
-                    ->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                    ->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
                 'description' => 'The name of the application (shown in the sidebar and browser title)',
                 'type' => 'text',
                 'required' => true,
-                'placeholder' => 'FeatherPanel',
+                'placeholder' => 'WorkBestGames',
                 'validation' => 'required|string|max:255',
                 'options' => [],
                 'category' => 'app',
@@ -1461,12 +1461,12 @@ class SettingsController
                     ->getConfig()
                     ->getSetting(
                         ConfigInterface::APP_LOGO_DARK,
-                        'https://github.com/featherpanel-com.png',
+                        '/images/workbestgames-logo.png',
                     ),
                 'description' => 'The logo of the application (sidebar & UI, dark mode)',
                 'type' => 'image',
                 'required' => true,
-                'placeholder' => 'https://github.com/featherpanel-com.png',
+                'placeholder' => '/images/workbestgames-logo.png',
                 'validation' => 'required|string|max:2048',
                 'options' => [],
                 'category' => 'app',
@@ -3730,12 +3730,12 @@ class SettingsController
                     ->getConfig()
                     ->getSetting(
                         ConfigInterface::APP_SEO_TITLE,
-                        'FeatherPanel',
+                        'WorkBestGames',
                     ),
                 'description' => 'The default title for the application pages',
                 'type' => 'text',
                 'required' => true,
-                'placeholder' => 'FeatherPanel',
+                'placeholder' => 'WorkBestGames',
                 'validation' => 'required|string|max:255',
                 'options' => [],
                 'category' => 'seo',
@@ -5400,7 +5400,7 @@ class SettingsController
 
         $appName = $this->app
             ->getConfig()
-            ->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel');
+            ->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames');
         $appUrl = $this->app
             ->getConfig()
             ->getSetting(

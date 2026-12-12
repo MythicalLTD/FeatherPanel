@@ -93,8 +93,8 @@ class NodeStatusController
             'show_map' => $showMap,
             'powered_by' => [
                 'show' => $showPoweredBy,
-                'label' => 'FeatherPanel',
-                'url' => 'https://featherpanel.com',
+                'label' => 'WorkBestGames',
+                'url' => 'https://workbestgames.com',
             ],
         ];
 

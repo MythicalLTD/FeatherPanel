@@ -64,7 +64,7 @@ final class MailTemplateSupport
         if (($merged['app_logo_html'] ?? '') === '') {
             $merged['app_logo_html'] = self::logoHtml(
                 (string) ($merged['app_logo'] ?? ''),
-                (string) ($merged['app_name'] ?? 'FeatherPanel')
+                (string) ($merged['app_name'] ?? 'WorkBestGames')
             );
         }
 
@@ -306,7 +306,7 @@ final class MailTemplateSupport
     private static function settings(): array
     {
         $defaults = [
-            'app_name' => 'FeatherPanel',
+            'app_name' => 'WorkBestGames',
             'app_url' => '',
             'support_url' => '',
             'app_logo' => '',
@@ -317,11 +317,18 @@ final class MailTemplateSupport
             $logoWhite = trim((string) $config->getSetting(ConfigInterface::APP_LOGO_WHITE, ''));
             $logoDark = trim((string) $config->getSetting(ConfigInterface::APP_LOGO_DARK, ''));
 
+            $appUrl = rtrim((string) $config->getSetting(ConfigInterface::APP_URL, ''), '/');
+            $logo = $logoWhite !== '' ? $logoWhite : $logoDark;
+            // Mail clients need absolute URLs: resolve panel-relative logos (e.g. /images/...) against the app URL.
+            if (str_starts_with($logo, '/') && !str_starts_with($logo, '//') && $appUrl !== '') {
+                $logo = $appUrl . $logo;
+            }
+
             return [
-                'app_name' => (string) $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_url' => rtrim((string) $config->getSetting(ConfigInterface::APP_URL, ''), '/'),
+                'app_name' => (string) $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
+                'app_url' => $appUrl,
                 'support_url' => (string) $config->getSetting(ConfigInterface::APP_SUPPORT_URL, ''),
-                'app_logo' => $logoWhite !== '' ? $logoWhite : $logoDark,
+                'app_logo' => $logo,
             ];
         } catch (\Throwable) {
             return $defaults;

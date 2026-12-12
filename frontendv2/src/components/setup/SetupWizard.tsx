@@ -24,12 +24,10 @@ import {
     AlertTriangle,
     ArrowLeft,
     ArrowRight,
-    BookOpen,
     Boxes,
     Check,
     Egg,
     Globe,
-    Heart,
     Languages,
     Loader2,
     Mail,
@@ -56,8 +54,6 @@ import { adminSettingsApi } from '@/lib/admin-settings-api';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { completeSetup, setSetupDeferred, SETUP_STEP_KEY } from '@/lib/setup-wizard';
 import { cn } from '@/lib/utils';
-import { FEATHERPANEL_DONATE_URL } from '@/lib/premium-links';
-import { usePremiumInactive } from '@/components/admin/DonationNudge';
 import { EmailProviderHint } from '@/components/admin/EmailProviderHint';
 import { applyMailProviderPreset, isApiMailTransport, MAIL_PROVIDER_PRESETS } from '@/lib/mail-providers';
 
@@ -461,8 +457,8 @@ export function SetupWizard() {
 
     const isLast = step.id === 'done';
     const progress = Math.round((stepIndex / (STEPS.length - 1)) * 100);
-    const logoUrl = settings?.app_logo_dark?.trim() || settings?.app_logo_white?.trim() || '/logo.png';
-    const premiumInactive = usePremiumInactive();
+    const logoUrl =
+        settings?.app_logo_dark?.trim() || settings?.app_logo_white?.trim() || '/images/workbestgames-logo.png';
 
     return (
         <BackgroundWrapper>
@@ -1005,7 +1001,7 @@ export function SetupWizard() {
                                 </div>
                             </div>
                         ) : (
-                            <DoneScreen premiumInactive={premiumInactive} />
+                            <DoneScreen />
                         )}
                     </div>
 
@@ -1138,14 +1134,13 @@ function BrandPreview({ name, url, logo }: { name: string; url: string; logo: st
     );
 }
 
-function DoneScreen({ premiumInactive }: { premiumInactive: boolean }) {
+function DoneScreen() {
     const { t } = useTranslation();
     const items: { href: string; icon: ComponentType<{ className?: string }>; key: string; external?: boolean }[] = [
         { href: '/admin/locations', icon: MapPin, key: 'location' },
         { href: '/admin/nodes/create', icon: Server, key: 'node' },
         { href: '/admin/spells', icon: Egg, key: 'spell' },
         { href: '/admin/servers/create', icon: Rocket, key: 'server' },
-        { href: 'https://docs.featherpanel.com', icon: BookOpen, key: 'docs', external: true },
         { href: '/admin/feathercloud/marketplace', icon: Store, key: 'marketplace' },
         { href: '/admin/users', icon: Users, key: 'users' },
         { href: '/admin/settings', icon: Settings, key: 'settings' },
@@ -1182,22 +1177,6 @@ function DoneScreen({ premiumInactive }: { premiumInactive: boolean }) {
                     ))}
                 </div>
             </div>
-            {premiumInactive ? (
-                <p className='text-muted-foreground flex items-center justify-center gap-1.5 text-center text-xs'>
-                    <Heart className='text-primary h-3.5 w-3.5 shrink-0' />
-                    <span>
-                        {t('setup_wizard.done.support_note')}{' '}
-                        <a
-                            href={FEATHERPANEL_DONATE_URL}
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            className='text-primary underline-offset-2 hover:underline'
-                        >
-                            {t('setup_wizard.done.support_link')}
-                        </a>
-                    </span>
-                </p>
-            ) : null}
         </div>
     );
 }

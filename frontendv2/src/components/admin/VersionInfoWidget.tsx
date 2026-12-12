@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { AdminWidgetLoading } from './AdminWidgetLoading';
+import { BRAND_NAME, FEATHERPANEL_MARKETING_URL, SOURCE_CODE_URL } from '@/lib/branding';
 
 import { useEffect, useState } from 'react';
 import {
@@ -126,7 +127,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
           ? {
                 version: settingsVersion,
                 type: 'Stable',
-                release_name: 'FeatherPanel',
+                release_name: BRAND_NAME,
             }
           : null;
     const latest = version?.latest;
@@ -387,7 +388,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                                 href={
                                     (version?.update_available ? latest?.github_html_url : current?.github_html_url) ||
                                     version?.project?.github_url ||
-                                    'https://github.com/MythicaLTD/FeatherPanel'
+                                    SOURCE_CODE_URL
                                 }
                                 target='_blank'
                                 rel='noopener noreferrer'
@@ -398,7 +399,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                             </a>
                         )}
                         <a
-                            href='https://featherpanel.com'
+                            href={FEATHERPANEL_MARKETING_URL}
                             target='_blank'
                             rel='noopener noreferrer'
                             className='bg-muted/20 border-border/50 hover:bg-muted/30 group flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-medium transition-all md:p-3'

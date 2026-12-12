@@ -16,8 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useTranslation } from '@/contexts/TranslationContext';
-import { useSettings } from '@/contexts/SettingsContext';
-import { FEATHERPANEL_MARKETING_URL, shouldShowPoweredBy } from '@/lib/branding';
+import { SOURCE_CODE_URL } from '@/lib/branding';
 import { cn } from '@/lib/utils';
 
 type PoweredByVariant = 'menu' | 'footer' | 'inline' | 'sidebar' | 'badge';
@@ -28,13 +27,9 @@ interface PoweredByFeatherPanelProps {
 }
 
 export function PoweredByFeatherPanel({ variant = 'footer', className }: PoweredByFeatherPanelProps) {
-    const { settings } = useSettings();
     const { t } = useTranslation();
 
-    if (!shouldShowPoweredBy(settings)) {
-        return null;
-    }
-
+    // AGPL-3.0 section 13: always offer the source code to users of the panel.
     const label = variant === 'menu' ? t('navbar.poweredBy') : t('branding.powered_by');
 
     const linkClassName = cn(
@@ -51,7 +46,7 @@ export function PoweredByFeatherPanel({ variant = 'footer', className }: Powered
 
     return (
         <p className={cn(variant === 'menu' && 'text-center', className)}>
-            <a href={FEATHERPANEL_MARKETING_URL} target='_blank' rel='noopener noreferrer' className={linkClassName}>
+            <a href={SOURCE_CODE_URL} target='_blank' rel='noopener noreferrer' className={linkClassName}>
                 {label}
             </a>
         </p>

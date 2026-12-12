@@ -49,7 +49,7 @@ final class VmLifecycleMail
             $config = App::getInstance(true)->getConfig();
             $payload = [
                 'email' => $user['email'],
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
                 'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
                 'first_name' => $user['first_name'] ?? '',
                 'last_name' => $user['last_name'] ?? '',

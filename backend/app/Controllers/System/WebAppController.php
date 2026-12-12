@@ -58,9 +58,9 @@ class WebAppController
         $config = App::getInstance(true)->getConfig();
         $enabled = $config->getSetting(ConfigInterface::APP_PWA_ENABLED, 'false') === 'true';
 
-        $appName = trim((string) $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'));
+        $appName = trim((string) $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'));
         if ($appName === '') {
-            $appName = 'FeatherPanel';
+            $appName = 'WorkBestGames';
         }
 
         $shortName = trim((string) $config->getSetting(ConfigInterface::APP_PWA_SHORT_NAME, ''));

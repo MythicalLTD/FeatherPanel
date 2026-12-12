@@ -29,8 +29,8 @@ export function OAuthConsentShell({ children, className }: { children: ReactNode
     const appName = settings?.app_name || 'Panel';
     const logo =
         theme === 'dark'
-            ? settings?.app_logo_dark || settings?.app_logo_white || '/assets/logo.png'
-            : settings?.app_logo_white || settings?.app_logo_dark || '/assets/logo.png';
+            ? settings?.app_logo_dark || settings?.app_logo_white || '/images/workbestgames-logo.png'
+            : settings?.app_logo_white || settings?.app_logo_dark || '/images/workbestgames-logo.png';
 
     return (
         <main

@@ -36,7 +36,7 @@ class FeatherQuilldHealthController
         }
 
         try {
-            $appName = App::getInstance(true)->getConfig()->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel');
+            $appName = App::getInstance(true)->getConfig()->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames');
             $appName = is_string($appName) && trim($appName) !== '' ? trim($appName) : 'FeatherPanel';
         } catch (\Throwable) {
             $appName = 'FeatherPanel';

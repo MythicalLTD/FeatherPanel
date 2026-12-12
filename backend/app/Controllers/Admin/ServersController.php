@@ -1463,8 +1463,8 @@ class ServersController
             $uuidShort = is_array($createdServer) ? (string) ($createdServer['uuidShort'] ?? '') : '';
             ServerCreated::send([
                 'email' => $user['email'],
-                'subject' => 'New server created on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                'subject' => 'New server created on ' . $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
+                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
                 'app_url' => $appUrl,
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],
@@ -2507,8 +2507,8 @@ class ServersController
         try {
             ServerDeleted::send([
                 'email' => $user['email'],
-                'subject' => 'Server deleted on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                'subject' => 'Server deleted on ' . $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
+                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
                 'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],
@@ -2636,8 +2636,8 @@ class ServersController
         try {
             ServerDeleted::send([
                 'email' => $user['email'],
-                'subject' => 'Server deleted on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                'subject' => 'Server deleted on ' . $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
+                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
                 'app_url' => $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems'),
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],
@@ -3022,8 +3022,8 @@ class ServersController
             $appUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
             ServerBanned::send([
                 'email' => $user['email'],
-                'subject' => 'Server suspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                'subject' => 'Server suspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
+                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
                 'app_url' => $appUrl,
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],
@@ -3232,8 +3232,8 @@ class ServersController
             $restoredAt = date('Y-m-d H:i');
             ServerUnbanned::send([
                 'email' => $user['email'],
-                'subject' => 'Server unsuspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
-                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel'),
+                'subject' => 'Server unsuspended on ' . $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
+                'app_name' => $config->getSetting(ConfigInterface::APP_NAME, 'WorkBestGames'),
                 'app_url' => $appUrl,
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],
