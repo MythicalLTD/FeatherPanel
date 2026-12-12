@@ -115,7 +115,8 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
             if (availableKinds.length === 0) return;
             setPolicies((previous) => {
                 const next = { ...previous };
-                for (const kind of availableKinds) next[kind.id] = { ...next[kind.id], loading: true, loadFailed: false };
+                for (const kind of availableKinds)
+                    next[kind.id] = { ...next[kind.id], loading: true, loadFailed: false };
                 return next;
             });
 
@@ -153,7 +154,9 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                             ...previous,
                             [kind.id]: { ...previous[kind.id], loading: false, loadFailed: true },
                         }));
-                        toast.error(t('admin.node_visibility.load_failed', { nodeType: t(kind.titleKey).toLowerCase() }));
+                        toast.error(
+                            t('admin.node_visibility.load_failed', { nodeType: t(kind.titleKey).toLowerCase() }),
+                        );
                     }
                 }),
             );
@@ -172,12 +175,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
             [kind]: { ...previous[kind], loading: true, loadFailed: false },
         }));
         const url =
-            '/api/admin/node-visibility/' +
-            kind +
-            '/' +
-            subjectType +
-            '/' +
-            encodeURIComponent(String(subjectId));
+            '/api/admin/node-visibility/' + kind + '/' + subjectType + '/' + encodeURIComponent(String(subjectId));
         try {
             const { data } = await axios.get(url);
             if (!mountedRef.current) return;
@@ -188,9 +186,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                 [kind]: {
                     ...previous[kind],
                     enabled: policy?.enabled === true,
-                    nodeIds: Array.isArray(policy?.node_ids)
-                        ? policy.node_ids.map((id: number) => Number(id))
-                        : [],
+                    nodeIds: Array.isArray(policy?.node_ids) ? policy.node_ids.map((id: number) => Number(id)) : [],
                     nodes,
                     loading: false,
                     loadFailed: false,
@@ -232,12 +228,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
         }));
         try {
             const url =
-                '/api/admin/node-visibility/' +
-                kind +
-                '/' +
-                subjectType +
-                '/' +
-                encodeURIComponent(String(subjectId));
+                '/api/admin/node-visibility/' + kind + '/' + subjectType + '/' + encodeURIComponent(String(subjectId));
             const { data } = await axios.put(url, {
                 enabled: current.enabled,
                 node_ids: current.enabled ? current.nodeIds : [],
@@ -276,7 +267,10 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                         (node.name + ' ' + node.fqdn).toLowerCase().includes(normalizedSearch),
                     );
                     return (
-                        <section key={kind.id} className='space-y-3 rounded-xl border border-[var(--fp-surface-border)] p-4'>
+                        <section
+                            key={kind.id}
+                            className='space-y-3 rounded-xl border border-[var(--fp-surface-border)] p-4'
+                        >
                             <div className='flex flex-wrap items-start justify-between gap-3'>
                                 <div className='min-w-0 flex-1'>
                                     <h3 className='font-semibold'>{t(kind.titleKey)}</h3>
@@ -299,9 +293,18 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                             </div>
 
                             {state.loadFailed && !state.loading && (
-                                <div className='flex items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm'>
-                                    <span className='text-muted-foreground'>{t('admin.node_visibility.load_failed', { nodeType: t(kind.titleKey).toLowerCase() })}</span>
-                                    <Button type='button' size='sm' variant='outline' onClick={() => void retryKind(kind.id)}>
+                                <div className='border-destructive/30 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm'>
+                                    <span className='text-muted-foreground'>
+                                        {t('admin.node_visibility.load_failed', {
+                                            nodeType: t(kind.titleKey).toLowerCase(),
+                                        })}
+                                    </span>
+                                    <Button
+                                        type='button'
+                                        size='sm'
+                                        variant='outline'
+                                        onClick={() => void retryKind(kind.id)}
+                                    >
                                         <RefreshCw className='mr-2 h-4 w-4' />
                                         {t('common.retry')}
                                     </Button>
@@ -347,14 +350,16 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                                         )}
                                     </div>
                                     {state.enabled && state.nodeIds.length === 0 && (
-                                        <p className='text-amber-600 text-xs'>
+                                        <p className='text-xs text-amber-600'>
                                             {t('admin.node_visibility.empty_policy_warning')}
                                         </p>
                                     )}
                                     <div className='flex items-center justify-between gap-3'>
                                         <span className='text-muted-foreground text-xs'>
                                             {state.enabled
-                                                ? t('admin.node_visibility.allowed_node_count', { count: String(state.nodeIds.length) })
+                                                ? t('admin.node_visibility.allowed_node_count', {
+                                                      count: String(state.nodeIds.length),
+                                                  })
                                                 : subjectType === 'user'
                                                   ? t('admin.node_visibility.no_user_override')
                                                   : t('admin.node_visibility.role_user_narrow')}

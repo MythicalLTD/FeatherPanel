@@ -31,6 +31,54 @@ use App\Helpers\WebSpaceActivityLogger;
 class WebSpaceTransferInitiator
 {
     /**
+     * Pure transfer payload for the source FeatherQuilld daemon.
+     *
+     * @return array{url: string, token: string, start_on_completion: bool, include_backups: bool}
+     */
+    public static function buildDaemonTransferPayload(
+        string $destBaseUrl,
+        string $destTokenId,
+        string $destToken,
+        bool $startOnCompletion = true,
+        bool $includeBackups = false,
+    ): array {
+        return [
+            'url' => rtrim($destBaseUrl, '/') . '/api/transfers',
+            'token' => $destTokenId . '.' . $destToken,
+            'start_on_completion' => $startOnCompletion,
+            'include_backups' => $includeBackups,
+        ];
+    }
+
+    /**
+     * Pure same-node / status gates (active-transfer DB check stays in initiate()).
+     *
+     * @param array<string, mixed> $space
+     *
+     * @return array{success: false, error: string, code: string, http_status: int}|null
+     */
+    public static function validateTransferState(array $space, int $destWebNodeId): ?array
+    {
+        $sourceNodeId = (int) ($space['web_node_id'] ?? 0);
+        if ($sourceNodeId === $destWebNodeId) {
+            return ['success' => false, 'error' => 'Cannot transfer to the same web node', 'code' => 'SAME_NODE', 'http_status' => 400];
+        }
+        if (($space['status'] ?? '') === 'transferring') {
+            return ['success' => false, 'error' => 'WebSpace is already transferring', 'code' => 'ALREADY_TRANSFERRING', 'http_status' => 400];
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether destination daemon credentials are complete enough to start a transfer.
+     */
+    public static function hasDestinationCredentials(string $destTokenId, string $destToken): bool
+    {
+        return trim($destTokenId) !== '' && trim($destToken) !== '';
+    }
+
+    /**
      * @return array{success: bool, error?: string, code?: string, http_status?: int, transfer_id?: int}
      */
     public function initiate(
@@ -45,11 +93,12 @@ class WebSpaceTransferInitiator
         }
 
         $sourceNodeId = (int) $space['web_node_id'];
-        if ($sourceNodeId === $destWebNodeId) {
-            return ['success' => false, 'error' => 'Cannot transfer to the same web node', 'code' => 'SAME_NODE', 'http_status' => 400];
+        $stateError = self::validateTransferState($space, $destWebNodeId);
+        if ($stateError !== null) {
+            return $stateError;
         }
 
-        if (($space['status'] ?? '') === 'transferring' || WebSpaceTransfer::hasActiveTransfer($webspaceUuid)) {
+        if (WebSpaceTransfer::hasActiveTransfer($webspaceUuid)) {
             return ['success' => false, 'error' => 'WebSpace is already transferring', 'code' => 'ALREADY_TRANSFERRING', 'http_status' => 400];
         }
 
@@ -76,18 +125,19 @@ class WebSpaceTransferInitiator
         $destBase = rtrim(WingsUrlHelper::buildFromNode($destNode), '/');
         $destTokenId = trim((string) ($destNode['daemon_token_id'] ?? ''));
         $destToken = trim((string) ($destNode['daemon_token'] ?? ''));
-        if ($destTokenId === '' || $destToken === '') {
+        if (!self::hasDestinationCredentials($destTokenId, $destToken)) {
             $this->fail($transferId, $webspaceUuid, $sourceNodeId, 'Destination node missing daemon credentials');
 
             return ['success' => false, 'error' => 'Destination node missing daemon credentials', 'code' => 'DEST_CREDS', 'http_status' => 400];
         }
 
-        $daemon = FeatherQuilldClient::request($sourceNode, 'POST', '/api/webspaces/' . $webspaceUuid . '/transfer', [
-            'url' => $destBase . '/api/transfers',
-            'token' => $destTokenId . '.' . $destToken,
-            'start_on_completion' => $startOnCompletion,
-            'include_backups' => $includeBackups,
-        ], 3600);
+        $daemon = FeatherQuilldClient::request(
+            $sourceNode,
+            'POST',
+            '/api/webspaces/' . $webspaceUuid . '/transfer',
+            self::buildDaemonTransferPayload($destBase, $destTokenId, $destToken, $startOnCompletion, $includeBackups),
+            3600
+        );
 
         if (!$daemon['ok']) {
             $this->fail($transferId, $webspaceUuid, $sourceNodeId, $daemon['error'] ?? 'Source daemon transfer failed');

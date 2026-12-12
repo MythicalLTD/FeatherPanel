@@ -119,12 +119,7 @@ class LanguageAnalyticsController
 
         // Format the response
         $formatted = array_map(function ($lang) use ($total) {
-            return [
-                'locale' => $lang['locale'],
-                'name' => self::$localeNames[$lang['locale']] ?? $lang['locale'],
-                'user_count' => (int) $lang['user_count'],
-                'percentage' => $total > 0 ? round(((int) $lang['user_count'] / $total) * 100, 2) : 0,
-            ];
+            return self::formatLanguageStat($lang['locale'], (int) $lang['user_count'], $total);
         }, $languages);
 
         return ApiResponse::success([
@@ -174,7 +169,7 @@ class LanguageAnalyticsController
         $formatted = array_map(function ($trend) {
             return [
                 'locale' => $trend['locale'],
-                'name' => self::$localeNames[$trend['locale']] ?? $trend['locale'],
+                'name' => self::languageName((string) $trend['locale']),
                 'month' => $trend['month'],
                 'count' => (int) $trend['count'],
             ];
@@ -183,5 +178,28 @@ class LanguageAnalyticsController
         return ApiResponse::success([
             'trends' => $formatted,
         ], 'Language trends retrieved successfully', 200);
+    }
+
+    private static function languageName(string $locale): string
+    {
+        return self::$localeNames[$locale] ?? $locale;
+    }
+
+    private static function languagePercentage(int $userCount, int $total): float|int
+    {
+        return $total > 0 ? round(($userCount / $total) * 100, 2) : 0;
+    }
+
+    /**
+     * @return array{locale: string, name: string, user_count: int, percentage: float|int}
+     */
+    private static function formatLanguageStat(string $locale, int $userCount, int $total): array
+    {
+        return [
+            'locale' => $locale,
+            'name' => self::languageName($locale),
+            'user_count' => $userCount,
+            'percentage' => self::languagePercentage($userCount, $total),
+        ];
     }
 }

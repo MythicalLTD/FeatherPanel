@@ -24,6 +24,9 @@ class MailTemplate
 {
     private static string $table = 'featherpanel_mail_templates';
 
+    /** @var list<string> */
+    public const REQUIRED_CREATE_FIELDS = ['name', 'subject', 'body'];
+
     /**
      * Get the name of the table.
      */
@@ -32,13 +35,26 @@ class MailTemplate
         return self::$table;
     }
 
-    public static function create(array $data): int | false
+    /**
+     * Pure required-field check for create payloads.
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function hasRequiredCreateFields(array $data): bool
     {
-        $required = ['name', 'subject', 'body'];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || trim($data[$field]) === '') {
+        foreach (self::REQUIRED_CREATE_FIELDS as $field) {
+            if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
                 return false;
             }
+        }
+
+        return true;
+    }
+
+    public static function create(array $data): int | false
+    {
+        if (!self::hasRequiredCreateFields($data)) {
+            return false;
         }
         $pdo = Database::getPdoConnection();
         $data = Database::filterColumns(self::$table, $data);

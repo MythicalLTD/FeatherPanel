@@ -121,35 +121,12 @@ class WingsServerStatusController
             return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
         }
 
-        $state = null;
-        if (isset($data['data']) && is_array($data['data'])) {
-            $state = $data['data']['new_state'] ?? null;
-        } elseif (isset($data['state'])) {
-            // Fallback to direct state format
-            $state = $data['state'];
-        }
-
-        if (!$state || !is_string($state)) {
+        $state = self::extractStateFromPayload($data);
+        if ($state === null) {
             return ApiResponse::error('Missing or invalid state field', 'MISSING_STATE', 400);
         }
 
-        // Validate state values
-        $validStates = [
-            'offline',
-            'starting',
-            'running',
-            'stopping',
-            'stopped',
-            'installing',
-            'install_failed',
-            'update_failed',
-            'backup_failed',
-            'crashed',
-            'suspended',
-            'error',
-        ];
-
-        if (!in_array($state, $validStates)) {
+        if (!self::isValidContainerState($state)) {
             return ApiResponse::error('Invalid state value', 'INVALID_STATE', 400);
         }
 
@@ -158,8 +135,7 @@ class WingsServerStatusController
         // A pending or failed install is tracked by the install endpoints, not by power state.
         // Do not let runtime reports (e.g. "offline" after a daemon reboot) turn such a server back
         // into a normal one; only a new install result or reinstall may change it.
-        $installPending = $oldState === Server::STATUS_INSTALLING || in_array($oldState, Server::INSTALL_FAILED_STATUSES, true);
-        if ($installPending && !in_array($state, [Server::STATUS_INSTALLING, Server::STATUS_INSTALL_FAILED], true)) {
+        if (self::shouldPreserveInstallState($oldState, $state)) {
             return ApiResponse::success([
                 'message' => 'Server install state preserved',
                 'state' => $oldState,
@@ -325,5 +301,50 @@ class WingsServerStatusController
             'server_uuid' => $uuid,
             'node_id' => $node['id'],
         ]);
+    }
+
+    /** @var list<string> */
+    public const VALID_STATES = [
+        'offline',
+        'starting',
+        'running',
+        'stopping',
+        'stopped',
+        'installing',
+        'install_failed',
+        'update_failed',
+        'backup_failed',
+        'crashed',
+        'suspended',
+        'error',
+    ];
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function extractStateFromPayload(array $data): ?string
+    {
+        $state = null;
+        if (isset($data['data']) && is_array($data['data'])) {
+            $state = $data['data']['new_state'] ?? null;
+        } elseif (isset($data['state'])) {
+            $state = $data['state'];
+        }
+
+        return is_string($state) && $state !== '' ? $state : null;
+    }
+
+    public static function isValidContainerState(string $state): bool
+    {
+        return in_array($state, self::VALID_STATES, true);
+    }
+
+    public static function shouldPreserveInstallState(string $oldState, string $state): bool
+    {
+        $installPending = $oldState === Server::STATUS_INSTALLING
+            || in_array($oldState, Server::INSTALL_FAILED_STATUSES, true);
+
+        return $installPending
+            && !in_array($state, [Server::STATUS_INSTALLING, Server::STATUS_INSTALL_FAILED], true);
     }
 }

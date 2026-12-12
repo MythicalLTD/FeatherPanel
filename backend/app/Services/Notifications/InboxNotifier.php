@@ -329,11 +329,13 @@ class InboxNotifier
                 break;
             case 'limit_reached':
                 $resource = (string) ($metadata['resource'] ?? '');
-                if (!in_array($resource, ['disk', 'bandwidth', 'memory'], true)) {
+                if (!self::isWebspaceLimitResource($resource)) {
                     return;
                 }
-                $limit = (float) ($metadata['limit_bytes'] ?? 0);
-                $percent = $limit > 0 ? (int) min(100, round(((float) ($metadata['used_bytes'] ?? 0)) / $limit * 100)) : 0;
+                $percent = self::webspaceLimitPercent(
+                    (float) ($metadata['used_bytes'] ?? 0),
+                    (float) ($metadata['limit_bytes'] ?? 0)
+                );
                 self::webspaceSend($space, UserNotification::KIND_WEBSPACE_LIMIT, 'webspace_limit', WebSpaceSubuserPermissions::CONSOLE_OUTPUT, [
                     'resource' => $resource,
                     'percent' => (string) $percent,
@@ -349,6 +351,26 @@ class InboxNotifier
                 ], $base . '/malware', 'ws-malware:' . $id, 0);
                 break;
         }
+    }
+
+    /** @return list<string> */
+    public static function webspaceLimitResources(): array
+    {
+        return ['disk', 'bandwidth', 'memory'];
+    }
+
+    public static function isWebspaceLimitResource(string $resource): bool
+    {
+        return in_array($resource, self::webspaceLimitResources(), true);
+    }
+
+    public static function webspaceLimitPercent(float $usedBytes, float $limitBytes): int
+    {
+        if ($limitBytes <= 0) {
+            return 0;
+        }
+
+        return (int) min(100, round($usedBytes / $limitBytes * 100));
     }
 
     private static function vdsSend(array $vds, string $kind, string $event, string $permission, array $extra, int $cooldownSeconds, ?string $groupKey = null): void

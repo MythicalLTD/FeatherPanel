@@ -52,42 +52,7 @@ class GoogleGeminiProvider implements ProviderInterface
     {
         try {
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$this->model}:generateContent";
-
-            // Build conversation history
-            $contents = [];
-
-            // Add history messages (only last 10 to avoid token limits)
-            $recentHistory = array_slice($history, -10);
-            foreach ($recentHistory as $msg) {
-                $role = $msg['role'] === 'user' ? 'user' : 'model';
-                $contents[] = [
-                    'role' => $role,
-                    'parts' => [['text' => $msg['content']]],
-                ];
-            }
-
-            // Add current message (must have role 'user')
-            $contents[] = [
-                'role' => 'user',
-                'parts' => [['text' => $message]],
-            ];
-
-            $payload = [
-                'contents' => $contents,
-                'generationConfig' => [
-                    'temperature' => $this->temperature,
-                    'topK' => 40,
-                    'topP' => 0.95,
-                    'maxOutputTokens' => $this->maxTokens,
-                ],
-            ];
-
-            // Add system instruction if provided (Google Gemini uses systemInstruction field)
-            if (!empty($systemPrompt)) {
-                $payload['systemInstruction'] = [
-                    'parts' => [['text' => $systemPrompt]],
-                ];
-            }
+            $payload = $this->buildPayload($message, $history, $systemPrompt);
 
             $client = new Client([
                 'timeout' => 30,
@@ -106,43 +71,15 @@ class GoogleGeminiProvider implements ProviderInterface
             $responseBody = $response->getBody()->getContents();
 
             if ($httpCode !== 200) {
-                $errorDetails = '';
-                $errorData = json_decode($responseBody, true);
-                if (isset($errorData['error']['message'])) {
-                    $errorDetails = ': ' . $errorData['error']['message'];
-                } elseif (isset($errorData['error'])) {
-                    $errorDetails = ': ' . json_encode($errorData['error']);
-                }
-
                 $logUrl = str_replace($this->apiKey, '[MASKED]', $url);
                 $this->app->getLogger()->error("Google Gemini API HTTP error: {$httpCode} - Model: {$this->model} - URL: {$logUrl} - Response: {$responseBody}");
 
-                $errorMessage = "Error from Google AI API (HTTP {$httpCode})";
-                if ($httpCode === 404) {
-                    $errorMessage .= ". Model '{$this->model}' not found or invalid. Please check:\n";
-                    $errorMessage .= "1. The model name is correct (e.g., 'gemini-2.5-flash', 'gemini-2.5-pro')\n";
-                    $errorMessage .= "2. The API key has access to the Gemini API\n";
-                    $errorMessage .= '3. The Gemini API is enabled in your Google Cloud project';
-                    if ($errorDetails) {
-                        $errorMessage .= "\n\nDetails: " . $errorDetails;
-                    }
-                } elseif ($httpCode === 401 || $httpCode === 403) {
-                    $errorMessage .= '. Invalid or unauthorized API key. Please check your API key in settings.';
-                    if ($errorDetails) {
-                        $errorMessage .= "\n\nDetails: " . $errorDetails;
-                    }
-                } else {
-                    $errorMessage .= $errorDetails;
-                }
-
-                return [
-                    'response' => $errorMessage,
-                    'model' => 'Google Gemini (Error)',
-                ];
+                return $this->formatHttpError($httpCode, $responseBody);
             }
 
             $data = json_decode($responseBody, true);
-            if (!isset($data['candidates'][0]['content']['parts'][0]['text'])) {
+            $parsed = is_array($data) ? $this->parseCompletionResponse($data, $message) : null;
+            if ($parsed === null) {
                 $this->app->getLogger()->error("Google Gemini API unexpected response: {$responseBody}");
 
                 return [
@@ -151,13 +88,7 @@ class GoogleGeminiProvider implements ProviderInterface
                 ];
             }
 
-            $responseText = $data['candidates'][0]['content']['parts'][0]['text'];
-
-            return [
-                'response' => $responseText,
-                'model' => "Google Gemini {$this->model}",
-                'usage' => TokenUsage::fromGeminiUsage($data['usageMetadata'] ?? null, $message, $responseText),
-            ];
+            return $parsed;
         } catch (GuzzleException $e) {
             $this->app->getLogger()->error('Google Gemini API exception: ' . $e->getMessage());
 
@@ -173,5 +104,116 @@ class GoogleGeminiProvider implements ProviderInterface
                 'model' => 'Google Gemini (Error)',
             ];
         }
+    }
+
+    /**
+     * Map chat history + current user turn into Gemini contents (assistant → model).
+     *
+     * @param array<int, array{role?: string, content?: string}> $history
+     *
+     * @return array<int, array{role: string, parts: array<int, array{text: mixed}>}>
+     */
+    public function buildContents(string $message, array $history): array
+    {
+        $contents = [];
+
+        $recentHistory = array_slice($history, -10);
+        foreach ($recentHistory as $msg) {
+            $role = ($msg['role'] ?? '') === 'user' ? 'user' : 'model';
+            $contents[] = [
+                'role' => $role,
+                'parts' => [['text' => $msg['content']]],
+            ];
+        }
+
+        $contents[] = [
+            'role' => 'user',
+            'parts' => [['text' => $message]],
+        ];
+
+        return $contents;
+    }
+
+    /**
+     * @param array<int, array{role?: string, content?: string}> $history
+     *
+     * @return array<string, mixed>
+     */
+    public function buildPayload(string $message, array $history, string $systemPrompt = ''): array
+    {
+        $payload = [
+            'contents' => $this->buildContents($message, $history),
+            'generationConfig' => [
+                'temperature' => $this->temperature,
+                'topK' => 40,
+                'topP' => 0.95,
+                'maxOutputTokens' => $this->maxTokens,
+            ],
+        ];
+
+        if (!empty($systemPrompt)) {
+            $payload['systemInstruction'] = [
+                'parts' => [['text' => $systemPrompt]],
+            ];
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array{response: string, model: string, usage: array}|null
+     */
+    public function parseCompletionResponse(array $data, string $userMessage): ?array
+    {
+        if (!isset($data['candidates'][0]['content']['parts'][0]['text'])) {
+            return null;
+        }
+
+        $responseText = $data['candidates'][0]['content']['parts'][0]['text'];
+
+        return [
+            'response' => $responseText,
+            'model' => "Google Gemini {$this->model}",
+            'usage' => TokenUsage::fromGeminiUsage($data['usageMetadata'] ?? null, $userMessage, $responseText),
+        ];
+    }
+
+    /**
+     * @return array{response: string, model: string}
+     */
+    public function formatHttpError(int $httpCode, string $responseBody): array
+    {
+        $errorDetails = '';
+        $errorData = json_decode($responseBody, true);
+        if (isset($errorData['error']['message'])) {
+            $errorDetails = ': ' . $errorData['error']['message'];
+        } elseif (isset($errorData['error'])) {
+            $errorDetails = ': ' . json_encode($errorData['error']);
+        }
+
+        $errorMessage = "Error from Google AI API (HTTP {$httpCode})";
+        if ($httpCode === 404) {
+            $errorMessage .= ". Model '{$this->model}' not found or invalid. Please check:\n";
+            $errorMessage .= "1. The model name is correct (e.g., 'gemini-2.5-flash', 'gemini-2.5-pro')\n";
+            $errorMessage .= "2. The API key has access to the Gemini API\n";
+            $errorMessage .= '3. The Gemini API is enabled in your Google Cloud project';
+            if ($errorDetails) {
+                $errorMessage .= "\n\nDetails: " . $errorDetails;
+            }
+        } elseif ($httpCode === 401 || $httpCode === 403) {
+            $errorMessage .= '. Invalid or unauthorized API key. Please check your API key in settings.';
+            if ($errorDetails) {
+                $errorMessage .= "\n\nDetails: " . $errorDetails;
+            }
+        } else {
+            $errorMessage .= $errorDetails;
+        }
+
+        return [
+            'response' => $errorMessage,
+            'model' => 'Google Gemini (Error)',
+        ];
     }
 }

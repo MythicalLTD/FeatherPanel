@@ -90,14 +90,9 @@ class FileTransferController
         }
 
         $mode = ($data['mode'] ?? 'copy') === 'move' ? 'move' : 'copy';
-        $root = $this->cleanPath((string) ($data['root'] ?? '/'));
-        $destination = $this->cleanPath((string) ($data['destination'] ?? '/'));
-        $files = [];
-        foreach ((array) ($data['files'] ?? []) as $f) {
-            if (is_string($f) && $f !== '' && $f !== '.' && $f !== '..' && !str_contains($f, '/') && !str_contains($f, "\0")) {
-                $files[] = $f;
-            }
-        }
+        $root = CrossServerTransfer::cleanPath((string) ($data['root'] ?? '/'));
+        $destination = CrossServerTransfer::cleanPath((string) ($data['destination'] ?? '/'));
+        $files = CrossServerTransfer::normalizeFiles($data['files'] ?? []);
         if ($root === null || $destination === null || $files === [] || count($files) > 500) {
             return ApiResponse::error('Pick at least one file and valid folders', 'INVALID_TRANSFER', 400);
         }
@@ -167,17 +162,5 @@ class FileTransferController
         }
 
         return ApiResponse::success(['transfers' => FileTransfer::listRecentForUser((int) $user['id'])], 'Transfers fetched', 200);
-    }
-
-    private function cleanPath(string $path): ?string
-    {
-        $path = '/' . trim(str_replace('\\', '/', $path), '/');
-        foreach (explode('/', $path) as $seg) {
-            if ($seg === '..' || str_contains($seg, "\0")) {
-                return null;
-            }
-        }
-
-        return $path === '' ? '/' : $path;
     }
 }

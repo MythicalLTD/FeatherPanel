@@ -60,7 +60,7 @@ class Roundcube
         return dirname(__DIR__, 2) . '/public/webmail';
     }
 
-    private static function markerPath(): string
+    public static function markerPath(): string
     {
         return dirname(__DIR__, 2) . '/storage/config/' . self::INSTALLED_MARKER;
     }

@@ -79,13 +79,29 @@ class Image
         return $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
     }
 
-    public static function create(array $data): int | false
+    /** @var list<string> */
+    public const REQUIRED_CREATE_FIELDS = ['name', 'url'];
+
+    /**
+     * Pure required-field check for create payloads.
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function hasRequiredCreateFields(array $data): bool
     {
-        $required = ['name', 'url'];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || trim($data[$field]) === '') {
+        foreach (self::REQUIRED_CREATE_FIELDS as $field) {
+            if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
                 return false;
             }
+        }
+
+        return true;
+    }
+
+    public static function create(array $data): int | false
+    {
+        if (!self::hasRequiredCreateFields($data)) {
+            return false;
         }
 
         $pdo = Database::getPdoConnection();

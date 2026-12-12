@@ -62,14 +62,14 @@ class WingsTransferStatusController
             return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
         }
 
-        // Validate required fields
-        if (!isset($data['successful'])) {
+        $parsed = self::parseTransferStatusPayload($data);
+        if (!$parsed['ok']) {
             return ApiResponse::error('Missing required field: successful', 'MISSING_FIELD', 400);
         }
 
-        $successful = (bool) $data['successful'];
-        $error = $data['error'] ?? null;
-        $destinationNodeId = $data['node_id'] ?? null;
+        $successful = $parsed['successful'];
+        $error = $parsed['error'];
+        $destinationNodeId = $parsed['node_id'];
 
         // Find server by UUID
         $server = Server::getServerByUuid($uuid);
@@ -412,7 +412,29 @@ class WingsTransferStatusController
      *
      * @param array<string, mixed> $transfer
      */
-    private function shouldKeepBackupRowsAfterTransfer(array $transfer): bool
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array{ok: true, successful: bool, error: mixed, node_id: mixed}|array{ok: false}
+     */
+    public static function parseTransferStatusPayload(array $data): array
+    {
+        if (!isset($data['successful'])) {
+            return ['ok' => false];
+        }
+
+        return [
+            'ok' => true,
+            'successful' => (bool) $data['successful'],
+            'error' => $data['error'] ?? null,
+            'node_id' => $data['node_id'] ?? null,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $transfer
+     */
+    public static function shouldKeepBackupRowsAfterTransfer(array $transfer): bool
     {
         $metadata = $transfer['metadata'] ?? null;
         if (is_string($metadata)) {

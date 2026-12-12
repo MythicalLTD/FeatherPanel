@@ -140,12 +140,7 @@ class NodeBackupAgentRunner
             }
         }
 
-        $status = 'completed';
-        if ($failed > 0 && $ok > 0) {
-            $status = 'partial';
-        } elseif ($failed > 0 && $ok === 0) {
-            $status = 'failed';
-        }
+        $status = self::resolveRunStatus($ok, $failed);
 
         NodeBackupRun::updateRun($runId, [
             'status' => $status,
@@ -174,9 +169,7 @@ class NodeBackupAgentRunner
             // Scheduled runs must also expire objects belonging to nodes that
             // have since been removed from the policy. Manual runs pass an
             // explicit node snapshot and retain that scope restriction.
-            $allowedNodeUuids = $resolvedNodes === null
-                ? null
-                : array_values(array_filter(array_map(static fn (array $node): string => (string) ($node['uuid'] ?? $node['id'] ?? ''), $nodes)));
+            $allowedNodeUuids = self::retentionScopeNodeUuids($resolvedNodes, $nodes);
             (new NodeBackupRetentionService())->purgePolicyDestinations($policy, $allowedNodeUuids);
         } catch (\Throwable $e) {
             App::getInstance(true)->getLogger()->error('Node backup retention purge failed: ' . $e->getMessage());
@@ -227,12 +220,7 @@ class NodeBackupAgentRunner
             $bytes = filesize($archive) ?: (int) ($info['bytes'] ?? 0);
             $checksum = (string) ($info['checksum'] ?? '');
             $nodeUuid = (string) ($node['uuid'] ?? $node['id'] ?? 'node');
-            $remotePath = sprintf(
-                'wings/%s/%s_%s.tar.gz',
-                $nodeUuid,
-                gmdate('Ymd_His'),
-                $mode
-            );
+            $remotePath = self::buildRemoteArchivePath($nodeUuid, $mode);
 
             $primaryClient = DestinationFactory::fromRow($primary);
             $primaryClient->upload($archive, $remotePath);
@@ -278,5 +266,53 @@ class NodeBackupAgentRunner
         }
 
         throw new \RuntimeException('Timed out waiting for node backup ' . $uuid);
+    }
+
+    /**
+     * Aggregate per-node outcomes into a run status.
+     */
+    public static function resolveRunStatus(int $ok, int $failed): string
+    {
+        if ($failed > 0 && $ok > 0) {
+            return 'partial';
+        }
+        if ($failed > 0 && $ok === 0) {
+            return 'failed';
+        }
+
+        return 'completed';
+    }
+
+    /**
+     * Destination object key for a Wings node archive.
+     */
+    public static function buildRemoteArchivePath(string $nodeUuid, string $mode, ?int $now = null): string
+    {
+        return sprintf(
+            'wings/%s/%s_%s.tar.gz',
+            $nodeUuid,
+            gmdate('Ymd_His', $now ?? time()),
+            $mode
+        );
+    }
+
+    /**
+     * Manual runs restrict retention purge to the resolved node snapshot; scheduled runs pass null.
+     *
+     * @param list<array<string, mixed>>|null $resolvedNodes
+     * @param list<array<string, mixed>> $nodes
+     *
+     * @return list<string>|null
+     */
+    public static function retentionScopeNodeUuids(?array $resolvedNodes, array $nodes): ?array
+    {
+        if ($resolvedNodes === null) {
+            return null;
+        }
+
+        return array_values(array_filter(array_map(
+            static fn (array $node): string => (string) ($node['uuid'] ?? $node['id'] ?? ''),
+            $nodes
+        )));
     }
 }

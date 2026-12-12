@@ -26,6 +26,38 @@ use App\Mail\templates\TicketAdminAlert;
 
 class TicketAdminNotifier
 {
+    /** @var list<string> */
+    public const SUPPORTED_EVENTS = ['new_ticket', 'user_reply'];
+
+    public static function isSupportedEvent(string $event): bool
+    {
+        return in_array($event, self::SUPPORTED_EVENTS, true);
+    }
+
+    /**
+     * Build the staff ticket URL and owner label used in admin alert emails.
+     *
+     * @param array<string, mixed> $ticket
+     * @param array<string, mixed>|null $ticketOwner
+     *
+     * @return array{ticket_title: string, ticket_uuid: string, ticket_url: string, ticket_owner: string}
+     */
+    public static function formatAlertFields(array $ticket, string $appUrl, ?array $ticketOwner = null): array
+    {
+        $ticketTitle = (string) ($ticket['title'] ?? 'Support ticket');
+        $ticketUuid = (string) ($ticket['uuid'] ?? '');
+        $ownerLabel = $ticketOwner
+            ? trim(($ticketOwner['username'] ?? '') . ' (' . ($ticketOwner['email'] ?? '') . ')')
+            : 'Unknown user';
+
+        return [
+            'ticket_title' => $ticketTitle,
+            'ticket_uuid' => $ticketUuid,
+            'ticket_url' => rtrim($appUrl, '/') . '/admin/tickets/' . $ticketUuid,
+            'ticket_owner' => $ownerLabel !== '' ? $ownerLabel : 'Unknown user',
+        ];
+    }
+
     /**
      * Notify staff with ticket view permission about a new ticket or user reply.
      *
@@ -35,7 +67,7 @@ class TicketAdminNotifier
      */
     public static function notify(array $ticket, string $event, string $actorUuid = ''): void
     {
-        if (!in_array($event, ['new_ticket', 'user_reply'], true)) {
+        if (!self::isSupportedEvent($event)) {
             return;
         }
 
@@ -60,18 +92,12 @@ class TicketAdminNotifier
             return;
         }
 
-        $ticketTitle = (string) ($ticket['title'] ?? 'Support ticket');
-        $ticketUuid = (string) ($ticket['uuid'] ?? '');
-        $ticketUrl = $appUrl . '/admin/tickets/' . $ticketUuid;
-
         $ticketOwner = null;
         if (!empty($ticket['user_uuid'])) {
             $ticketOwner = User::getUserByUuid((string) $ticket['user_uuid']);
         }
 
-        $ownerLabel = $ticketOwner
-            ? trim(($ticketOwner['username'] ?? '') . ' (' . ($ticketOwner['email'] ?? '') . ')')
-            : 'Unknown user';
+        $fields = self::formatAlertFields($ticket, $appUrl, $ticketOwner);
 
         foreach ($admins as $admin) {
             if ($actorUuid !== '' && ($admin['uuid'] ?? '') === $actorUuid) {
@@ -89,10 +115,10 @@ class TicketAdminNotifier
                 'app_support_url' => $supportUrl,
                 'enabled' => $smtpEnabled,
                 'event' => $event,
-                'ticket_title' => $ticketTitle,
-                'ticket_uuid' => $ticketUuid,
-                'ticket_url' => $ticketUrl,
-                'ticket_owner' => $ownerLabel,
+                'ticket_title' => $fields['ticket_title'],
+                'ticket_uuid' => $fields['ticket_uuid'],
+                'ticket_url' => $fields['ticket_url'],
+                'ticket_owner' => $fields['ticket_owner'],
                 'open_tickets_count' => (string) \App\Chat\Ticket::getGlobalOpenTicketsCount(),
             ]);
         }

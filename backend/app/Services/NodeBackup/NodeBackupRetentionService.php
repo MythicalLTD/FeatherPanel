@@ -27,6 +27,79 @@ use App\Chat\NodeBackupDestination;
 class NodeBackupRetentionService
 {
     /**
+     * Unix cutoff for objects older than $days. Null when retention is disabled.
+     */
+    public static function retentionCutoffUnix(int $days, ?int $now = null): ?int
+    {
+        if ($days <= 0) {
+            return null;
+        }
+
+        return ($now ?? time()) - ($days * 86400);
+    }
+
+    /**
+     * Resolve mtime for a listed object: use stored mtime, else YYYYMMDD_HHMMSS in the path.
+     *
+     * @param array{path?: string, mtime?: int|string}|array<string, mixed> $obj
+     */
+    public static function resolveObjectMtime(array $obj): int
+    {
+        $mtime = (int) ($obj['mtime'] ?? 0);
+        if ($mtime > 0) {
+            return $mtime;
+        }
+        $path = (string) ($obj['path'] ?? '');
+        if ($path !== '' && preg_match('/(\d{8}_\d{6})/', $path, $m)) {
+            $parsed = \DateTimeImmutable::createFromFormat('Ymd_His', $m[1], new \DateTimeZone('UTC'));
+            if ($parsed) {
+                return $parsed->getTimestamp();
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Whether a remote object path is under wings/ and allowed by the optional node UUID filter.
+     *
+     * @param list<string>|null $allowedNodeUuids
+     */
+    public static function pathEligibleForPurge(string $path, ?array $allowedNodeUuids = null): bool
+    {
+        if ($path === '' || !str_contains($path, 'wings/')) {
+            return false;
+        }
+        if ($allowedNodeUuids === null) {
+            return true;
+        }
+        foreach ($allowedNodeUuids as $nodeUuid) {
+            if (str_starts_with($path, 'wings/' . $nodeUuid . '/')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Pure retention decision for one listed object.
+     *
+     * @param array{path?: string, mtime?: int|string}|array<string, mixed> $obj
+     * @param list<string>|null $allowedNodeUuids
+     */
+    public static function shouldPurgeObject(array $obj, int $cutoffUnix, ?array $allowedNodeUuids = null): bool
+    {
+        $path = (string) ($obj['path'] ?? '');
+        if (!self::pathEligibleForPurge($path, $allowedNodeUuids)) {
+            return false;
+        }
+        $mtime = self::resolveObjectMtime($obj);
+
+        return $mtime > 0 && $mtime < $cutoffUnix;
+    }
+
+    /**
      * @param array<string, mixed> $policy
      * @param list<string>|null $allowedNodeUuids
      *
@@ -35,10 +108,10 @@ class NodeBackupRetentionService
     public function purgePolicyDestinations(array $policy, ?array $allowedNodeUuids = null): array
     {
         $days = (int) ($policy['retention_days'] ?? 90);
-        if ($days <= 0) {
+        $cutoff = self::retentionCutoffUnix($days);
+        if ($cutoff === null) {
             return ['deleted' => 0, 'errors' => []];
         }
-        $cutoff = time() - ($days * 86400);
         $deleted = 0;
         $errors = [];
 
@@ -56,34 +129,11 @@ class NodeBackupRetentionService
             try {
                 $client = DestinationFactory::fromRow($row);
                 foreach ($client->listObjects('wings/') as $obj) {
-                    $mtime = (int) ($obj['mtime'] ?? 0);
-                    $path = (string) ($obj['path'] ?? '');
-                    if ($path === '' || !str_contains($path, 'wings/')) {
+                    if (!self::shouldPurgeObject($obj, $cutoff, $allowedNodeUuids)) {
                         continue;
                     }
-                    if ($allowedNodeUuids !== null) {
-                        $matchesAllowedNode = false;
-                        foreach ($allowedNodeUuids as $nodeUuid) {
-                            if (str_starts_with($path, 'wings/' . $nodeUuid . '/')) {
-                                $matchesAllowedNode = true;
-                                break;
-                            }
-                        }
-                        if (!$matchesAllowedNode) {
-                            continue;
-                        }
-                    }
-                    // Prefer embedded timestamp in filename YYYYMMDD_HHMMSS
-                    if ($mtime <= 0 && preg_match('/(\d{8}_\d{6})/', $path, $m)) {
-                        $parsed = \DateTimeImmutable::createFromFormat('Ymd_His', $m[1], new \DateTimeZone('UTC'));
-                        if ($parsed) {
-                            $mtime = $parsed->getTimestamp();
-                        }
-                    }
-                    if ($mtime > 0 && $mtime < $cutoff) {
-                        $client->delete($path);
-                        ++$deleted;
-                    }
+                    $client->delete((string) ($obj['path'] ?? ''));
+                    ++$deleted;
                 }
             } catch (\Throwable $e) {
                 $errors[] = 'destination ' . $destId . ': ' . $e->getMessage();

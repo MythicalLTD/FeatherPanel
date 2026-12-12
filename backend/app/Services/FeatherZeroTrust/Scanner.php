@@ -54,6 +54,53 @@ class Scanner
     }
 
     /**
+     * Whether a file path matches any ignored path prefix/substring policy.
+     *
+     * @param array<int, string> $ignoredPaths
+     */
+    public static function isIgnoredPath(string $filePath, array $ignoredPaths): bool
+    {
+        $relativePath = ltrim($filePath, '/');
+
+        foreach ($ignoredPaths as $ignoredPath) {
+            if (!is_string($ignoredPath) || $ignoredPath === '') {
+                continue;
+            }
+            if (strpos($relativePath, $ignoredPath) === 0 || strpos($filePath, $ignoredPath) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<int, string> $ignoredFiles
+     */
+    public static function isIgnoredFileName(string $fileName, array $ignoredFiles): bool
+    {
+        return in_array($fileName, $ignoredFiles, true);
+    }
+
+    /**
+     * @param array<int, string> $ignoredExtensions
+     */
+    public static function isIgnoredExtension(string $fileName, array $ignoredExtensions): bool
+    {
+        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+        $ignoredExts = array_map('strtolower', array_map(static function ($ext) {
+            return ltrim((string) $ext, '.');
+        }, $ignoredExtensions));
+
+        return in_array($extension, $ignoredExts, true);
+    }
+
+    public static function exceedsMaxFileSize(int $fileSize, int $maxFileSize): bool
+    {
+        return $fileSize > $maxFileSize;
+    }
+
+    /**
      * Scan a server for suspicious files.
      *
      * @param string $serverUuid Server UUID
@@ -153,17 +200,7 @@ class Scanner
                 // Get configuration for ignored patterns
                 $configData = $this->config->getAll();
 
-                // Check ignored paths
-                $relativePath = ltrim(str_replace('/', '/', $filePath), '/');
-                $isIgnoredPath = false;
-                foreach ($configData['ignored_paths'] as $ignoredPath) {
-                    if (strpos($relativePath, $ignoredPath) === 0 || strpos($filePath, $ignoredPath) !== false) {
-                        $isIgnoredPath = true;
-                        break;
-                    }
-                }
-
-                if ($isIgnoredPath) {
+                if (self::isIgnoredPath($filePath, $configData['ignored_paths'] ?? [])) {
                     continue;
                 }
 
@@ -176,23 +213,15 @@ class Scanner
                     continue;
                 }
 
-                // Check ignored files
-                if (in_array($fileName, $configData['ignored_files'], true)) {
+                if (self::isIgnoredFileName($fileName, $configData['ignored_files'] ?? [])) {
                     continue;
                 }
 
-                // Check ignored extensions
-                $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-                $ignoredExts = array_map('strtolower', array_map(function ($ext) {
-                    return ltrim($ext, '.');
-                }, $configData['ignored_extensions']));
-
-                if (in_array($extension, $ignoredExts, true)) {
+                if (self::isIgnoredExtension($fileName, $configData['ignored_extensions'] ?? [])) {
                     continue;
                 }
 
-                // Skip files that are too large
-                if ($fileSize > $this->maxFileSize) {
+                if (self::exceedsMaxFileSize($fileSize, $this->maxFileSize)) {
                     continue;
                 }
 

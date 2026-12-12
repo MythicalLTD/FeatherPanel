@@ -391,14 +391,8 @@ class UserAnalytics
         ");
         $previous30Days = (int) $stmt->fetchColumn();
 
-        // Calculate growth rates
-        $growthRate7d = $previous7Days > 0
-            ? round((($last7Days - $previous7Days) / $previous7Days) * 100, 2)
-            : ($last7Days > 0 ? 100 : 0);
-
-        $growthRate30d = $previous30Days > 0
-            ? round((($last30Days - $previous30Days) / $previous30Days) * 100, 2)
-            : ($last30Days > 0 ? 100 : 0);
+        $growthRate7d = self::growthRatePercent($last7Days, $previous7Days);
+        $growthRate30d = self::growthRatePercent($last30Days, $previous30Days);
 
         return [
             'last_7_days' => $last7Days,
@@ -408,6 +402,18 @@ class UserAnalytics
             'previous_30_days' => $previous30Days,
             'growth_rate_30d' => $growthRate30d,
         ];
+    }
+
+    /**
+     * Percent change current vs previous period. No previous samples: 100% if any growth, else 0.
+     */
+    public static function growthRatePercent(int $current, int $previous): float|int
+    {
+        if ($previous > 0) {
+            return round((($current - $previous) / $previous) * 100, 2);
+        }
+
+        return $current > 0 ? 100 : 0;
     }
 
     /**

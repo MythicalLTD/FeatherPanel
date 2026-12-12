@@ -252,12 +252,12 @@ PHP;
         }
     }
 
-    private static function getInstalledMarkerPath(): string
+    public static function getInstalledMarkerPath(): string
     {
         return dirname(__DIR__, 2) . '/storage/config/' . self::INSTALLED_MARKER;
     }
 
-    private static function hasInstalledMarker(): bool
+    public static function hasInstalledMarker(): bool
     {
         return is_file(self::getInstalledMarkerPath());
     }
