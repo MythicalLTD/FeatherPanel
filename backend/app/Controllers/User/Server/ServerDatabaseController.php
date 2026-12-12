@@ -28,9 +28,13 @@ use OpenApi\Attributes as OA;
 use App\Chat\DatabaseInstance;
 use App\Helpers\ServerGateway;
 use App\Helpers\RemoteDatabaseProvisioner;
+use App\Services\FeatherNest\FeatherNestHost;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\FeatherNest\FeatherNestClient;
 use App\Plugins\Events\Events\ServerDatabaseEvent;
+use App\Services\FeatherNest\FeatherNestException;
+use App\Services\FeatherNest\FeatherNestInstances;
 
 #[OA\Schema(
     schema: 'ServerDatabase',
@@ -218,11 +222,11 @@ class ServerDatabaseController
         $total = count($serverDatabases);
         $offset = ($page - 1) * $perPage;
         $serverDatabases = array_slice($serverDatabases, $offset, $perPage);
+        $hostCache = [];
         foreach ($serverDatabases as &$database) {
-            $databaseHost = DatabaseInstance::getDatabaseById((int) ($database['database_host_id'] ?? 0));
-            if ($databaseHost) {
-                $database['database_host'] = DatabaseInstance::getDatabaseHostname($databaseHost);
-            }
+            $hostId = (int) ($database['database_host_id'] ?? 0);
+            $hostCache[$hostId] ??= DatabaseInstance::getDatabaseById($hostId);
+            $this->applyConnectionHost($database, $hostCache[$hostId], false);
         }
         unset($database);
 
@@ -319,9 +323,7 @@ class ServerDatabaseController
         }
 
         $databaseHost = DatabaseInstance::getDatabaseById((int) ($database['database_host_id'] ?? 0));
-        if ($databaseHost) {
-            $database['database_host'] = DatabaseInstance::getDatabaseHostname($databaseHost);
-        }
+        $this->applyConnectionHost($database, $databaseHost, true, $canViewPassword);
 
         // Get node information
         $node = Node::getNodeById($server['node_id']);
@@ -427,6 +429,10 @@ class ServerDatabaseController
                 'DATABASE_HOST_NODE_MISMATCH',
                 400
             );
+        }
+
+        if (FeatherNestHost::isFeatherNest($databaseHost)) {
+            return $this->createFeatherNestInstance($request, $server, $databaseHost, $body);
         }
 
         // Check if database type is supported
@@ -733,8 +739,8 @@ class ServerDatabaseController
         }
 
         try {
-            // Delete database and user from the database host
-            $this->deleteDatabaseFromHost($databaseHost, $database['database'], $database['username']);
+            // Delete database and user from the database host (or the instance from its FeatherNest node)
+            $this->removeFromHost($databaseHost, $database);
 
             // Delete server database record
             if (!ServerDatabase::deleteServerDatabase($databaseId)) {
@@ -904,7 +910,7 @@ class ServerDatabaseController
                     continue;
                 }
 
-                $this->deleteDatabaseFromHost($databaseHost, $database['database'], $database['username']);
+                $this->removeFromHost($databaseHost, $database);
 
                 if (!ServerDatabase::deleteServerDatabase($databaseId)) {
                     $failed[] = [
@@ -1009,7 +1015,8 @@ class ServerDatabaseController
         // Hosts available for this server: global (all nodes) + hosts for this server's node
         $databaseHosts = DatabaseInstance::getDatabasesForServerNode((int) $server['node_id']);
 
-        return ApiResponse::success($databaseHosts);
+        // Host credentials (and FeatherNest node tokens) are for the panel only.
+        return ApiResponse::success(array_map([FeatherNestHost::class, 'publicHostView'], $databaseHosts));
     }
 
     /**
@@ -1167,7 +1174,9 @@ class ServerDatabaseController
         try {
             $token = \App\Helpers\DatabaseSignonToken::mint([
                 'db' => $database['database'],
-                'host' => \App\Helpers\DatabaseSignonToken::backendHost($databaseHost),
+                'host' => FeatherNestInstances::isNestRow($database)
+                    ? (string) $database['database_host']
+                    : \App\Helpers\DatabaseSignonToken::backendHost($databaseHost),
                 'port' => (int) ($database['database_port'] ?? $databaseHost['database_port'] ?? 3306),
                 'user' => $database['username'],
                 'pass' => $database['password'],
@@ -1811,12 +1820,128 @@ class ServerDatabaseController
      *
      * @return array Connection test result
      */
+    /**
+     * Create a dedicated instance on a FeatherNest node.
+     *
+     * @param array<string, mixed> $server
+     * @param array<string, mixed> $databaseHost
+     * @param array<string, mixed> $body
+     */
+    private function createFeatherNestInstance(Request $request, array $server, array $databaseHost, array $body): Response
+    {
+        $settings = FeatherNestHost::settings($databaseHost);
+        $engine = isset($body['engine']) && is_string($body['engine']) ? $body['engine'] : ($settings['engines'][0] ?? '');
+        if (!in_array($engine, FeatherNestHost::ENGINES, true)) {
+            return ApiResponse::error('Engine must be one of ' . implode(', ', $settings['engines']), 'INVALID_ENGINE', 400);
+        }
+
+        try {
+            $database = FeatherNestInstances::provision($server, $databaseHost, $engine, trim((string) $body['database_name']));
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'INVALID_DATABASE_REQUEST', 400);
+        } catch (FeatherNestException $e) {
+            App::getInstance(true)->getLogger()->error('FeatherNest create failed: ' . $e->getMessage());
+
+            return ApiResponse::error('Failed to create database: ' . $e->getMessage(), 'CREATION_FAILED', $e->httpStatus());
+        } catch (\Throwable $e) {
+            App::getInstance(true)->getLogger()->error('FeatherNest create failed: ' . $e->getMessage());
+
+            return ApiResponse::error('Failed to create database: ' . $e->getMessage(), 'CREATION_FAILED', 500);
+        }
+
+        $user = $request->attributes->get('user');
+        $node = Node::getNodeById($server['node_id']);
+        if ($node) {
+            $this->logActivity($server, $node, 'database_created', [
+                'database_id' => (int) $database['id'],
+                'database_name' => $database['database'],
+                'username' => $database['username'],
+                'database_host_name' => $databaseHost['name'],
+                'engine' => $engine,
+            ], $user);
+        }
+
+        global $eventManager;
+        if (isset($eventManager) && $eventManager !== null) {
+            $eventManager->emit(
+                ServerDatabaseEvent::onServerDatabaseCreated(),
+                [
+                    'user_uuid' => $user['uuid'],
+                    'server_uuid' => $server['uuid'],
+                    'database_id' => (int) $database['id'],
+                ]
+            );
+        }
+
+        return ApiResponse::success([
+            'id' => (int) $database['id'],
+            'database_name' => $database['database'],
+            'username' => $database['username'],
+            'password' => $database['password'],
+            'feathernest' => FeatherNestInstances::view($database, $databaseHost, true),
+            'message' => 'Database created successfully',
+        ]);
+    }
+
+    /**
+     * Drop the database from a shared host, or remove the instance from its FeatherNest node.
+     *
+     * @param array<string, mixed> $databaseHost
+     * @param array<string, mixed> $database
+     */
+    private function removeFromHost(array $databaseHost, array $database): void
+    {
+        if (FeatherNestInstances::isNestRow($database)) {
+            FeatherNestInstances::destroy($database, $databaseHost);
+
+            return;
+        }
+        $this->deleteDatabaseFromHost($databaseHost, $database['database'], $database['username']);
+    }
+
+    /**
+     * Set the hostname users connect to and, for FeatherNest instances, add the instance view.
+     *
+     * @param array<string, mixed> $database
+     * @param array<string, mixed>|null $databaseHost
+     */
+    private function applyConnectionHost(array &$database, ?array $databaseHost, bool $live, bool $showPassword = false): void
+    {
+        if (!$databaseHost) {
+            return;
+        }
+        if (!FeatherNestInstances::isNestRow($database)) {
+            $database['database_host'] = DatabaseInstance::getDatabaseHostname($databaseHost);
+
+            return;
+        }
+        $database['database_host'] = FeatherNestHost::connectionHost($database, $databaseHost);
+        $liveData = null;
+        if ($live) {
+            try {
+                $liveData = FeatherNestClient::forHost($databaseHost, 10)->getInstance((string) $database['nest_instance_id']);
+            } catch (FeatherNestException $e) {
+                $liveData = ['state' => 'unknown', 'state_reason' => $e->getMessage()];
+            }
+        }
+        $database['feathernest'] = FeatherNestInstances::view($database, $databaseHost, $showPassword, $liveData);
+    }
+
     private function testDatabaseConnection(array $databaseHost): array
     {
         $startTime = microtime(true);
 
         try {
             switch ($databaseHost['database_type']) {
+                case FeatherNestHost::TYPE:
+                    FeatherNestClient::forHost($databaseHost, 10)->system();
+
+                    return [
+                        'success' => true,
+                        'message' => 'FeatherNest node is reachable',
+                        'response_time' => round((microtime(true) - $startTime) * 1000, 2),
+                    ];
+
                 case 'mysql':
                 case 'mariadb':
                     return $this->testPDOConnection(

@@ -24,6 +24,8 @@ use App\Chat\ServerDatabase;
 use App\Chat\DatabaseInstance;
 use App\Helpers\RemoteDatabaseProvisioner;
 use App\Plugins\Events\Events\ServerEvent;
+use App\Services\FeatherNest\FeatherNestHost;
+use App\Services\FeatherNest\FeatherNestInstances;
 
 /**
  * Tool to create a database for a server.
@@ -144,6 +146,39 @@ class CreateDatabaseTool implements ToolInterface
             $databaseName = 'db_' . time();
         }
         $databaseName = $this->normalizeDatabaseName((string) $databaseName, (int) $server['id']);
+
+        if (FeatherNestHost::isFeatherNest($databaseHost)) {
+            $engines = FeatherNestHost::settings($databaseHost)['engines'];
+            $engine = (string) ($params['engine'] ?? ($engines[0] ?? 'mariadb'));
+            try {
+                $row = FeatherNestInstances::provision($server, $databaseHost, $engine, $databaseName);
+            } catch (\Throwable $e) {
+                return [
+                    'error' => 'Failed to create database instance: ' . $e->getMessage(),
+                    'success' => false,
+                ];
+            }
+
+            global $eventManager;
+            if (isset($eventManager) && $eventManager !== null) {
+                $eventManager->emit(
+                    ServerEvent::onServerDatabaseCreated(),
+                    [
+                        'user_uuid' => $user['uuid'],
+                        'server_uuid' => $server['uuid'],
+                        'database_id' => (int) $row['id'],
+                    ]
+                );
+            }
+
+            return [
+                'success' => true,
+                'database_id' => (int) $row['id'],
+                'database_name' => $row['database'],
+                'engine' => $engine,
+                'action_type' => 'create_database',
+            ];
+        }
 
         // Generate full database name: s{server_id}_{database_name}
         $fullDatabaseName = 's' . $server['id'] . '_' . $databaseName;

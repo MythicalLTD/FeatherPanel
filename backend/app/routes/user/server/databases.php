@@ -22,6 +22,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouteCollection;
 use App\Controllers\User\Server\ServerDatabaseController;
 use App\Controllers\User\Server\ServerDatabaseBrowserController;
+use App\Controllers\User\Server\ServerDatabaseInstanceController;
 
 return function (RouteCollection $routes): void {
     // Get all databases for a server
@@ -468,4 +469,44 @@ return function (RouteCollection $routes): void {
         Rate::perMinute(60), // Default: Admin can override in ratelimit.json
         'user-server-databases-browser'
     );
+
+    // Dedicated FeatherNest instances: state, power, password, logs, backups, restore.
+    $instanceRoutes = [
+        ['session-server-databases-instance', '', ['GET'], 60, 'show', false],
+        ['session-server-databases-instance-power', '/power', ['POST'], 20, 'power', false],
+        ['session-server-databases-instance-rotate-password', '/rotate-password', ['POST'], 5, 'rotatePassword', false],
+        ['session-server-databases-instance-logs', '/logs', ['GET'], 60, 'logs', false],
+        ['session-server-databases-instance-backups', '/backups', ['GET'], 60, 'backups', false],
+        ['session-server-databases-instance-backups-create', '/backups', ['POST'], 5, 'createBackup', false],
+        ['session-server-databases-instance-backups-delete', '/backups/{backupId}', ['DELETE'], 20, 'deleteBackup', true],
+        ['session-server-databases-instance-backups-restore', '/backups/{backupId}/restore', ['POST'], 5, 'restore', true],
+        ['session-server-databases-instance-backups-download', '/backups/{backupId}/download', ['GET'], 10, 'downloadBackup', true],
+    ];
+    foreach ($instanceRoutes as [$name, $suffix, $methods, $perMinute, $action, $withBackup]) {
+        App::getInstance(true)->registerServerRoute(
+            $routes,
+            $name,
+            '/api/user/servers/{uuidShort}/databases/{databaseId}/instance' . $suffix,
+            function (Request $request, array $args) use ($action, $withBackup) {
+                $server = ServerDatabaseBrowserController::serverFromArgs($args);
+                if ($server === null) {
+                    return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+                }
+                $databaseId = $args['databaseId'] ?? null;
+                if (!is_numeric($databaseId) || (int) $databaseId <= 0) {
+                    return ApiResponse::error('Missing or invalid database ID', 'INVALID_DATABASE_ID', 400);
+                }
+                $controller = new ServerDatabaseInstanceController();
+                if ($withBackup) {
+                    return $controller->{$action}($request, $server, (int) $databaseId, (string) ($args['backupId'] ?? ''));
+                }
+
+                return $controller->{$action}($request, $server, (int) $databaseId);
+            },
+            'uuidShort',
+            $methods,
+            Rate::perMinute($perMinute), // Default: Admin can override in ratelimit.json
+            'user-server-databases-instance'
+        );
+    }
 };

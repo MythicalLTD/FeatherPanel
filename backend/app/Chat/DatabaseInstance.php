@@ -43,6 +43,7 @@ class DatabaseInstance
         'database_password',
         'database_host',
         'database_subdomain',
+        'feathernest_settings',
     ];
 
     /**
@@ -91,7 +92,7 @@ class DatabaseInstance
                     return false;
                 }
             } elseif ($field === 'database_type') {
-                $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse'];
+                $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', 'feathernest'];
                 if (!in_array($data[$field], $allowedTypes)) {
                     $sanitizedData = self::sanitizeDataForLogging($data);
                     App::getInstance(true)->getLogger()->error('Invalid database_type: ' . $data[$field] . ' for database: ' . $data['name'] . ' with data: ' . json_encode($sanitizedData));
@@ -150,6 +151,12 @@ class DatabaseInstance
         $insert = [];
         foreach ($fields as $field) {
             $insert[$field] = $data[$field] ?? null;
+        }
+
+        // FeatherNest node settings (JSON)
+        if (array_key_exists('feathernest_settings', $data)) {
+            $fields[] = 'feathernest_settings';
+            $insert['feathernest_settings'] = self::encodeSettings($data['feathernest_settings']);
         }
 
         // Add optional custom database subdomain (display hostname)
@@ -397,7 +404,7 @@ class DatabaseInstance
 
         // Validate database_type if provided
         if (isset($data['database_type'])) {
-            $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse'];
+            $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', 'feathernest'];
             if (!in_array($data['database_type'], $allowedTypes)) {
                 App::getInstance(true)->getLogger()->error('Invalid database_type: ' . $data['database_type'] . ' for database update with data: ' . \App\Helpers\LogRedactor::json($data));
 
@@ -423,6 +430,10 @@ class DatabaseInstance
             App::getInstance(true)->getLogger()->error('Invalid database_subdomain: ' . $data['database_subdomain'] . ' for database update with data: ' . json_encode(self::sanitizeDataForLogging($data)));
 
             return false;
+        }
+
+        if (array_key_exists('feathernest_settings', $data)) {
+            $data['feathernest_settings'] = self::encodeSettings($data['feathernest_settings']);
         }
 
         // Filter data to only include allowed fields
@@ -559,7 +570,8 @@ class DatabaseInstance
             SELECT d.*, wn.name as web_node_name
             FROM ' . self::$table . ' d
             LEFT JOIN featherpanel_web_nodes wn ON d.web_node_id = wn.id
-            WHERE d.web_node_id IS NULL OR d.web_node_id = :web_node_id
+            WHERE (d.web_node_id IS NULL OR d.web_node_id = :web_node_id)
+              AND d.database_type <> \'feathernest\'
             ORDER BY d.name ASC
         ');
         $stmt->execute(['web_node_id' => $webNodeId]);
@@ -681,6 +693,21 @@ class DatabaseInstance
     /**
      * Decrypt sensitive fields for application usage.
      */
+    /**
+     * Store FeatherNest settings as JSON (accepts an array or a JSON string).
+     */
+    private static function encodeSettings(mixed $settings): ?string
+    {
+        if ($settings === null || $settings === '') {
+            return null;
+        }
+        if (is_string($settings)) {
+            $settings = json_decode($settings, true);
+        }
+
+        return is_array($settings) ? (string) json_encode(\App\Services\FeatherNest\FeatherNestHost::normalizeSettings($settings)) : null;
+    }
+
     private static function decryptSensitiveFields(array $row): array
     {
         try {
