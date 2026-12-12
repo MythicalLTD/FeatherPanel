@@ -40,14 +40,9 @@ class OverviewAnalytics
 
         $from = $from->setTime(0, 0);
         $to = $to->setTime(0, 0);
-        $days = (int) $from->diff($to)->days + 1;
-        $prevFrom = $from->modify('-' . $days . ' days');
-
-        $range = [
-            'start' => $from->format('Y-m-d H:i:s'),
-            'end' => $to->modify('+1 day')->format('Y-m-d H:i:s'),
-            'prev_start' => $prevFrom->format('Y-m-d H:i:s'),
-        ];
+        $range = self::buildRange($from, $to);
+        $days = $range['days'];
+        $prevFrom = new \DateTimeImmutable($range['prev_start']);
         $bucket = $days <= 62 ? 'day' : ($days <= 366 ? 'week' : 'month');
 
         $modules = [
@@ -392,15 +387,46 @@ class OverviewAnalytics
             }
         }
 
-        $list = array_values($users);
-        usort($list, static function (array $a, array $b): int {
+        return self::rankConsumers(array_values($users), $limit);
+    }
+
+    /**
+     * Inclusive calendar range plus previous-period start (same length), midnight-normalized.
+     *
+     * @return array{start: string, end: string, prev_start: string, days: int}
+     */
+    public static function buildRange(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $from = $from->setTime(0, 0);
+        $to = $to->setTime(0, 0);
+        $days = (int) $from->diff($to)->days + 1;
+        $prevFrom = $from->modify('-' . $days . ' days');
+
+        return [
+            'start' => $from->format('Y-m-d H:i:s'),
+            'end' => $to->modify('+1 day')->format('Y-m-d H:i:s'),
+            'prev_start' => $prevFrom->format('Y-m-d H:i:s'),
+            'days' => $days,
+        ];
+    }
+
+    /**
+     * Rank merged consumers by memory, then by total resource counts.
+     *
+     * @param list<array{uuid: string, username: string, avatar: ?string, servers: int, webspaces: int, vds: int, memory: int, disk: int}> $users
+     *
+     * @return list<array{uuid: string, username: string, avatar: ?string, servers: int, webspaces: int, vds: int, memory: int, disk: int}>
+     */
+    private static function rankConsumers(array $users, int $limit): array
+    {
+        usort($users, static function (array $a, array $b): int {
             $ca = $a['servers'] + $a['webspaces'] + $a['vds'];
             $cb = $b['servers'] + $b['webspaces'] + $b['vds'];
 
             return [$b['memory'], $cb] <=> [$a['memory'], $ca];
         });
 
-        return array_slice($list, 0, $limit);
+        return array_slice($users, 0, max(0, $limit));
     }
 
     /**

@@ -115,6 +115,19 @@ export interface AppSettings {
     /** Admin-only: gates Container Shell (docker exec) lifecycle steps. Default off (security). */
     server_lifecycle_hooks_container_shell_enabled: string;
     file_trash_enabled: string;
+    /** Feature flags (on unless an admin switches them off). */
+    node_viewer_enabled?: string;
+    node_daemon_health_enabled?: string;
+    node_diagnostics_enabled?: string;
+    node_system_logs_enabled?: string;
+    user_node_viewer_enabled?: string;
+    server_database_browser_enabled?: string;
+    server_file_history_enabled?: string;
+    server_file_collaboration_enabled?: string;
+    server_command_snippets_enabled?: string;
+    server_crash_history_enabled?: string;
+    teams_enabled?: string;
+    server_groups_enabled?: string;
     file_trash_max_size_mb: string;
     file_trash_retention_days: string;
     /** Daily traffic stats and quotas per server (needs FeatherWings). */

@@ -93,23 +93,19 @@ class WingsImportStatusController
             return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
         }
 
-        // Validate required fields
-        if (!isset($data['successful'])) {
-            return ApiResponse::error('Missing required field: successful', 'MISSING_FIELD', 400);
+        $parsed = self::parseImportPayload($data);
+        if (!$parsed['ok']) {
+            $code = $parsed['code'] ?? 'MISSING_FIELD';
+
+            return ApiResponse::error(
+                $code === 'INVALID_ERROR_FIELD' ? 'Error field must be a string' : 'Missing required field: successful',
+                $code,
+                400
+            );
         }
 
-        // Validate error field if present
-        if (isset($data['error']) && !is_string($data['error'])) {
-            return ApiResponse::error('Error field must be a string', 'INVALID_ERROR_FIELD', 400);
-        }
-
-        $successful = (bool) $data['successful'];
-        $error = isset($data['error']) ? trim($data['error']) : null;
-
-        // Limit error message length (sanitization)
-        if ($error && strlen($error) > 1000) {
-            $error = substr($error, 0, 1000);
-        }
+        $successful = $parsed['successful'];
+        $error = $parsed['error'];
 
         // Get Wings authentication attributes from request
         $tokenId = $request->attributes->get('wings_token_id');
@@ -307,5 +303,38 @@ class WingsImportStatusController
         }
 
         return ApiResponse::success(['endpoint' => 'import_status'], 'Import status endpoint available', 200);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array{ok: true, successful: bool, error: ?string}|array{ok: false, code: string}
+     */
+    public static function parseImportPayload(array $data): array
+    {
+        if (!isset($data['successful'])) {
+            return ['ok' => false, 'code' => 'MISSING_FIELD'];
+        }
+
+        if (isset($data['error']) && !is_string($data['error'])) {
+            return ['ok' => false, 'code' => 'INVALID_ERROR_FIELD'];
+        }
+
+        $error = isset($data['error']) ? trim($data['error']) : null;
+
+        return [
+            'ok' => true,
+            'successful' => (bool) $data['successful'],
+            'error' => self::sanitizeImportError($error),
+        ];
+    }
+
+    public static function sanitizeImportError(?string $error): ?string
+    {
+        if ($error === null || $error === '') {
+            return $error;
+        }
+
+        return strlen($error) > 1000 ? substr($error, 0, 1000) : $error;
     }
 }

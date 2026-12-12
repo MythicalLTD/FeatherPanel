@@ -35,6 +35,7 @@ use App\Plugins\Events\Events\WingsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Spells\SpellConfigurationResolver;
+use App\Services\FeatherProxy\FeatherProxySpellSync;
 
 #[OA\Schema(
     schema: 'WingsServerConfig',
@@ -177,6 +178,11 @@ class WingsServerInfoController
 
         // Spell configurations matching this server (none configured: the spell is unchanged)
         $scoped = SpellConfigurationResolver::forServer($spell, $server, $node);
+
+        // Private networks that add servers through spell configurations. Wings asks for this
+        // configuration right before it creates the container, so a server that just joined is
+        // pushed to the FeatherProxy agents first and its container starts attached.
+        FeatherProxySpellSync::sync($server, $node);
         $spell = $scoped['spell'];
 
         // Get realm information

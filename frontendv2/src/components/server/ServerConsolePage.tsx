@@ -43,7 +43,7 @@ import { PluginSlot } from '@/components/plugins/PluginSlot';
 import PlayerStatusWidget from '@/components/server/PlayerStatusWidget';
 import ServerBandwidthUsageCard from '@/components/server/ServerBandwidthUsageCard';
 import { toast } from 'sonner';
-import { copyToClipboard } from '@/lib/utils';
+import { copyToClipboard, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { resolveServerSpellBannerStyle } from '@/lib/server-spell-banner';
 import { useServerResourceHistory } from '@/lib/resource-history';
@@ -898,13 +898,15 @@ export default function ServerConsolePage() {
                             <InstallAbortBanner uuidShort={serverUuid} />
                         )}
 
-                    {shouldConnectToWings && hasPermission('control.console') && (
-                        <CommandSnippetsBar
-                            spellUuid={server.spell?.uuid ?? null}
-                            canRun={connectionStatus === 'connected'}
-                            onRun={sendCommand}
-                        />
-                    )}
+                    {shouldConnectToWings &&
+                        hasPermission('control.console') &&
+                        isEnabledUnlessExplicitlyFalse(settings?.server_command_snippets_enabled) && (
+                            <CommandSnippetsBar
+                                spellUuid={server.spell?.uuid ?? null}
+                                canRun={connectionStatus === 'connected'}
+                                onRun={sendCommand}
+                            />
+                        )}
 
                     {shouldConnectToWings && (
                         // Desktop: the console grows to the bottom of the stats column next to it (at least

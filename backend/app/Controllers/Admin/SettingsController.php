@@ -547,6 +547,18 @@ class SettingsController
                 ConfigInterface::SERVER_AUTO_START_INITIAL_DELAY_SECONDS,
                 ConfigInterface::SERVER_ALLOW_USER_AUTO_START,
                 ConfigInterface::SERVER_HIDE_IPS,
+                ConfigInterface::NODE_VIEWER_ENABLED,
+                ConfigInterface::NODE_DAEMON_HEALTH_ENABLED,
+                ConfigInterface::NODE_DIAGNOSTICS_ENABLED,
+                ConfigInterface::NODE_SYSTEM_LOGS_ENABLED,
+                ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED,
+                ConfigInterface::SERVER_FILE_HISTORY_ENABLED,
+                ConfigInterface::SERVER_FILE_COLLABORATION_ENABLED,
+                ConfigInterface::USER_NODE_VIEWER_ENABLED,
+                ConfigInterface::SERVER_COMMAND_SNIPPETS_ENABLED,
+                ConfigInterface::SERVER_CRASH_HISTORY_ENABLED,
+                ConfigInterface::TEAMS_ENABLED,
+                ConfigInterface::SERVER_GROUPS_ENABLED,
                 ConfigInterface::FILE_TRASH_ENABLED,
                 ConfigInterface::FILE_TRASH_MAX_SIZE_MB,
                 ConfigInterface::FILE_TRASH_RETENTION_DAYS,
@@ -3765,6 +3777,162 @@ class SettingsController
                 'type' => 'select',
                 'required' => true,
                 'placeholder' => 'false',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::NODE_VIEWER_ENABLED => [
+                'name' => ConfigInterface::NODE_VIEWER_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::NODE_VIEWER_ENABLED, 'true'),
+                'description' => 'Show the node viewer tabs (utilization, Docker disk usage and system information) in the admin node pages. When off, the tabs are hidden and their endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::NODE_DAEMON_HEALTH_ENABLED => [
+                'name' => ConfigInterface::NODE_DAEMON_HEALTH_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::NODE_DAEMON_HEALTH_ENABLED, 'true'),
+                'description' => 'Show the node daemon health panel and live metrics for game and web nodes. When off, the panel and badges are hidden and their endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::NODE_DIAGNOSTICS_ENABLED => [
+                'name' => ConfigInterface::NODE_DIAGNOSTICS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::NODE_DIAGNOSTICS_ENABLED, 'true'),
+                'description' => 'Show the node diagnostics report for game and web nodes. When off, the tab and the diagnostics endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::NODE_SYSTEM_LOGS_ENABLED => [
+                'name' => ConfigInterface::NODE_SYSTEM_LOGS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::NODE_SYSTEM_LOGS_ENABLED, 'true'),
+                'description' => 'Show the node system log viewer for game and web nodes. When off, the log viewer is hidden and its endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED => [
+                'name' => ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED, 'true'),
+                'description' => 'Let users browse and edit the tables and rows of their server databases from the panel. When off, the browser is hidden and its endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_FILE_HISTORY_ENABLED => [
+                'name' => ConfigInterface::SERVER_FILE_HISTORY_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_FILE_HISTORY_ENABLED, 'true'),
+                'description' => 'Show file history (saved revisions, diff and restore) in the server file editor. When off, the history panel is hidden and its endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_FILE_COLLABORATION_ENABLED => [
+                'name' => ConfigInterface::SERVER_FILE_COLLABORATION_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_FILE_COLLABORATION_ENABLED, 'true'),
+                'description' => 'Allow live collaborative editing (shared cursors and presence) in the server file editor. When off, the editor always works on its own.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::USER_NODE_VIEWER_ENABLED => [
+                'name' => ConfigInterface::USER_NODE_VIEWER_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::USER_NODE_VIEWER_ENABLED, 'true'),
+                'description' => 'Show the node status page (node health, load usage and map) to users and visitors. When off, the status menu entry and page are hidden and the status endpoints answer FEATURE_DISABLED. The page still needs the status page switch above to be on.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_COMMAND_SNIPPETS_ENABLED => [
+                'name' => ConfigInterface::SERVER_COMMAND_SNIPPETS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_COMMAND_SNIPPETS_ENABLED, 'true'),
+                'description' => 'Show the saved command snippets bar in the server console. When off, the bar is hidden and the command snippet endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_CRASH_HISTORY_ENABLED => [
+                'name' => ConfigInterface::SERVER_CRASH_HISTORY_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_CRASH_HISTORY_ENABLED, 'true'),
+                'description' => 'Show the crash history of servers (recorded crashes and their details). When off, the viewer is hidden and its endpoints answer FEATURE_DISABLED. Crash alerts and auto restart keep working.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::TEAMS_ENABLED => [
+                'name' => ConfigInterface::TEAMS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::TEAMS_ENABLED, 'true'),
+                'description' => 'Let users create and manage teams. When off, the teams pages are hidden and the team management endpoints answer FEATURE_DISABLED. Access already granted through existing teams is not removed.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_GROUPS_ENABLED => [
+                'name' => ConfigInterface::SERVER_GROUPS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_GROUPS_ENABLED, 'true'),
+                'description' => 'Let users organize their servers into groups on the dashboard. When off, the group bar is hidden and the server group endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
                 'validation' => 'required|string|max:255',
                 'options' => ['true', 'false'],
                 'category' => 'servers',

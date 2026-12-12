@@ -23,6 +23,7 @@ use App\Chat\Server;
 use App\SubuserPermissions;
 use App\Chat\ServerActivity;
 use App\Helpers\ApiResponse;
+use App\Helpers\FeatureFlags;
 use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
 use App\Chat\ServerCrashHistory;
@@ -139,6 +140,11 @@ class ServerCrashController
     )]
     public function history(Request $request, string $uuidShort): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::CRASH_HISTORY);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $server = Server::getServerByUuidShort($uuidShort);
         if (!$server) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
@@ -175,6 +181,11 @@ class ServerCrashController
     )]
     public function crash(Request $request, string $uuidShort, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::CRASH_HISTORY);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $server = Server::getServerByUuidShort($uuidShort);
         if (!$server) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
@@ -199,6 +210,11 @@ class ServerCrashController
     )]
     public function clearHistory(Request $request, string $uuidShort): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::CRASH_HISTORY);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $server = Server::getServerByUuidShort($uuidShort);
         if (!$server) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);

@@ -24,6 +24,7 @@ use App\SubuserPermissions;
 use App\Chat\ServerActivity;
 use App\Helpers\ApiResponse;
 use App\Helpers\AppUrlHelper;
+use App\Helpers\FeatureFlags;
 use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
@@ -3103,6 +3104,11 @@ class ServerFilesController
      */
     public function listFileRevisions(Request $request, string $serverUuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::FILE_HISTORY);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         try {
             $user = $this->validateUser($request);
             $server = $this->validateServer($serverUuid);
@@ -3143,6 +3149,11 @@ class ServerFilesController
      */
     public function getFileRevision(Request $request, string $serverUuid, string $revisionId): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::FILE_HISTORY);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         try {
             $user = $this->validateUser($request);
             $server = $this->validateServer($serverUuid);
@@ -3184,6 +3195,11 @@ class ServerFilesController
      */
     public function restoreFileRevision(Request $request, string $serverUuid, string $revisionId): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::FILE_HISTORY);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         try {
             $user = $this->validateUser($request);
             $server = $this->validateServer($serverUuid);

@@ -27,6 +27,14 @@ class KnowledgebaseArticleAttachment
     private static string $table = 'featherpanel_knowledgebase_articles_attachments';
 
     /**
+     * Pure file_size validation for create/update payloads.
+     */
+    public static function isValidFileSize(mixed $fileSize): bool
+    {
+        return is_numeric($fileSize) && (float) $fileSize >= 0;
+    }
+
+    /**
      * Get all attachments for an article.
      *
      * @param int $articleId Article ID
@@ -103,8 +111,8 @@ class KnowledgebaseArticleAttachment
         }
 
         // Validate file_size is numeric
-        if (!is_numeric($data['file_size']) || $data['file_size'] < 0) {
-            App::getInstance(true)->getLogger()->error('Invalid file_size: ' . $data['file_size']);
+        if (!self::isValidFileSize($data['file_size'] ?? null)) {
+            App::getInstance(true)->getLogger()->error('Invalid file_size: ' . ($data['file_size'] ?? ''));
 
             return false;
         }

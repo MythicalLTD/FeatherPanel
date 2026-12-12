@@ -28,6 +28,7 @@ use App\Helpers\UUIDUtils;
 use App\SubuserPermissions;
 use App\Chat\CommandSnippet;
 use App\Helpers\AppUrlHelper;
+use App\Helpers\FeatureFlags;
 use App\Services\Wings\Wings;
 use App\Helpers\ServerGateway;
 use App\Config\ConfigInterface;
@@ -1269,6 +1270,11 @@ class CalagopusClientCompatController
 
     public function listCommandSnippets(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::COMMAND_SNIPPETS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $this->user($request);
         if ($user === null) {
             return $this->error('Unauthorized', 401);
@@ -1295,6 +1301,11 @@ class CalagopusClientCompatController
 
     public function createCommandSnippet(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::COMMAND_SNIPPETS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $this->user($request);
         if ($user === null) {
             return $this->error('Unauthorized', 401);
@@ -1326,6 +1337,11 @@ class CalagopusClientCompatController
 
     public function updateCommandSnippet(Request $request, string $snippetUuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::COMMAND_SNIPPETS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $this->user($request);
         if ($user === null) {
             return $this->error('Unauthorized', 401);
@@ -1357,6 +1373,11 @@ class CalagopusClientCompatController
 
     public function deleteCommandSnippet(Request $request, string $snippetUuid): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::COMMAND_SNIPPETS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $this->user($request);
         if ($user === null) {
             return $this->error('Unauthorized', 401);

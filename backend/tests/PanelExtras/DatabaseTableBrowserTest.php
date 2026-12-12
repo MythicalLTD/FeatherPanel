@@ -21,6 +21,7 @@ require_once __DIR__ . '/PanelFixture.php';
 
 use App\App;
 use App\Chat\Database;
+use App\Config\ConfigInterface;
 use PHPUnit\Framework\TestCase;
 use App\Services\Database\DatabaseTableBrowser;
 use App\Services\Database\DatabaseBrowserException;
@@ -38,10 +39,12 @@ final class DatabaseTableBrowserTest extends TestCase
     private string $dbPass = '';
     private int $hostId = 0;
     private int $serverDatabaseId = 0;
+    private ?string $originalBrowserFlag = null;
 
     protected function setUp(): void
     {
         $this->bootPanel([]);
+        $this->originalBrowserFlag = App::getInstance(true)->getConfig()->getSetting(ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED, null);
         $this->dbName = 'pxb_' . $this->suffix;
         $this->dbUser = 'pxb_' . $this->suffix;
         $this->dbPass = 'Pw' . bin2hex(random_bytes(8));
@@ -73,6 +76,7 @@ final class DatabaseTableBrowserTest extends TestCase
 
     protected function tearDown(): void
     {
+        App::getInstance(true)->getConfig()->setSetting(ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED, $this->originalBrowserFlag);
         $pdo = Database::getPdoConnection();
         if ($this->serverDatabaseId > 0) {
             $pdo->prepare('DELETE FROM featherpanel_server_databases WHERE id = :id')->execute(['id' => $this->serverDatabaseId]);
@@ -233,6 +237,19 @@ final class DatabaseTableBrowserTest extends TestCase
             ->execute(['u' => $this->users['reader']['id'], 's' => $server['id'], 'p' => json_encode(['database.read'])]);
 
         $controller = new ServerDatabaseBrowserController();
+
+        // Switched off: every endpoint answers FEATURE_DISABLED, even for the owner.
+        $config = App::getInstance(true)->getConfig();
+        $config->setSetting(ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED, 'false');
+        [$status, $body] = $this->call($controller->tables($this->req('owner'), $server, $this->serverDatabaseId));
+        $this->assertSame(403, $status);
+        $this->assertSame('FEATURE_DISABLED', $body['error_code'] ?? null);
+        [$status, $body] = $this->call($controller->insertRow($this->req('owner', ['values' => ['name' => 'x']]), $server, $this->serverDatabaseId, 'players'));
+        $this->assertSame(403, $status);
+        $this->assertSame('FEATURE_DISABLED', $body['error_code'] ?? null);
+        $this->assertSame(30, (int) $this->admin()->query('SELECT COUNT(*) FROM players')->fetchColumn());
+
+        $config->setSetting(ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED, 'true');
         [$status, $body] = $this->call($controller->tables($this->req('owner'), $server, $this->serverDatabaseId));
         $this->assertSame(200, $status, json_encode($body));
         $this->assertContains('players', array_column($body['data']['tables'], 'name'));

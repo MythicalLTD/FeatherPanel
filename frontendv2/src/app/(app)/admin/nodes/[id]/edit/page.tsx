@@ -19,6 +19,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorCode, getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
@@ -108,6 +110,11 @@ export interface NodeForm {
 
 export default function EditNodePage() {
     const { t } = useTranslation();
+    const { settings } = useSettings();
+    const nodeViewerEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_viewer_enabled);
+    const daemonHealthEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_daemon_health_enabled);
+    const diagnosticsEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_diagnostics_enabled);
+    const systemLogsEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_system_logs_enabled);
     const router = useRouter();
     const params = useParams();
     const searchParams = useSearchParams();
@@ -596,20 +603,26 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
             ...(supportsDaemonFeature(caps, 'modules')
                 ? [{ id: 'modules', label: t('admin.node.view.modules.title'), icon: LayoutGrid }]
                 : []),
-            { id: 'utilization', label: t('admin.node.view.utilization.title'), icon: Zap },
-            { id: 'health', label: t('admin.node.view.daemon_health.title'), icon: HeartPulse },
-            ...(supportsDaemonFeature(caps, 'docker_disk')
+            ...(nodeViewerEnabled
+                ? [{ id: 'utilization', label: t('admin.node.view.utilization.title'), icon: Zap }]
+                : []),
+            ...(daemonHealthEnabled
+                ? [{ id: 'health', label: t('admin.node.view.daemon_health.title'), icon: HeartPulse }]
+                : []),
+            ...(nodeViewerEnabled && supportsDaemonFeature(caps, 'docker_disk')
                 ? [{ id: 'docker', label: t('admin.node.view.docker.title'), icon: Database }]
                 : []),
-            { id: 'system-info', label: t('admin.node.view.system.title'), icon: Shield },
-            ...(supportsDaemonFeature(caps, 'diagnostics')
+            ...(nodeViewerEnabled
+                ? [{ id: 'system-info', label: t('admin.node.view.system.title'), icon: Shield }]
+                : []),
+            ...(diagnosticsEnabled && supportsDaemonFeature(caps, 'diagnostics')
                 ? [{ id: 'diagnostics', label: t('admin.node.view.diagnostics.title'), icon: Shield }]
                 : []),
             ...(supportsDaemonFeature(caps, 'self_update')
                 ? [{ id: 'self-update', label: t('admin.node.view.self_update.title'), icon: Shield }]
                 : []),
         ],
-        [caps, t],
+        [caps, t, nodeViewerEnabled, daemonHealthEnabled, diagnosticsEnabled],
     );
 
     useEffect(() => {
@@ -823,7 +836,10 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                             {activeTab === 'diagnostics' ? (
                                 <DiagnosticsTab
                                     nodeId={Number(nodeId)}
-                                    systemLogsEnabled={supportsDaemonFeature(caps, 'system_logs', form.daemon_type)}
+                                    systemLogsEnabled={
+                                        systemLogsEnabled &&
+                                        supportsDaemonFeature(caps, 'system_logs', form.daemon_type)
+                                    }
                                 />
                             ) : null}
                         </TabsContent>

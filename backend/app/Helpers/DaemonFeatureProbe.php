@@ -39,6 +39,8 @@ class DaemonFeatureProbe
 
     public const CRASH_POLICY = DaemonCapabilities::FEATURE_CRASH_POLICY;
 
+    public const PRIVATE_NETWORKS = DaemonCapabilities::FEATURE_PRIVATE_NETWORKS;
+
     private const CACHE_PREFIX = 'daemon_live_features:';
 
     /** @var array<int, array{features: array<string, bool>|null, at: int}> */

@@ -15,11 +15,21 @@
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
 
+use App\App;
 use PHPUnit\Framework\TestCase;
 use App\Plugins\PluginDependencies;
 
 class PluginDependenciesTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        if (!defined('APP_DEBUG')) {
+            define('APP_DEBUG', false);
+        }
+        // Soft boot for checkDependencies failure logging paths.
+        App::getInstance(false, true, true);
+    }
+
     public function testCheckDependenciesReturnsTrueForNoDependencies()
     {
         $config = [
@@ -76,5 +86,54 @@ class PluginDependenciesTest extends TestCase
         if (!empty($unmet)) {
             $this->assertContains('php=99.9', $unmet);
         }
+    }
+
+    public function testGetUnmetDependenciesDetectsMissingPhpExtension(): void
+    {
+        $config = [
+            'plugin' => [
+                'dependencies' => ['php-ext=definitely_missing_ext_' . uniqid()],
+            ],
+        ];
+        $unmet = PluginDependencies::getUnmetDependencies($config);
+        $this->assertCount(1, $unmet);
+        $this->assertStringStartsWith('php-ext=', $unmet[0]);
+    }
+
+    public function testGetUnmetDependenciesDetectsMissingComposerPackage(): void
+    {
+        $config = [
+            'plugin' => [
+                'dependencies' => ['composer=mythicalsystems/missing-' . uniqid()],
+            ],
+        ];
+        $unmet = PluginDependencies::getUnmetDependencies($config);
+        $this->assertCount(1, $unmet);
+        $this->assertStringStartsWith('composer=', $unmet[0]);
+    }
+
+    public function testGetUnmetDependenciesAcceptsInstalledPhpAndJsonExt(): void
+    {
+        $config = [
+            'plugin' => [
+                'dependencies' => [
+                    'php=' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,
+                    'php-ext=json',
+                    'composer=guzzlehttp/guzzle',
+                ],
+            ],
+        ];
+        $this->assertSame([], PluginDependencies::getUnmetDependencies($config));
+        $this->assertTrue(PluginDependencies::checkDependencies($config));
+    }
+
+    public function testCheckDependenciesFailsOnImpossiblePhp(): void
+    {
+        $config = [
+            'plugin' => [
+                'dependencies' => ['php=99.9'],
+            ],
+        ];
+        $this->assertFalse(PluginDependencies::checkDependencies($config));
     }
 }

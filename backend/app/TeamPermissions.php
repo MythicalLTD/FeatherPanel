@@ -32,6 +32,7 @@ class TeamPermissions
     public const ROLES_MANAGE = 'team.roles.manage';
     public const SERVERS_MANAGE = 'team.servers.manage';
     public const ACTIVITY_READ = 'team.activity.read';
+    public const NETWORKS_MANAGE = 'team.networks.manage';
 
     /** @var list<string> */
     public const TEAM_PERMISSIONS = [
@@ -41,6 +42,7 @@ class TeamPermissions
         self::ROLES_MANAGE,
         self::SERVERS_MANAGE,
         self::ACTIVITY_READ,
+        self::NETWORKS_MANAGE,
     ];
 
     /** Read-only server nodes (used by the default Viewer preset). */
@@ -172,6 +174,7 @@ class TeamPermissions
                     self::MEMBERS_MANAGE,
                     self::ROLES_MANAGE,
                     self::SERVERS_MANAGE,
+                    self::NETWORKS_MANAGE,
                     self::ACTIVITY_READ,
                 ], $server)),
             ],

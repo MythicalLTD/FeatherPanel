@@ -27,7 +27,8 @@ import { Button } from '@/components/featherui/Button';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
+import { cn, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
+import { useSettings } from '@/contexts/SettingsContext';
 import {
     FileText,
     Loader2,
@@ -291,10 +292,14 @@ function SearchBar({
 
 export default function AdminLogsPage() {
     const { t } = useTranslation();
+    const { settings } = useSettings();
+    // The Wings tab reads the node diagnostics report, so it follows the node diagnostics flag.
+    const wingsLogsEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_diagnostics_enabled);
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-logs');
 
     // Mode switch
-    const [viewMode, setViewMode] = useState<ViewMode>('panel');
+    const [requestedViewMode, setViewMode] = useState<ViewMode>('panel');
+    const viewMode: ViewMode = requestedViewMode === 'wings' && !wingsLogsEnabled ? 'panel' : requestedViewMode;
 
     // Panel log state
     const [panelLoading, setPanelLoading] = useState(true);
@@ -754,18 +759,20 @@ export default function AdminLogsPage() {
                         <Terminal className='h-4 w-4' />
                         {t('admin.logs.tab_panel')}
                     </button>
-                    <button
-                        onClick={() => setViewMode('wings')}
-                        className={cn(
-                            'flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
-                            viewMode === 'wings'
-                                ? 'bg-primary text-primary-foreground shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
-                        )}
-                    >
-                        <Server className='h-4 w-4' />
-                        {t('admin.logs.tab_wings')}
-                    </button>
+                    {wingsLogsEnabled && (
+                        <button
+                            onClick={() => setViewMode('wings')}
+                            className={cn(
+                                'flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+                                viewMode === 'wings'
+                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
+                            )}
+                        >
+                            <Server className='h-4 w-4' />
+                            {t('admin.logs.tab_wings')}
+                        </button>
+                    )}
                 </div>
 
                 {/* Panel logs view */}

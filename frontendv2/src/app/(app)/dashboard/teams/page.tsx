@@ -38,11 +38,20 @@ import {
 import { TeamInvitesBanner } from '@/components/teams/TeamInvitesBanner';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import type { TeamInvite, TeamSummary } from '@/lib/teams';
 
 export default function TeamsPage() {
     const { t } = useTranslation();
     const router = useRouter();
+    const { settings } = useSettings();
+    const teamsEnabled = isEnabledUnlessExplicitlyFalse(settings?.teams_enabled);
+
+    // Teams can be switched off by an admin: go back to the dashboard.
+    useEffect(() => {
+        if (settings && !teamsEnabled) router.replace('/dashboard');
+    }, [settings, teamsEnabled, router]);
     const [teams, setTeams] = useState<TeamSummary[]>([]);
     const [invites, setInvites] = useState<TeamInvite[]>([]);
     const [loading, setLoading] = useState(true);

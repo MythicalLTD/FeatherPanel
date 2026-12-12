@@ -26,12 +26,47 @@ class KnowledgebaseArticle
 {
     private static string $table = 'featherpanel_knowledgebase_articles';
 
+    /** @var list<string> */
+    public const STATUSES = ['draft', 'published', 'archived'];
+
     /**
      * Get the name of the table.
      */
     public static function getTableName(): string
     {
         return self::$table;
+    }
+
+    /**
+     * Normalize create payload fields without touching the database.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    public static function normalizeInsertRow(array $data): array
+    {
+        $fields = ['category_id', 'title', 'slug', 'icon', 'content', 'author_id', 'status', 'pinned', 'sort_order', 'published_at'];
+        $insert = [];
+        foreach ($fields as $field) {
+            if ($field === 'status') {
+                $insert[$field] = isset($data[$field]) && in_array($data[$field], self::STATUSES, true)
+                    ? $data[$field]
+                    : 'draft';
+            } elseif ($field === 'pinned') {
+                $insert[$field] = isset($data[$field]) && $data[$field] === true ? 'true' : 'false';
+            } elseif ($field === 'sort_order') {
+                $insert[$field] = isset($data[$field]) && is_numeric($data[$field]) ? (int) $data[$field] : 0;
+            } elseif ($field === 'published_at') {
+                $insert[$field] = $data[$field] ?? null;
+            } elseif ($field === 'category_id' || $field === 'author_id') {
+                $insert[$field] = is_numeric($data[$field] ?? null) ? (int) $data[$field] : null;
+            } else {
+                $insert[$field] = $data[$field] ?? null;
+            }
+        }
+
+        return $insert;
     }
 
     /**
@@ -265,25 +300,8 @@ class KnowledgebaseArticle
             return false;
         }
 
-        $fields = ['category_id', 'title', 'slug', 'icon', 'content', 'author_id', 'status', 'pinned', 'sort_order', 'published_at'];
-        $insert = [];
-        foreach ($fields as $field) {
-            if ($field === 'status') {
-                $insert[$field] = isset($data[$field]) && in_array($data[$field], ['draft', 'published', 'archived'], true)
-                    ? $data[$field]
-                    : 'draft';
-            } elseif ($field === 'pinned') {
-                $insert[$field] = isset($data[$field]) && $data[$field] === true ? 'true' : 'false';
-            } elseif ($field === 'sort_order') {
-                $insert[$field] = isset($data[$field]) && is_numeric($data[$field]) ? (int) $data[$field] : 0;
-            } elseif ($field === 'published_at') {
-                $insert[$field] = $data[$field] ?? null;
-            } elseif ($field === 'category_id' || $field === 'author_id') {
-                $insert[$field] = is_numeric($data[$field]) ? (int) $data[$field] : null;
-            } else {
-                $insert[$field] = $data[$field] ?? null;
-            }
-        }
+        $insert = self::normalizeInsertRow($data);
+        $fields = array_keys($insert);
 
         $pdo = Database::getPdoConnection();
         $fieldList = '`' . implode('`, `', $fields) . '`';

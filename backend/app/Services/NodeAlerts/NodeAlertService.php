@@ -174,20 +174,15 @@ class NodeAlertService
         }
 
         if ($policy['channel_webhook'] && $policy['webhook_url'] !== '') {
-            $error = NodeAlertWebhook::send($policy['webhook_url'], $policy['webhook_secret'], [
-                'event' => 'node_alert.' . $alert['state'],
-                'alert' => [
-                    'id' => $alert['id'],
-                    'type' => $alert['type'],
-                    'severity' => $alert['severity'],
-                    'state' => $alert['state'],
-                    'message' => $alert['message'],
-                    'node_id' => $alert['node_id'],
-                    'details' => $alert['details'],
-                ],
-                'panel' => ['name' => $appName, 'url' => (string) $config->getSetting(ConfigInterface::APP_URL, '')],
-                'sent_at' => gmdate('c'),
-            ]);
+            $error = NodeAlertWebhook::send(
+                $policy['webhook_url'],
+                $policy['webhook_secret'],
+                NodeAlertWebhook::buildPayload(
+                    $alert,
+                    $appName,
+                    (string) $config->getSetting(ConfigInterface::APP_URL, '')
+                )
+            );
             $result['webhook'] = $error === null ? 'sent' : $error;
             if ($error !== null) {
                 App::getInstance(true)->getLogger()->warning('Node alert webhook failed: ' . $error);

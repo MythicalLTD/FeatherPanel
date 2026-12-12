@@ -19,12 +19,17 @@ import { serverGroupsApi, type ServerGroup } from '@/lib/server-groups';
 /**
  * Dashboard server groups stored on the panel (they follow the account across devices).
  */
-export function useServerGroups() {
+export function useServerGroups(enabled = true) {
     const [groups, setGroups] = useState<ServerGroup[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
 
     const reload = useCallback(async () => {
+        if (!enabled) {
+            setGroups([]);
+            setLoading(false);
+            return;
+        }
         try {
             setGroups(await serverGroupsApi.list());
             setLoadFailed(false);
@@ -33,7 +38,7 @@ export function useServerGroups() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [enabled]);
 
     useEffect(() => {
         void reload();

@@ -21,6 +21,7 @@ use App\Chat\Node;
 use App\Chat\WebNode;
 use App\Chat\Activity;
 use App\Helpers\ApiResponse;
+use App\Helpers\FeatureFlags;
 use OpenApi\Attributes as OA;
 use App\Chat\NodeMetricsSetting;
 use App\CloudFlare\CloudFlareRealIP;
@@ -47,6 +48,11 @@ class NodeDaemonMetricsController
     )]
     public function wingsSummaries(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DAEMON_HEALTH);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         return $this->summaries(NodeMetricsSetting::KIND_WINGS, $request);
     }
 
@@ -59,6 +65,11 @@ class NodeDaemonMetricsController
     )]
     public function webSummaries(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DAEMON_HEALTH);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         return $this->summaries(NodeMetricsSetting::KIND_WEB, $request);
     }
 
@@ -78,6 +89,11 @@ class NodeDaemonMetricsController
     )]
     public function wingsReport(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DAEMON_HEALTH);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = Node::getNodeById($id);
         if (!$node) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
@@ -104,6 +120,11 @@ class NodeDaemonMetricsController
     )]
     public function webReport(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DAEMON_HEALTH);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = WebNode::getWebNodeById($id);
         if (!$node) {
             return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
@@ -123,6 +144,11 @@ class NodeDaemonMetricsController
     )]
     public function wingsSettings(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DAEMON_HEALTH);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         if (!Node::getNodeById($id)) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
@@ -138,6 +164,11 @@ class NodeDaemonMetricsController
     )]
     public function webSettings(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DAEMON_HEALTH);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         if (!WebNode::getWebNodeById($id)) {
             return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
         }
@@ -157,6 +188,11 @@ class NodeDaemonMetricsController
     )]
     public function wingsUpdateSettings(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DAEMON_HEALTH);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = Node::getNodeById($id);
         if (!$node) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
@@ -176,6 +212,11 @@ class NodeDaemonMetricsController
     )]
     public function webUpdateSettings(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DAEMON_HEALTH);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = WebNode::getWebNodeById($id);
         if (!$node) {
             return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);

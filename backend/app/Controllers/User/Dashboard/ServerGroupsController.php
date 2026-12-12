@@ -20,6 +20,7 @@ namespace App\Controllers\User\Dashboard;
 use App\Chat\Server;
 use App\Helpers\ApiResponse;
 use App\Chat\UserServerGroup;
+use App\Helpers\FeatureFlags;
 use OpenApi\Attributes as OA;
 use App\Helpers\ServerGateway;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,6 +34,11 @@ class ServerGroupsController
     #[OA\Get(path: '/api/user/server-groups', summary: 'List my server groups', tags: ['User - Server Groups'], responses: [new OA\Response(response: 200, description: 'Groups')])]
     public function index(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::SERVER_GROUPS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $request->attributes->get('user');
 
         return ApiResponse::success(['groups' => $this->present($user)], 'Server groups fetched successfully', 200);
@@ -41,6 +47,11 @@ class ServerGroupsController
     #[OA\Post(path: '/api/user/server-groups', summary: 'Create a server group', tags: ['User - Server Groups'], responses: [new OA\Response(response: 201, description: 'Created'), new OA\Response(response: 422, description: 'Invalid data')])]
     public function store(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::SERVER_GROUPS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $request->attributes->get('user');
         $body = $this->body($request);
         if ($body === null) {
@@ -74,6 +85,11 @@ class ServerGroupsController
     #[OA\Patch(path: '/api/user/server-groups/{id}', summary: 'Rename, recolor or move a server group', tags: ['User - Server Groups'], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))], responses: [new OA\Response(response: 200, description: 'Updated'), new OA\Response(response: 404, description: 'Not found')])]
     public function update(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::SERVER_GROUPS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $request->attributes->get('user');
         if (UserServerGroup::findForUser($id, (int) $user['id']) === null) {
             return ApiResponse::error('Server group not found', 'SERVER_GROUP_NOT_FOUND', 404);
@@ -110,6 +126,11 @@ class ServerGroupsController
     #[OA\Delete(path: '/api/user/server-groups/{id}', summary: 'Delete a server group', description: 'Servers stay untouched; only the group goes.', tags: ['User - Server Groups'], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))], responses: [new OA\Response(response: 200, description: 'Deleted'), new OA\Response(response: 404, description: 'Not found')])]
     public function destroy(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::SERVER_GROUPS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $request->attributes->get('user');
         if (!UserServerGroup::delete($id, (int) $user['id'])) {
             return ApiResponse::error('Server group not found', 'SERVER_GROUP_NOT_FOUND', 404);
@@ -121,6 +142,11 @@ class ServerGroupsController
     #[OA\Put(path: '/api/user/server-groups/{id}/servers', summary: 'Replace the servers of a group', tags: ['User - Server Groups'], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))], responses: [new OA\Response(response: 200, description: 'Updated')])]
     public function setServers(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::SERVER_GROUPS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $request->attributes->get('user');
         if (UserServerGroup::findForUser($id, (int) $user['id']) === null) {
             return ApiResponse::error('Server group not found', 'SERVER_GROUP_NOT_FOUND', 404);
@@ -141,6 +167,11 @@ class ServerGroupsController
     #[OA\Post(path: '/api/user/server-groups/{id}/servers', summary: 'Add a server to a group', tags: ['User - Server Groups'], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))], responses: [new OA\Response(response: 200, description: 'Added')])]
     public function attach(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::SERVER_GROUPS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $request->attributes->get('user');
         if (UserServerGroup::findForUser($id, (int) $user['id']) === null) {
             return ApiResponse::error('Server group not found', 'SERVER_GROUP_NOT_FOUND', 404);
@@ -161,6 +192,11 @@ class ServerGroupsController
     #[OA\Delete(path: '/api/user/server-groups/{id}/servers/{server}', summary: 'Remove a server from a group', tags: ['User - Server Groups'], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')), new OA\Parameter(name: 'server', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Removed')])]
     public function detach(Request $request, int $id, string $server): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::SERVER_GROUPS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $request->attributes->get('user');
         if (UserServerGroup::findForUser($id, (int) $user['id']) === null) {
             return ApiResponse::error('Server group not found', 'SERVER_GROUP_NOT_FOUND', 404);
@@ -176,6 +212,11 @@ class ServerGroupsController
     #[OA\Put(path: '/api/user/server-groups/order', summary: 'Reorder my server groups', tags: ['User - Server Groups'], responses: [new OA\Response(response: 200, description: 'Reordered')])]
     public function reorder(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::SERVER_GROUPS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $user = $request->attributes->get('user');
         $body = $this->body($request);
         if ($body === null || !isset($body['ids']) || !is_array($body['ids']) || count($body['ids']) > UserServerGroup::MAX_GROUPS) {

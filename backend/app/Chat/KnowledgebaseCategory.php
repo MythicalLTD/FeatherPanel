@@ -26,12 +26,53 @@ class KnowledgebaseCategory
 {
     private static string $table = 'featherpanel_knowledgebase_categories';
 
+    /** @var list<string> */
+    public const REQUIRED_CREATE_FIELDS = ['name', 'slug', 'icon'];
+
     /**
      * Get the name of the table.
      */
     public static function getTableName(): string
     {
         return self::$table;
+    }
+
+    /**
+     * Return the first missing required create field, or null when complete.
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function missingRequiredCreateField(array $data): ?string
+    {
+        foreach (self::REQUIRED_CREATE_FIELDS as $field) {
+            if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Normalize create payload fields without touching the database.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    public static function normalizeInsertRow(array $data): array
+    {
+        $fields = ['name', 'slug', 'icon', 'description', 'position'];
+        $insert = [];
+        foreach ($fields as $field) {
+            if ($field === 'position') {
+                $insert[$field] = isset($data[$field]) && is_numeric($data[$field]) ? (int) $data[$field] : 0;
+            } else {
+                $insert[$field] = $data[$field] ?? null;
+            }
+        }
+
+        return $insert;
     }
 
     /**
@@ -146,24 +187,15 @@ class KnowledgebaseCategory
      */
     public static function create(array $data): int | false
     {
-        $required = ['name', 'slug', 'icon'];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || trim($data[$field]) === '') {
-                App::getInstance(true)->getLogger()->error("Missing required field: $field");
+        $missing = self::missingRequiredCreateField($data);
+        if ($missing !== null) {
+            App::getInstance(true)->getLogger()->error("Missing required field: $missing");
 
-                return false;
-            }
+            return false;
         }
 
-        $fields = ['name', 'slug', 'icon', 'description', 'position'];
-        $insert = [];
-        foreach ($fields as $field) {
-            if ($field === 'position') {
-                $insert[$field] = isset($data[$field]) && is_numeric($data[$field]) ? (int) $data[$field] : 0;
-            } else {
-                $insert[$field] = $data[$field] ?? null;
-            }
-        }
+        $insert = self::normalizeInsertRow($data);
+        $fields = array_keys($insert);
 
         $pdo = Database::getPdoConnection();
         $fieldList = '`' . implode('`, `', $fields) . '`';

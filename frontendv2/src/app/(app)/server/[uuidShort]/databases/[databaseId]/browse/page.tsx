@@ -43,7 +43,8 @@ import { PageLoading } from '@/components/featherui/PageLoading';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
+import { cn, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
+import { useSettings } from '@/contexts/SettingsContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
 
 interface BrowserTable {
@@ -128,6 +129,13 @@ export default function DatabaseBrowserPage() {
     const { hasPermission, loading: permissionsLoading } = useServerPermissions(uuidShort);
     const canRead = hasPermission('database.read');
     const canUpdate = hasPermission('database.update');
+    const { settings } = useSettings();
+    const browserEnabled = isEnabledUnlessExplicitlyFalse(settings?.server_database_browser_enabled);
+
+    // The table browser can be switched off by an admin: go back to the database list.
+    useEffect(() => {
+        if (settings && !browserEnabled) router.replace(`/server/${uuidShort}/databases`);
+    }, [settings, browserEnabled, router, uuidShort]);
 
     const base = `/api/user/servers/${uuidShort}/databases/${databaseId}/browser`;
 

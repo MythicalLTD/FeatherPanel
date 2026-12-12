@@ -147,7 +147,7 @@ class WingsActivityController
                 $ipAddress = $activity['ip'] ?? null; // IP address from top level
 
                 // Validate server UUID format
-                if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $serverUuid)) {
+                if (!self::isValidUuid((string) $serverUuid)) {
                     $errors[] = "Activity at index {$index}: Invalid server UUID format";
                     continue;
                 }
@@ -170,7 +170,7 @@ class WingsActivityController
 
                 if ($userUuid !== null && !empty($userUuid)) {
                     // Validate user UUID format
-                    if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $userUuid)) {
+                    if (self::isValidUuid((string) $userUuid)) {
                         // Get user by UUID
                         $user = User::getUserByUuid($userUuid);
                         if ($user) {
@@ -200,17 +200,7 @@ class WingsActivityController
                     }
                 }
 
-                // Validate timestamp format
-                $timestampObj = \DateTime::createFromFormat('Y-m-d\TH:i:s.v\Z', $timestamp);
-                if (!$timestampObj) {
-                    $timestampObj = \DateTime::createFromFormat('Y-m-d\TH:i:s\Z', $timestamp);
-                }
-                if (!$timestampObj) {
-                    $timestampObj = \DateTime::createFromFormat('Y-m-d H:i:s', $timestamp);
-                }
-                if (!$timestampObj) {
-                    $timestampObj = new \DateTime();
-                }
+                $timestampObj = self::parseActivityTimestamp($timestamp);
 
                 // Prepare activity data
                 $activityData = [
@@ -269,6 +259,30 @@ class WingsActivityController
                 'errors' => $errors,
             ]
         );
+    }
+
+    /**
+     * Wings remote activity UUID check (RFC-ish hex groups; case-insensitive).
+     */
+    public static function isValidUuid(string $uuid): bool
+    {
+        return (bool) preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i',
+            $uuid
+        );
+    }
+
+    /**
+     * Accept Wings ISO-8601 (with/without millis) or MySQL datetime; else now.
+     */
+    public static function parseActivityTimestamp(mixed $timestamp): \DateTime
+    {
+        $raw = (string) $timestamp;
+        $parsed = \DateTime::createFromFormat('Y-m-d\TH:i:s.v\Z', $raw)
+            ?: \DateTime::createFromFormat('Y-m-d\TH:i:s\Z', $raw)
+            ?: \DateTime::createFromFormat('Y-m-d H:i:s', $raw);
+
+        return $parsed instanceof \DateTime ? $parsed : new \DateTime();
     }
 
     /**

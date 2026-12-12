@@ -273,7 +273,7 @@ class TransferAllocationProvisioner
      *
      * @return array<int, string>
      */
-    private function extractWingsIpAddresses(array $ipsResponse): array
+    public function extractWingsIpAddresses(array $ipsResponse): array
     {
         $raw = $ipsResponse['ip_addresses'] ?? $ipsResponse['data']['ip_addresses'] ?? [];
         if (!is_array($raw)) {
@@ -295,7 +295,7 @@ class TransferAllocationProvisioner
      * @param array<int, string> $wingsIps
      * @param array<string, mixed> $destinationNode
      */
-    private function resolveTargetIp(string $sourceIp, array $wingsIps, array $destinationNode): string
+    public function resolveTargetIp(string $sourceIp, array $wingsIps, array $destinationNode): string
     {
         if ($sourceIp !== '' && in_array($sourceIp, $wingsIps, true)) {
             return $sourceIp;

@@ -36,6 +36,7 @@ use App\Chat\ServerVariable;
 use App\Helpers\ApiResponse;
 use App\Chat\SubdomainDomain;
 use App\Helpers\AppUrlHelper;
+use App\Helpers\FeatureFlags;
 use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
 use App\Chat\DatabaseInstance;
@@ -1167,11 +1168,12 @@ class ServerUserController
                 $server['uuid'],
                 $user['uuid'],
                 $permissions,
-                [
+                // The display name and avatar are only sent while live collaborative editing is switched on.
+                (FeatureFlags::isEnabled(FeatureFlags::FILE_COLLABORATION) ? [
                     // Shown to other editors in collaborative file editing.
                     'user_name' => (string) ($user['username'] ?? $user['uuid'] ?? ''),
                     'user_avatar' => $user['avatar'] ?? null,
-                ] + ($ignoredFiles !== [] ? ['ignored_files' => $ignoredFiles] : [])
+                ] : []) + ($ignoredFiles !== [] ? ['ignored_files' => $ignoredFiles] : [])
             );
 
             return ApiResponse::success([

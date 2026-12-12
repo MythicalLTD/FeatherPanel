@@ -31,6 +31,19 @@ class SuspiciousFileHashService
     private static string $table = 'featherpanel_suspicious_file_hashes';
 
     /**
+     * Trim and lowercase a SHA-256 hex digest. Returns null when the value is not 64 hex chars.
+     */
+    public static function normalizeHash(string $hash): ?string
+    {
+        $normalized = strtolower(trim($hash));
+        if ($normalized === '' || !preg_match('/^[a-f0-9]{64}$/', $normalized)) {
+            return null;
+        }
+
+        return $normalized;
+    }
+
+    /**
      * Submit or update a hash for tracking.
      *
      * @param string $hash SHA-256 hash string
@@ -48,7 +61,8 @@ class SuspiciousFileHashService
         ?string $serverUuid = null,
         array $metadata = [],
     ): bool {
-        if (empty($hash) || empty($fileName) || empty($detectionType)) {
+        $hash = self::normalizeHash($hash) ?? '';
+        if ($hash === '' || empty($fileName) || empty($detectionType)) {
             App::getInstance(true)->getLogger()->error('Invalid hash submission: missing required fields');
 
             return false;

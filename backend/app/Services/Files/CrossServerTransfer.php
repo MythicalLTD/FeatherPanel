@@ -41,6 +41,45 @@ use App\Controllers\User\CalagopusClientCompatController;
  */
 class CrossServerTransfer
 {
+    /**
+     * Normalize a transfer root/destination path. Rejects ".." and NUL bytes.
+     *
+     * @return string|null absolute-style path starting with /, or null when invalid
+     */
+    public static function cleanPath(string $path): ?string
+    {
+        $path = '/' . trim(str_replace('\\', '/', $path), '/');
+        foreach (explode('/', $path) as $seg) {
+            if ($seg === '..' || str_contains($seg, "\0")) {
+                return null;
+            }
+        }
+
+        return $path === '' ? '/' : $path;
+    }
+
+    /**
+     * Keep only safe single-segment file/folder names (no slashes, dots alone, or empties).
+     *
+     * @param mixed $files
+     *
+     * @return list<string>
+     */
+    public static function normalizeFiles(mixed $files): array
+    {
+        if (!is_array($files)) {
+            return [];
+        }
+        $out = [];
+        foreach ($files as $f) {
+            if (is_string($f) && $f !== '' && $f !== '.' && $f !== '..' && !str_contains($f, '/') && !str_contains($f, "\0")) {
+                $out[] = $f;
+            }
+        }
+
+        return $out;
+    }
+
     public static function run(string $jobUuid): void
     {
         @set_time_limit(0);

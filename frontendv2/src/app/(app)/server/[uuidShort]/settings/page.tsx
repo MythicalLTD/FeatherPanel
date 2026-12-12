@@ -25,6 +25,7 @@ import { ServerPageTips } from '@/components/server/ServerPageTips';
 import { PageCard } from '@/components/featherui/PageCard';
 import { CrashAutoRestartSetting } from '@/components/server/ServerCrashCard';
 import { ServerDevicesCard } from '@/components/server/ServerDevicesCard';
+import { ServerPrivateNetworksCard } from '@/components/server/ServerPrivateNetworksCard';
 import { HideIpsToggle } from '@/components/preferences/HideIpsToggle';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -632,6 +633,8 @@ export default function ServerSettingsPage() {
                     )}
 
                     {canReinstall && <ServerDevicesCard uuidShort={uuidShort} />}
+
+                    {canReinstall && <ServerPrivateNetworksCard uuidShort={uuidShort} />}
 
                     <WidgetRenderer widgets={getWidgets('server-settings', 'after-server-info')} />
 

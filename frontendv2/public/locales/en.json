@@ -1959,6 +1959,21 @@
             "DEVICE_NOT_FOUND": "That device was not found.",
             "DEVICES_UNSUPPORTED": "The node of this server cannot add devices yet.",
             "FILE_NOT_AVAILABLE": "This file is not available to you.",
+            "AUTOMATIC_MEMBER": "This server joined automatically; an administrator manages it.",
+            "FEATHERPROXY_DISABLED": "FeatherProxy is not enabled for this node.",
+            "INVALID_ALIAS": "Alias must use lowercase letters, digits and dashes.",
+            "INVALID_ENDPOINT": "Endpoint must be host:port.",
+            "INVALID_KEEPALIVE": "Keepalive must be between 0 and 3600 seconds.",
+            "INVALID_PUBLIC_KEY": "Public key must be a WireGuard key.",
+            "INVALID_RELAY": "Relay node not found.",
+            "NODE_MESH_UPDATE_FAILED": "Could not save the node settings.",
+            "PRIVATE_NETWORK_CREATE_FAILED": "Could not create the private network.",
+            "PRIVATE_NETWORK_DELETE_FAILED": "Could not delete the private network.",
+            "PRIVATE_NETWORK_NOT_FOUND": "Private network not found.",
+            "PRIVATE_NETWORK_SLUG_TAKEN": "A private network with this domain name already exists.",
+            "PRIVATE_NETWORK_UPDATE_FAILED": "Could not update the private network.",
+            "PRIVATE_NETWORKS_UNSUPPORTED": "Private networks are not available on this server's node.",
+            "PROXY_PORT_TAKEN": "Another proxy already listens on this port.",
             "INVALID_BACKUP_ID": "Invalid backup ID",
             "NOT_A_FEATHERNEST_INSTANCE": "This database is not a dedicated instance",
             "NOT_A_FEATHERNEST_NODE": "This database host is not a FeatherNest node"
@@ -4447,7 +4462,8 @@
             "spellRepositories": "Spell Git Repositories",
             "oauthRoleMappings": "OAuth Role Mappings",
             "devices": "Devices",
-            "crashHistory": "Crash history"
+            "crashHistory": "Crash history",
+            "privateNetworks": "Private networks"
         }
     },
     "adminWingsBackups": {
@@ -14153,6 +14169,54 @@
                     "label": "Schedule snapshot keep",
                     "description": "Maximum automatic snapshots a snapshot schedule may keep (still limited by the VDS snapshot limit)."
                 },
+                "node_viewer_enabled": {
+                    "label": "Node viewer",
+                    "description": "Show the utilization, Docker disk usage and system information tabs on admin node pages. When off, the tabs are hidden and their data is refused."
+                },
+                "node_daemon_health_enabled": {
+                    "label": "Node daemon health",
+                    "description": "Show the daemon health panel, badges and live metrics for game and web nodes."
+                },
+                "node_diagnostics_enabled": {
+                    "label": "Node diagnostics",
+                    "description": "Show the diagnostics report of game and web nodes, including the diagnostics section of the admin logs page."
+                },
+                "node_system_logs_enabled": {
+                    "label": "Node system logs",
+                    "description": "Show the system log viewer of game and web nodes."
+                },
+                "user_node_viewer_enabled": {
+                    "label": "User node viewer",
+                    "description": "Show the node status page (node health, load usage and map) to users and visitors. The status page switch must be on as well."
+                },
+                "server_database_browser_enabled": {
+                    "label": "Database table browser",
+                    "description": "Let users browse and edit tables and rows of their server databases from the panel."
+                },
+                "server_file_history_enabled": {
+                    "label": "File history",
+                    "description": "Show saved revisions, diff and restore in the server file editor."
+                },
+                "server_file_collaboration_enabled": {
+                    "label": "Live collaborative editing",
+                    "description": "Allow several users to edit the same file live in the server file editor."
+                },
+                "server_command_snippets_enabled": {
+                    "label": "Command snippets",
+                    "description": "Show the saved command snippets bar in the server console."
+                },
+                "server_crash_history_enabled": {
+                    "label": "Crash history",
+                    "description": "Show the crash history viewer of servers. Crash alerts and auto restart keep working."
+                },
+                "teams_enabled": {
+                    "label": "Teams",
+                    "description": "Let users create and manage teams. Access already granted through existing teams is not removed."
+                },
+                "server_groups_enabled": {
+                    "label": "Server groups",
+                    "description": "Let users organize their servers into groups on the dashboard."
+                },
                 "server_bandwidth_enabled": {
                     "label": "Server traffic statistics",
                     "description": "Collect daily network traffic for every game server from FeatherWings nodes (every 15 minutes) and show it to owners and admins. Limits below only apply while this is on."
@@ -14554,6 +14618,18 @@
                     "auto_start": {
                         "title": "Auto-start",
                         "description": "Restart servers when a node reconnects."
+                    },
+                    "node_viewers": {
+                        "title": "Node viewers",
+                        "description": "Admin node tabs (utilization, Docker, system, health, diagnostics, logs) and the user node status page."
+                    },
+                    "server_tools": {
+                        "title": "Server tools",
+                        "description": "Database table browser, file history, live editing, command snippets and crash history."
+                    },
+                    "user_features": {
+                        "title": "User features",
+                        "description": "Teams and dashboard server groups."
                     },
                     "trash": {
                         "title": "File trash",
@@ -18977,6 +19053,145 @@
                 "rw": "Read and write (rw)",
                 "rm": "Read and create nodes (rm)",
                 "rwm": "Read, write and create nodes (rwm)"
+            }
+        },
+        "privateNetworks": {
+            "title": "Private networks",
+            "description": "Networks that link servers across nodes over an encrypted mesh, with internal names and no public ports.",
+            "tabs": {
+                "networks": "Networks",
+                "nodes": "Mesh nodes",
+                "proxies": "Proxies"
+            },
+            "create": "Add network",
+            "createTitle": "Add private network",
+            "editTitle": "Edit private network",
+            "sheetDescription": "Servers in the network get a fixed private address and a name under the network's domain. Changes are sent to the nodes right away; servers pick up new networks the next time they start.",
+            "searchPlaceholder": "Search networks...",
+            "emptyTitle": "No private networks",
+            "emptyDescription": "Add a network to let servers reach each other privately, even on different nodes.",
+            "fetchFailed": "Could not load private networks",
+            "saveFailed": "Could not save the network",
+            "deleteFailed": "Could not delete the network",
+            "attachFailed": "Could not add the server",
+            "detachFailed": "Could not remove the server",
+            "nameRequired": "A name is required",
+            "ownerRequired": "Choose who owns the network",
+            "saved": "Network saved",
+            "deleted": "Network deleted",
+            "serverAttached": "Server added to the network",
+            "serverDetached": "Server removed from the network",
+            "nodeNotInMesh": "Server added, but its node is not in the mesh yet. Turn it on under Mesh nodes.",
+            "nodeNotInMeshShort": "node not in the mesh",
+            "pushPartial": "Saved, but {count} node(s) could not be reached. They get the change on their next sync.",
+            "memberCount": "Servers: {count}",
+            "teamBadge": "Team: {name}",
+            "userBadge": "User: {name}",
+            "sharedBadge": "Shared",
+            "joinableBadge": "Users can join",
+            "automaticBadge": "Automatic",
+            "capacity": "Room for {nodes} node(s) with up to {perNode} servers each.",
+            "membersTitle": "Servers",
+            "membersHelp": "Servers in this network with their address and name.",
+            "noMembers": "No servers yet",
+            "automaticMember": "joined automatically",
+            "searchServers": "Search servers to add...",
+            "aliasPlaceholder": "alias (optional)",
+            "attach": "Add",
+            "detach": "Remove",
+            "form": {
+                "name": "Name",
+                "slug": "Domain name",
+                "slugPlaceholder": "made from the name",
+                "slugHelp": "Servers get names under this domain, such as lobby.<domain name>.internal.",
+                "description": "Description",
+                "subnet": "Address range",
+                "subnetPlaceholder": "chosen automatically",
+                "subnetHelp": "A private IPv4 range. Each node gets its own slice of it.",
+                "slicePrefix": "Slice per node",
+                "scope": "Belongs to",
+                "scopeShared": "Shared (managed by admins)",
+                "scopeUser": "A user",
+                "scopeTeam": "A team",
+                "ownerSelected": "Owner: {name}",
+                "searchUsers": "Search users...",
+                "searchTeams": "Search teams...",
+                "userJoinable": "Users can add their servers",
+                "userJoinableHelp": "Server owners can add their own servers to this network from the server settings.",
+                "spellTitle": "Join automatically",
+                "spellHelp": "Servers that match one of these spell configurations join the network when they start, and leave when they stop matching.",
+                "noSpellConfigurations": "No spell configurations yet",
+                "autoAlias": "Name for automatic servers",
+                "autoAliasHelp": "Use {short}, {spell} and {name}. Leave empty to give no name."
+            },
+            "nodes": {
+                "revision": "Topology revision {revision}",
+                "push": "Send to nodes",
+                "pushed": "Topology sent to every node",
+                "pushFailed": "Could not send the topology",
+                "fetchFailed": "Could not load nodes",
+                "saveFailed": "Could not save the node",
+                "refreshFailed": "Could not reach the agent on this node",
+                "configFailed": "Could not load the configuration",
+                "emptyTitle": "No nodes",
+                "emptyDescription": "Add a FeatherWings node first.",
+                "enabled": "Node added to the mesh",
+                "disabled": "Node removed from the mesh",
+                "agentUnreachable": "Node added, but its agent did not answer. Install it with the configuration below.",
+                "refreshed": "Agent details updated",
+                "saved": "Node saved",
+                "toggle": "In the mesh",
+                "config": "Agent configuration",
+                "refresh": "Read agent details",
+                "notInMesh": "Not in the mesh",
+                "waitingForKey": "Waiting for the agent",
+                "error": "Error",
+                "inSync": "Up to date",
+                "behind": "Not up to date",
+                "relayBadge": "Relay",
+                "viaBadge": "Through {name}",
+                "wingsOutdated": "FeatherWings needs an update",
+                "editTitle": "Mesh settings for {name}",
+                "editDescription": "How other nodes reach this node over WireGuard.",
+                "endpoint": "Endpoint",
+                "endpointHelp": "Public host and UDP port other nodes connect to. Leave empty for a node behind NAT that only connects out.",
+                "relay": "Relay",
+                "relayHelp": "Other nodes that cannot be reached directly can send their traffic through this node.",
+                "via": "Connect through",
+                "viaHelp": "For a node behind NAT: all its mesh traffic goes through this relay.",
+                "direct": "Directly",
+                "keepalive": "Keepalive (seconds)",
+                "publicKey": "Public key",
+                "publicKeyHelp": "Filled in by the agent. Change it only if you set the key by hand.",
+                "configTitle": "Agent setup for {name}",
+                "configDescription": "Install FeatherProxy on the node, then use these files.",
+                "wingsConfig": "Add to the FeatherWings config.yml",
+                "configSteps": "Save the first file, start FeatherProxy, add the second block to FeatherWings and restart it. The agent sends its key to the panel on its first sync."
+            },
+            "proxies": {
+                "help": "Public ports on a node that forward to a server's private address.",
+                "create": "Add proxy",
+                "createTitle": "Add proxy",
+                "sheetDescription": "The node listens on the port and forwards traffic to the server over the private network.",
+                "emptyTitle": "No proxies",
+                "emptyDescription": "Add a proxy to publish one port of a private server.",
+                "fetchFailed": "Could not load proxies",
+                "saveFailed": "Could not save the proxy",
+                "deleteFailed": "Could not delete the proxy",
+                "formRequired": "Node, ports, network and server are required",
+                "created": "Proxy added",
+                "deleted": "Proxy deleted",
+                "node": "Node",
+                "protocol": "Protocol",
+                "listenIp": "Listen address",
+                "listenPort": "Port",
+                "network": "Network",
+                "server": "Server",
+                "targetPort": "Server port",
+                "proxyProtocol": "PROXY protocol v2",
+                "proxyProtocolHelp": "Send the player's real address to the server. The server must expect it.",
+                "proxyProtocolBadge": "PROXY v2",
+                "target": "To {server} port {port} on {network}"
             }
         }
     },
@@ -23930,6 +24145,10 @@
             "activityRead": {
                 "name": "View activity",
                 "description": "See the team activity feed."
+            },
+            "networksManage": {
+                "name": "Manage private networks",
+                "description": "Create, change and delete the team's private networks."
             }
         },
         "events": {
@@ -24032,5 +24251,75 @@
         "detached": "Device removed",
         "syncPending": "Saved. The node could not be reached, so it applies on the next sync.",
         "saveFailed": "Could not change the device"
+    },
+    "privateNetworks": {
+        "title": "Private networks",
+        "description": "Link your servers so they can reach each other by name, even on different nodes.",
+        "create": "New network",
+        "createTitle": "New private network",
+        "editTitle": "Edit private network",
+        "sheetDescription": "Add servers to the network from each server's settings page.",
+        "emptyTitle": "No private networks",
+        "emptyDescription": "Create a network, then add your servers to it from their settings.",
+        "fetchFailed": "Could not load your networks",
+        "saveFailed": "Could not save the network",
+        "deleteFailed": "Could not delete the network",
+        "nameRequired": "A name is required",
+        "saved": "Network saved",
+        "deleted": "Network deleted",
+        "memberCount": "Servers: {count}",
+        "teamBadge": "Team: {name}",
+        "membersTitle": "Servers",
+        "noMembers": "No servers yet",
+        "joinHint": "To add a server, open its settings and choose the network under Private networks.",
+        "form": {
+            "name": "Name",
+            "description": "Description",
+            "owner": "Owner",
+            "ownerHelp": "A team network can be used by team servers and managed by members with the right permission.",
+            "ownerMe": "Me"
+        },
+        "policy": {
+            "label": "Traffic between servers",
+            "allow": "Allow all",
+            "deny": "Block all",
+            "allowHelp": "Every server can reach every other server. Rules block traffic.",
+            "denyHelp": "Nothing is allowed. Rules open traffic."
+        },
+        "rules": {
+            "title": "Rules",
+            "help": "From and to take * for any server, an alias or a server UUID. Ports take one port or a range such as 25565-25570.",
+            "from": "From",
+            "to": "To",
+            "protocol": "Protocol",
+            "ports": "Ports",
+            "add": "Add rule",
+            "remove": "Remove rule",
+            "protocols": {
+                "any": "Any",
+                "tcp": "TCP",
+                "udp": "UDP"
+            }
+        }
+    },
+    "serverPrivateNetworks": {
+        "title": "Private networks",
+        "description": "Networks this server is in, with its private address and names.",
+        "unsupported": "The node of this server is not in the private network mesh yet. Ask your administrator.",
+        "automatic": "Added automatically",
+        "leave": "Leave network",
+        "addLabel": "Add to a network",
+        "choose": "Choose a network",
+        "teamOption": "{name} (team {team})",
+        "sharedOption": "{name} (shared)",
+        "aliasPlaceholder": "alias (optional)",
+        "join": "Add",
+        "limitReached": "This server is in the most networks allowed ({max}).",
+        "envHint": "The server gets these variables: {vars}",
+        "restartHint": "Changes apply the next time the server starts.",
+        "joined": "Server added to the network",
+        "left": "Server removed from the network",
+        "syncPending": "Saved. The node could not be reached, so it applies on the next sync.",
+        "saveFailed": "Could not change the network"
     }
 }

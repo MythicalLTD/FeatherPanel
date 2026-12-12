@@ -29,6 +29,7 @@ use App\Chat\Allocation;
 use App\Helpers\DemoGuard;
 use App\Chat\ServerTransfer;
 use App\Helpers\ApiResponse;
+use App\Helpers\FeatureFlags;
 use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
 use App\Helpers\WingsUrlHelper;
@@ -815,6 +816,11 @@ class NodesController
     )]
     public function diagnostics(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DIAGNOSTICS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = Node::getNodeById($id);
         if (!$node) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
@@ -915,6 +921,11 @@ class NodesController
     )]
     public function listSystemLogs(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_SYSTEM_LOGS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = Node::getNodeById($id);
         if (!$node) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
@@ -970,6 +981,11 @@ class NodesController
     )]
     public function getSystemLogFile(Request $request, int $id, string $file): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_SYSTEM_LOGS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = Node::getNodeById($id);
         if (!$node) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);

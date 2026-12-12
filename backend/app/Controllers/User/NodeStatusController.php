@@ -21,6 +21,7 @@ use App\App;
 use App\Chat\Node;
 use App\Chat\Server;
 use App\Helpers\ApiResponse;
+use App\Helpers\FeatureFlags;
 use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
@@ -52,6 +53,11 @@ class NodeStatusController
     )]
     public function getStatus(Request $request): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::USER_NODE_VIEWER);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $app = App::getInstance(true);
         $config = $app->getConfig();
 

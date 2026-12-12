@@ -21,6 +21,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
@@ -91,6 +93,7 @@ const WEB_NODES_LIST_FILTERS_DEFAULTS = {
 
 export default function WebNodesPage() {
     const { t } = useTranslation();
+    const { settings } = useSettings();
     const privacyMask = useIpMask();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -115,6 +118,7 @@ export default function WebNodesPage() {
     const { summaries: daemonHealth } = useDaemonHealthSummaries(
         'web',
         webNodes.map((node) => node.id),
+        isEnabledUnlessExplicitlyFalse(settings?.node_daemon_health_enabled),
     );
 
     const [pagination, setPagination] = useState<Omit<Pagination, 'page' | 'pageSize'>>({

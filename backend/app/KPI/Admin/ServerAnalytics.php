@@ -874,21 +874,30 @@ class ServerAnalytics
         ");
         $cpuDistribution = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
-        foreach ($memoryDistribution as &$item) {
-            $item['count'] = (int) $item['count'];
-        }
-        foreach ($diskDistribution as &$item) {
-            $item['count'] = (int) $item['count'];
-        }
-        foreach ($cpuDistribution as &$item) {
-            $item['count'] = (int) $item['count'];
-        }
-
         return [
-            'memory' => $memoryDistribution,
-            'disk' => $diskDistribution,
-            'cpu' => $cpuDistribution,
+            'memory' => self::intCountRows($memoryDistribution),
+            'disk' => self::intCountRows($diskDistribution),
+            'cpu' => self::intCountRows($cpuDistribution),
         ];
+    }
+
+    /**
+     * Cast distribution row counts to int (SQL drivers may return strings).
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function intCountRows(array $rows): array
+    {
+        foreach ($rows as &$item) {
+            if (array_key_exists('count', $item)) {
+                $item['count'] = (int) $item['count'];
+            }
+        }
+        unset($item);
+
+        return $rows;
     }
 
     /**

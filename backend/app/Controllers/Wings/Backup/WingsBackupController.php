@@ -130,15 +130,12 @@ class WingsBackupController
         }
 
         // Get size from query parameter
-        $size = $request->query->get('size');
-        if (!$size || !is_numeric($size)) {
+        $sizeRaw = $request->query->get('size');
+        if (!self::isValidUploadSize($sizeRaw)) {
             return ApiResponse::error('Invalid size parameter', 'INVALID_SIZE_PARAMETER', 400);
         }
 
-        $size = (int) $size;
-        if ($size < 0) {
-            return ApiResponse::error('Invalid size parameter', 'INVALID_SIZE_PARAMETER', 400);
-        }
+        $size = (int) $sizeRaw;
         if (!BackupStorageService::isRemote($backup)) {
             return ApiResponse::error('This backup is not stored on remote object storage', 'BACKUP_NOT_REMOTE', 400);
         }
@@ -370,7 +367,7 @@ class WingsBackupController
             }
 
             // A report for another server is only accepted when the panel recorded that restore.
-            $reportedUuid = isset($body['server_uuid']) && is_string($body['server_uuid']) ? strtolower(trim($body['server_uuid'])) : '';
+            $reportedUuid = self::normalizeReportedServerUuid($body['server_uuid'] ?? null);
             if ($reportedUuid !== '' && $reportedUuid !== strtolower((string) $server['uuid'])) {
                 return ApiResponse::error('Server not found on this node', 'SERVER_NOT_FOUND', 404);
             }
@@ -395,5 +392,19 @@ class WingsBackupController
         );
 
         return ApiResponse::success(null, 'Backup restoration reported successfully', 204);
+    }
+
+    public static function isValidUploadSize(mixed $size): bool
+    {
+        if ($size === null || $size === '' || !is_numeric($size)) {
+            return false;
+        }
+
+        return (int) $size >= 0;
+    }
+
+    public static function normalizeReportedServerUuid(mixed $value): string
+    {
+        return is_string($value) ? strtolower(trim($value)) : '';
     }
 }

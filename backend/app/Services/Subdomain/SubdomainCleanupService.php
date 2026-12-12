@@ -24,6 +24,30 @@ use App\Chat\SubdomainDomain;
 
 class SubdomainCleanupService
 {
+    /**
+     * DNS name used when deleting a record by name (SRV vs A/AAAA/CNAME host).
+     */
+    public static function recordNameForCleanup(
+        string $recordType,
+        string $hostName,
+        ?string $protocolService = null,
+        string $protocolType = 'tcp',
+    ): string {
+        if ($recordType === 'SRV') {
+            return (($protocolService ?? '') . '._' . $protocolType . '.' . $hostName);
+        }
+
+        return $hostName;
+    }
+
+    /**
+     * When cleaning SRV records, also drop A/AAAA for the host if the allocation has no DNS alias.
+     */
+    public static function shouldCleanupAddressRecords(string $ipAlias): bool
+    {
+        return $ipAlias === '' || filter_var($ipAlias, FILTER_VALIDATE_IP) !== false;
+    }
+
     public function cleanupServerSubdomains(int $serverId): void
     {
         if ($serverId <= 0) {
@@ -68,9 +92,12 @@ class SubdomainCleanupService
                         }
                     }
 
-                    $recordName = $entry['record_type'] === 'SRV'
-                        ? (($protocolService ?? '') . '._' . $protocolType . '.' . $hostName)
-                        : $hostName;
+                    $recordName = self::recordNameForCleanup(
+                        (string) $entry['record_type'],
+                        $hostName,
+                        $protocolService,
+                        (string) $protocolType
+                    );
 
                     $service->deleteRecordByName($zoneId, $entry['record_type'], $recordName);
                 }
@@ -79,9 +106,8 @@ class SubdomainCleanupService
                     $allocations = Allocation::getByServerId((int) $entry['server_id']);
                     $allocation = $allocations[0] ?? null;
                     $ipAlias = $allocation['ip_alias'] ?? '';
-                    $shouldCleanupAddress = $ipAlias === '' || filter_var($ipAlias, FILTER_VALIDATE_IP) !== false;
 
-                    if ($shouldCleanupAddress) {
+                    if (self::shouldCleanupAddressRecords((string) $ipAlias)) {
                         $service->deleteRecordByName($zoneId, 'A', $hostName);
                         $service->deleteRecordByName($zoneId, 'AAAA', $hostName);
                     }

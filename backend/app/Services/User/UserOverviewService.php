@@ -80,6 +80,26 @@ class UserOverviewService
     ];
 
     /**
+     * @return list<string>
+     */
+    public static function counterKeys(): array
+    {
+        return array_keys(self::COUNTERS);
+    }
+
+    /**
+     * Whether a counter definition binds the user by numeric id or uuid.
+     */
+    public static function counterBindType(string $key): ?string
+    {
+        if (!isset(self::COUNTERS[$key])) {
+            return null;
+        }
+
+        return self::COUNTERS[$key][2];
+    }
+
+    /**
      * Build the overview for a user row (as returned by the User model).
      *
      * @param array<string, mixed> $user

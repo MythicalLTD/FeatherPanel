@@ -19,6 +19,8 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
@@ -104,6 +106,10 @@ interface Location {
 
 export default function EditWebNodePage() {
     const { t } = useTranslation();
+    const { settings } = useSettings();
+    const daemonHealthEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_daemon_health_enabled);
+    const diagnosticsEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_diagnostics_enabled);
+    const systemLogsEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_system_logs_enabled);
     const privacyMask = useIpMask();
     const router = useRouter();
     const params = useParams();
@@ -295,8 +301,12 @@ export default function EditWebNodePage() {
     const tabs = useMemo(
         () => [
             { id: 'status', label: t('admin.webNodes.status.tab'), icon: HeartPulse },
-            { id: 'metrics', label: t('admin.webNodes.daemonHealth.tab'), icon: Activity },
-            { id: 'diagnostics', label: t('admin.webNodes.diagnostics.tab'), icon: Stethoscope },
+            ...(daemonHealthEnabled
+                ? [{ id: 'metrics', label: t('admin.webNodes.daemonHealth.tab'), icon: Activity }]
+                : []),
+            ...(diagnosticsEnabled
+                ? [{ id: 'diagnostics', label: t('admin.webNodes.diagnostics.tab'), icon: Stethoscope }]
+                : []),
             { id: 'packages', label: t('admin.webNodes.packages.tab'), icon: Package },
             { id: 'self-update', label: t('admin.webNodes.selfUpdate.tab'), icon: ArrowUpCircle },
             { id: 'hosting', label: t('admin.webNodes.hostingSetup.tab'), icon: Globe },
@@ -307,7 +317,7 @@ export default function EditWebNodePage() {
             { id: 'advanced', label: t('admin.webNodes.form.advanced'), icon: Shield },
             { id: 'quilld', label: t('admin.webNodes.form.quilld_config'), icon: Terminal },
         ],
-        [t],
+        [t, daemonHealthEnabled, diagnosticsEnabled],
     );
 
     useEffect(() => {
@@ -392,10 +402,12 @@ export default function EditWebNodePage() {
                             <ArrowLeft className='mr-2 h-4 w-4' />
                             {t('common.back')}
                         </Button>
-                        <Button variant='outline' onClick={() => handleTabChange('diagnostics')}>
-                            <Stethoscope className='mr-2 h-4 w-4' />
-                            {t('admin.webNodes.diagnostics.tab')}
-                        </Button>
+                        {diagnosticsEnabled && (
+                            <Button variant='outline' onClick={() => handleTabChange('diagnostics')}>
+                                <Stethoscope className='mr-2 h-4 w-4' />
+                                {t('admin.webNodes.diagnostics.tab')}
+                            </Button>
+                        )}
                         <Button variant='outline' onClick={() => handleTabChange('packages')}>
                             <Package className='mr-2 h-4 w-4' />
                             {t('admin.webNodes.packages.tab')}
@@ -452,7 +464,11 @@ export default function EditWebNodePage() {
                             value='diagnostics'
                             className='mt-0 focus-visible:ring-0 focus-visible:outline-none'
                         >
-                            <DiagnosticsTab nodeId={id} onOpenQuilldTab={() => handleTabChange('quilld')} />
+                            <DiagnosticsTab
+                                nodeId={id}
+                                onOpenQuilldTab={() => handleTabChange('quilld')}
+                                systemLogsEnabled={systemLogsEnabled}
+                            />
                         </TabsContent>
 
                         <TabsContent value='packages' className='mt-0 focus-visible:ring-0 focus-visible:outline-none'>

@@ -38,6 +38,14 @@ use App\Services\Webhooks\WebhookDispatcher;
 class SuspensionService
 {
     /**
+     * Whether auto-suspend should run for this scan result (config + detection count only).
+     */
+    public static function shouldAutoSuspend(bool $autoSuspendEnabled, int $detectionsCount): bool
+    {
+        return $autoSuspendEnabled && $detectionsCount > 0;
+    }
+
+    /**
      * Suspend a server if auto-suspend is enabled and detections are found.
      *
      * @param string $serverUuid Server UUID
@@ -51,7 +59,7 @@ class SuspensionService
         $configData = $config->getAll();
 
         // Check if auto-suspend is enabled and there are detections
-        if (!$configData['auto_suspend'] || $detectionsCount === 0) {
+        if (!self::shouldAutoSuspend((bool) ($configData['auto_suspend'] ?? false), $detectionsCount)) {
             return false;
         }
 

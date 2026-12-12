@@ -350,6 +350,35 @@ interface ConfigInterface
     public const SERVER_RUN_SCRIPT_ENABLED = 'server_run_script_enabled';
 
     /**
+     * Feature flags for viewer and inspection tools and newer user features (all on by default, an admin can switch each one off).
+     * Read them through App\Helpers\FeatureFlags.
+     */
+    /** Node viewer: utilization, Docker disk usage and system information tabs of a game node. */
+    public const NODE_VIEWER_ENABLED = 'node_viewer_enabled';
+    /** Node daemon health panel and live metrics of game and web nodes. */
+    public const NODE_DAEMON_HEALTH_ENABLED = 'node_daemon_health_enabled';
+    /** Node diagnostics report of game and web nodes. */
+    public const NODE_DIAGNOSTICS_ENABLED = 'node_diagnostics_enabled';
+    /** Node system log viewer of game and web nodes. */
+    public const NODE_SYSTEM_LOGS_ENABLED = 'node_system_logs_enabled';
+    /** Table and row browser for server databases. */
+    public const SERVER_DATABASE_BROWSER_ENABLED = 'server_database_browser_enabled';
+    /** File history (saved revisions, diff and restore) in the server file editor. */
+    public const SERVER_FILE_HISTORY_ENABLED = 'server_file_history_enabled';
+    /** Live collaborative editing in the server file editor. */
+    public const SERVER_FILE_COLLABORATION_ENABLED = 'server_file_collaboration_enabled';
+    /** User node viewer: the node status page (node health, load, map) shown to signed-in and public visitors. */
+    public const USER_NODE_VIEWER_ENABLED = 'user_node_viewer_enabled';
+    /** Console command snippets (saved commands in the server console). */
+    public const SERVER_COMMAND_SNIPPETS_ENABLED = 'server_command_snippets_enabled';
+    /** Crash history viewer of a server (list of recorded crashes and their details). */
+    public const SERVER_CRASH_HISTORY_ENABLED = 'server_crash_history_enabled';
+    /** Teams (shared server access for groups of users). */
+    public const TEAMS_ENABLED = 'teams_enabled';
+    /** Dashboard server groups (per account groups with a filter bar). */
+    public const SERVER_GROUPS_ENABLED = 'server_groups_enabled';
+
+    /**
      * File trash bin (soft-delete via FeatherWings).
      */
     public const FILE_TRASH_ENABLED = 'file_trash_enabled';
