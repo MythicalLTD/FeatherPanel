@@ -67,11 +67,19 @@ jobs:
         with:
           ref: ${{ inputs.version || github.sha }}
 
+      - name: Check native x86 support
+        if: matrix.arch == '386'
+        id: x86
+        run: |
+          if docker run --rm --platform linux/386 debian:trixie-slim /bin/true; then
+            echo "native=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up QEMU
-        if: matrix.arch == 'arm-v7' || matrix.arch == '386'
+        if: matrix.arch == 'arm-v7' || (matrix.arch == '386' && steps.x86.outputs.native != 'true')
         uses: docker/setup-qemu-action@v3
         with:
-          platforms: arm,386
+          platforms: ${{ matrix.arch == '386' && '386' || 'arm' }}
 
       - uses: docker/setup-buildx-action@v3
 
@@ -102,7 +110,22 @@ jobs:
           container="$(docker run -d --platform "$PLATFORM" -p 127.0.0.1::80 "$IMAGE:$PLATFORM_TAG")"
           trap 'if [[ $? != 0 ]]; then docker logs "$container"; fi; docker rm -fv "$container" >/dev/null' EXIT
           address="$(docker port "$container" 80/tcp)"
-          curl --retry 90 --retry-delay 5 --retry-all-errors --max-time 15 -fsS "http://$address/api/system/health"
+          ready=false
+          for _ in {1..90}; do
+            if curl --max-time 5 -fsS "http://$address/api/system/health" 2>/dev/null; then
+              ready=true
+              break
+            fi
+            if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then
+              echo "OCI container exited before the backend became healthy." >&2
+              exit 1
+            fi
+            sleep 5
+          done
+          if [[ "$ready" != true ]]; then
+            echo "OCI backend did not become healthy." >&2
+            exit 1
+          fi
           curl --retry 20 --retry-delay 5 --retry-all-errors --max-time 15 --max-redirs 5 -fsSL "http://$address/" -o /dev/null
           base_url="http://$address"
           curl --retry 20 --retry-delay 5 --retry-all-errors --max-time 15 -fsS "$base_url/mcp/health" \

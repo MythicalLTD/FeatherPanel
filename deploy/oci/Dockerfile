@@ -300,7 +300,7 @@ setup_env_file
 ensure_data_dirs
 
 echo "Waiting for MariaDB to be ready..."
-for i in {1..30}; do
+for i in {1..90}; do
     if mysqladmin ping -h127.0.0.1 -P3306 --silent 2>/dev/null; then
         echo "MariaDB is ready!"
         break
@@ -644,7 +644,8 @@ mariadbd "${mysql_user[@]}" --datadir=/home/container/data/mysql --skip-networki
 mysql_pid=$!
 trap 'kill "$mysql_pid" 2>/dev/null || true; wait "$mysql_pid" 2>/dev/null || true' EXIT
 
-for _ in {1..30}; do
+# 32-bit emulation can take more than a minute before the socket is ready.
+for _ in {1..180}; do
     if mariadb-admin --socket="$MYSQL_BOOT_SOCK" --silent ping >/dev/null 2>&1; then
         break
     fi
