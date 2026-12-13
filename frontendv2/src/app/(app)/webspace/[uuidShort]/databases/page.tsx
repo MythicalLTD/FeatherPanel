@@ -66,6 +66,8 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { appendPmaAuthParams, preparePmaAuthContext, storePmaAuthContext } from '@/lib/pma-auth-context';
 import { cn, copyToClipboard as copyUtil } from '@/lib/utils';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { WebSpaceDatabaseDialog } from './WebSpaceDatabaseDialog';
 
 interface DatabaseRow {
     id: number;
@@ -118,6 +120,7 @@ export default function WebSpaceDatabasesPage() {
 
     const databaseLimit = Number(webspace?.database_limit ?? 1);
     const atLimit = databaseLimit > 0 && rows.length >= databaseLimit;
+    const createDialog = useQueryDialog('create');
 
     const load = useCallback(async () => {
         try {
@@ -311,7 +314,7 @@ export default function WebSpaceDatabasesPage() {
                                 <Button
                                     size='default'
                                     disabled={atLimit || loading}
-                                    onClick={() => router.push(`/webspace/${uuidShort}/databases/new`)}
+                                    onClick={() => createDialog.open()}
                                     className='order-1 w-full transition-all active:scale-95 sm:order-3 sm:w-auto'
                                 >
                                     <Plus className='mr-2 h-5 w-5' />
@@ -379,7 +382,7 @@ export default function WebSpaceDatabasesPage() {
                                 canCreate && !atLimit && hosts.length > 0 ? (
                                     <Button
                                         size='default'
-                                        onClick={() => router.push(`/webspace/${uuidShort}/databases/new`)}
+                                        onClick={() => createDialog.open()}
                                         className='h-14 px-10 text-lg'
                                     >
                                         <Plus className='mr-2 h-6 w-6' />
@@ -788,6 +791,23 @@ export default function WebSpaceDatabasesPage() {
                         </DialogFooter>
                     </div>
                 </Dialog>
+                {canCreate && (
+                    <WebSpaceDatabaseDialog
+                        uuidShort={uuidShort}
+                        open={createDialog.isOpen}
+                        onOpenChange={createDialog.onOpenChange}
+                        blockedReason={
+                            databaseLimit === 0
+                                ? t('webSpaces.databases.noHosts')
+                                : atLimit
+                                  ? t('webSpaces.databases.databaseLimitReachedDescription', {
+                                        limit: String(databaseLimit),
+                                    })
+                                  : null
+                        }
+                        onCreated={() => void load()}
+                    />
+                )}
             </div>
         </WebSpacePageWidgets>
     );
