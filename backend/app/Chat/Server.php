@@ -318,13 +318,13 @@ class Server
     /**
      * Fetch a server by ID.
      */
-    public static function getServerById(int $id, ?\PDO $pdo = null): ?array
+    public static function getServerById(int $id, ?\PDO $pdo = null, bool $forUpdate = false): ?array
     {
         if ($id <= 0) {
             return null;
         }
         $pdo ??= Database::getPdoConnection();
-        $stmt = $pdo->prepare('SELECT * FROM ' . self::$table . ' WHERE id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT * FROM ' . self::$table . ' WHERE id = :id LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : ''));
         $stmt->execute(['id' => $id]);
 
         return $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;

@@ -33,6 +33,7 @@
 - Plugin setting saves and deletes keep a transaction the caller already opened; a save that starts its own transaction is retried when MariaDB reports a changed row. (#553, #556) by @Vider06
 - Changing the language no longer resets the plugin detail page to the Overview tab. (#553) by @Vider06
 - Allocation firewall syncs skip the rest of an offline node, and Sync now pushes the saved settings first.
+- At the allocation limit, admins can select a free allocation to replace the current default without losing any additional allocations.
 - The database hosts page explains dedicated database servers, and PostgreSQL user passwords are quoted through the connection. (#549) by @nayskutzu
 - Builder Studio pages render natively, with working tables, filters, detail panels and row installs. by @nayskutzu
 - Spell version updates and rollbacks are refused when the spell changed after the preview. by @nayskutzu
