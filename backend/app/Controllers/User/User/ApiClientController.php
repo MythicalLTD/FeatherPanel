@@ -35,6 +35,7 @@ use App\Middleware\AuthMiddleware;
 use App\Chat\OAuth2ApiAuthorization;
 use App\CloudFlare\CloudFlareRealIP;
 use GuzzleHttp\Exception\GuzzleException;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Plugins\Events\Events\UserApiClientEvent;
@@ -363,21 +364,13 @@ class ApiClientController
             return $reauth;
         }
 
-        $data = json_decode($request->getContent(), true);
-        if ($data == null) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
+        $data = RequestValidator::json($request, $this->apiClientRules(true));
+        if ($data instanceof Response) {
+            return $data;
         }
 
-        // Validate required fields
-        $required = ['name'];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                return ApiResponse::error("Missing required field: $field", 'MISSING_REQUIRED_FIELD', 400);
-            }
-        }
-
-        // Validate data length
-        if (strlen($data['name']) < 1 || strlen($data['name']) > 191) {
+        // Validate data length (bytes, as before)
+        if (strlen($data['name']) > 191) {
             return ApiResponse::error('Name must be between 1 and 191 characters', 'INVALID_NAME_LENGTH', 400);
         }
 
@@ -505,14 +498,14 @@ class ApiClientController
             return $reauth;
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
+        $data = RequestValidator::json($request, [
+            'name' => 'sometimes|nullable|string|max:191|single_line',
+            'callback_url' => 'sometimes|nullable|string|max:2048|single_line',
+        ] + $this->calagopusPermissionRules(), allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
 
-        if (isset($data['name']) && !is_scalar($data['name'])) {
-            return ApiResponse::error('Name must be a string', 'INVALID_DATA_TYPE', 400);
-        }
         $name = trim((string) ($data['name'] ?? 'VS Code'));
         if ($name === '' || strlen($name) > 191) {
             return ApiResponse::error('Name must be between 1 and 191 characters', 'INVALID_NAME_LENGTH', 400);
@@ -609,9 +602,11 @@ class ApiClientController
             return $notAllowed;
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
+        $data = RequestValidator::json($request, [
+            'key_start' => 'sometimes|nullable|string|max:255|single_line',
+        ] + $this->calagopusPermissionRules(), allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
         $keyStart = trim((string) ($data['key_start'] ?? ''));
         if (strlen($keyStart) < 8) {
@@ -707,9 +702,9 @@ class ApiClientController
             return ApiResponse::error('You are not allowed to access this API client', 'UNAUTHORIZED_ACCESS', 403);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if ($data == null) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
+        $data = RequestValidator::json($request, $this->apiClientRules(false));
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $allowedFields = ['name', 'allowed_ips', 'notify_foreign_ip', 'public_key_auth', 'description', 'expires_at'];
@@ -757,9 +752,6 @@ class ApiClientController
             }
         }
         if (array_key_exists('description', $validData)) {
-            if ($validData['description'] !== null && !is_string($validData['description'])) {
-                return ApiResponse::error('Description must be a string', 'INVALID_DATA_TYPE', 400);
-            }
             if (is_string($validData['description']) && strlen($validData['description']) > 1000) {
                 return ApiResponse::error('Description must be at most 1000 characters', 'INVALID_DESCRIPTION', 400);
             }
@@ -786,10 +778,6 @@ class ApiClientController
                 return ApiResponse::error('Public key sign-in can only be turned off', 'PUBLIC_KEY_AUTH_ENABLE_NOT_ALLOWED', 400);
             }
             $validData['public_key_auth'] = 0;
-        }
-
-        if (isset($validData['name']) && !is_string($validData['name'])) {
-            return ApiResponse::error('Name must be a string', 'INVALID_DATA_TYPE', 400);
         }
 
         if (isset($validData['name']) && (strlen($validData['name']) < 1 || strlen($validData['name']) > 191)) {
@@ -1205,9 +1193,16 @@ class ApiClientController
     )]
     public function oauth2DeviceStart(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            $data = [];
+        $data = RequestValidator::json($request, [
+            'name' => 'required|string|max:191|single_line',
+            'allowedips' => 'sometimes|nullable|string|max:' . IpAddressMatcher::MAX_ALLOWED_IPS_LENGTH,
+            'alertCors' => ['sometimes', 'nullable', self::booleanLikeRule()],
+            'appName' => 'sometimes|nullable|string|max:191|single_line',
+            'appLogo' => 'sometimes|nullable|string|max:2048|single_line',
+            'description' => 'sometimes|nullable|string|max:1000|no_control_chars',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $normalized = $this->normalizeOAuth2DeviceRequest($data);
@@ -2256,6 +2251,58 @@ class ApiClientController
     private function generateApiKey(): string
     {
         return 'fp_' . bin2hex(random_bytes(32));
+    }
+
+    /**
+     * Body rules shared by API key create (POST) and update (PUT/PATCH).
+     *
+     * allowed_ips may be a string or a list of strings and public_key_auth may be any
+     * "off" value, so their exact checks stay in the controller (with their own codes).
+     *
+     * @return array<string, mixed>
+     */
+    private function apiClientRules(bool $creating): array
+    {
+        return [
+            'name' => ($creating ? 'required' : 'sometimes|filled') . '|string|max:191|single_line',
+            'description' => 'sometimes|nullable|string|max:1000|no_control_chars',
+            'allowed_ips' => 'sometimes|nullable|max:' . IpAddressMatcher::MAX_ALLOWED_IPS_LENGTH,
+            'allowed_ips.*' => 'string|max:255',
+            'notify_foreign_ip' => ['sometimes', 'nullable', self::booleanLikeRule()],
+            'public_key_auth' => 'sometimes',
+            'panel_permissions' => 'sometimes|nullable|array|max:' . (ApiKeyPermissions::MAX_PERMISSIONS * 2),
+            'panel_permissions.*' => 'string|max:191',
+            'permissions' => 'sometimes|nullable',
+            'expires_at' => 'sometimes|nullable|string|max:64',
+        ];
+    }
+
+    /**
+     * Calagopus permission buckets: a list of nodes or a CSV string each.
+     *
+     * @return array<string, mixed>
+     */
+    private function calagopusPermissionRules(): array
+    {
+        $rules = [];
+        foreach (['admin', 'user', 'server'] as $bucket) {
+            $rules[$bucket . '_permissions'] = 'sometimes|nullable|max:20000';
+            $rules[$bucket . '_permissions.*'] = 'string|max:191';
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Accepts true/false, 1/0 and their string forms (the flags below read them leniently).
+     */
+    private static function booleanLikeRule(): \Closure
+    {
+        return static function (string $attribute, mixed $value, \Closure $fail): void {
+            if (!in_array($value, [true, false, 1, 0, '1', '0', 'true', 'false'], true)) {
+                $fail("The {$attribute} field must be true or false.");
+            }
+        };
     }
 
     private function normalizeNotifyForeignIpFlag(mixed $value, bool $hasAllowedIps): string

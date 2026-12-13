@@ -22,6 +22,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Chat\PushSubscription;
 use App\Middleware\AuthMiddleware;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Notifications\WebPushNotifier;
@@ -101,9 +102,18 @@ class PushSubscriptionController
             return ApiResponse::error('Web push is not enabled', 'PUSH_NOT_ENABLED', 404);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return ApiResponse::error('Invalid request body', 'INVALID_REQUEST_BODY', 400);
+        $data = RequestValidator::json($request, [
+            'endpoint' => 'required|string|max:512|single_line',
+            'keys' => 'sometimes|nullable|array',
+            'keys.p256dh' => 'sometimes|nullable|string|max:255|single_line',
+            'keys.auth' => 'sometimes|nullable|string|max:255|single_line',
+            'p256dh' => 'sometimes|nullable|string|max:255|single_line',
+            'auth' => 'sometimes|nullable|string|max:255|single_line',
+            'contentEncoding' => 'sometimes|nullable|string|in:aes128gcm,aesgcm',
+            'content_encoding' => 'sometimes|nullable|string|in:aes128gcm,aesgcm',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $endpoint = trim((string) ($data['endpoint'] ?? ''));
@@ -153,9 +163,12 @@ class PushSubscriptionController
         if ($user === null) {
             return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
         }
-        $data = json_decode($request->getContent() ?: '{}', true);
-        if (!is_array($data)) {
-            $data = [];
+        $data = RequestValidator::json($request, [
+            'endpoint' => 'sometimes|nullable|string|max:512|single_line',
+            'all' => 'sometimes|nullable|boolean',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
         $endpoint = trim((string) ($data['endpoint'] ?? $request->query->get('endpoint', '')));
         $all = !empty($data['all']) || $request->query->get('all') === '1';

@@ -23,6 +23,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Middleware\AuthMiddleware;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Notifications\ExternalNotifier;
@@ -60,9 +61,16 @@ class NotificationSettingsController
         if ($user === null) {
             return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
         }
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return ApiResponse::error('Invalid request body', 'INVALID_REQUEST_BODY', 400);
+        $data = RequestValidator::json($request, [
+            'email_enabled' => 'sometimes|boolean',
+            'discord_enabled' => 'sometimes|boolean',
+            'push_enabled' => 'sometimes|boolean',
+            'discord_webhook_url' => 'sometimes|nullable|string|max:512|single_line',
+            'events' => 'sometimes|array|max:' . (count(ExternalNotifier::EVENTS) + 32),
+            'events.*' => 'boolean',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
         $prefs = ExternalNotifier::normalize($data);
         if (!ExternalNotifier::isValidWebhook($prefs['discord_webhook_url'])) {
