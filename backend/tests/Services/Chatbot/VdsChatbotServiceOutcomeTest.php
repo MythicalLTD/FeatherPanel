@@ -17,8 +17,6 @@
 
 namespace App\Tests\Services\Chatbot;
 
-use ReflectionMethod;
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\VdsChatbotService;
 
@@ -31,14 +29,7 @@ class VdsChatbotServiceOutcomeTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->svc = (new ReflectionClass(VdsChatbotService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        $m = new ReflectionMethod(VdsChatbotService::class, $method);
-
-        return $m->invoke($this->svc, ...$args);
+        $this->svc = (new \ReflectionClass(VdsChatbotService::class))->newInstanceWithoutConstructor();
     }
 
     public function testShouldGuaranteeToolOutcome(): void
@@ -106,5 +97,12 @@ class VdsChatbotServiceOutcomeTest extends TestCase
             ['summary' => 'Hostname: unique-host'],
         ]);
         $this->assertSame('unique-host is fine', $covered);
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        $m = new \ReflectionMethod(VdsChatbotService::class, $method);
+
+        return $m->invoke($this->svc, ...$args);
     }
 }

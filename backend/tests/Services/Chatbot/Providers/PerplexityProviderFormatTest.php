@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Providers;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Providers\PerplexityProvider;
 
@@ -26,18 +25,6 @@ use App\Services\Chatbot\Providers\PerplexityProvider;
  */
 final class PerplexityProviderFormatTest extends TestCase
 {
-    private function provider(string $model = 'sonar-pro'): PerplexityProvider
-    {
-        $p = (new ReflectionClass(PerplexityProvider::class))->newInstanceWithoutConstructor();
-        $ref = new ReflectionClass($p);
-        foreach (['model' => $model, 'temperature' => 0.4, 'maxTokens' => 1500] as $name => $value) {
-            $prop = $ref->getProperty($name);
-            $prop->setValue($p, $value);
-        }
-
-        return $p;
-    }
-
     public function testBuildPayloadOrdersSystemHistoryUser(): void
     {
         $payload = $this->provider()->buildPayload(
@@ -74,5 +61,17 @@ final class PerplexityProviderFormatTest extends TestCase
         $err = $this->provider()->formatHttpError(400, '{"error":{}}');
         $this->assertSame('Perplexity (Error)', $err['model']);
         $this->assertSame('Error from Perplexity API (HTTP 400)', $err['response']);
+    }
+
+    private function provider(string $model = 'sonar-pro'): PerplexityProvider
+    {
+        $p = (new \ReflectionClass(PerplexityProvider::class))->newInstanceWithoutConstructor();
+        $ref = new \ReflectionClass($p);
+        foreach (['model' => $model, 'temperature' => 0.4, 'maxTokens' => 1500] as $name => $value) {
+            $prop = $ref->getProperty($name);
+            $prop->setValue($p, $value);
+        }
+
+        return $p;
     }
 }

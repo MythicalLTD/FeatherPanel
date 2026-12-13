@@ -18,8 +18,8 @@
 namespace App\Tests\Services\FeatherZeroTrust;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\FeatherZeroTrust\Configuration;
 use App\Services\FeatherZeroTrust\FileAnalyzer;
+use App\Services\FeatherZeroTrust\Configuration;
 
 class FileAnalyzerTest extends TestCase
 {
@@ -143,7 +143,7 @@ class FileAnalyzerTest extends TestCase
             'suspicious_patterns' => [],
             'suspicious_content' => ['xmrig', 'hashvault'],
         ]));
-        $result = $analyzer->analyzeFileContent("launch XmRig now", 'start.sh');
+        $result = $analyzer->analyzeFileContent('launch XmRig now', 'start.sh');
         $this->assertTrue($result['isSuspicious']);
         $this->assertSame('suspicious_content', $result['detectionType']);
         $this->assertStringContainsString('xmrig', strtolower($result['reason']));

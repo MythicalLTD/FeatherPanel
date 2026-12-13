@@ -17,8 +17,8 @@
 
 namespace App\Tests\Plugins;
 
-use App\Plugins\PluginProcessor;
 use PHPUnit\Framework\TestCase;
+use App\Plugins\PluginProcessor;
 
 /**
  * Missing addon identifiers resolve to null / empty without DB writes.

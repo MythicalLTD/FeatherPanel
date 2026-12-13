@@ -17,8 +17,6 @@
 
 namespace App\Tests\Services\Chatbot;
 
-use ReflectionMethod;
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Tools\VdsToolHandler;
 
@@ -30,12 +28,12 @@ class VdsToolHandlerRegistryTest extends TestCase
 {
     public function testRegisterToolsExposesExpectedNames(): void
     {
-        $handler = (new ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
+        $handler = (new \ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
 
-        $appStub = new class {
+        $appStub = new class () {
             public function getLogger(): object
             {
-                return new class {
+                return new class () {
                     public function warning(string $m): void
                     {
                     }
@@ -46,10 +44,10 @@ class VdsToolHandlerRegistryTest extends TestCase
                 };
             }
         };
-        $appProp = (new ReflectionClass($handler))->getProperty('app');
+        $appProp = (new \ReflectionClass($handler))->getProperty('app');
         $appProp->setValue($handler, $appStub);
 
-        $register = new ReflectionMethod(VdsToolHandler::class, 'registerTools');
+        $register = new \ReflectionMethod(VdsToolHandler::class, 'registerTools');
         $register->invoke($handler);
 
         $tools = $handler->getAvailableTools();

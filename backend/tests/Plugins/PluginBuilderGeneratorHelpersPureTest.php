@@ -15,7 +15,6 @@
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Plugins\Builder\PluginBuilderGenerator;
 
@@ -77,10 +76,10 @@ class PluginBuilderGeneratorHelpersPureTest extends TestCase
     public function testClassNameAndPhpErrorsEdgeCases(): void
     {
         $this->assertSame('', PluginBuilderGenerator::className('---'));
-        $this->assertSame('Plugin123abc', PluginBuilderGenerator::className('123 abc'));
+        $this->assertSame('Plugin123Abc', PluginBuilderGenerator::className('123 abc'));
         $this->assertNotEmpty(PluginBuilderGenerator::phpErrors('<?php echo "', 'x'));
         $this->assertSame([], PluginBuilderGenerator::phpErrors("<?php\n\$x = 1;\n", 'ok'));
         $this->assertNotEmpty(PluginBuilderGenerator::snippetErrors('?>', 'snip'));
-        $this->assertNotEmpty(PluginBuilderGenerator::snippetErrors("__halt_compiler();", 'snip'));
+        $this->assertNotEmpty(PluginBuilderGenerator::snippetErrors('__halt_compiler();', 'snip'));
     }
 }

@@ -37,7 +37,7 @@ class DependenciesContractTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('implementations')]
+    #[PHPUnit\Framework\Attributes\DataProvider('implementations')]
     public function testEachResolverImplementsDependencies(string $class): void
     {
         $this->assertTrue(interface_exists(Dependencies::class));

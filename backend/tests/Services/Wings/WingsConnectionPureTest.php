@@ -81,7 +81,6 @@ class WingsConnectionPureTest extends TestCase
     {
         $conn = new WingsConnection('host', 8443, 'https', 'tok', 5);
         $method = new \ReflectionMethod(WingsConnection::class, 'isDnsResolutionError');
-        $method->setAccessible(true);
 
         $this->assertSame($expected, $method->invoke($conn, new \RuntimeException($message)));
     }
@@ -102,7 +101,6 @@ class WingsConnectionPureTest extends TestCase
     {
         $conn = new WingsConnection('host', 8443, 'https', 'tok', 5);
         $method = new \ReflectionMethod(WingsConnection::class, 'isTimeoutError');
-        $method->setAccessible(true);
 
         $this->assertSame($expected, $method->invoke($conn, new \RuntimeException($message)));
     }
@@ -111,7 +109,6 @@ class WingsConnectionPureTest extends TestCase
     {
         $conn = new WingsConnection('host', 8443, 'https', 'tok', 5);
         $method = new \ReflectionMethod(WingsConnection::class, 'handleHttpError');
-        $method->setAccessible(true);
 
         try {
             $method->invoke($conn, 401, ['error' => 'bad token'], '/api/system');
@@ -135,7 +132,6 @@ class WingsConnectionPureTest extends TestCase
     {
         $conn = new WingsConnection('host', 8443, 'https', 'tok', 5);
         $method = new \ReflectionMethod(WingsConnection::class, 'handleHttpError');
-        $method->setAccessible(true);
 
         try {
             $method->invoke($conn, 404, ['error' => 'missing', 'request_id' => 'req-99'], '/api/servers/x');

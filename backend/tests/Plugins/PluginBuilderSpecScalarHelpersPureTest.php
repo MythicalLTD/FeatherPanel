@@ -15,7 +15,6 @@
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Plugins\Builder\PluginBuilderSpec;
 
@@ -68,6 +67,6 @@ class PluginBuilderSpecScalarHelpersPureTest extends TestCase
         $this->assertSame('{"a":1}', $m->invoke(null, ['a' => 1]));
         $this->assertSame('hi', $m->invoke(null, ' hi ', 64));
         $this->assertSame('ab', $m->invoke(null, 'abcd', 2));
-        $this->assertSame('', $m->invoke(null, new \stdClass()));
+        $this->assertSame('', $m->invoke(null, new stdClass()));
     }
 }

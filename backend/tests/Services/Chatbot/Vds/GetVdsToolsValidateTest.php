@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Vds;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Tools\ToolInterface;
 use App\Services\Chatbot\Tools\Vds\GetVdsStatusTool;
@@ -32,6 +31,25 @@ use App\Services\Chatbot\Tools\Vds\GetVdsNetworkingTool;
  */
 class GetVdsToolsValidateTest extends TestCase
 {
+    public function testMissingInstanceIdReturnsError(): void
+    {
+        foreach ($this->classes() as $class) {
+            /** @var ToolInterface $tool */
+            $tool = (new \ReflectionClass($class))->newInstanceWithoutConstructor();
+            $result = $tool->execute([], ['uuid' => 'user'], []);
+            $this->assertFalse($result['success'], $class);
+            $this->assertStringContainsString('Instance ID is required', $result['error'], $class);
+        }
+    }
+
+    public function testZeroInstanceIdStillRequiresId(): void
+    {
+        $tool = new GetVdsDetailsTool();
+        $result = $tool->execute(['instance_id' => 0], ['uuid' => 'user'], []);
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('Instance ID is required', $result['error']);
+    }
+
     /**
      * @return list<class-string<ToolInterface>>
      */
@@ -45,24 +63,5 @@ class GetVdsToolsValidateTest extends TestCase
             GetVdsNetworkingTool::class,
             GetVdsSubusersTool::class,
         ];
-    }
-
-    public function testMissingInstanceIdReturnsError(): void
-    {
-        foreach ($this->classes() as $class) {
-            /** @var ToolInterface $tool */
-            $tool = (new ReflectionClass($class))->newInstanceWithoutConstructor();
-            $result = $tool->execute([], ['uuid' => 'user'], []);
-            $this->assertFalse($result['success'], $class);
-            $this->assertStringContainsString('Instance ID is required', $result['error'], $class);
-        }
-    }
-
-    public function testZeroInstanceIdStillRequiresId(): void
-    {
-        $tool = new GetVdsDetailsTool();
-        $result = $tool->execute(['instance_id' => 0], ['uuid' => 'user'], []);
-        $this->assertFalse($result['success']);
-        $this->assertStringContainsString('Instance ID is required', $result['error']);
     }
 }

@@ -15,7 +15,6 @@
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
 
-use ReflectionMethod;
 use App\Plugins\PluginConfig;
 use PHPUnit\Framework\TestCase;
 

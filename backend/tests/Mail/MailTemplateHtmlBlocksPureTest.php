@@ -17,8 +17,8 @@
 
 namespace App\Tests\Mail;
 
-use PHPUnit\Framework\TestCase;
 use App\Mail\MailTemplateHtml;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Public renderBlock coverage for every known mail builder block type.
@@ -60,7 +60,7 @@ class MailTemplateHtmlBlocksPureTest extends TestCase
         $this->assertStringContainsString('Host', $info);
         $this->assertStringContainsString('25565', $info);
 
-        $code = MailTemplateHtml::renderBlock(['type' => 'code', 'text' => '<secret>']);
+        $code = MailTemplateHtml::renderBlock(['type' => 'code', 'value' => '<secret>']);
         $this->assertStringContainsString('&lt;secret&gt;', $code);
 
         $alert = MailTemplateHtml::renderBlock(['type' => 'alert', 'text' => 'Heads up', 'tone' => 'warning']);

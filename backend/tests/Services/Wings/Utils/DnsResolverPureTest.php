@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Wings\Utils;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Wings\Utils\DnsResolver;
 
@@ -127,7 +126,7 @@ class DnsResolverPureTest extends TestCase
      */
     private function seedCache(array $entries): void
     {
-        $ref = new ReflectionClass(DnsResolver::class);
+        $ref = new \ReflectionClass(DnsResolver::class);
         $prop = $ref->getProperty('dnsCache');
         $prop->setValue(null, $entries);
     }

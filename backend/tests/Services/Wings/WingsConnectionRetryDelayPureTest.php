@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Wings;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Services\Wings\WingsConnection;
 
@@ -29,9 +28,9 @@ class WingsConnectionRetryDelayPureTest extends TestCase
     public function testCalculateRetryDelayStaysWithinJitterWindow(): void
     {
         $connection = new WingsConnection('127.0.0.1', 8443, 'http', 'token', 5);
-        $method = new ReflectionMethod(WingsConnection::class, 'calculateRetryDelay');
+        $method = new \ReflectionMethod(WingsConnection::class, 'calculateRetryDelay');
 
-        for ($attempt = 0; $attempt <= 4; $attempt++) {
+        for ($attempt = 0; $attempt <= 4; ++$attempt) {
             $base = (int) pow(2, $attempt);
             $delay = $method->invoke($connection, $attempt);
             $this->assertGreaterThanOrEqual((int) ($base * 0.5), $delay);

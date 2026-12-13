@@ -25,12 +25,6 @@ use App\Controllers\User\Vds\VmUserExtrasController;
  */
 class VmBootOrderPureTest extends TestCase
 {
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        return (new \ReflectionMethod(VmUserExtrasController::class, $method))
-            ->invokeArgs(new VmUserExtrasController(), $args);
-    }
-
     public function testBootableDevicesClassifiesDiskCdromAndNet(): void
     {
         $devices = $this->invoke('bootableDevices', [
@@ -82,5 +76,11 @@ class VmBootOrderPureTest extends TestCase
         $byId = array_column($out['devices'], null, 'id');
         $this->assertTrue($byId['virtio0']['enabled']);
         $this->assertFalse($byId['net0']['enabled']);
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        return (new \ReflectionMethod(VmUserExtrasController::class, $method))
+            ->invokeArgs(new VmUserExtrasController(), $args);
     }
 }

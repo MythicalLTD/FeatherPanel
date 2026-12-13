@@ -17,8 +17,8 @@
 
 namespace App\Tests\Services\Quota;
 
-use App\Services\Quota\DiskQuota;
 use PHPUnit\Framework\TestCase;
+use App\Services\Quota\DiskQuota;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Servers;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\Servers\TransferAllocationProvisioner;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Servers\TransferAllocationProvisioner;
 
 /**
  * Pure slot / IP resolution for transfer allocation provisioning (no Wings/DB).

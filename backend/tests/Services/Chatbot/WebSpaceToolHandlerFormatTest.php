@@ -26,11 +26,6 @@ use App\Services\Chatbot\Tools\WebSpaceToolHandler;
  */
 class WebSpaceToolHandlerFormatTest extends TestCase
 {
-    private function handler(): WebSpaceToolHandler
-    {
-        return (new \ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
-    }
-
     public function testFormatFailure(): void
     {
         $text = $this->handler()->formatToolResult('list_files', [
@@ -77,7 +72,7 @@ class WebSpaceToolHandlerFormatTest extends TestCase
 
     public function testExecuteWrapsToolLevelFailure(): void
     {
-        $stub = new class implements ToolInterface {
+        $stub = new class () implements ToolInterface {
             public function execute(array $params, array $user, array $pageContext = []): mixed
             {
                 return ['success' => false, 'error' => 'inner fail'];
@@ -105,7 +100,7 @@ class WebSpaceToolHandlerFormatTest extends TestCase
 
     public function testGetAvailableTools(): void
     {
-        $stub = new class implements ToolInterface {
+        $stub = new class () implements ToolInterface {
             public function execute(array $params, array $user, array $pageContext = []): mixed
             {
                 return [];
@@ -129,5 +124,10 @@ class WebSpaceToolHandlerFormatTest extends TestCase
         $tools = $handler->getAvailableTools();
         $this->assertSame('list_dns_zones', $tools['list_dns_zones']['name']);
         $this->assertSame('list zones', $tools['list_dns_zones']['description']);
+    }
+
+    private function handler(): WebSpaceToolHandler
+    {
+        return (new \ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
     }
 }

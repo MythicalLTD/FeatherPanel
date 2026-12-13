@@ -18,8 +18,8 @@
 namespace App\Tests\Services\FeatherZeroTrust;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\FeatherZeroTrust\SuspensionService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\FeatherZeroTrust\SuspensionService;
 
 class SuspensionServicePureTest extends TestCase
 {

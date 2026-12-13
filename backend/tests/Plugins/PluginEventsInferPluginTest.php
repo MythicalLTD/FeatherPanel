@@ -57,7 +57,7 @@ PHP);
         if (!class_exists('App\\Addons\\invokplug\\Hook', false)) {
             eval('namespace App\\Addons\\invokplug; class Hook { public function __invoke(): void {} }');
         }
-        $obj = new \App\Addons\invokplug\Hook();
+        $obj = new App\Addons\invokplug\Hook();
         $this->assertSame('invokplug', $this->infer($obj));
     }
 

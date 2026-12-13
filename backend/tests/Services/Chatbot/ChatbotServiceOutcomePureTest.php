@@ -17,8 +17,6 @@
 
 namespace App\Tests\Services\Chatbot;
 
-use ReflectionMethod;
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\ChatbotService;
 
@@ -31,14 +29,7 @@ class ChatbotServiceOutcomePureTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->svc = (new ReflectionClass(ChatbotService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        $m = new ReflectionMethod(ChatbotService::class, $method);
-
-        return $m->invoke($this->svc, ...$args);
+        $this->svc = (new \ReflectionClass(ChatbotService::class))->newInstanceWithoutConstructor();
     }
 
     public function testShouldGuaranteeToolOutcome(): void
@@ -87,5 +78,12 @@ class ChatbotServiceOutcomePureTest extends TestCase
         $this->assertStringContainsString('TOOL_CALL: delete_database', $text);
         $this->assertStringContainsString('hide and seek', $text);
         $this->assertStringContainsString('/server/abc/databases', $text);
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        $m = new \ReflectionMethod(ChatbotService::class, $method);
+
+        return $m->invoke($this->svc, ...$args);
     }
 }

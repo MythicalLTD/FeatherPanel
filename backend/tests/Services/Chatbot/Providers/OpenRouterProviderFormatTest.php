@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Providers;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Providers\OpenRouterProvider;
 
@@ -26,18 +25,6 @@ use App\Services\Chatbot\Providers\OpenRouterProvider;
  */
 final class OpenRouterProviderFormatTest extends TestCase
 {
-    private function provider(string $model = 'openai/gpt-4o-mini'): OpenRouterProvider
-    {
-        $p = (new ReflectionClass(OpenRouterProvider::class))->newInstanceWithoutConstructor();
-        $ref = new ReflectionClass($p);
-        foreach (['model' => $model, 'temperature' => 0.3, 'maxTokens' => 900] as $name => $value) {
-            $prop = $ref->getProperty($name);
-            $prop->setValue($p, $value);
-        }
-
-        return $p;
-    }
-
     public function testBuildMessagesMatchesChatCompletionsShape(): void
     {
         $messages = $this->provider()->buildMessages(
@@ -81,5 +68,17 @@ final class OpenRouterProviderFormatTest extends TestCase
         $err = $this->provider()->formatHttpError(402, '{"error":{"message":"credits"}}');
         $this->assertSame('OpenRouter (Error)', $err['model']);
         $this->assertStringContainsString('credits', $err['response']);
+    }
+
+    private function provider(string $model = 'openai/gpt-4o-mini'): OpenRouterProvider
+    {
+        $p = (new \ReflectionClass(OpenRouterProvider::class))->newInstanceWithoutConstructor();
+        $ref = new \ReflectionClass($p);
+        foreach (['model' => $model, 'temperature' => 0.3, 'maxTokens' => 900] as $name => $value) {
+            $prop = $ref->getProperty($name);
+            $prop->setValue($p, $value);
+        }
+
+        return $p;
     }
 }

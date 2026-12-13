@@ -17,8 +17,6 @@
 
 namespace App\Tests\Services\Chatbot;
 
-use ReflectionMethod;
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\ChatbotService;
 
@@ -31,14 +29,7 @@ class ChatbotServiceIntentPureTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->svc = (new ReflectionClass(ChatbotService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        $m = new ReflectionMethod(ChatbotService::class, $method);
-
-        return $m->invoke($this->svc, ...$args);
+        $this->svc = (new \ReflectionClass(ChatbotService::class))->newInstanceWithoutConstructor();
     }
 
     public function testDetectRequiredToolCreateDeleteUpdate(): void
@@ -109,5 +100,12 @@ class ChatbotServiceIntentPureTest extends TestCase
             ['tool' => 'get_server_status'],
             ['create_database']
         ));
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        $m = new \ReflectionMethod(ChatbotService::class, $method);
+
+        return $m->invoke($this->svc, ...$args);
     }
 }

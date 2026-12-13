@@ -17,17 +17,16 @@
 
 namespace App\Tests\Mail;
 
-use ReflectionMethod;
-use PHPUnit\Framework\TestCase;
 use App\Mail\templates\Welcome;
+use PHPUnit\Framework\TestCase;
 use App\Mail\templates\UserWarning;
-use App\Mail\templates\ServerCreated;
 use App\Mail\templates\ServerBanned;
+use App\Mail\templates\ServerCreated;
+use App\Mail\templates\EmailLoginCode;
 use App\Mail\templates\ServerUnbanned;
 use App\Mail\templates\AccountUnBanned;
 use App\Mail\templates\TicketAdminAlert;
 use App\Mail\templates\AccountDeletionOtp;
-use App\Mail\templates\EmailLoginCode;
 
 class MailTemplateExtrasPureTest extends TestCase
 {
@@ -149,7 +148,7 @@ class MailTemplateExtrasPureTest extends TestCase
      */
     private function extras(string $class, array $data): array
     {
-        $method = new ReflectionMethod($class, 'extras');
+        $method = new \ReflectionMethod($class, 'extras');
 
         return $method->invoke(null, $data);
     }

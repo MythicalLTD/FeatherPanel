@@ -19,12 +19,12 @@ namespace App\Tests\Services\Dns;
 
 use PHPUnit\Framework\TestCase;
 use App\Services\Dns\Providers\DesecDnsProvider;
+use App\Services\Dns\Providers\IonosDnsProvider;
 use App\Services\Dns\Providers\HetznerDnsProvider;
 use App\Services\Dns\Providers\DnsProviderRegistry;
 use App\Services\Dns\Providers\CloudflareDnsProvider;
 use App\Services\Dns\Providers\AbstractApiDnsProvider;
 use App\Services\Dns\Providers\DigitalOceanDnsProvider;
-use App\Services\Dns\Providers\IonosDnsProvider;
 
 class DnsProviderRegistryTest extends TestCase
 {

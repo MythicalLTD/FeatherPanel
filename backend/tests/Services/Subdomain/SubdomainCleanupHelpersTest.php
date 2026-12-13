@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Subdomain;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\Subdomain\SubdomainCleanupService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Subdomain\SubdomainCleanupService;
 
 /**
  * Pure cleanup naming / address-record policy helpers (no Cloudflare/DB).

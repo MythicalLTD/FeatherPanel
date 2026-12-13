@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Chatbot\Providers;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\Chatbot\Providers\BasicProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Chatbot\Providers\BasicProvider;
 
 /**
  * Keyword message-format paths (no HTTP).

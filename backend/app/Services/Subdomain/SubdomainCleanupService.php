@@ -34,7 +34,7 @@ class SubdomainCleanupService
         string $protocolType = 'tcp',
     ): string {
         if ($recordType === 'SRV') {
-            return (($protocolService ?? '') . '._' . $protocolType . '.' . $hostName);
+            return ($protocolService ?? '') . '._' . $protocolType . '.' . $hostName;
         }
 
         return $hostName;

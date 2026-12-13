@@ -17,21 +17,15 @@
 
 namespace App\Tests\Services\Chatbot;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
-use App\Services\Chatbot\Tools\WriteFileTool;
 use App\Services\Chatbot\Tools\ToolInterface;
+use App\Services\Chatbot\Tools\WriteFileTool;
 
 /**
  * Schema-only coverage for WriteFileTool (no Wings / DB).
  */
 class WriteFileToolSchemaTest extends TestCase
 {
-    private function tool(): WriteFileTool
-    {
-        return (new ReflectionClass(WriteFileTool::class))->newInstanceWithoutConstructor();
-    }
-
     public function testImplementsToolInterface(): void
     {
         $this->assertInstanceOf(ToolInterface::class, $this->tool());
@@ -53,5 +47,10 @@ class WriteFileToolSchemaTest extends TestCase
         $this->assertArrayHasKey('server_name', $params);
         $this->assertStringContainsString('required', strtolower($params['path']));
         $this->assertStringContainsString('required', strtolower($params['content']));
+    }
+
+    private function tool(): WriteFileTool
+    {
+        return (new \ReflectionClass(WriteFileTool::class))->newInstanceWithoutConstructor();
     }
 }

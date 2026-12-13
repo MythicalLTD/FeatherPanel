@@ -40,6 +40,27 @@ use App\Services\Chatbot\Tools\WebSpace\CreateWebSpaceBackupTool;
  */
 class WebSpaceToolsSchemaTest extends TestCase
 {
+    public function testAllToolsHaveNonEmptySchema(): void
+    {
+        foreach ($this->classes() as $class) {
+            /** @var ToolInterface $tool */
+            $tool = new $class();
+            $this->assertInstanceOf(ToolInterface::class, $tool, $class);
+            $this->assertNotSame('', $tool->getDescription(), $class);
+            $params = $tool->getParameters();
+            $this->assertNotEmpty($params, $class);
+            $this->assertArrayHasKey('uuid_short', $params, $class);
+        }
+    }
+
+    public function testMutatingToolExtraParams(): void
+    {
+        $this->assertArrayHasKey('mode', (new SetWafModeTool())->getParameters());
+        $this->assertArrayHasKey('zone_id', (new ListDnsRecordsTool())->getParameters());
+        $this->assertArrayHasKey('file', (new GetFileContentTool())->getParameters());
+        $this->assertArrayHasKey('schedule_id', (new TriggerDeployTool())->getParameters());
+    }
+
     /**
      * @return list<class-string<ToolInterface>>
      */
@@ -62,26 +83,5 @@ class WebSpaceToolsSchemaTest extends TestCase
             RenewSslTool::class,
             SetWafModeTool::class,
         ];
-    }
-
-    public function testAllToolsHaveNonEmptySchema(): void
-    {
-        foreach ($this->classes() as $class) {
-            /** @var ToolInterface $tool */
-            $tool = new $class();
-            $this->assertInstanceOf(ToolInterface::class, $tool, $class);
-            $this->assertNotSame('', $tool->getDescription(), $class);
-            $params = $tool->getParameters();
-            $this->assertNotEmpty($params, $class);
-            $this->assertArrayHasKey('uuid_short', $params, $class);
-        }
-    }
-
-    public function testMutatingToolExtraParams(): void
-    {
-        $this->assertArrayHasKey('mode', (new SetWafModeTool())->getParameters());
-        $this->assertArrayHasKey('zone_id', (new ListDnsRecordsTool())->getParameters());
-        $this->assertArrayHasKey('file', (new GetFileContentTool())->getParameters());
-        $this->assertArrayHasKey('schedule_id', (new TriggerDeployTool())->getParameters());
     }
 }

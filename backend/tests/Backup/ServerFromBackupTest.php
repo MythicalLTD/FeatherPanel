@@ -23,6 +23,8 @@ use App\Chat\Spell;
 use App\Chat\Backup;
 use App\Chat\Server;
 use App\Chat\Location;
+use App\Chat\MailList;
+use App\Chat\MailQueue;
 use App\Chat\Allocation;
 use App\Plugins\PluginEvents;
 use PHPUnit\Framework\TestCase;
@@ -142,6 +144,8 @@ PHP);
         foreach ($this->cleanup['users'] as $uuid) {
             $user = User::getUserByUuid($uuid);
             if ($user) {
+                MailList::deleteAllMailListsByUserId($uuid);
+                MailQueue::deleteAllMailQueueByUserId($uuid);
                 User::hardDeleteUser((int) $user['id']);
             }
         }

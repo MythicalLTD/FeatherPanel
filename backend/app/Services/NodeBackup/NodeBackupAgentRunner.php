@@ -183,6 +183,54 @@ class NodeBackupAgentRunner
     }
 
     /**
+     * Aggregate per-node outcomes into a run status.
+     */
+    public static function resolveRunStatus(int $ok, int $failed): string
+    {
+        if ($failed > 0 && $ok > 0) {
+            return 'partial';
+        }
+        if ($failed > 0 && $ok === 0) {
+            return 'failed';
+        }
+
+        return 'completed';
+    }
+
+    /**
+     * Destination object key for a Wings node archive.
+     */
+    public static function buildRemoteArchivePath(string $nodeUuid, string $mode, ?int $now = null): string
+    {
+        return sprintf(
+            'wings/%s/%s_%s.tar.gz',
+            $nodeUuid,
+            gmdate('Ymd_His', $now ?? time()),
+            $mode
+        );
+    }
+
+    /**
+     * Manual runs restrict retention purge to the resolved node snapshot; scheduled runs pass null.
+     *
+     * @param list<array<string, mixed>>|null $resolvedNodes
+     * @param list<array<string, mixed>> $nodes
+     *
+     * @return list<string>|null
+     */
+    public static function retentionScopeNodeUuids(?array $resolvedNodes, array $nodes): ?array
+    {
+        if ($resolvedNodes === null) {
+            return null;
+        }
+
+        return array_values(array_filter(array_map(
+            static fn (array $node): string => (string) ($node['uuid'] ?? $node['id'] ?? ''),
+            $nodes
+        )));
+    }
+
+    /**
      * @param array<string, mixed> $node
      * @param array<string, mixed> $primary
      * @param list<array<string, mixed>> $mirrors
@@ -266,53 +314,5 @@ class NodeBackupAgentRunner
         }
 
         throw new \RuntimeException('Timed out waiting for node backup ' . $uuid);
-    }
-
-    /**
-     * Aggregate per-node outcomes into a run status.
-     */
-    public static function resolveRunStatus(int $ok, int $failed): string
-    {
-        if ($failed > 0 && $ok > 0) {
-            return 'partial';
-        }
-        if ($failed > 0 && $ok === 0) {
-            return 'failed';
-        }
-
-        return 'completed';
-    }
-
-    /**
-     * Destination object key for a Wings node archive.
-     */
-    public static function buildRemoteArchivePath(string $nodeUuid, string $mode, ?int $now = null): string
-    {
-        return sprintf(
-            'wings/%s/%s_%s.tar.gz',
-            $nodeUuid,
-            gmdate('Ymd_His', $now ?? time()),
-            $mode
-        );
-    }
-
-    /**
-     * Manual runs restrict retention purge to the resolved node snapshot; scheduled runs pass null.
-     *
-     * @param list<array<string, mixed>>|null $resolvedNodes
-     * @param list<array<string, mixed>> $nodes
-     *
-     * @return list<string>|null
-     */
-    public static function retentionScopeNodeUuids(?array $resolvedNodes, array $nodes): ?array
-    {
-        if ($resolvedNodes === null) {
-            return null;
-        }
-
-        return array_values(array_filter(array_map(
-            static fn (array $node): string => (string) ($node['uuid'] ?? $node['id'] ?? ''),
-            $nodes
-        )));
     }
 }

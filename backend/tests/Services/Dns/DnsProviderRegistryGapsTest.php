@@ -20,15 +20,15 @@ namespace App\Tests\Services\Dns;
 require_once __DIR__ . '/Support/CapturingDnsTransport.php';
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use App\Services\Dns\Providers\DesecDnsProvider;
-use App\Services\Dns\Providers\HetznerDnsProvider;
 use App\Services\Dns\Providers\IonosDnsProvider;
+use App\Services\Dns\Providers\HetznerDnsProvider;
 use App\Services\Dns\Providers\DnsProviderRegistry;
 use App\Services\Dns\Providers\CloudflareDnsProvider;
 use App\Services\Dns\Providers\AbstractApiDnsProvider;
 use App\Services\Dns\Providers\DigitalOceanDnsProvider;
 use App\Tests\Services\Dns\Support\CapturingDnsTransport;
-use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Registry edges not covered by the happy-path registry suite (no HTTP).

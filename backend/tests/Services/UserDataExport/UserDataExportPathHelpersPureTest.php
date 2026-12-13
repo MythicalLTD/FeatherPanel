@@ -17,11 +17,9 @@
 
 namespace App\Tests\Services\UserDataExport;
 
-use ReflectionClass;
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
-use App\Services\UserDataExport\UserDataExportService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\UserDataExport\UserDataExportService;
 
 /**
  * Pure path / archive / SQL identifier helpers (no DB or filesystem deletes).
@@ -32,12 +30,7 @@ class UserDataExportPathHelpersPureTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->service = (new ReflectionClass(UserDataExportService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        return (new ReflectionMethod(UserDataExportService::class, $method))->invoke($this->service, ...$args);
+        $this->service = (new \ReflectionClass(UserDataExportService::class))->newInstanceWithoutConstructor();
     }
 
     public function testSanitizePathSegment(): void
@@ -99,5 +92,10 @@ class UserDataExportPathHelpersPureTest extends TestCase
         $this->assertSame(' ORDER BY `created_at` ASC', $this->invoke('buildOrderByClause', ['name', 'created_at']));
         $this->assertSame('', $this->invoke('buildOrderByClause', ['name', 'email']));
         $this->assertSame('', $this->invoke('buildOrderByClause', []));
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        return (new \ReflectionMethod(UserDataExportService::class, $method))->invoke($this->service, ...$args);
     }
 }

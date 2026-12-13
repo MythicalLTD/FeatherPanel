@@ -17,7 +17,6 @@
 
 namespace App\Tests\Mail;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Mail\MailTemplateRenderer;
 
@@ -28,7 +27,7 @@ class MailTemplateRendererTokenKeyPureTest extends TestCase
 {
     public function testTokenKeyPrefersNamedCapturesThenNumeric(): void
     {
-        $m = new ReflectionMethod(MailTemplateRenderer::class, 'tokenKey');
+        $m = new \ReflectionMethod(MailTemplateRenderer::class, 'tokenKey');
         $this->assertSame('first_name', $m->invoke(null, ['double' => 'First_Name', 'single' => 'x']));
         $this->assertSame('last_name', $m->invoke(null, ['double' => '', 'single' => 'Last_Name']));
         $this->assertSame('app_name', $m->invoke(null, [1 => 'App_Name', 2 => '']));
@@ -38,7 +37,7 @@ class MailTemplateRendererTokenKeyPureTest extends TestCase
 
     public function testStringifyHandlesScalarsObjectsAndNull(): void
     {
-        $m = new ReflectionMethod(MailTemplateRenderer::class, 'stringify');
+        $m = new \ReflectionMethod(MailTemplateRenderer::class, 'stringify');
         $this->assertSame('', $m->invoke(null, null));
         $this->assertSame('', $m->invoke(null, ['a' => 1]));
         $this->assertSame('', $m->invoke(null, new \stdClass()));
@@ -47,7 +46,7 @@ class MailTemplateRendererTokenKeyPureTest extends TestCase
         $this->assertSame('42', $m->invoke(null, 42));
         $this->assertSame('hi', $m->invoke(null, 'hi'));
 
-        $obj = new class {
+        $obj = new class () {
             public function __toString(): string
             {
                 return 'casted';

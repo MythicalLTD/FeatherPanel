@@ -17,7 +17,6 @@
 
 namespace Tests\Telemetry;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Telemetry\UmamiTelemetry;
 
@@ -25,7 +24,7 @@ final class UmamiValidDestinationPureTest extends TestCase
 {
     public function testValidDestinationRequiresBothEndpointAndWebsiteId(): void
     {
-        $m = new ReflectionMethod(UmamiTelemetry::class, 'validDestination');
+        $m = new \ReflectionMethod(UmamiTelemetry::class, 'validDestination');
         $id = '71281b01-8c95-4fac-9f58-6d68aac179d7';
 
         self::assertTrue($m->invoke(null, 'https://dynhost.mythical.systems', $id));

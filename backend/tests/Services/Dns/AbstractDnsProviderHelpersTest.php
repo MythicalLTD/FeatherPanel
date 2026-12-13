@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Dns;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\Dns\Providers\AbstractApiDnsProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Dns\Providers\AbstractApiDnsProvider;
 
 /**
  * Pure helpers on AbstractApiDnsProvider via a concrete test double (no HTTP).

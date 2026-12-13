@@ -15,7 +15,6 @@
  * See the LICENSE file or <https://www.gnu.org/licenses/>.
  */
 
-use ReflectionMethod;
 use App\Plugins\PluginSettings;
 use PHPUnit\Framework\TestCase;
 
@@ -29,14 +28,14 @@ class PluginSettingsInputGuardsPureTest extends TestCase
         $m = new ReflectionMethod(PluginSettings::class, 'validateInput');
         $m->invoke(null, 'ok-id', 'ok-key');
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $m->invoke(null, '', 'key');
     }
 
     public function testValidateInputRejectsEmptyKeyWhenProvided(): void
     {
         $m = new ReflectionMethod(PluginSettings::class, 'validateInput');
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid key');
         $m->invoke(null, 'plugin', '');
     }
@@ -44,7 +43,7 @@ class PluginSettingsInputGuardsPureTest extends TestCase
     public function testValidateInputRejectsOverlongIdentifier(): void
     {
         $m = new ReflectionMethod(PluginSettings::class, 'validateInput');
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $m->invoke(null, str_repeat('a', 256), null);
     }
 
@@ -60,15 +59,15 @@ class PluginSettingsInputGuardsPureTest extends TestCase
     public function testIsRecordChangedErrorDetectsMysql1020(): void
     {
         $m = new ReflectionMethod(PluginSettings::class, 'isRecordChangedError');
-        $hit = new \PDOException('Record changed');
+        $hit = new PDOException('Record changed');
         $hit->errorInfo = ['HY000', 1020, 'Record has changed since last read'];
         $this->assertTrue($m->invoke(null, $hit));
 
-        $miss = new \PDOException('Other');
+        $miss = new PDOException('Other');
         $miss->errorInfo = ['HY000', 1062, 'Duplicate'];
         $this->assertFalse($m->invoke(null, $miss));
 
-        $empty = new \PDOException('No info');
+        $empty = new PDOException('No info');
         $this->assertFalse($m->invoke(null, $empty));
     }
 }

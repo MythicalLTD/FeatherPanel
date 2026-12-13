@@ -18,10 +18,8 @@
 namespace App\Tests\Services\FeatherZeroTrust;
 
 use App\App;
-use ReflectionClass;
-use ReflectionProperty;
-use PHPUnit\Framework\TestCase;
 use App\Config\ConfigFactory;
+use PHPUnit\Framework\TestCase;
 use App\Services\FeatherZeroTrust\Configuration;
 
 /**
@@ -29,27 +27,6 @@ use App\Services\FeatherZeroTrust\Configuration;
  */
 class ConfigurationGetAllDefaultsPureTest extends TestCase
 {
-    private function configurationWithSettings(array $settings): Configuration
-    {
-        $configFactory = $this->createStub(ConfigFactory::class);
-        $configFactory->method('getSetting')->willReturnCallback(
-            static function (string $name, ?string $fallback = null) use ($settings): ?string {
-                return array_key_exists($name, $settings) ? $settings[$name] : $fallback;
-            }
-        );
-
-        $app = $this->createStub(App::class);
-        $app->method('getConfig')->willReturn($configFactory);
-
-        $ref = new ReflectionClass(Configuration::class);
-        /** @var Configuration $configuration */
-        $configuration = $ref->newInstanceWithoutConstructor();
-        $prop = new ReflectionProperty(Configuration::class, 'app');
-        $prop->setValue($configuration, $app);
-
-        return $configuration;
-    }
-
     public function testGetAllUsesBuiltInDefaultsWhenUnset(): void
     {
         $all = $this->configurationWithSettings([])->getAll();
@@ -104,5 +81,26 @@ class ConfigurationGetAllDefaultsPureTest extends TestCase
         ])->getAll();
 
         $this->assertContains('latest.log', $all['ignored_files']);
+    }
+
+    private function configurationWithSettings(array $settings): Configuration
+    {
+        $configFactory = $this->createStub(ConfigFactory::class);
+        $configFactory->method('getSetting')->willReturnCallback(
+            static function (string $name, ?string $fallback = null) use ($settings): ?string {
+                return array_key_exists($name, $settings) ? $settings[$name] : $fallback;
+            }
+        );
+
+        $app = $this->createStub(App::class);
+        $app->method('getConfig')->willReturn($configFactory);
+
+        $ref = new \ReflectionClass(Configuration::class);
+        /** @var Configuration $configuration */
+        $configuration = $ref->newInstanceWithoutConstructor();
+        $prop = new \ReflectionProperty(Configuration::class, 'app');
+        $prop->setValue($configuration, $app);
+
+        return $configuration;
     }
 }

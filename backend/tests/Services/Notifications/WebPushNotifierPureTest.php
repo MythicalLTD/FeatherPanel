@@ -17,9 +17,8 @@
 
 namespace App\Tests\Services\Notifications;
 
-use ReflectionMethod;
-use PHPUnit\Framework\TestCase;
 use App\Chat\UserNotification;
+use PHPUnit\Framework\TestCase;
 use App\Services\Notifications\WebPushNotifier;
 use App\Services\Notifications\ExternalNotifier;
 
@@ -32,7 +31,7 @@ class WebPushNotifierPureTest extends TestCase
 
     public function testEventForMapsKnownKinds(): void
     {
-        $method = new ReflectionMethod(WebPushNotifier::class, 'eventFor');
+        $method = new \ReflectionMethod(WebPushNotifier::class, 'eventFor');
 
         $this->assertSame('server_crashed', $method->invoke(null, UserNotification::KIND_SERVER_CRASHED));
         $this->assertSame('file_transfer', $method->invoke(null, UserNotification::KIND_FILE_TRANSFER_FAILED));
@@ -42,7 +41,7 @@ class WebPushNotifierPureTest extends TestCase
 
     public function testTitleForKnownAndFallback(): void
     {
-        $method = new ReflectionMethod(WebPushNotifier::class, 'titleFor');
+        $method = new \ReflectionMethod(WebPushNotifier::class, 'titleFor');
 
         $this->assertSame('Server crashed · Panel', $method->invoke(null, 'server_crashed', 'Panel'));
         $this->assertSame('Notification · Panel', $method->invoke(null, 'custom_kind', 'Panel'));
@@ -51,7 +50,7 @@ class WebPushNotifierPureTest extends TestCase
 
     public function testBodyForUsesDescribeThenFallbacks(): void
     {
-        $method = new ReflectionMethod(WebPushNotifier::class, 'bodyFor');
+        $method = new \ReflectionMethod(WebPushNotifier::class, 'bodyFor');
 
         $fromDescribe = $method->invoke(null, UserNotification::KIND_RESOURCE_LIMIT, [
             'server_name' => 'Lobby',

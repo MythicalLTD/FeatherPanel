@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Tools;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Tools\ToolHandler;
 use App\Services\Chatbot\Tools\ToolInterface;
@@ -27,11 +26,6 @@ use App\Services\Chatbot\Tools\ToolInterface;
  */
 final class ToolHandlerPureTest extends TestCase
 {
-    private function handler(): ToolHandler
-    {
-        return (new ReflectionClass(ToolHandler::class))->newInstanceWithoutConstructor();
-    }
-
     public function testParseToolCallsExtractsNameAndParams(): void
     {
         $h = $this->handler();
@@ -53,7 +47,7 @@ final class ToolHandlerPureTest extends TestCase
     public function testRemoveToolCalls(): void
     {
         $h = $this->handler();
-        $out = $h->removeToolCalls("Hello TOOL_CALL: get_files {\"path\":\"/\"} world");
+        $out = $h->removeToolCalls('Hello TOOL_CALL: get_files {"path":"/"} world');
         $this->assertStringNotContainsString('TOOL_CALL:', $out);
         $this->assertStringContainsString('Hello', $out);
         $this->assertStringContainsString('world', $out);
@@ -70,7 +64,7 @@ final class ToolHandlerPureTest extends TestCase
     public function testExecuteUnknownTool(): void
     {
         $h = $this->handler();
-        $ref = new ReflectionClass($h);
+        $ref = new \ReflectionClass($h);
         $prop = $ref->getProperty('tools');
         $prop->setValue($h, []);
 
@@ -81,7 +75,7 @@ final class ToolHandlerPureTest extends TestCase
 
     public function testGetAvailableToolsReflectsInjectedMap(): void
     {
-        $stub = new class implements ToolInterface {
+        $stub = new class () implements ToolInterface {
             public function execute(array $params, array $user, array $pageContext = []): mixed
             {
                 return null;
@@ -99,7 +93,7 @@ final class ToolHandlerPureTest extends TestCase
         };
 
         $h = $this->handler();
-        $ref = new ReflectionClass($h);
+        $ref = new \ReflectionClass($h);
         $prop = $ref->getProperty('tools');
         $prop->setValue($h, ['stub_tool' => $stub]);
 
@@ -146,5 +140,10 @@ final class ToolHandlerPureTest extends TestCase
         ]);
         $this->assertStringContainsString('Database Name: db1', $text);
         $this->assertStringContainsString('Password: p1', $text);
+    }
+
+    private function handler(): ToolHandler
+    {
+        return (new \ReflectionClass(ToolHandler::class))->newInstanceWithoutConstructor();
     }
 }

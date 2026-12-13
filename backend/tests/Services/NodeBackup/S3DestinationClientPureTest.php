@@ -17,10 +17,9 @@
 
 namespace App\Tests\Services\NodeBackup;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
-use App\Services\NodeBackup\S3DestinationClient;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\NodeBackup\S3DestinationClient;
 
 /**
  * Pure credential validation + key/URL helpers (no PutObject/List).
@@ -59,7 +58,7 @@ class S3DestinationClientPureTest extends TestCase
             'prefix' => '/panel/backups/',
         ]);
 
-        $ref = new ReflectionClass($client);
+        $ref = new \ReflectionClass($client);
         $this->assertSame('https://s3.us-east-1.amazonaws.com', $ref->getProperty('endpoint')->getValue($client));
         $this->assertSame('us-east-1', $ref->getProperty('region')->getValue($client));
         $this->assertSame('panel/backups', $ref->getProperty('prefix')->getValue($client));
@@ -77,7 +76,7 @@ class S3DestinationClientPureTest extends TestCase
             'path_style' => false,
         ]);
 
-        $ref = new ReflectionClass($client);
+        $ref = new \ReflectionClass($client);
         $this->assertSame('https://minio.example:9000', $ref->getProperty('endpoint')->getValue($client));
 
         $this->assertSame(
@@ -152,6 +151,6 @@ class S3DestinationClientPureTest extends TestCase
 
     private function invoke(object $client, string $method, mixed ...$args): mixed
     {
-        return (new ReflectionClass($client))->getMethod($method)->invoke($client, ...$args);
+        return (new \ReflectionClass($client))->getMethod($method)->invoke($client, ...$args);
     }
 }

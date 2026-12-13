@@ -20,6 +20,7 @@ namespace Tests\Storage;
 use PHPUnit\Framework\TestCase;
 use App\Services\Storage\EndpointGuard;
 use App\Services\Storage\StorageException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use App\Services\Storage\StorageDestinationService;
 
 final class ByoDestinationTest extends TestCase
@@ -68,7 +69,7 @@ final class ByoDestinationTest extends TestCase
         yield 'unresolvable' => ['https://nope.example.com', 'ENDPOINT_UNRESOLVABLE'];
     }
 
-    /** @dataProvider rejected */
+    #[DataProvider('rejected')]
     public function testRejectsUnsafeEndpoints(string $url, string $code): void
     {
         $this->assertSame($code, $this->code(fn () => EndpointGuard::pin([$url])));

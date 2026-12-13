@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Backup;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Services\Backup\ServerMetadataBackupService;
 
@@ -115,14 +114,14 @@ class ServerMetadataBackupExportFilesTest extends TestCase
 
     public function testScalarToStringAndEscapeViaReflection(): void
     {
-        $scalar = new ReflectionMethod(ServerMetadataBackupService::class, 'scalarToString');
+        $scalar = new \ReflectionMethod(ServerMetadataBackupService::class, 'scalarToString');
         $this->assertSame('null', $scalar->invoke(null, null));
         $this->assertSame('true', $scalar->invoke(null, true));
         $this->assertSame('false', $scalar->invoke(null, false));
         $this->assertSame('42', $scalar->invoke(null, 42));
         $this->assertSame('{"a":1}', $scalar->invoke(null, ['a' => 1]));
 
-        $e = new ReflectionMethod(ServerMetadataBackupService::class, 'e');
+        $e = new \ReflectionMethod(ServerMetadataBackupService::class, 'e');
         $this->assertSame('a&amp;b', $e->invoke(null, 'a&b'));
         $this->assertSame('&quot;q&quot;', $e->invoke(null, '"q"'));
     }

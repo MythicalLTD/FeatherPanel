@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Vds;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Tools\ToolInterface;
 use App\Services\Chatbot\Tools\Vds\GetVdsStatusTool;
@@ -36,30 +35,6 @@ use App\Services\Chatbot\Tools\Vds\RestoreVdsBackupTool;
  */
 class VdsToolsSchemaTest extends TestCase
 {
-    /**
-     * @return list<class-string<ToolInterface>>
-     */
-    private function classes(): array
-    {
-        return [
-            GetVdsDetailsTool::class,
-            GetVdsStatusTool::class,
-            VdsPowerActionTool::class,
-            GetVdsBackupsTool::class,
-            GetVdsActivitiesTool::class,
-            CreateVdsBackupTool::class,
-            DeleteVdsBackupTool::class,
-            RestoreVdsBackupTool::class,
-            GetVdsNetworkingTool::class,
-            GetVdsSubusersTool::class,
-        ];
-    }
-
-    private function make(string $class): ToolInterface
-    {
-        return (new ReflectionClass($class))->newInstanceWithoutConstructor();
-    }
-
     public function testAllToolsImplementInterfaceAndHaveNonEmptySchema(): void
     {
         foreach ($this->classes() as $class) {
@@ -108,5 +83,29 @@ class VdsToolsSchemaTest extends TestCase
         ] as $class) {
             $this->assertArrayHasKey('instance_id', $this->make($class)->getParameters(), $class);
         }
+    }
+
+    /**
+     * @return list<class-string<ToolInterface>>
+     */
+    private function classes(): array
+    {
+        return [
+            GetVdsDetailsTool::class,
+            GetVdsStatusTool::class,
+            VdsPowerActionTool::class,
+            GetVdsBackupsTool::class,
+            GetVdsActivitiesTool::class,
+            CreateVdsBackupTool::class,
+            DeleteVdsBackupTool::class,
+            RestoreVdsBackupTool::class,
+            GetVdsNetworkingTool::class,
+            GetVdsSubusersTool::class,
+        ];
+    }
+
+    private function make(string $class): ToolInterface
+    {
+        return (new \ReflectionClass($class))->newInstanceWithoutConstructor();
     }
 }

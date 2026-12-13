@@ -1838,7 +1838,6 @@ foreach ($rows as $row) {
         $ch = curl_init('https://api.modrinth.com/v2/project/' . rawurlencode($projectId) . '/version');
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => ['Accept: application/json', 'User-Agent: FeatherPanel-Studio']]);
         $raw = curl_exec($ch);
-        curl_close($ch);
         $versions = json_decode((string) $raw, true);
         if (!is_array($versions) || !isset($versions[0]) || !is_array($versions[0])) {
             continue;

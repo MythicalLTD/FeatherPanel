@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Backup;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Services\Backup\BackupFifoEviction;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -43,13 +42,13 @@ class BackupFifoEvictionNodeErrorPureTest extends TestCase
     #[DataProvider('missingErrorCases')]
     public function testIsMissingBackupOnNodeError(string $error, bool $expected): void
     {
-        $m = new ReflectionMethod(BackupFifoEviction::class, 'isMissingBackupOnNodeError');
+        $m = new \ReflectionMethod(BackupFifoEviction::class, 'isMissingBackupOnNodeError');
         $this->assertSame($expected, $m->invoke(null, $error));
     }
 
     public function testPbsSnapshotForBackupRequiresPbsDiskAndChecksum(): void
     {
-        $m = new ReflectionMethod(BackupFifoEviction::class, 'pbsSnapshotForBackup');
+        $m = new \ReflectionMethod(BackupFifoEviction::class, 'pbsSnapshotForBackup');
 
         $this->assertSame('ns/vm/snap', $m->invoke(null, [
             'disk' => 'pbs',

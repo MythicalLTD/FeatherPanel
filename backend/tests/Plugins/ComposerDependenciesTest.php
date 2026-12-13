@@ -35,7 +35,7 @@ class ComposerDependenciesTest extends TestCase
     public function testImplementsDependenciesContract(): void
     {
         $this->assertTrue(
-            is_a(ComposerDependencies::class, \App\Plugins\Dependencies\Dependencies::class, true)
+            is_a(ComposerDependencies::class, App\Plugins\Dependencies\Dependencies::class, true)
         );
     }
 }

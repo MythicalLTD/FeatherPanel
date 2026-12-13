@@ -16,8 +16,8 @@
  */
 
 use PHPUnit\Framework\TestCase;
-use App\Plugins\Builder\PluginBuilderGraph;
 use App\Plugins\PluginGraphRuntime;
+use App\Plugins\Builder\PluginBuilderGraph;
 
 /**
  * Pure graph catalog / normalize helpers not covered by the heavier graph runtime suite.

@@ -17,8 +17,8 @@
 
 namespace App\Tests\Services\Notifications;
 
-use PHPUnit\Framework\TestCase;
 use App\Chat\Notification;
+use PHPUnit\Framework\TestCase;
 use App\Services\Notifications\WarningService;
 
 class WarningServicePureTest extends TestCase

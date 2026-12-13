@@ -882,25 +882,6 @@ class ServerAnalytics
     }
 
     /**
-     * Cast distribution row counts to int (SQL drivers may return strings).
-     *
-     * @param list<array<string, mixed>> $rows
-     *
-     * @return list<array<string, mixed>>
-     */
-    private static function intCountRows(array $rows): array
-    {
-        foreach ($rows as &$item) {
-            if (array_key_exists('count', $item)) {
-                $item['count'] = (int) $item['count'];
-            }
-        }
-        unset($item);
-
-        return $rows;
-    }
-
-    /**
      * Get installation statistics.
      *
      * @return array Installation stats
@@ -1015,5 +996,24 @@ class ServerAnalytics
             'installation_stats' => self::getInstallationStats(),
             'configuration_patterns' => self::getConfigurationPatterns(),
         ];
+    }
+
+    /**
+     * Cast distribution row counts to int (SQL drivers may return strings).
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function intCountRows(array $rows): array
+    {
+        foreach ($rows as &$item) {
+            if (array_key_exists('count', $item)) {
+                $item['count'] = (int) $item['count'];
+            }
+        }
+        unset($item);
+
+        return $rows;
     }
 }

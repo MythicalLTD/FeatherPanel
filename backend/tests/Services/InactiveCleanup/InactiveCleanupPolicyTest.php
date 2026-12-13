@@ -18,8 +18,8 @@
 namespace App\Tests\Services\InactiveCleanup;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\InactiveCleanup\InactiveCleanupPolicy;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\InactiveCleanup\InactiveCleanupPolicy;
 
 /**
  * Pure tests for InactiveCleanupPolicy defaults / normalize / actionArmed.

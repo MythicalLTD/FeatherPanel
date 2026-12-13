@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Servers;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\Servers\TransferPowerRestorer;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Servers\TransferPowerRestorer;
 
 /**
  * Pure power-state helpers for post-transfer restore (Wings/DB paths skipped).

@@ -17,17 +17,16 @@
 
 namespace App\Tests\Services\Storage\Providers;
 
-use ReflectionMethod;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 use App\Services\Storage\StorageException;
 use App\Services\Storage\Providers\ProviderHttp;
+use App\Services\Storage\Providers\SftpProvider;
 use App\Services\Storage\Providers\OAuthProvider;
 use App\Services\Storage\Providers\RelayProvider;
-use App\Services\Storage\Providers\SftpProvider;
+use App\Services\Storage\Providers\WebDavProvider;
 use App\Services\Storage\Providers\DropboxProvider;
 use App\Services\Storage\Providers\OneDriveProvider;
-use App\Services\Storage\Providers\WebDavProvider;
 use App\Services\Storage\Providers\GoogleDriveProvider;
 
 final class ProviderHelpersTest extends TestCase
@@ -76,7 +75,7 @@ final class ProviderHelpersTest extends TestCase
 
     public function testRelayCleanRootRejectsTraversal(): void
     {
-        $clean = new ReflectionMethod(RelayProvider::class, 'cleanRoot');
+        $clean = new \ReflectionMethod(RelayProvider::class, 'cleanRoot');
 
         $this->assertSame('backups/prod', $clean->invoke(null, '/backups/prod/'));
         $this->assertSame('', $clean->invoke(null, '///'));

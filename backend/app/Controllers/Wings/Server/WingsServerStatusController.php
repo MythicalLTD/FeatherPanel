@@ -61,6 +61,22 @@ use App\Services\Server\LifecycleHookExecutorService;
 )]
 class WingsServerStatusController
 {
+    /** @var list<string> */
+    public const VALID_STATES = [
+        'offline',
+        'starting',
+        'running',
+        'stopping',
+        'stopped',
+        'installing',
+        'install_failed',
+        'update_failed',
+        'backup_failed',
+        'crashed',
+        'suspended',
+        'error',
+    ];
+
     #[OA\Post(
         path: '/api/remote/servers/{uuid}/container/status',
         summary: 'Update server container status',
@@ -302,22 +318,6 @@ class WingsServerStatusController
             'node_id' => $node['id'],
         ]);
     }
-
-    /** @var list<string> */
-    public const VALID_STATES = [
-        'offline',
-        'starting',
-        'running',
-        'stopping',
-        'stopped',
-        'installing',
-        'install_failed',
-        'update_failed',
-        'backup_failed',
-        'crashed',
-        'suspended',
-        'error',
-    ];
 
     /**
      * @param array<string, mixed> $data

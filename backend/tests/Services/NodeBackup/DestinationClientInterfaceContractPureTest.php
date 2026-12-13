@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\NodeBackup;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\NodeBackup\S3DestinationClient;
 use App\Services\NodeBackup\SftpDestinationClient;
@@ -30,7 +29,7 @@ class DestinationClientInterfaceContractPureTest extends TestCase
 {
     public function testInterfaceDeclaresRequiredOperations(): void
     {
-        $ref = new ReflectionClass(DestinationClientInterface::class);
+        $ref = new \ReflectionClass(DestinationClientInterface::class);
         $this->assertTrue($ref->isInterface());
 
         $methods = array_map(

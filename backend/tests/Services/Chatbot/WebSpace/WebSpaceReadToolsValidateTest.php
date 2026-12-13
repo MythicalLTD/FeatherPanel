@@ -36,26 +36,6 @@ use App\Services\Chatbot\Tools\WebSpace\GetWebSpaceDetailsTool;
  */
 class WebSpaceReadToolsValidateTest extends TestCase
 {
-    /**
-     * @return list<class-string<ToolInterface>>
-     */
-    private function classes(): array
-    {
-        return [
-            GetWebSpaceDetailsTool::class,
-            GetWebSpaceStatusTool::class,
-            ListDnsZonesTool::class,
-            ListDnsRecordsTool::class,
-            GetWafOverviewTool::class,
-            GetWafSettingsTool::class,
-            ListSchedulesTool::class,
-            ListBackupsTool::class,
-            ListFilesTool::class,
-            GetFileContentTool::class,
-            GetAppDeployConfigTool::class,
-        ];
-    }
-
     public function testUnauthenticatedUserRejected(): void
     {
         foreach ($this->classes() as $class) {
@@ -76,5 +56,25 @@ class WebSpaceReadToolsValidateTest extends TestCase
             $this->assertFalse($r['success'], $class);
             $this->assertStringContainsString('uuid_short is required', $r['error'], $class);
         }
+    }
+
+    /**
+     * @return list<class-string<ToolInterface>>
+     */
+    private function classes(): array
+    {
+        return [
+            GetWebSpaceDetailsTool::class,
+            GetWebSpaceStatusTool::class,
+            ListDnsZonesTool::class,
+            ListDnsRecordsTool::class,
+            GetWafOverviewTool::class,
+            GetWafSettingsTool::class,
+            ListSchedulesTool::class,
+            ListBackupsTool::class,
+            ListFilesTool::class,
+            GetFileContentTool::class,
+            GetAppDeployConfigTool::class,
+        ];
     }
 }

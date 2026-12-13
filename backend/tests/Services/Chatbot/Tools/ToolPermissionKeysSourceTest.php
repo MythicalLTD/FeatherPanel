@@ -17,8 +17,8 @@
 
 namespace App\Tests\Services\Chatbot\Tools;
 
-use PHPUnit\Framework\TestCase;
 use App\SubuserPermissions;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Assert server tools that call ToolServerAccess name real SubuserPermissions constants.

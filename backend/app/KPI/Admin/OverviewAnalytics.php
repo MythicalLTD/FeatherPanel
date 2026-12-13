@@ -98,6 +98,26 @@ class OverviewAnalytics
         return $result;
     }
 
+    /**
+     * Inclusive calendar range plus previous-period start (same length), midnight-normalized.
+     *
+     * @return array{start: string, end: string, prev_start: string, days: int}
+     */
+    public static function buildRange(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $from = $from->setTime(0, 0);
+        $to = $to->setTime(0, 0);
+        $days = (int) $from->diff($to)->days + 1;
+        $prevFrom = $from->modify('-' . $days . ' days');
+
+        return [
+            'start' => $from->format('Y-m-d H:i:s'),
+            'end' => $to->modify('+1 day')->format('Y-m-d H:i:s'),
+            'prev_start' => $prevFrom->format('Y-m-d H:i:s'),
+            'days' => $days,
+        ];
+    }
+
     private static function users(\PDO $pdo, array $range): array
     {
         $row = self::row($pdo, "SELECT
@@ -388,26 +408,6 @@ class OverviewAnalytics
         }
 
         return self::rankConsumers(array_values($users), $limit);
-    }
-
-    /**
-     * Inclusive calendar range plus previous-period start (same length), midnight-normalized.
-     *
-     * @return array{start: string, end: string, prev_start: string, days: int}
-     */
-    public static function buildRange(\DateTimeImmutable $from, \DateTimeImmutable $to): array
-    {
-        $from = $from->setTime(0, 0);
-        $to = $to->setTime(0, 0);
-        $days = (int) $from->diff($to)->days + 1;
-        $prevFrom = $from->modify('-' . $days . ' days');
-
-        return [
-            'start' => $from->format('Y-m-d H:i:s'),
-            'end' => $to->modify('+1 day')->format('Y-m-d H:i:s'),
-            'prev_start' => $prevFrom->format('Y-m-d H:i:s'),
-            'days' => $days,
-        ];
     }
 
     /**

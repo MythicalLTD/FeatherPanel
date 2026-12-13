@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Backup;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\Backup\BackupCompletionPayload;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Backup\BackupCompletionPayload;
 
 class BackupCompletionPayloadTest extends TestCase
 {

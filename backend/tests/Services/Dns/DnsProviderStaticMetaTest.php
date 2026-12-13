@@ -18,12 +18,12 @@
 namespace App\Tests\Services\Dns;
 
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use App\Services\Dns\Providers\DesecDnsProvider;
-use App\Services\Dns\Providers\HetznerDnsProvider;
 use App\Services\Dns\Providers\IonosDnsProvider;
+use App\Services\Dns\Providers\HetznerDnsProvider;
 use App\Services\Dns\Providers\CloudflareDnsProvider;
 use App\Services\Dns\Providers\DigitalOceanDnsProvider;
-use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Pure static id/label/help — no HTTP / transport.

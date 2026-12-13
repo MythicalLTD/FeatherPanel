@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Subdomain;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\Subdomain\CloudflareSubdomainService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Subdomain\CloudflareSubdomainService;
 
 /**
  * Constructor / availability gates when Cloudflare credentials are incomplete (no API).

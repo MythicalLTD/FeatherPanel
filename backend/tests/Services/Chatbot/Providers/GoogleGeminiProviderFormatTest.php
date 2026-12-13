@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Providers;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Providers\GoogleGeminiProvider;
 
@@ -26,18 +25,6 @@ use App\Services\Chatbot\Providers\GoogleGeminiProvider;
  */
 final class GoogleGeminiProviderFormatTest extends TestCase
 {
-    private function provider(string $model = 'gemini-2.5-flash'): GoogleGeminiProvider
-    {
-        $p = (new ReflectionClass(GoogleGeminiProvider::class))->newInstanceWithoutConstructor();
-        $ref = new ReflectionClass($p);
-        foreach (['model' => $model, 'temperature' => 0.6, 'maxTokens' => 2048] as $name => $value) {
-            $prop = $ref->getProperty($name);
-            $prop->setValue($p, $value);
-        }
-
-        return $p;
-    }
-
     public function testBuildContentsMapsAssistantToModelAndAppendsUser(): void
     {
         $contents = $this->provider()->buildContents('now', [
@@ -104,5 +91,17 @@ final class GoogleGeminiProviderFormatTest extends TestCase
         $auth = $p->formatHttpError(403, '{}');
         $this->assertStringContainsString('Invalid or unauthorized', $auth['response']);
         $this->assertSame('Google Gemini (Error)', $auth['model']);
+    }
+
+    private function provider(string $model = 'gemini-2.5-flash'): GoogleGeminiProvider
+    {
+        $p = (new \ReflectionClass(GoogleGeminiProvider::class))->newInstanceWithoutConstructor();
+        $ref = new \ReflectionClass($p);
+        foreach (['model' => $model, 'temperature' => 0.6, 'maxTokens' => 2048] as $name => $value) {
+            $prop = $ref->getProperty($name);
+            $prop->setValue($p, $value);
+        }
+
+        return $p;
     }
 }

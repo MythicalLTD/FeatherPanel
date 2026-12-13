@@ -26,11 +26,6 @@ use App\Services\Chatbot\Tools\VdsToolHandler;
  */
 class VdsToolHandlerFormatTest extends TestCase
 {
-    private function handler(): VdsToolHandler
-    {
-        return (new \ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
-    }
-
     public function testFormatFailure(): void
     {
         $text = $this->handler()->formatToolResult('get_vds_status', [
@@ -128,7 +123,7 @@ class VdsToolHandlerFormatTest extends TestCase
 
     public function testGetAvailableToolsFromInjectedRegistry(): void
     {
-        $stub = new class implements ToolInterface {
+        $stub = new class () implements ToolInterface {
             public function execute(array $params, array $user, array $pageContext = []): mixed
             {
                 return 'ok';
@@ -157,5 +152,10 @@ class VdsToolHandlerFormatTest extends TestCase
         $exec = $handler->executeTool('stub_tool', [], []);
         $this->assertTrue($exec['success']);
         $this->assertSame('ok', $exec['data']);
+    }
+
+    private function handler(): VdsToolHandler
+    {
+        return (new \ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
     }
 }

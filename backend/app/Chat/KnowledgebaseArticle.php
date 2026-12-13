@@ -24,10 +24,9 @@ use App\App;
  */
 class KnowledgebaseArticle
 {
-    private static string $table = 'featherpanel_knowledgebase_articles';
-
     /** @var list<string> */
     public const STATUSES = ['draft', 'published', 'archived'];
+    private static string $table = 'featherpanel_knowledgebase_articles';
 
     /**
      * Get the name of the table.

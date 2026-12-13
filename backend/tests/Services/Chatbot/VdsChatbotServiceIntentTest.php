@@ -17,8 +17,6 @@
 
 namespace App\Tests\Services\Chatbot;
 
-use ReflectionMethod;
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\VdsChatbotService;
 use App\Services\Chatbot\Tools\ToolInterface;
@@ -33,14 +31,7 @@ class VdsChatbotServiceIntentTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->svc = (new ReflectionClass(VdsChatbotService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        $m = new ReflectionMethod(VdsChatbotService::class, $method);
-
-        return $m->invoke($this->svc, ...$args);
+        $this->svc = (new \ReflectionClass(VdsChatbotService::class))->newInstanceWithoutConstructor();
     }
 
     public function testIsSingleExecutionTool(): void
@@ -132,7 +123,7 @@ class VdsChatbotServiceIntentTest extends TestCase
 
     public function testFormatToolsForPrompt(): void
     {
-        $stub = new class implements ToolInterface {
+        $stub = new class () implements ToolInterface {
             public function execute(array $params, array $user, array $pageContext = []): mixed
             {
                 return null;
@@ -148,8 +139,8 @@ class VdsChatbotServiceIntentTest extends TestCase
                 return ['instance_id' => 'VDS id'];
             }
         };
-        $handler = (new ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
-        $prop = (new ReflectionClass($handler))->getProperty('tools');
+        $handler = (new \ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
+        $prop = (new \ReflectionClass($handler))->getProperty('tools');
         $prop->setValue($handler, ['get_vds_status' => $stub]);
 
         $text = $this->invoke('formatToolsForPrompt', $handler);
@@ -160,9 +151,9 @@ class VdsChatbotServiceIntentTest extends TestCase
 
     public function testBuildMalformedToolCorrection(): void
     {
-        $handler = (new ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
-        $prop = (new ReflectionClass($handler))->getProperty('tools');
-        $prop->setValue($handler, ['get_vds_status' => new class implements ToolInterface {
+        $handler = (new \ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
+        $prop = (new \ReflectionClass($handler))->getProperty('tools');
+        $prop->setValue($handler, ['get_vds_status' => new class () implements ToolInterface {
             public function execute(array $params, array $user, array $pageContext = []): mixed
             {
                 return null;
@@ -182,5 +173,12 @@ class VdsChatbotServiceIntentTest extends TestCase
         $text = $this->invoke('buildMalformedToolCorrection', $handler);
         $this->assertStringContainsString('get_vds_status', $text);
         $this->assertStringContainsString('invalid TOOL_CALL', $text);
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        $m = new \ReflectionMethod(VdsChatbotService::class, $method);
+
+        return $m->invoke($this->svc, ...$args);
     }
 }

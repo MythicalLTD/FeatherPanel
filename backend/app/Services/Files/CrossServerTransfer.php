@@ -61,8 +61,6 @@ class CrossServerTransfer
     /**
      * Keep only safe single-segment file/folder names (no slashes, dots alone, or empties).
      *
-     * @param mixed $files
-     *
      * @return list<string>
      */
     public static function normalizeFiles(mixed $files): array

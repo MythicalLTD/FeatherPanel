@@ -17,9 +17,9 @@
 
 namespace App\Tests\Services\Spells;
 
+use PHPUnit\Framework\TestCase;
 use App\Chat\SpellGitRepository;
 use App\Services\Spells\SpellGitSync;
-use PHPUnit\Framework\TestCase;
 
 class SpellGitSyncValidateUrlPureTest extends TestCase
 {

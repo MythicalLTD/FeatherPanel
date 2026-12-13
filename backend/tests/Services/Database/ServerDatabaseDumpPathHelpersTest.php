@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Database;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\Database\ServerDatabaseDumpService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Database\ServerDatabaseDumpService;
 
 /**
  * Pure path / directory helpers for scheduled DB dumps.

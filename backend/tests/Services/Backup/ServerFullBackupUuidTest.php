@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Backup;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Services\Backup\ServerFullBackupService;
 
@@ -28,7 +27,7 @@ class ServerFullBackupUuidTest extends TestCase
 {
     public function testGenerateUuidIsVersion4Shape(): void
     {
-        $method = new ReflectionMethod(ServerFullBackupService::class, 'generateUuid');
+        $method = new \ReflectionMethod(ServerFullBackupService::class, 'generateUuid');
 
         $uuid = $method->invoke(null);
         $this->assertMatchesRegularExpression(

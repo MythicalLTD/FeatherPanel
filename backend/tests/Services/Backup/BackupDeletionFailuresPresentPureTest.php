@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Backup;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Services\Backup\BackupDeletionFailures;
 
@@ -85,7 +84,7 @@ class BackupDeletionFailuresPresentPureTest extends TestCase
 
     public function testWhereClauseBaseAndNodeFilterViaReflection(): void
     {
-        $m = new ReflectionMethod(BackupDeletionFailures::class, 'whereClause');
+        $m = new \ReflectionMethod(BackupDeletionFailures::class, 'whereClause');
 
         [$where, $params] = $m->invoke(null, null, '');
         $this->assertStringContainsString('delete_failed_at IS NOT NULL', $where);
@@ -99,7 +98,7 @@ class BackupDeletionFailuresPresentPureTest extends TestCase
 
     public function testWhereClauseSearchEscapesLikePatternViaReflection(): void
     {
-        $m = new ReflectionMethod(BackupDeletionFailures::class, 'whereClause');
+        $m = new \ReflectionMethod(BackupDeletionFailures::class, 'whereClause');
         [$where, $params] = $m->invoke(null, null, '  alpha  ');
 
         $this->assertStringContainsString('b.name LIKE :search', $where);

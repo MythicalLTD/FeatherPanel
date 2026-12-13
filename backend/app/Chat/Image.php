@@ -19,6 +19,8 @@ namespace App\Chat;
 
 class Image
 {
+    /** @var list<string> */
+    public const REQUIRED_CREATE_FIELDS = ['name', 'url'];
     private static string $table = 'featherpanel_images';
 
     public static function getAll(?string $search = null, int $limit = 10, int $offset = 0): array
@@ -78,9 +80,6 @@ class Image
 
         return $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
     }
-
-    /** @var list<string> */
-    public const REQUIRED_CREATE_FIELDS = ['name', 'url'];
 
     /**
      * Pure required-field check for create payloads.

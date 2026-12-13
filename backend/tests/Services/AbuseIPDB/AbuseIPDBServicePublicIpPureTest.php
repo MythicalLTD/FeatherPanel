@@ -17,8 +17,8 @@
 
 namespace App\Tests\Services\AbuseIPDB;
 
-use App\Services\AbuseIPDB\AbuseIPDBService;
 use PHPUnit\Framework\TestCase;
+use App\Services\AbuseIPDB\AbuseIPDBService;
 
 class AbuseIPDBServicePublicIpPureTest extends TestCase
 {

@@ -17,8 +17,8 @@
 
 namespace App\Tests\Mail;
 
-use PHPUnit\Framework\TestCase;
 use App\Mail\MailTemplateHtml;
+use PHPUnit\Framework\TestCase;
 
 class MailTemplateHtmlTokensPureTest extends TestCase
 {

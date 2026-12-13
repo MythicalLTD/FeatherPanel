@@ -58,7 +58,7 @@ class PrometheusParserTest extends TestCase
 
     public function testParseSkipsCommentsBlankAndCapsAtMaxSamples(): void
     {
-        $lines = ["# TYPE x gauge", '', 'x 1', 'y 2'];
+        $lines = ['# TYPE x gauge', '', 'x 1', 'y 2'];
         $p = PrometheusParser::parse(implode("\n", $lines));
         $this->assertSame(2, $p->count());
         $this->assertTrue($p->has('x'));

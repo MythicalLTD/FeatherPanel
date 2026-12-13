@@ -17,8 +17,6 @@
 
 namespace App\Tests\Services\Chatbot;
 
-use ReflectionMethod;
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\WebSpaceChatbotService;
 
@@ -31,14 +29,7 @@ class WebSpaceChatbotServiceOutcomeTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->svc = (new ReflectionClass(WebSpaceChatbotService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        $m = new ReflectionMethod(WebSpaceChatbotService::class, $method);
-
-        return $m->invoke($this->svc, ...$args);
+        $this->svc = (new \ReflectionClass(WebSpaceChatbotService::class))->newInstanceWithoutConstructor();
     }
 
     public function testShouldGuaranteeToolOutcome(): void
@@ -73,5 +64,12 @@ class WebSpaceChatbotServiceOutcomeTest extends TestCase
             ['summary' => 'Mode: detect'],
         ]);
         $this->assertStringContainsString('Mode: detect', $out);
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        $m = new \ReflectionMethod(WebSpaceChatbotService::class, $method);
+
+        return $m->invoke($this->svc, ...$args);
     }
 }

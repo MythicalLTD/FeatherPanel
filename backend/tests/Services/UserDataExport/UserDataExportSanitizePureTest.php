@@ -17,11 +17,9 @@
 
 namespace App\Tests\Services\UserDataExport;
 
-use ReflectionClass;
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
-use App\Services\UserDataExport\UserDataExportService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\UserDataExport\UserDataExportService;
 
 /**
  * Pure secret-column detection and metadata redaction (no DB / zip I/O).
@@ -32,12 +30,7 @@ class UserDataExportSanitizePureTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->service = (new ReflectionClass(UserDataExportService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        return (new ReflectionMethod(UserDataExportService::class, $method))->invoke($this->service, ...$args);
+        $this->service = (new \ReflectionClass(UserDataExportService::class))->newInstanceWithoutConstructor();
     }
 
     /**
@@ -108,5 +101,10 @@ class UserDataExportSanitizePureTest extends TestCase
         $this->assertTrue($row['api_key']['redacted']);
         $this->assertFalse($row['remember_token']['present']);
         $this->assertSame(0, $row['remember_token']['length']);
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        return (new \ReflectionMethod(UserDataExportService::class, $method))->invoke($this->service, ...$args);
     }
 }

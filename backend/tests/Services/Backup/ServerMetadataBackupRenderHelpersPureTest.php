@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Backup;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Services\Backup\ServerMetadataBackupService;
 
@@ -28,7 +27,7 @@ class ServerMetadataBackupRenderHelpersPureTest extends TestCase
 {
     public function testEncodeJsonPrettyPrintsAndAppendsNewline(): void
     {
-        $m = new ReflectionMethod(ServerMetadataBackupService::class, 'encodeJson');
+        $m = new \ReflectionMethod(ServerMetadataBackupService::class, 'encodeJson');
         $json = $m->invoke(null, ['a' => 1, 'b' => ['c' => true]]);
 
         $this->assertStringEndsWith("\n", $json);
@@ -39,7 +38,7 @@ class ServerMetadataBackupRenderHelpersPureTest extends TestCase
 
     public function testMarkdownKeyValuesNestsArrays(): void
     {
-        $m = new ReflectionMethod(ServerMetadataBackupService::class, 'markdownKeyValues');
+        $m = new \ReflectionMethod(ServerMetadataBackupService::class, 'markdownKeyValues');
         $lines = $m->invoke(null, [
             'name' => 'Alpha',
             'limits' => ['memory' => 1024, 'disk' => 0],
@@ -53,7 +52,7 @@ class ServerMetadataBackupRenderHelpersPureTest extends TestCase
 
     public function testTextKeyValuesFlattensPathsAndEmptyArrays(): void
     {
-        $m = new ReflectionMethod(ServerMetadataBackupService::class, 'textKeyValues');
+        $m = new \ReflectionMethod(ServerMetadataBackupService::class, 'textKeyValues');
         $lines = $m->invoke(null, [
             'name' => 'Alpha',
             'tags' => [],
@@ -67,7 +66,7 @@ class ServerMetadataBackupRenderHelpersPureTest extends TestCase
 
     public function testRenderTextSectionEmptyPayload(): void
     {
-        $m = new ReflectionMethod(ServerMetadataBackupService::class, 'renderTextSection');
+        $m = new \ReflectionMethod(ServerMetadataBackupService::class, 'renderTextSection');
         $text = $m->invoke(null, 'Allocations', 'Network bindings', [], '2026-01-01T00:00:00Z', 'Srv');
 
         $this->assertStringContainsString('Allocations', $text);
@@ -78,7 +77,7 @@ class ServerMetadataBackupRenderHelpersPureTest extends TestCase
 
     public function testRenderTextSectionListPayload(): void
     {
-        $m = new ReflectionMethod(ServerMetadataBackupService::class, 'renderTextSection');
+        $m = new \ReflectionMethod(ServerMetadataBackupService::class, 'renderTextSection');
         $text = $m->invoke(
             null,
             'Allocations',

@@ -17,7 +17,6 @@
 
 namespace Tests\Telemetry;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Telemetry\SentryTelemetry;
 
@@ -55,7 +54,7 @@ final class SentryOptionsPureTest extends TestCase
 
     public function testRedactFiltersSecretsTokensAndQueryStrings(): void
     {
-        $m = new ReflectionMethod(SentryTelemetry::class, 'redact');
+        $m = new \ReflectionMethod(SentryTelemetry::class, 'redact');
         self::assertSame(
             'Authorization Bearer [Filtered]',
             $m->invoke(null, 'Authorization Bearer abc.def.ghi')
@@ -72,7 +71,7 @@ final class SentryOptionsPureTest extends TestCase
 
     public function testSanitizeDataFiltersSensitiveKeysRecursively(): void
     {
-        $m = new ReflectionMethod(SentryTelemetry::class, 'sanitizeData');
+        $m = new \ReflectionMethod(SentryTelemetry::class, 'sanitizeData');
         $out = $m->invoke(null, [
             'ok' => 'plain',
             'api_key' => 'leak',

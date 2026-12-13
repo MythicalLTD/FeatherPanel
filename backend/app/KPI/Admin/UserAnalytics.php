@@ -407,7 +407,7 @@ class UserAnalytics
     /**
      * Percent change current vs previous period. No previous samples: 100% if any growth, else 0.
      */
-    public static function growthRatePercent(int $current, int $previous): float|int
+    public static function growthRatePercent(int $current, int $previous): float | int
     {
         if ($previous > 0) {
             return round((($current - $previous) / $previous) * 100, 2);

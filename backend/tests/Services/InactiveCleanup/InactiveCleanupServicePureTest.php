@@ -169,7 +169,7 @@ class InactiveCleanupServicePureTest extends TestCase
      */
     private function stubService(array $policy, int $now, bool $archiveAvailable): InactiveCleanupService
     {
-        return new class($policy, $now, $archiveAvailable) extends InactiveCleanupService {
+        return new class ($policy, $now, $archiveAvailable) extends InactiveCleanupService {
             /** @var list<array<string, mixed>> */
             public array $rows = [];
 

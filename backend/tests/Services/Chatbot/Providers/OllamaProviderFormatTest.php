@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Providers;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Providers\OllamaProvider;
 
@@ -26,18 +25,6 @@ use App\Services\Chatbot\Providers\OllamaProvider;
  */
 final class OllamaProviderFormatTest extends TestCase
 {
-    private function provider(string $model = 'llama3.2'): OllamaProvider
-    {
-        $p = (new ReflectionClass(OllamaProvider::class))->newInstanceWithoutConstructor();
-        $ref = new ReflectionClass($p);
-        foreach (['model' => $model, 'temperature' => 0.8, 'maxTokens' => 512, 'baseUrl' => 'http://127.0.0.1:11434'] as $name => $value) {
-            $prop = $ref->getProperty($name);
-            $prop->setValue($p, $value);
-        }
-
-        return $p;
-    }
-
     public function testBuildPromptFlattensRolesAndEndsWithAssistantCue(): void
     {
         $prompt = $this->provider()->buildPrompt('help', [
@@ -93,5 +80,17 @@ final class OllamaProviderFormatTest extends TestCase
 
         $auth = $this->provider()->formatHttpError(401, '{}');
         $this->assertStringContainsString('Unauthorized', $auth['response']);
+    }
+
+    private function provider(string $model = 'llama3.2'): OllamaProvider
+    {
+        $p = (new \ReflectionClass(OllamaProvider::class))->newInstanceWithoutConstructor();
+        $ref = new \ReflectionClass($p);
+        foreach (['model' => $model, 'temperature' => 0.8, 'maxTokens' => 512, 'baseUrl' => 'http://127.0.0.1:11434'] as $name => $value) {
+            $prop = $ref->getProperty($name);
+            $prop->setValue($p, $value);
+        }
+
+        return $p;
     }
 }

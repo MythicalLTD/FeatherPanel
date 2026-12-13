@@ -25,13 +25,6 @@ use App\Services\Storage\S3ObjectStore;
 
 final class S3ObjectStoreHelpersTest extends TestCase
 {
-    private function store(array $config): S3ObjectStore
-    {
-        $mock = new MockHandler([]);
-
-        return new S3ObjectStore($config, [], new Client(['handler' => HandlerStack::create($mock), 'http_errors' => false]));
-    }
-
     public function testKeyForJoinsPrefixAndNormalizesSlashes(): void
     {
         $store = $this->store([
@@ -118,5 +111,12 @@ final class S3ObjectStoreHelpersTest extends TestCase
         } catch (\InvalidArgumentException $e) {
             $this->assertStringContainsString('http(s)', $e->getMessage());
         }
+    }
+
+    private function store(array $config): S3ObjectStore
+    {
+        $mock = new MockHandler([]);
+
+        return new S3ObjectStore($config, [], new Client(['handler' => HandlerStack::create($mock), 'http_errors' => false]));
     }
 }

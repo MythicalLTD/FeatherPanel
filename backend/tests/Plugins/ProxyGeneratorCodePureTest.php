@@ -62,7 +62,6 @@ class ProxyGeneratorCodePureTest extends TestCase
     private function generate(mixed $methods, mixed $properties): string
     {
         $ref = new ReflectionMethod(ProxyGenerator::class, 'generateProxyCode');
-        $ref->setAccessible(true);
 
         return (string) $ref->invoke(
             null,

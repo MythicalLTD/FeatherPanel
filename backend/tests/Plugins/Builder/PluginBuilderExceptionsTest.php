@@ -18,8 +18,8 @@
 namespace App\Tests\Plugins\Builder;
 
 use PHPUnit\Framework\TestCase;
-use App\Plugins\Builder\PluginBuilderNotFoundException;
 use App\Plugins\Builder\PluginBuilderConflictException;
+use App\Plugins\Builder\PluginBuilderNotFoundException;
 
 class PluginBuilderExceptionsTest extends TestCase
 {

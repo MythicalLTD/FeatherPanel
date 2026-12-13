@@ -17,8 +17,8 @@
 
 namespace App\Tests\Services\Spells;
 
-use App\Services\Spells\SpellGitSync;
 use PHPUnit\Framework\TestCase;
+use App\Services\Spells\SpellGitSync;
 
 class SpellGitSyncRedactPureTest extends TestCase
 {

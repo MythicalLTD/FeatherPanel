@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Server;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\Server\ServerAutoStartService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Server\ServerAutoStartService;
 
 /**
  * Pure eligibility / intent-gate helpers (queue/Wings skipped).

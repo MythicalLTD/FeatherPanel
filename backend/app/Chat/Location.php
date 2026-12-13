@@ -19,8 +19,6 @@ namespace App\Chat;
 
 class Location
 {
-    private static string $table = 'featherpanel_locations';
-
     public const DEFAULT_TYPE = 'game';
 
     /** @var list<string> */
@@ -28,6 +26,7 @@ class Location
 
     /** @var list<string> */
     public const CREATE_FIELDS = ['name', 'description', 'flag_code', 'latitude', 'longitude', 'type'];
+    private static string $table = 'featherpanel_locations';
 
     /**
      * Build the insert row for create() without touching the database.

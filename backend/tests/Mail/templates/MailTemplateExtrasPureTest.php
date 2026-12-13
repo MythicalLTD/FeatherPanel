@@ -17,22 +17,14 @@
 
 namespace App\Tests\Mail\templates;
 
-use PHPUnit\Framework\TestCase;
 use App\Mail\templates\Welcome;
+use PHPUnit\Framework\TestCase;
 use App\Mail\templates\VmCreated;
 use App\Mail\templates\ServerCreated;
 use App\Mail\templates\ForgotPassword;
 
 class MailTemplateExtrasPureTest extends TestCase
 {
-    private static function extras(string $class, array $data): array
-    {
-        $ref = new \ReflectionMethod($class, 'extras');
-        $ref->setAccessible(true);
-
-        return $ref->invoke(null, $data);
-    }
-
     public function testWelcomeExtrasPassword(): void
     {
         $this->assertSame(['password' => ''], self::extras(Welcome::class, []));
@@ -89,5 +81,12 @@ class MailTemplateExtrasPureTest extends TestCase
             'vm_password' => 'pw',
         ], $out);
         $this->assertSame(VmCreated::NAME, 'vm_created');
+    }
+
+    private static function extras(string $class, array $data): array
+    {
+        $ref = new \ReflectionMethod($class, 'extras');
+
+        return $ref->invoke(null, $data);
     }
 }

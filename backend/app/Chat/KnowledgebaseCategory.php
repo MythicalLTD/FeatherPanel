@@ -24,10 +24,9 @@ use App\App;
  */
 class KnowledgebaseCategory
 {
-    private static string $table = 'featherpanel_knowledgebase_categories';
-
     /** @var list<string> */
     public const REQUIRED_CREATE_FIELDS = ['name', 'slug', 'icon'];
+    private static string $table = 'featherpanel_knowledgebase_categories';
 
     /**
      * Get the name of the table.

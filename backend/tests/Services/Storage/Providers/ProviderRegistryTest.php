@@ -19,12 +19,12 @@ namespace App\Tests\Services\Storage\Providers;
 
 use PHPUnit\Framework\TestCase;
 use App\Services\Storage\StorageException;
+use App\Services\Storage\Providers\SftpProvider;
 use App\Services\Storage\Providers\OAuthProvider;
 use App\Services\Storage\Providers\RelayProvider;
-use App\Services\Storage\Providers\SftpProvider;
+use App\Services\Storage\Providers\WebDavProvider;
 use App\Services\Storage\Providers\DropboxProvider;
 use App\Services\Storage\Providers\OneDriveProvider;
-use App\Services\Storage\Providers\WebDavProvider;
 use App\Services\Storage\Providers\ProviderRegistry;
 use App\Services\Storage\Providers\GoogleDriveProvider;
 
@@ -98,7 +98,7 @@ final class ProviderRegistryTest extends TestCase
 
     public function testOverridesWin(): void
     {
-        $fake = new class extends DropboxProvider {
+        $fake = new class () extends DropboxProvider {
             public function key(): string
             {
                 return 'dropbox';

@@ -409,8 +409,6 @@ class WingsTransferStatusController
      * Whether backup DB rows should be kept after a successful transfer.
      *
      * The keep/delete decision is recorded at transfer initiation in metadata.keep_backup_rows.
-     *
-     * @param array<string, mixed> $transfer
      */
     /**
      * @param array<string, mixed> $data

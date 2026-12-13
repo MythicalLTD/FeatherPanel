@@ -185,7 +185,7 @@ class LanguageAnalyticsController
         return self::$localeNames[$locale] ?? $locale;
     }
 
-    private static function languagePercentage(int $userCount, int $total): float|int
+    private static function languagePercentage(int $userCount, int $total): float | int
     {
         return $total > 0 ? round(($userCount / $total) * 100, 2) : 0;
     }

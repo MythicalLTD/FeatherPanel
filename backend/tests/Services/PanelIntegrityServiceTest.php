@@ -38,21 +38,6 @@ class PanelIntegrityServiceTest extends TestCase
         $this->rmTree($this->root);
     }
 
-    private function rmTree(string $dir): void
-    {
-        if (!is_dir($dir)) {
-            return;
-        }
-        $it = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($it as $file) {
-            $file->isDir() ? @rmdir($file->getPathname()) : @unlink($file->getPathname());
-        }
-        @rmdir($dir);
-    }
-
     public function testConstants(): void
     {
         $this->assertSame('storage/config/panel_integrity_baseline.json', PanelIntegrityService::BASELINE_RELATIVE_PATH);
@@ -196,5 +181,20 @@ class PanelIntegrityServiceTest extends TestCase
         $this->assertNotEmpty($result['skipped_large_files']);
         $this->assertSame('app/huge.bin', $result['skipped_large_files'][0]['path']);
         $this->assertGreaterThan(PanelIntegrityService::MAX_FILE_BYTES, $result['skipped_large_files'][0]['bytes']);
+    }
+
+    private function rmTree(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($it as $file) {
+            $file->isDir() ? @rmdir($file->getPathname()) : @unlink($file->getPathname());
+        }
+        @rmdir($dir);
     }
 }

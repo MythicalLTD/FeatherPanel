@@ -498,6 +498,7 @@ class PluginBuilderCatalog
             $out[] = [
                 'id' => $item['id'],
                 'name' => $item['name'],
+                'label' => self::labelize((string) $item['id']),
                 'group' => 'Slots',
                 'kind' => 'slot',
             ];
@@ -506,6 +507,7 @@ class PluginBuilderCatalog
             $out[] = [
                 'id' => $id,
                 'name' => $id,
+                'label' => self::labelize($id),
                 'group' => 'Actions',
                 'kind' => 'action',
             ];

@@ -25,11 +25,6 @@ use App\Services\Chatbot\Tools\WebSpaceToolHandler;
  */
 class WebSpaceToolHandlerParseTest extends TestCase
 {
-    private function handler(): WebSpaceToolHandler
-    {
-        return (new \ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
-    }
-
     public function testParseSingleToolCall(): void
     {
         $calls = $this->handler()->parseToolCalls('TOOL_CALL: get_webspace_status {"uuid_short": "abc123"}');
@@ -54,7 +49,7 @@ class WebSpaceToolHandlerParseTest extends TestCase
 
     public function testRemoveToolCalls(): void
     {
-        $out = $this->handler()->removeToolCalls("Hi TOOL_CALL: renew_ssl {\"uuid_short\":\"x\"} Bye");
+        $out = $this->handler()->removeToolCalls('Hi TOOL_CALL: renew_ssl {"uuid_short":"x"} Bye');
         $this->assertStringContainsString('Hi', $out);
         $this->assertStringContainsString('Bye', $out);
         $this->assertStringNotContainsString('TOOL_CALL', $out);
@@ -73,5 +68,10 @@ class WebSpaceToolHandlerParseTest extends TestCase
         $result = $this->handler()->executeTool('missing_tool', [], []);
         $this->assertFalse($result['success']);
         $this->assertStringContainsString('Unknown WebSpace tool', $result['error']);
+    }
+
+    private function handler(): WebSpaceToolHandler
+    {
+        return (new \ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
     }
 }

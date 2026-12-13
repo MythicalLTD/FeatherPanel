@@ -27,8 +27,8 @@ class ObservabilityConfigTest extends TestCase
 {
     protected function tearDown(): void
     {
-        unset($_ENV['FEATHERPANEL_LOG_FORMAT'], $_SERVER['FEATHERPANEL_LOG_FORMAT']);
-        unset($_ENV['FEATHERPANEL_LOG_JSON_TARGET'], $_SERVER['FEATHERPANEL_LOG_JSON_TARGET']);
+        unset($_ENV['FEATHERPANEL_LOG_FORMAT'], $_SERVER['FEATHERPANEL_LOG_FORMAT'], $_ENV['FEATHERPANEL_LOG_JSON_TARGET'], $_SERVER['FEATHERPANEL_LOG_JSON_TARGET']);
+
         putenv('FEATHERPANEL_LOG_FORMAT');
         putenv('FEATHERPANEL_LOG_JSON_TARGET');
         ObservabilityConfig::reset();
@@ -127,7 +127,7 @@ class ObservabilityConfigTest extends TestCase
         for ($i = 0; $i < 12; ++$i) {
             $pairs[] = 'k' . $i . '=v' . $i;
         }
-        $parsed = ObservabilityConfig::parseLabels(implode(',', $pairs) . ",app=panel,level=info,novalue,bad-name=x,empty=,toolong=" . str_repeat('x', 129));
+        $parsed = ObservabilityConfig::parseLabels(implode(',', $pairs) . ',app=panel,level=info,novalue,bad-name=x,empty=,toolong=' . str_repeat('x', 129));
         $this->assertCount(10, $parsed);
         $this->assertSame('v0', $parsed['k0']);
         $this->assertArrayNotHasKey('k10', $parsed);
@@ -138,8 +138,8 @@ class ObservabilityConfigTest extends TestCase
 
     public function testValidateLabelsMessages(): void
     {
-        $this->assertNull(ObservabilityConfig::validateLabels(""));
-        $this->assertNull(ObservabilityConfig::validateLabels("env=prod,region=eu"));
+        $this->assertNull(ObservabilityConfig::validateLabels(''));
+        $this->assertNull(ObservabilityConfig::validateLabels('env=prod,region=eu'));
         $this->assertStringContainsString('Invalid label', (string) ObservabilityConfig::validateLabels('=novalue'));
         $this->assertStringContainsString('Invalid label', (string) ObservabilityConfig::validateLabels('name='));
         $this->assertStringContainsString('cannot be overridden', (string) ObservabilityConfig::validateLabels('job=panel'));

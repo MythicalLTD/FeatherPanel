@@ -17,20 +17,23 @@
 
 namespace Tests\Telemetry;
 
-use ReflectionClass;
 use App\Config\ConfigFactory;
 use App\Config\ConfigInterface;
 use PHPUnit\Framework\TestCase;
 use App\Telemetry\UmamiTelemetry;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Fixed collector destination constants and configuration() gating.
+ *
+ * Runs isolated: other suites define TELEMETRY=false, and constants persist for the whole process.
  */
+#[RunTestsInSeparateProcesses]
 final class UmamiTelemetryEndpointConstantsPureTest extends TestCase
 {
     public function testSharedCollectorEndpointAndWebsiteId(): void
     {
-        $ref = new ReflectionClass(UmamiTelemetry::class);
+        $ref = new \ReflectionClass(UmamiTelemetry::class);
         $endpoint = $ref->getConstant('ENDPOINT');
         $websiteId = $ref->getConstant('WEBSITE_ID');
 

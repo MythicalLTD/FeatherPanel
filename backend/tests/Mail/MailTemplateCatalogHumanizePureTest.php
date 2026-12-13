@@ -17,7 +17,6 @@
 
 namespace App\Tests\Mail;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Mail\MailTemplateCatalog;
 
@@ -28,7 +27,7 @@ class MailTemplateCatalogHumanizePureTest extends TestCase
 {
     public function testHumanizeTurnsSnakeCaseIntoSentence(): void
     {
-        $m = new ReflectionMethod(MailTemplateCatalog::class, 'humanize');
+        $m = new \ReflectionMethod(MailTemplateCatalog::class, 'humanize');
         $this->assertSame('Account created', $m->invoke(null, 'account_created'));
         $this->assertSame('Forgot password', $m->invoke(null, 'forgot_password'));
         $this->assertSame('Custom template', $m->invoke(null, '   '));
@@ -53,11 +52,11 @@ class MailTemplateCatalogHumanizePureTest extends TestCase
 
     public function testDefaultBlocksAndBodyExistForBuiltins(): void
     {
-        $blocks = MailTemplateCatalog::defaultBlocks('welcome');
+        $blocks = MailTemplateCatalog::defaultBlocks('account_created');
         $this->assertIsArray($blocks);
         $this->assertNotEmpty($blocks);
-        $this->assertNotNull(MailTemplateCatalog::defaultBody('welcome'));
-        $this->assertNotNull(MailTemplateCatalog::defaultSubject('welcome'));
+        $this->assertNotNull(MailTemplateCatalog::defaultBody('account_created'));
+        $this->assertNotNull(MailTemplateCatalog::defaultSubject('account_created'));
         $this->assertNull(MailTemplateCatalog::defaultBlocks('nope_template'));
     }
 }

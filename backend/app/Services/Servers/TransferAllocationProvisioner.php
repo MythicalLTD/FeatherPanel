@@ -238,37 +238,6 @@ class TransferAllocationProvisioner
     }
 
     /**
-     * @param array<int, array<string, mixed>> $sourceAllocations
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function buildSourceSlots(array $sourceAllocations, int $primaryAllocationId): array
-    {
-        $primary = null;
-        $additional = [];
-
-        foreach ($sourceAllocations as $allocation) {
-            if ((int) $allocation['id'] === $primaryAllocationId) {
-                $primary = $allocation;
-            } else {
-                $additional[] = $allocation;
-            }
-        }
-
-        if ($primary === null && !empty($sourceAllocations)) {
-            $primary = $sourceAllocations[0];
-            $additional = array_slice($sourceAllocations, 1);
-        }
-
-        $slots = [];
-        if ($primary !== null) {
-            $slots[] = $primary;
-        }
-
-        return array_merge($slots, $additional);
-    }
-
-    /**
      * @param array<string, mixed> $ipsResponse
      *
      * @return array<int, string>
@@ -311,5 +280,36 @@ class TransferAllocationProvisioner
         }
 
         return $wingsIps[0];
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $sourceAllocations
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildSourceSlots(array $sourceAllocations, int $primaryAllocationId): array
+    {
+        $primary = null;
+        $additional = [];
+
+        foreach ($sourceAllocations as $allocation) {
+            if ((int) $allocation['id'] === $primaryAllocationId) {
+                $primary = $allocation;
+            } else {
+                $additional[] = $allocation;
+            }
+        }
+
+        if ($primary === null && !empty($sourceAllocations)) {
+            $primary = $sourceAllocations[0];
+            $additional = array_slice($sourceAllocations, 1);
+        }
+
+        $slots = [];
+        if ($primary !== null) {
+            $slots[] = $primary;
+        }
+
+        return array_merge($slots, $additional);
     }
 }

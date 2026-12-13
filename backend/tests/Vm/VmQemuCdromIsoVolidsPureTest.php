@@ -17,26 +17,14 @@
 
 namespace App\Tests\Vm;
 
-use App\Services\Vm\VmInstanceUtil;
 use PHPUnit\Framework\TestCase;
+use App\Services\Vm\VmInstanceUtil;
 
 /**
  * Private qemuCdromIsoVolidsFromConfig — ISO slots only, skip cloud-init / none.
  */
 class VmQemuCdromIsoVolidsPureTest extends TestCase
 {
-    /**
-     * @param array<string, mixed> $config
-     *
-     * @return list<string>
-     */
-    private function extract(array $config): array
-    {
-        $method = new \ReflectionMethod(VmInstanceUtil::class, 'qemuCdromIsoVolidsFromConfig');
-
-        return $method->invoke(null, $config);
-    }
-
     public function testCollectsCdromVolidsAndDedupes(): void
     {
         $out = $this->extract([
@@ -62,5 +50,17 @@ class VmQemuCdromIsoVolidsPureTest extends TestCase
         ]);
 
         $this->assertSame([], $out);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     *
+     * @return list<string>
+     */
+    private function extract(array $config): array
+    {
+        $method = new \ReflectionMethod(VmInstanceUtil::class, 'qemuCdromIsoVolidsFromConfig');
+
+        return $method->invoke(null, $config);
     }
 }

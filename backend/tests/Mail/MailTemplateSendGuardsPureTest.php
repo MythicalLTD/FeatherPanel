@@ -17,14 +17,14 @@
 
 namespace App\Tests\Mail;
 
-use PHPUnit\Framework\TestCase;
 use App\Mail\templates\Welcome;
-use App\Mail\templates\VerifyEmail;
+use PHPUnit\Framework\TestCase;
 use App\Mail\templates\UserWarning;
-use App\Mail\templates\ForgotPassword;
-use App\Mail\templates\EmailLoginCode;
-use App\Mail\templates\TicketReplied;
+use App\Mail\templates\VerifyEmail;
 use App\Mail\templates\VmSuspended;
+use App\Mail\templates\TicketReplied;
+use App\Mail\templates\EmailLoginCode;
+use App\Mail\templates\ForgotPassword;
 use App\Mail\templates\AccountDeletionOtp;
 use App\Mail\templates\AccountDeletionScheduled;
 

@@ -25,7 +25,7 @@ class PluginBuilderHtmlTest extends TestCase
         $this->assertSame('', PluginBuilderHtml::markdown(''));
         $this->assertSame('', PluginBuilderHtml::markdown("  \n"));
 
-        $html = PluginBuilderHtml::markdown("Hello **bold** and *italic* and `code`");
+        $html = PluginBuilderHtml::markdown('Hello **bold** and *italic* and `code`');
         $this->assertStringContainsString('<strong>bold</strong>', $html);
         $this->assertStringContainsString('<em>italic</em>', $html);
         $this->assertStringContainsString('<code>code</code>', $html);

@@ -25,11 +25,6 @@ use App\Services\Chatbot\Tools\VdsToolHandler;
  */
 class VdsToolHandlerParseTest extends TestCase
 {
-    private function handler(): VdsToolHandler
-    {
-        return (new \ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
-    }
-
     public function testParseSingleToolCall(): void
     {
         $calls = $this->handler()->parseToolCalls('Sure. TOOL_CALL: get_vds_status {"instance_id": 42}');
@@ -83,5 +78,10 @@ class VdsToolHandlerParseTest extends TestCase
         $this->assertFalse($result['success']);
         $this->assertNull($result['data']);
         $this->assertStringContainsString('Unknown VDS tool', $result['error']);
+    }
+
+    private function handler(): VdsToolHandler
+    {
+        return (new \ReflectionClass(VdsToolHandler::class))->newInstanceWithoutConstructor();
     }
 }

@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\NodeBackup;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\NodeBackup\S3DestinationClient;
 use App\Services\NodeBackup\SftpDestinationClient;
@@ -38,7 +37,7 @@ class DestinationClientLeftoversPureTest extends TestCase
             'passphrase' => 'ph',
             'base_path' => '',
         ]);
-        $ref = new ReflectionClass($client);
+        $ref = new \ReflectionClass($client);
         $this->assertSame('pw', $ref->getProperty('password')->getValue($client));
         $this->assertStringContainsString('BEGIN KEY', $ref->getProperty('privateKey')->getValue($client));
         $this->assertSame('ph', $ref->getProperty('passphrase')->getValue($client));
@@ -59,7 +58,7 @@ class DestinationClientLeftoversPureTest extends TestCase
             'path_style' => false,
             'prefix' => '',
         ]);
-        $ref = new ReflectionClass($vh);
+        $ref = new \ReflectionClass($vh);
         $this->assertSame(
             'https://bk.minio.example',
             $ref->getMethod('bucketUrl')->invoke($vh)
@@ -73,7 +72,7 @@ class DestinationClientLeftoversPureTest extends TestCase
             'secret_key' => 'secret',
             'path_style' => true,
         ]);
-        $headers = (new ReflectionClass($path))->getMethod('sign')->invoke(
+        $headers = (new \ReflectionClass($path))->getMethod('sign')->invoke(
             $path,
             'DELETE',
             'https://s3.example:8443/b/obj',

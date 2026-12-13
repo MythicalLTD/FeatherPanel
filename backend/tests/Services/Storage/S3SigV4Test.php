@@ -22,11 +22,6 @@ use App\Services\Storage\S3SigV4;
 
 final class S3SigV4Test extends TestCase
 {
-    private function signer(): S3SigV4
-    {
-        return new S3SigV4('AKIDEXAMPLE', 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY', 'eu-central-1');
-    }
-
     public function testCanonicalQuerySortsAndEncodes(): void
     {
         $this->assertSame(
@@ -99,5 +94,10 @@ final class S3SigV4Test extends TestCase
 
         $this->assertSame($a, $b);
         $this->assertStringEndsWith('X-Amz-Signature=979b51a754509065a43157e62f0c8a82987148ee4813689b52b059f648c4c1c5', $a);
+    }
+
+    private function signer(): S3SigV4
+    {
+        return new S3SigV4('AKIDEXAMPLE', 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY', 'eu-central-1');
     }
 }

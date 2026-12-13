@@ -1601,7 +1601,7 @@ class ServerDatabaseController
                 $options = [
                     \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
                     \PDO::ATTR_TIMEOUT => 30,
-                    \PDO::MYSQL_ATTR_MULTI_STATEMENTS => false,
+                    \Pdo\Mysql::ATTR_MULTI_STATEMENTS => false,
                 ];
                 $dsn = "mysql:host={$database['database_host']};port={$dbPort};dbname={$database['database']};charset=utf8mb4";
             } else {

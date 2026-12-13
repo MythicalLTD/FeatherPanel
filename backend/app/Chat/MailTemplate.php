@@ -22,10 +22,9 @@ namespace App\Chat;
  */
 class MailTemplate
 {
-    private static string $table = 'featherpanel_mail_templates';
-
     /** @var list<string> */
     public const REQUIRED_CREATE_FIELDS = ['name', 'subject', 'body'];
+    private static string $table = 'featherpanel_mail_templates';
 
     /**
      * Get the name of the table.

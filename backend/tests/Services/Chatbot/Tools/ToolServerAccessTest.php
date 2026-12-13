@@ -17,9 +17,9 @@
 
 namespace App\Tests\Services\Chatbot\Tools;
 
+use App\SubuserPermissions;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Tools\ToolServerAccess;
-use App\SubuserPermissions;
 
 /**
  * ToolServerAccess with stub user/server arrays: unknown identities are denied

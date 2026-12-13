@@ -17,10 +17,10 @@
 
 namespace App\Tests\Services\Notifications;
 
-use PHPUnit\Framework\TestCase;
 use App\Chat\UserNotification;
-use App\Services\Notifications\ExternalNotifier;
+use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\Notifications\ExternalNotifier;
 
 class ExternalNotifierTest extends TestCase
 {
@@ -44,7 +44,7 @@ class ExternalNotifierTest extends TestCase
             'email_enabled' => false,
             'discord_enabled' => false,
             'push_enabled' => true,
-            'discord_webhook_url' => "  https://discord.com/api/webhooks/1/abc  ",
+            'discord_webhook_url' => '  https://discord.com/api/webhooks/1/abc  ',
             'events' => [
                 'server_crashed' => false,
                 'backup_completed' => true,

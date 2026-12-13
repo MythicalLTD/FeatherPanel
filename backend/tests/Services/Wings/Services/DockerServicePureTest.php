@@ -24,28 +24,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class DockerServicePureTest extends TestCase
 {
-    /**
-     * @return array<string, mixed>
-     */
-    private function diskUsagePayload(): array
-    {
-        return [
-            'containers_size' => 1024,
-            'images_total' => 10,
-            'images_active' => 4,
-            'images_size' => 2048,
-            'build_cache_size' => 512,
-        ];
-    }
-
-    private function serviceWithDiskUsage(array $payload): DockerService
-    {
-        $connection = $this->createMock(WingsConnection::class);
-        $connection->method('get')->with('/api/system/docker/disk')->willReturn($payload);
-
-        return new DockerService($connection);
-    }
-
     public function testDerivedDiskMetricsAndPercents(): void
     {
         $service = $this->serviceWithDiskUsage($this->diskUsagePayload());
@@ -121,5 +99,27 @@ class DockerServicePureTest extends TestCase
             ->willReturn(['SpaceReclaimed' => 99]);
 
         $this->assertSame(['SpaceReclaimed' => 99], (new DockerService($connection))->pruneDockerImages());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function diskUsagePayload(): array
+    {
+        return [
+            'containers_size' => 1024,
+            'images_total' => 10,
+            'images_active' => 4,
+            'images_size' => 2048,
+            'build_cache_size' => 512,
+        ];
+    }
+
+    private function serviceWithDiskUsage(array $payload): DockerService
+    {
+        $connection = $this->createMock(WingsConnection::class);
+        $connection->method('get')->with('/api/system/docker/disk')->willReturn($payload);
+
+        return new DockerService($connection);
     }
 }

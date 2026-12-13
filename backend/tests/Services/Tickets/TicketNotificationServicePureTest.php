@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Tickets;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Services\Tickets\TicketNotificationService;
 
@@ -25,7 +24,7 @@ class TicketNotificationServicePureTest extends TestCase
 {
     public function testFormatReplierNameFallbacks(): void
     {
-        $method = new ReflectionMethod(TicketNotificationService::class, 'formatReplierName');
+        $method = new \ReflectionMethod(TicketNotificationService::class, 'formatReplierName');
 
         $this->assertSame('Support Team', $method->invoke(null, null));
         $this->assertSame('Ada Lovelace', $method->invoke(null, [
@@ -47,7 +46,7 @@ class TicketNotificationServicePureTest extends TestCase
 
     public function testBuildMessagePreviewStripsSignatureAndEscapes(): void
     {
-        $method = new ReflectionMethod(TicketNotificationService::class, 'buildMessagePreview');
+        $method = new \ReflectionMethod(TicketNotificationService::class, 'buildMessagePreview');
 
         $this->assertSame('', $method->invoke(null, '   '));
 

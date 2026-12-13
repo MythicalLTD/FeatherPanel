@@ -34,11 +34,6 @@ class ServerServiceArchivePathHelpersPureTest extends TestCase
         $this->service = new ServerService($this->createMock(WingsConnection::class));
     }
 
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        return (new \ReflectionMethod(ServerService::class, $method))->invoke($this->service, ...$args);
-    }
-
     #[DataProvider('compressExtensionProvider')]
     public function testMapCompressExtensionToCalagopusFormat(string $ext, ?string $expected): void
     {
@@ -121,5 +116,10 @@ class ServerServiceArchivePathHelpersPureTest extends TestCase
         $this->assertSame([['a' => 1]], $this->invoke('normalizeSearchResults', ['results' => [['a' => 1]]]));
         $this->assertSame([1, 2], $this->invoke('normalizeSearchResults', [1, 2]));
         $this->assertSame([], $this->invoke('normalizeSearchResults', ['keyed' => true]));
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        return (new \ReflectionMethod(ServerService::class, $method))->invoke($this->service, ...$args);
     }
 }

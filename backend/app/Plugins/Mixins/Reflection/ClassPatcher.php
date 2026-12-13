@@ -317,7 +317,6 @@ class ClassPatcher
         // Otherwise, get the actual property value
         $reflection = self::getReflectionClass($instance);
         $property = $reflection->getProperty($propertyName);
-        $property->setAccessible(true);
 
         return $property->getValue($instance);
     }

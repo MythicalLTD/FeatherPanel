@@ -18,8 +18,8 @@
 namespace App\Tests\Services\Backup;
 
 use App\App;
-use PHPUnit\Framework\TestCase;
 use App\Config\ConfigInterface;
+use PHPUnit\Framework\TestCase;
 use App\Services\Backup\BackupFifoEviction;
 use PHPUnit\Framework\Attributes\DataProvider;
 

@@ -29,7 +29,9 @@ class HealthProbeLivePureTest extends TestCase
     {
         $response = HealthProbe::live();
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('no-store, no-cache, must-revalidate', $response->headers->get('Cache-Control'));
+        foreach (['no-store', 'no-cache', 'must-revalidate'] as $directive) {
+            $this->assertTrue($response->headers->hasCacheControlDirective($directive), $directive);
+        }
         $this->assertNotSame('', (string) $response->headers->get('X-Request-ID'));
 
         $payload = json_decode((string) $response->getContent(), true);

@@ -18,8 +18,8 @@
 namespace App\Tests\Services\FeatherZeroTrust;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\FeatherZeroTrust\Configuration;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\FeatherZeroTrust\Configuration;
 
 /**
  * Pure encode/decode helpers for ZeroTrust settings (no App/DB).

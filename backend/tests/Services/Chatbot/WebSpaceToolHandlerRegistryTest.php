@@ -17,8 +17,6 @@
 
 namespace App\Tests\Services\Chatbot;
 
-use ReflectionMethod;
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Tools\WebSpaceToolHandler;
 
@@ -29,12 +27,12 @@ class WebSpaceToolHandlerRegistryTest extends TestCase
 {
     public function testRegisterToolsExposesExpectedNames(): void
     {
-        $handler = (new ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
+        $handler = (new \ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
 
-        $appStub = new class {
+        $appStub = new class () {
             public function getLogger(): object
             {
-                return new class {
+                return new class () {
                     public function warning(string $m): void
                     {
                     }
@@ -45,10 +43,10 @@ class WebSpaceToolHandlerRegistryTest extends TestCase
                 };
             }
         };
-        $appProp = (new ReflectionClass($handler))->getProperty('app');
+        $appProp = (new \ReflectionClass($handler))->getProperty('app');
         $appProp->setValue($handler, $appStub);
 
-        $register = new ReflectionMethod(WebSpaceToolHandler::class, 'registerTools');
+        $register = new \ReflectionMethod(WebSpaceToolHandler::class, 'registerTools');
         $register->invoke($handler);
 
         $tools = $handler->getAvailableTools();

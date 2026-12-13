@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Vds;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Tools\Vds\VdsPowerActionTool;
 
@@ -26,11 +25,6 @@ use App\Services\Chatbot\Tools\Vds\VdsPowerActionTool;
  */
 class VdsPowerActionToolValidateTest extends TestCase
 {
-    private function tool(): VdsPowerActionTool
-    {
-        return (new ReflectionClass(VdsPowerActionTool::class))->newInstanceWithoutConstructor();
-    }
-
     public function testMissingAction(): void
     {
         $r = $this->tool()->execute([], ['uuid' => 'u'], []);
@@ -57,5 +51,10 @@ class VdsPowerActionToolValidateTest extends TestCase
         $tool = $this->tool();
         $this->assertStringContainsString('power', strtolower($tool->getDescription()));
         $this->assertArrayHasKey('action', $tool->getParameters());
+    }
+
+    private function tool(): VdsPowerActionTool
+    {
+        return (new \ReflectionClass(VdsPowerActionTool::class))->newInstanceWithoutConstructor();
     }
 }

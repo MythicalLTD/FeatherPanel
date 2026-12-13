@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Vds;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Tools\Vds\CreateVdsBackupTool;
 use App\Services\Chatbot\Tools\Vds\DeleteVdsBackupTool;
@@ -30,7 +29,7 @@ class VdsBackupToolsValidateTest extends TestCase
 {
     public function testCreateRequiresConfirm(): void
     {
-        $tool = (new ReflectionClass(CreateVdsBackupTool::class))->newInstanceWithoutConstructor();
+        $tool = (new \ReflectionClass(CreateVdsBackupTool::class))->newInstanceWithoutConstructor();
         $r = $tool->execute(['instance_id' => 1], ['uuid' => 'u'], []);
         $this->assertFalse($r['success']);
         $this->assertStringContainsString('confirm: true', $r['error']);
@@ -38,7 +37,7 @@ class VdsBackupToolsValidateTest extends TestCase
 
     public function testCreateConfirmTrueStillNeedsInstanceId(): void
     {
-        $tool = (new ReflectionClass(CreateVdsBackupTool::class))->newInstanceWithoutConstructor();
+        $tool = (new \ReflectionClass(CreateVdsBackupTool::class))->newInstanceWithoutConstructor();
         $r = $tool->execute(['confirm' => true], ['uuid' => 'u'], []);
         $this->assertFalse($r['success']);
         $this->assertSame('Instance ID is required.', $r['error']);
@@ -46,7 +45,7 @@ class VdsBackupToolsValidateTest extends TestCase
 
     public function testDeleteRequiresVolidAndStorage(): void
     {
-        $tool = (new ReflectionClass(DeleteVdsBackupTool::class))->newInstanceWithoutConstructor();
+        $tool = (new \ReflectionClass(DeleteVdsBackupTool::class))->newInstanceWithoutConstructor();
         $r1 = $tool->execute([], ['uuid' => 'u'], []);
         $this->assertFalse($r1['success']);
         $this->assertStringContainsString('volid is required', $r1['error']);
@@ -58,7 +57,7 @@ class VdsBackupToolsValidateTest extends TestCase
 
     public function testDeleteMissingInstanceAfterVolidStorage(): void
     {
-        $tool = (new ReflectionClass(DeleteVdsBackupTool::class))->newInstanceWithoutConstructor();
+        $tool = (new \ReflectionClass(DeleteVdsBackupTool::class))->newInstanceWithoutConstructor();
         $r = $tool->execute([
             'volid' => 'local:backup/x',
             'storage' => 'local',
@@ -69,7 +68,7 @@ class VdsBackupToolsValidateTest extends TestCase
 
     public function testRestoreRequiresConfirm(): void
     {
-        $tool = (new ReflectionClass(RestoreVdsBackupTool::class))->newInstanceWithoutConstructor();
+        $tool = (new \ReflectionClass(RestoreVdsBackupTool::class))->newInstanceWithoutConstructor();
         $r = $tool->execute([
             'volid' => 'v',
             'storage' => 's',
@@ -81,7 +80,7 @@ class VdsBackupToolsValidateTest extends TestCase
 
     public function testRestoreConfirmThenRequiresVolid(): void
     {
-        $tool = (new ReflectionClass(RestoreVdsBackupTool::class))->newInstanceWithoutConstructor();
+        $tool = (new \ReflectionClass(RestoreVdsBackupTool::class))->newInstanceWithoutConstructor();
         $r = $tool->execute(['confirm' => true], ['uuid' => 'u'], []);
         $this->assertFalse($r['success']);
         $this->assertStringContainsString('volid is required', $r['error']);

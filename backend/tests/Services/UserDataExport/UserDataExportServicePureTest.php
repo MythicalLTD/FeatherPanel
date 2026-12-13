@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\UserDataExport;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Services\UserDataExport\UserDataExportService;
 
@@ -29,13 +28,6 @@ class UserDataExportServicePureTest extends TestCase
     {
         parent::setUp();
         $this->service = new UserDataExportService();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        $ref = new ReflectionMethod(UserDataExportService::class, $method);
-
-        return $ref->invoke($this->service, ...$args);
     }
 
     public function testIsSafeArchivePath(): void
@@ -90,5 +82,12 @@ class UserDataExportServicePureTest extends TestCase
         $this->assertSame('___', $this->invoke('sanitizePathSegment', '!!!'));
         $this->assertSame('export', $this->invoke('sanitizePathSegment', ''));
         $this->assertSame('`col``name`', $this->invoke('quoteMysqlIdentifier', 'col`name'));
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        $ref = new \ReflectionMethod(UserDataExportService::class, $method);
+
+        return $ref->invoke($this->service, ...$args);
     }
 }

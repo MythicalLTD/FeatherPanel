@@ -17,8 +17,6 @@
 
 namespace Tests\Telemetry;
 
-use ReflectionClass;
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Telemetry\UmamiTelemetryState;
 
@@ -26,7 +24,7 @@ final class UmamiTelemetryStateIntervalsPureTest extends TestCase
 {
     public function testLeaseAndReportIntervals(): void
     {
-        $ref = new ReflectionClass(UmamiTelemetryState::class);
+        $ref = new \ReflectionClass(UmamiTelemetryState::class);
         self::assertSame(86400, $ref->getConstant('REPORT_INTERVAL'));
         self::assertSame(3600, $ref->getConstant('RETRY_INTERVAL'));
         self::assertSame(300, $ref->getConstant('LEASE_INTERVAL'));
@@ -34,7 +32,7 @@ final class UmamiTelemetryStateIntervalsPureTest extends TestCase
 
     public function testComputeNextAttemptUsesMaxOfRetryAndDailyWindows(): void
     {
-        $m = new ReflectionMethod(UmamiTelemetryState::class, 'computeNextAttempt');
+        $m = new \ReflectionMethod(UmamiTelemetryState::class, 'computeNextAttempt');
         self::assertNull($m->invoke(null, null, null));
         self::assertNull($m->invoke(null, null, 1000));
 

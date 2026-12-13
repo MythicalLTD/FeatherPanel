@@ -17,10 +17,9 @@
 
 namespace App\Tests\Services\NodeBackup;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
-use App\Services\NodeBackup\SftpDestinationClient;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\NodeBackup\SftpDestinationClient;
 
 /**
  * Pure credential validation + path helpers (no sftp/sshpass process).
@@ -59,7 +58,7 @@ class SftpDestinationClientPureTest extends TestCase
             'port' => 0,
         ]);
 
-        $ref = new ReflectionClass($client);
+        $ref = new \ReflectionClass($client);
         $this->assertSame('sftp.example', $ref->getProperty('host')->getValue($client));
         $this->assertSame(22, $ref->getProperty('port')->getValue($client));
         $this->assertSame('backup', $ref->getProperty('username')->getValue($client));
@@ -73,7 +72,7 @@ class SftpDestinationClientPureTest extends TestCase
             'username' => 'u',
             'port' => 2222,
         ]);
-        $this->assertSame(2222, (new ReflectionClass($client))->getProperty('port')->getValue($client));
+        $this->assertSame(2222, (new \ReflectionClass($client))->getProperty('port')->getValue($client));
     }
 
     public function testJoinRemoteWithAndWithoutBasePath(): void
@@ -109,6 +108,6 @@ class SftpDestinationClientPureTest extends TestCase
 
     private function invoke(object $client, string $method, mixed ...$args): mixed
     {
-        return (new ReflectionClass($client))->getMethod($method)->invoke($client, ...$args);
+        return (new \ReflectionClass($client))->getMethod($method)->invoke($client, ...$args);
     }
 }

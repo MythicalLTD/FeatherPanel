@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Providers;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Providers\OpenAIProvider;
 
@@ -26,18 +25,6 @@ use App\Services\Chatbot\Providers\OpenAIProvider;
  */
 final class OpenAIProviderFormatTest extends TestCase
 {
-    private function provider(string $model = 'gpt-4o-mini', float $temperature = 0.5, int $maxTokens = 1024): OpenAIProvider
-    {
-        $p = (new ReflectionClass(OpenAIProvider::class))->newInstanceWithoutConstructor();
-        $ref = new ReflectionClass($p);
-        foreach (['model' => $model, 'temperature' => $temperature, 'maxTokens' => $maxTokens] as $name => $value) {
-            $prop = $ref->getProperty($name);
-            $prop->setValue($p, $value);
-        }
-
-        return $p;
-    }
-
     public function testBuildMessagesIncludesSystemHistoryAndUser(): void
     {
         $history = [
@@ -99,5 +86,17 @@ final class OpenAIProviderFormatTest extends TestCase
         $this->assertSame('OpenAI (Error)', $err['model']);
         $this->assertStringContainsString('HTTP 429', $err['response']);
         $this->assertStringContainsString('rate limited', $err['response']);
+    }
+
+    private function provider(string $model = 'gpt-4o-mini', float $temperature = 0.5, int $maxTokens = 1024): OpenAIProvider
+    {
+        $p = (new \ReflectionClass(OpenAIProvider::class))->newInstanceWithoutConstructor();
+        $ref = new \ReflectionClass($p);
+        foreach (['model' => $model, 'temperature' => $temperature, 'maxTokens' => $maxTokens] as $name => $value) {
+            $prop = $ref->getProperty($name);
+            $prop->setValue($p, $value);
+        }
+
+        return $p;
     }
 }

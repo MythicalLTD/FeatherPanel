@@ -17,8 +17,8 @@
 
 use PHPUnit\Framework\TestCase;
 use App\Plugins\Mixins\AppMixin;
-use App\Plugins\Mixins\AbstractMixin;
 use App\Plugins\Mixins\MixinManager;
+use App\Plugins\Mixins\AbstractMixin;
 
 final class PureFixtureMixin extends AbstractMixin
 {

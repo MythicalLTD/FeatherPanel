@@ -17,11 +17,9 @@
 
 namespace App\Tests\Services\Chatbot;
 
-use ReflectionMethod;
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
-use App\Services\Chatbot\WebSpaceChatbotService;
 use App\Services\Chatbot\Tools\ToolInterface;
+use App\Services\Chatbot\WebSpaceChatbotService;
 use App\Services\Chatbot\Tools\WebSpaceToolHandler;
 
 /**
@@ -33,14 +31,7 @@ class WebSpaceChatbotServiceIntentTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->svc = (new ReflectionClass(WebSpaceChatbotService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        $m = new ReflectionMethod(WebSpaceChatbotService::class, $method);
-
-        return $m->invoke($this->svc, ...$args);
+        $this->svc = (new \ReflectionClass(WebSpaceChatbotService::class))->newInstanceWithoutConstructor();
     }
 
     public function testIsSingleExecutionTool(): void
@@ -107,7 +98,7 @@ class WebSpaceChatbotServiceIntentTest extends TestCase
 
     public function testFormatToolsForPrompt(): void
     {
-        $stub = new class implements ToolInterface {
+        $stub = new class () implements ToolInterface {
             public function execute(array $params, array $user, array $pageContext = []): mixed
             {
                 return null;
@@ -123,8 +114,8 @@ class WebSpaceChatbotServiceIntentTest extends TestCase
                 return ['uuid_short' => 'id'];
             }
         };
-        $handler = (new ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
-        $prop = (new ReflectionClass($handler))->getProperty('tools');
+        $handler = (new \ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
+        $prop = (new \ReflectionClass($handler))->getProperty('tools');
         $prop->setValue($handler, ['get_webspace_status' => $stub]);
 
         $text = $this->invoke('formatToolsForPrompt', $handler);
@@ -134,9 +125,9 @@ class WebSpaceChatbotServiceIntentTest extends TestCase
 
     public function testBuildMalformedToolCorrection(): void
     {
-        $handler = (new ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
-        $prop = (new ReflectionClass($handler))->getProperty('tools');
-        $prop->setValue($handler, ['list_backups' => new class implements ToolInterface {
+        $handler = (new \ReflectionClass(WebSpaceToolHandler::class))->newInstanceWithoutConstructor();
+        $prop = (new \ReflectionClass($handler))->getProperty('tools');
+        $prop->setValue($handler, ['list_backups' => new class () implements ToolInterface {
             public function execute(array $params, array $user, array $pageContext = []): mixed
             {
                 return null;
@@ -156,5 +147,12 @@ class WebSpaceChatbotServiceIntentTest extends TestCase
         $text = $this->invoke('buildMalformedToolCorrection', $handler);
         $this->assertStringContainsString('list_backups', $text);
         $this->assertStringContainsString('navigate webspace', $text);
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        $m = new \ReflectionMethod(WebSpaceChatbotService::class, $method);
+
+        return $m->invoke($this->svc, ...$args);
     }
 }

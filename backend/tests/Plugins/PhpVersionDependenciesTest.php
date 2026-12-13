@@ -34,7 +34,7 @@ class PhpVersionDependenciesTest extends TestCase
     public function testImplementsDependenciesContract(): void
     {
         $this->assertTrue(
-            is_a(PhpVersionDependencies::class, \App\Plugins\Dependencies\Dependencies::class, true)
+            is_a(PhpVersionDependencies::class, App\Plugins\Dependencies\Dependencies::class, true)
         );
     }
 }

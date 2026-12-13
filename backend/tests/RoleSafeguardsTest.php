@@ -292,6 +292,8 @@ class RoleSafeguardsTest extends TestCase
         $lower = $this->createRole('rs_lower_move', [Permissions::ADMIN_ROLES_VIEW]);
         $member = $this->createUser('rslowmember', $lower);
         $higher = $this->createRole('rs_higher_move', [Permissions::ADMIN_PLUGINS_INSTALL]);
+        // Seeded roles carry ticket permissions the staff actor lacks, so use a role it can manage.
+        $plain = $this->createRole('rs_plain_move', []);
 
         $toRoot = $this->deleteRole($this->staff, $lower, $this->rootRole);
         $this->assertGuard($toRoot, RoleSafeguards::REASSIGN_ROLE_OUTRANKS_ACTOR, 403);
@@ -303,11 +305,11 @@ class RoleSafeguardsTest extends TestCase
         $offered = array_map(static fn (array $target): int => (int) $target['id'], $check['data']['reassign_targets']);
         $this->assertNotContains($this->rootRole, $offered);
         $this->assertNotContains($higher, $offered);
-        $this->assertContains(3, $offered);
+        $this->assertContains($plain, $offered);
 
-        $ok = $this->deleteRole($this->staff, $lower, 3);
+        $ok = $this->deleteRole($this->staff, $lower, $plain);
         $this->assertSame(200, $ok->getStatusCode(), (string) $ok->getContent());
-        $this->assertSame(3, (int) User::getUserByUuid($member['uuid'])['role_id']);
+        $this->assertSame($plain, (int) User::getUserByUuid($member['uuid'])['role_id']);
     }
 
     public function testStaffCannotChangePermissionsOfHigherRolesOrPickThemAsDefault(): void

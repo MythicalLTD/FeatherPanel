@@ -17,7 +17,6 @@
 
 namespace Tests\Telemetry;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Telemetry\UmamiStatistics;
 
@@ -25,7 +24,7 @@ final class UmamiStatisticsAllowlistPureTest extends TestCase
 {
     public function testCountFieldsAndFeatureGroupsAreNonEmptyAllowlists(): void
     {
-        $ref = new ReflectionClass(UmamiStatistics::class);
+        $ref = new \ReflectionClass(UmamiStatistics::class);
         $fields = $ref->getConstant('COUNT_FIELDS');
         $groups = $ref->getConstant('FEATURE_GROUPS');
 

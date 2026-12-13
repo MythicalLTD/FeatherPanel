@@ -24,25 +24,6 @@ class Redis
 {
     private $redis;
 
-    /**
-     * Pure Predis connection options from host/port/password (no I/O).
-     *
-     * @return array{scheme: string, host: string, port: int, password?: string}
-     */
-    public static function connectionOptions(string $host, int|string $port, string $password = ''): array
-    {
-        $options = [
-            'scheme' => 'tcp',
-            'host' => $host !== '' ? $host : '127.0.0.1',
-            'port' => (int) $port,
-        ];
-        if ($password !== '') {
-            $options['password'] = $password;
-        }
-
-        return $options;
-    }
-
     public function __construct()
     {
         $app = App::getInstance(true);
@@ -54,6 +35,25 @@ class Redis
         );
         $client = new Client($options);
         $this->redis = $client;
+    }
+
+    /**
+     * Pure Predis connection options from host/port/password (no I/O).
+     *
+     * @return array{scheme: string, host: string, port: int, password?: string}
+     */
+    public static function connectionOptions(string $host, int | string $port, string $password = ''): array
+    {
+        $options = [
+            'scheme' => 'tcp',
+            'host' => $host !== '' ? $host : '127.0.0.1',
+            'port' => (int) $port,
+        ];
+        if ($password !== '') {
+            $options['password'] = $password;
+        }
+
+        return $options;
     }
 
     public function getRedis(): Client

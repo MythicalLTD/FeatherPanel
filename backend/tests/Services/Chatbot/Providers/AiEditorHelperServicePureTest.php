@@ -17,8 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Providers;
 
-use ReflectionClass;
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\AiEditorHelperService;
 
@@ -32,14 +30,7 @@ final class AiEditorHelperServicePureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->helper = (new ReflectionClass(AiEditorHelperService::class))->newInstanceWithoutConstructor();
-    }
-
-    private function invoke(string $method, mixed ...$args): mixed
-    {
-        $ref = new ReflectionMethod(AiEditorHelperService::class, $method);
-        
-        return $ref->invoke($this->helper, ...$args);
+        $this->helper = (new \ReflectionClass(AiEditorHelperService::class))->newInstanceWithoutConstructor();
     }
 
     public function testTruncateHeadAndTail(): void
@@ -61,7 +52,7 @@ final class AiEditorHelperServicePureTest extends TestCase
         $this->assertSame('hi', $ok['explanation']);
         $this->assertNull($ok['suggested_content']);
 
-        $embedded = $this->invoke('parseJsonResponse', "prefix {\"explanation\":\"x\",\"file_path\":\"a.yml\"} suffix");
+        $embedded = $this->invoke('parseJsonResponse', 'prefix {"explanation":"x","file_path":"a.yml"} suffix');
         $this->assertSame('x', $embedded['explanation']);
         $this->assertSame('a.yml', $embedded['file_path']);
 
@@ -98,5 +89,12 @@ final class AiEditorHelperServicePureTest extends TestCase
         $this->assertStringContainsString(' only', $diff);
         $this->assertStringContainsString('+extra', $diff);
         $this->assertStringNotContainsString('-only', $diff);
+    }
+
+    private function invoke(string $method, mixed ...$args): mixed
+    {
+        $ref = new \ReflectionMethod(AiEditorHelperService::class, $method);
+
+        return $ref->invoke($this->helper, ...$args);
     }
 }

@@ -17,7 +17,6 @@
 
 namespace App\Tests\Mail;
 
-use ReflectionMethod;
 use PHPUnit\Framework\TestCase;
 use App\Helpers\MailDeliverabilityChecker;
 
@@ -28,7 +27,7 @@ class MailDeliverabilityDkimPublishedPureTest extends TestCase
 {
     public function testHasDkimKeyRequiresVDkim1AndNonEmptyP(): void
     {
-        $m = new ReflectionMethod(MailDeliverabilityChecker::class, 'hasDkimKey');
+        $m = new \ReflectionMethod(MailDeliverabilityChecker::class, 'hasDkimKey');
         $fqdn = 'dkim._domainkey.example.com';
 
         $this->assertFalse($m->invoke(null, [], $fqdn));

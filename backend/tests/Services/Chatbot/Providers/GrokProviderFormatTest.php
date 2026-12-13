@@ -17,7 +17,6 @@
 
 namespace App\Tests\Services\Chatbot\Providers;
 
-use ReflectionClass;
 use PHPUnit\Framework\TestCase;
 use App\Services\Chatbot\Providers\GrokProvider;
 
@@ -26,18 +25,6 @@ use App\Services\Chatbot\Providers\GrokProvider;
  */
 final class GrokProviderFormatTest extends TestCase
 {
-    private function provider(string $model = 'grok-2'): GrokProvider
-    {
-        $p = (new ReflectionClass(GrokProvider::class))->newInstanceWithoutConstructor();
-        $ref = new ReflectionClass($p);
-        foreach (['model' => $model, 'temperature' => 0.7, 'maxTokens' => 2048] as $name => $value) {
-            $prop = $ref->getProperty($name);
-            $prop->setValue($p, $value);
-        }
-
-        return $p;
-    }
-
     public function testBuildMessagesAndPayloadDisableStream(): void
     {
         $p = $this->provider();
@@ -78,5 +65,17 @@ final class GrokProviderFormatTest extends TestCase
         $err = $this->provider()->formatHttpError(500, '{"error":{"message":"boom"}}');
         $this->assertSame('Grok (Error)', $err['model']);
         $this->assertStringContainsString('boom', $err['response']);
+    }
+
+    private function provider(string $model = 'grok-2'): GrokProvider
+    {
+        $p = (new \ReflectionClass(GrokProvider::class))->newInstanceWithoutConstructor();
+        $ref = new \ReflectionClass($p);
+        foreach (['model' => $model, 'temperature' => 0.7, 'maxTokens' => 2048] as $name => $value) {
+            $prop = $ref->getProperty($name);
+            $prop->setValue($p, $value);
+        }
+
+        return $p;
     }
 }

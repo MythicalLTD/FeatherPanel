@@ -18,8 +18,8 @@
 namespace App\Tests\Services\FeatherZeroTrust;
 
 use PHPUnit\Framework\TestCase;
-use App\Services\FeatherZeroTrust\SuspiciousFileHashService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Services\FeatherZeroTrust\SuspiciousFileHashService;
 
 class SuspiciousFileHashServicePureTest extends TestCase
 {
