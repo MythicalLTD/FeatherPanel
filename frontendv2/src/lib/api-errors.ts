@@ -32,9 +32,16 @@ export function getApiErrorCode(error: unknown): string | null {
     return getFeatherpanelApiErrorCode(error);
 }
 
-// Catch-all codes the backend pairs with many different, field-specific messages. A single
-// translation cannot describe them, so the API message wins and the translation is only a fallback.
-const GENERIC_ERROR_CODES = new Set(['INVALID_DATA_TYPE']);
+// Catch-all codes the backend pairs with many different, field-specific messages (the request
+// validator uses them for every rule). A single translation cannot describe them, so the API
+// message wins and the translation is only a fallback.
+const GENERIC_ERROR_CODES = new Set([
+    'INVALID_DATA_TYPE',
+    'INVALID_DATA_LENGTH',
+    'MISSING_REQUIRED_FIELDS',
+    'VALIDATION_FAILED',
+    'VALIDATION_ERROR',
+]);
 
 function resolveFromParts(
     code: string | null | undefined,
