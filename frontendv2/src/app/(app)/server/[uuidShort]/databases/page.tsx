@@ -66,6 +66,8 @@ import { Database, DatabasesResponse, Server } from '@/types/server';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { Sensitive } from '@/components/common/Sensitive';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { DatabaseCreateDialog } from './DatabaseCreateDialog';
 
 /** The table browser supports MySQL-compatible hosts only. */
 function isBrowsableDatabase(db: Database): boolean {
@@ -163,6 +165,8 @@ export default function ServerDatabasesPage() {
         execution_time_ms?: number;
     } | null>(null);
     const [queryError, setQueryError] = useState<string | null>(null);
+
+    const createDialog = useQueryDialog('create');
 
     const fetchDatabases = useCallback(
         async (page = pagination.current_page) => {
@@ -476,6 +480,12 @@ export default function ServerDatabasesPage() {
 
     const limitReached = !!server && server.database_limit > 0 && pagination.total >= server.database_limit;
     const showHeaderCreateAction = canCreate && databases.length > 0;
+    const createBlockedReason =
+        server && server.database_limit === 0
+            ? t('serverDatabases.noDatabasesNoLimit')
+            : limitReached
+              ? t('serverDatabases.databaseLimitReached')
+              : null;
 
     return (
         <div key={pathname} className='space-y-6 pb-12'>
@@ -499,7 +509,7 @@ export default function ServerDatabasesPage() {
                             <Button
                                 size='default'
                                 disabled={limitReached || loading}
-                                onClick={() => router.push(`/server/${uuidShort}/databases/new`)}
+                                onClick={() => createDialog.open()}
                                 className='order-1 min-w-0 flex-1 transition-all active:scale-95 sm:order-3 sm:flex-none'
                             >
                                 <Plus className='mr-2 h-5 w-5' />
@@ -620,12 +630,8 @@ export default function ServerDatabasesPage() {
                         icon={DatabaseIcon}
                         action={
                             canCreate && server && server.database_limit > 0 ? (
-                                <Button
-                                    size='default'
-                                    onClick={() => router.push(`/server/${uuidShort}/databases/new`)}
-                                    className='h-14 px-10 text-lg'
-                                >
-                                    <Plus className='mr-2 h-6 w-6' />
+                                <Button size='default' onClick={() => createDialog.open()}>
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('serverDatabases.createDatabase')}
                                 </Button>
                             ) : undefined
@@ -1446,6 +1452,15 @@ export default function ServerDatabasesPage() {
                 </div>
             </Dialog>
 
+            {canCreate && (
+                <DatabaseCreateDialog
+                    uuidShort={uuidShort}
+                    open={createDialog.isOpen}
+                    onOpenChange={createDialog.onOpenChange}
+                    blockedReason={createBlockedReason}
+                    onCreated={() => fetchDatabases()}
+                />
+            )}
             <WidgetRenderer widgets={getWidgets('server-databases', 'bottom-of-page')} />
             <ServerPageTips page='databases' />
         </div>

@@ -2151,7 +2151,8 @@
         "goToStep": "Go back to step {step}: {title}",
         "done": "Done",
         "name": "Name",
-        "more_actions": "More actions"
+        "more_actions": "More actions",
+        "advanced": "Advanced options"
     },
     "pwa": {
         "installTitle": "Install {name}",
