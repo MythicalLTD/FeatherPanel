@@ -84,6 +84,9 @@ public abstract class TuiPage(AppState app)
         new Markup($"[{Theme.Hex(Theme.At(ctx.Frame / 25.0))}]{Theme.SpinnerFrames[ctx.Frame % Theme.SpinnerFrames.Length]}[/] [grey]{Markup.Escape(what)}…[/]");
 }
 
+/// <summary>Something that needs attention, and the section where it can be fixed.</summary>
+public sealed record Alert(Badge Level, string Text, string Section);
+
 /// <summary>A rolling window of samples for sparklines; newest last.</summary>
 public sealed class History(int capacity = 160)
 {

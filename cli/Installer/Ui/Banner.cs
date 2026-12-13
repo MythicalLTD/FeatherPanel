@@ -93,6 +93,8 @@ public static class Banner
     public static void Section(string title)
     {
         AnsiConsole.WriteLine();
-        AnsiConsole.Write(new Rule(Theme.GradientText(title, 0.1, bold: true)).LeftJustified().RuleStyle(new Style(Theme.Muted)));
+        var width = Math.Max(20, AnsiConsole.Profile.Width);
+        AnsiConsole.MarkupLine($" {Theme.GradientText("◆ " + title, 0.1, bold: true)}");
+        AnsiConsole.MarkupLine(Theme.GradientLine(width, 0.1, '─'));
     }
 }

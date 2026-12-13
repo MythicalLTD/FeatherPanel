@@ -334,37 +334,107 @@ public sealed class DatabasesPage(AppState app) : TuiPage(app)
 {
     public override string Title => "Databases";
     public override string Icon => "⛃";
-    public override string Subtitle => "remote database host";
+    public override string Subtitle => "database hosts";
+    public override TimeSpan RefreshEvery => TimeSpan.FromSeconds(10);
 
-    private string? _service, _conf, _bind;
-    private bool _active, _listening, _worker;
+    private IReadOnlyList<DbHostInstance> _hosts = Array.Empty<DbHostInstance>();
+    private string? _service, _bind;
+    private bool _active, _worker;
 
-    public override Badge Badge => _service == null ? Badge.None : _active ? Badge.Good : Badge.Bad;
+    public override int ItemCount => _hosts.Count;
+    private DbHostInstance? Current => _hosts.Count == 0 ? null : _hosts[Math.Clamp(Selected, 0, _hosts.Count - 1)];
+
+    public override Badge Badge => _hosts.Count == 0 && _service == null ? Badge.None
+        : _hosts.All(h => h.Running) && (_service == null || _active) ? Badge.Good : Badge.Bad;
 
     protected override async Task LoadAsync()
     {
+        _hosts = await DatabaseHostService.ListAsync();
         _service = await RemoteDatabaseService.ServiceAsync();
         _active = _service != null && await Shell.ServiceActiveAsync(_service);
-        _conf = RemoteDatabaseService.ConfigFile();
-        _bind = _conf == null ? null : System.Text.RegularExpressions.Regex.Match(await File.ReadAllTextAsync(_conf), @"(?m)^\s*bind-address\s*=\s*(\S+)").Groups[1].Value;
-        _listening = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == 3306);
+        var conf = RemoteDatabaseService.ConfigFile();
+        _bind = conf == null ? null : System.Text.RegularExpressions.Regex.Match(await File.ReadAllTextAsync(conf), @"(?m)^\s*bind-address\s*=\s*(\S+)").Groups[1].Value;
         _worker = _active && (await Shell.RunAsync("mysql", new[] { "-N", "-e", "SELECT COUNT(*) FROM mysql.user WHERE user='featherworker'" })).Output.Trim() is "1" or "2";
     }
 
-    public override IRenderable Render(RenderContext ctx) => new Rows(
-        Draw.KeyValues(
-            ("server", _service == null ? "[grey]no MySQL/MariaDB installed[/]" : $"{_service} {Draw.State(_active, "running", "stopped")}"),
-            ("config", Markup.Escape(_conf ?? "—")),
-            ("bind-address", string.IsNullOrEmpty(_bind) ? "[grey]default (localhost)[/]" : _bind == "0.0.0.0" ? "[green]0.0.0.0 (remote access on)[/]" : Markup.Escape(_bind)),
-            ("port 3306", _listening ? "[green]listening[/]" : "[grey]closed[/]"),
-            ("featherworker", _worker ? "[green]exists[/]" : "[grey]not created[/]")),
-        new Text(""),
-        new Markup("[grey]Game servers can get their own MySQL databases. Add this server under[/] Admin → Database Hosts [grey]in the panel.[/]"));
-
-    public override IReadOnlyList<TuiAction> Actions => new List<TuiAction>
+    public override int? ItemAt(IReadOnlyList<string> lines, int y)
     {
-        new('s', _worker ? "Re-run setup (new password)" : "Set up as database host", Ops.RemoteDatabaseAsync),
-    };
+        for (var i = 0; i < _hosts.Count; i++)
+            if (lines[y].Contains($" {_hosts[i].Engine.Title} ") && lines[y].Contains(_hosts[i].Container))
+                return i;
+        return null;
+    }
+
+    public override IRenderable Render(RenderContext ctx)
+    {
+        var parts = new List<IRenderable>();
+        if (_hosts.Count == 0 && _service == null)
+        {
+            parts.Add(new Markup("[bold]No database host on this machine yet.[/]"));
+            parts.Add(new Markup("[grey]Game servers can get their own database. Press[/] " + Draw.Cap("n") +
+                                 " [grey]to run one in Docker:[/] " + string.Join(" [grey]·[/] ", DatabaseHostService.Engines.Select(e => e.Title))));
+            return new Rows(parts);
+        }
+
+        if (_hosts.Count > 0)
+        {
+            var table = new Table().Border(TableBorder.Simple).BorderColor(ItemsFocused ? Theme.Accent : Theme.Muted).Expand()
+                .AddColumn(new TableColumn("").Width(1).NoWrap())
+                .AddColumn(new TableColumn("[grey]engine[/]").Width(12).NoWrap())
+                .AddColumn(new TableColumn("[grey]state[/]").Width(10).NoWrap())
+                .AddColumn(new TableColumn("[grey]listens on[/]").Width(22).NoWrap());
+            if (ctx.Width >= 80) table.AddColumn(new TableColumn("[grey]details[/]").NoWrap());
+            for (var i = 0; i < _hosts.Count; i++)
+            {
+                var h = _hosts[i];
+                var sel = i == Selected;
+                var cells = new List<string>
+                {
+                    sel ? $"[{Theme.Hex(Theme.At(ctx.Frame / 30.0))}]▶[/]" : " ",
+                    sel ? $"[bold {Theme.Hex(Theme.Accent)}] {h.Engine.Title} [/]" : $"[bold] {h.Engine.Title} [/]",
+                    h.Running ? "[green]● running[/]" : $"[red]● {Markup.Escape(h.State)}[/]",
+                    h.HostPort is { } p ? $"{Markup.Escape(h.Bind ?? "?")}:{p}" : "[grey]—[/]",
+                };
+                if (ctx.Width >= 80)
+                    cells.Add($"[grey]{Markup.Escape(Draw.Clip($"{h.Image} · {h.Status.ToLowerInvariant()}", Math.Max(10, ctx.Width - 66)))}[/]");
+                table.AddRow(cells.ToArray());
+            }
+            parts.Add(table);
+        }
+
+        if (_service != null)
+            parts.Add(new Markup($"[grey]on the host:[/] {_service} {Draw.State(_active, "running", "stopped")} [grey]· bind {Markup.Escape(string.IsNullOrEmpty(_bind) ? "localhost" : _bind)} · featherworker {(_worker ? "exists" : "not created")}[/]"));
+        parts.Add(new Markup("[grey]Add each one under[/] Admin → Database Hosts [grey]in the panel. Select a row and press[/] " + Draw.Cap("v") + " [grey]for its login.[/]"));
+        return new Rows(parts);
+    }
+
+    public override IReadOnlyList<TuiAction> Actions
+    {
+        get
+        {
+            var list = new List<TuiAction>();
+            if (Current is { } h)
+            {
+                list.Add(new('v', $"Show login for {h.Engine.Title}", () => Ops.ShowDatabaseLoginAsync(h), "host, port, user, password"));
+                if (h.Running)
+                    list.Add(new('r', $"Restart {h.Engine.Title}", () => DatabaseHostService.ControlAsync(h, "restart")) { Quick = true });
+                else
+                    list.Add(new('s', $"Start {h.Engine.Title}", () => DatabaseHostService.ControlAsync(h, "start")) { Quick = true });
+                list.Add(new('l', "Follow logs", () => Ops.FollowAsync("docker", "logs", "-f", "--tail", "100", h.Container), "Ctrl+C to return") { Quick = true });
+                list.Add(new('x', $"Remove {h.Engine.Title}", async () =>
+                {
+                    var data = Ask.Confirm($"Also delete the volume {h.Engine.Volume}? Every database in it is lost.", false, "Delete data", "Keep data", danger: true);
+                    if (data && !Ask.TypeToConfirm($"Delete all {h.Engine.Title} data on this server?", "delete")) throw new PromptCancelledException();
+                    if (!data && !Ask.Confirm($"Remove the {h.Container} container? The data volume stays.", false, "Remove", "Keep", danger: true))
+                        throw new PromptCancelledException();
+                    await DatabaseHostService.RemoveAsync(h, data);
+                }, Danger: true));
+            }
+            list.Add(new('n', "New database host…", Ops.DatabaseHostAsync, "MariaDB · MySQL · Postgres · Mongo · ClickHouse · Redis"));
+            list.Add(new('m', _worker ? "Host MariaDB: new featherworker password" : "Use MariaDB on the host instead", Ops.RemoteDatabaseAsync, "apt, no Docker"));
+            return list;
+        }
+    }
 }
 
 public sealed class SettingsPage(AppState app) : TuiPage(app)

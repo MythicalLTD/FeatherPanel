@@ -111,7 +111,7 @@ public sealed class StepRunner
             {
                 Console.WriteLine($"[{i + 1}/{_steps.Count}] {_steps[i].Title}");
                 if (!await ExecuteAsync(_steps[i])) break;
-                Console.WriteLine($"    {Symbol(_steps[i].State)} {_steps[i].State.ToString().ToLowerInvariant()} ({Format(_steps[i].Elapsed)})");
+                AnsiConsole.MarkupLine($"    {Symbol(_steps[i].State)} {_steps[i].State.ToString().ToLowerInvariant()} ({Format(_steps[i].Elapsed)})");
             }
         }
         else
@@ -182,69 +182,110 @@ public sealed class StepRunner
         return step.State != StepState.Failed;
     }
 
+    /// <summary>
+    /// One rounded card: title and clock in the header, a progress bar, numbered steps with their times in a
+    /// right-hand column (the running one highlighted), and the live command output at the bottom.
+    /// </summary>
     private IRenderable Render()
     {
         var finished = _steps.Count(s => s.State is StepState.Done or StepState.Skipped or StepState.Warned);
-        var width = Math.Clamp(AnsiConsole.Profile.Width, 60, 110);
+        var failed = _steps.Any(s => s.State == StepState.Failed);
+        var width = Math.Clamp(AnsiConsole.Profile.Width - 2, 60, 118);
+        var inner = width - 4;
+        var running = _steps.FirstOrDefault(s => s.State == StepState.Running);
+
         var rows = new List<IRenderable>
         {
-            new Markup($"  {Theme.GradientText(_title, _frame / 60.0, bold: true)}  [grey]{Format(_clock.Elapsed)}[/]"),
-            new Markup("  " + ProgressBar(finished, _steps.Count, width - 20)),
+            new Text(""),
+            new Markup(ProgressBar(finished, _steps.Count, inner - 15, failed)),
             new Text(""),
         };
 
-        foreach (var step in _steps)
+        var numberWidth = _steps.Count >= 10 ? 2 : 1;
+        for (var i = 0; i < _steps.Count; i++)
         {
+            var step = _steps[i];
+            var number = $"[grey35]{(i + 1).ToString().PadLeft(numberWidth)}[/]";
             var icon = step.State switch
             {
                 StepState.Running => $"[{Theme.Hex(Theme.At(_frame / 25.0))}]{Theme.SpinnerFrames[_frame % Theme.SpinnerFrames.Length]}[/]",
                 _ => Symbol(step.State),
             };
+            var titleRoom = Math.Max(12, inner - 14 - numberWidth);
+            var note = string.IsNullOrEmpty(step.Note) ? "" : Truncate(step.Note!, Math.Max(0, titleRoom - step.Title.Length - 3));
             var title = step.State switch
             {
-                StepState.Pending => $"[grey]{Markup.Escape(step.Title)}[/]",
-                StepState.Running => $"[bold]{Markup.Escape(step.Title)}[/]",
-                StepState.Failed => $"[red]{Markup.Escape(step.Title)}[/]",
+                StepState.Pending => $"[grey50]{Markup.Escape(step.Title)}[/]",
+                StepState.Running => $"[bold {Theme.Hex(Theme.Accent)}]{Markup.Escape(step.Title)}[/]",
+                StepState.Failed => $"[bold red]{Markup.Escape(step.Title)}[/]",
+                StepState.Skipped => $"[grey]{Markup.Escape(step.Title)}[/]",
                 _ => Markup.Escape(step.Title),
             };
-            var note = string.IsNullOrEmpty(step.Note) ? "" : $" [grey]· {Markup.Escape(Truncate(step.Note!, width - step.Title.Length - 20))}[/]";
+            if (note.Length > 0) title += $" [grey]· {Markup.Escape(note)}[/]";
             var elapsed = step.State == StepState.Running ? step.Timer?.Elapsed ?? TimeSpan.Zero : step.Elapsed;
-            var time = step.State is StepState.Pending ? "" : $" [grey]{Format(elapsed)}[/]";
-            rows.Add(new Markup($"  {icon} {title}{note}{time}"));
+            var time = step.State switch
+            {
+                StepState.Pending => "",
+                StepState.Running => $"[bold]{Format(elapsed)}[/]",
+                StepState.Skipped => "[grey]skipped[/]",
+                _ => $"[grey]{Format(elapsed)}[/]",
+            };
+            // Pad by hand so every time lines up at the card's right edge.
+            var used = numberWidth + 3 + Markup.Remove(title).Length + Markup.Remove(time).Length;
+            var gap = new string(' ', Math.Max(1, inner - 1 - used));
+            var line = $"{number} {icon} {title}{gap}{time}";
+            rows.Add(new Markup(step.State == StepState.Running ? $"[on grey15]{line}[/]" : line).Overflow(Overflow.Crop));
         }
 
         string[] tail;
         lock (_gate) tail = _tail.ToArray();
-        if (tail.Length > 0 && _steps.Any(s => s.State == StepState.Running))
+        if (running != null)
         {
-            var body = string.Join("\n", tail.Select(l => $"[grey]{Markup.Escape(Truncate(l, width - 8))}[/]"));
             rows.Add(new Text(""));
-            rows.Add(new Panel(new Markup(body))
-                .Header("[grey] output [/]")
+            var lines = new List<IRenderable>();
+            // Fixed height so the card does not jump while commands print.
+            for (var i = 0; i < TailLines; i++)
+            {
+                var line = i < tail.Length ? tail[i] : "";
+                var bar = i < tail.Length ? $"[{Theme.Hex(Theme.At(i / (double)TailLines / 2 + _frame / 90.0))}]▎[/]" : "[grey19]▎[/]";
+                lines.Add(new Markup($"{bar} [grey]{Markup.Escape(Truncate(line, inner - 8))}[/]"));
+            }
+            rows.Add(new Panel(new Rows(lines))
+                .Header($" [grey]output ·[/] [bold]{Markup.Escape(Truncate(running.Title, inner - 20))}[/] ")
                 .Border(BoxBorder.Rounded)
                 .BorderStyle(new Style(Theme.Muted))
                 .Padding(1, 0)
                 .Expand());
         }
-        return new Padder(new Rows(rows), new Padding(0, 0));
+
+        var border = failed ? Theme.Bad : finished == _steps.Count ? Theme.Good : Theme.Accent;
+        var clock = $"[grey]{Format(_clock.Elapsed)}[/]";
+        return new Panel(new Rows(rows))
+        {
+            Width = width,
+            Header = new PanelHeader($" {Theme.GradientText("◆ " + _title, _frame / 60.0, bold: true)}  {clock} "),
+            Border = BoxBorder.Rounded,
+            BorderStyle = new Style(border),
+            Padding = new Padding(1, 0, 1, 0),
+        };
     }
 
-    private string ProgressBar(int done, int total, int width)
+    private string ProgressBar(int done, int total, int width, bool failed)
     {
-        width = Math.Clamp(width, 10, 70);
+        width = Math.Clamp(width, 10, 90);
         var ratio = total == 0 ? 1 : (double)done / total;
         var filled = (int)Math.Round(ratio * width);
         var sb = new System.Text.StringBuilder();
         for (var i = 0; i < width; i++)
         {
             if (i < filled)
-                sb.Append($"[{Theme.Hex(Theme.At(i / (double)width * 0.5 - _frame / 40.0))}]━[/]");
-            else if (i == filled && done < total)
-                sb.Append($"[{Theme.Hex(Theme.At(_frame / 20.0))}]╸[/]");
+                sb.Append(failed ? "[red]█[/]" : $"[{Theme.Hex(Theme.At(i / (double)width * 0.5 - _frame / 40.0))}]█[/]");
+            else if (i == filled && done < total && !failed)
+                sb.Append($"[{Theme.Hex(Theme.At(_frame / 20.0))}]{(_frame / 4 % 2 == 0 ? "▓" : "▒")}[/]");
             else
-                sb.Append("[grey23]━[/]");
+                sb.Append("[grey19]█[/]");
         }
-        sb.Append($" [bold]{(int)(ratio * 100),3}%[/] [grey]{done}/{total}[/]");
+        sb.Append($"  [bold]{(int)(ratio * 100),3}%[/] [grey]{done}/{total}[/]");
         return sb.ToString();
     }
 
@@ -269,7 +310,13 @@ public sealed class StepRunner
             }
             body.Add(new Text(""));
             body.Add(new Markup($"[grey]Full log: {Markup.Escape(InstallLog.Path)}[/]"));
-            AnsiConsole.Write(new Panel(new Rows(body)).Header("[red] failed [/]").BorderColor(Theme.Bad).Expand());
+            AnsiConsole.Write(new Panel(new Rows(body)).Header("[bold red] ✗ failed [/]").Border(BoxBorder.Rounded).BorderColor(Theme.Bad).Padding(1, 0).Expand());
+        }
+        else if (Theme.Interactive)
+        {
+            var skipped = _steps.Count(s => s.State == StepState.Skipped);
+            var extra = (skipped > 0 ? $" · {skipped} skipped" : "") + (Warnings.Count > 0 ? $" · {Warnings.Count} warning{(Warnings.Count == 1 ? "" : "s")}" : "");
+            AnsiConsole.MarkupLine($"  [bold black on {Theme.Hex(Warnings.Count > 0 ? Theme.Warn : Theme.Good)}] {(Warnings.Count > 0 ? "⚠" : "✓")} done [/] [bold]{Markup.Escape(_title)}[/] [grey]in {Format(_clock.Elapsed)} · {_steps.Count} steps{extra}[/]");
         }
 
         foreach (var w in Warnings)

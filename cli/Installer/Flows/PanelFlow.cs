@@ -126,7 +126,9 @@ public static class PanelFlow
         grid.AddRow("[grey]system update[/]", plan.UpgradeSystem ? "apt upgrade" : "[yellow]skipped[/]");
         grid.AddRow("[grey]files[/]", InstallerPaths.PanelRoot);
         if (sys.IsLegacyArm) grid.AddRow("[grey]emulation[/]", "[yellow]QEMU (no native images for this CPU)[/]");
-        AnsiConsole.Write(new Panel(grid).Header(" plan ").BorderColor(Theme.Accent).Padding(2, 1));
+        AnsiConsole.Write(new Panel(grid)
+            .Header($" {Theme.GradientText("◆ Your install plan", 0.1, bold: true)} ")
+            .Border(BoxBorder.Rounded).BorderColor(Theme.Accent).Padding(2, 1));
     }
 
     public static async Task<bool> InstallAsync(SystemInfo sys, InstallerOptions o, InstallerConfig config, PanelPlan? plan)
@@ -139,7 +141,7 @@ public static class PanelFlow
                     (File.Exists(InstallerPaths.InstalledMarker) ? "  [green]✓[/] installation marker\n" : "") +
                     (File.Exists(InstallerPaths.ComposeFile) ? "  [green]✓[/] docker-compose.yml\n" : "") +
                     "[grey](--skip-install-check to skip this question)[/]"))
-                .Header("[yellow] already installed [/]").BorderColor(Theme.Warn));
+                .Header("[yellow] already installed [/]").BorderColor(Theme.Warn).Border(BoxBorder.Rounded));
             if (!Theme.Interactive || o.Unattended)
             {
                 AnsiConsole.MarkupLine("Nothing changed. Update with: [bold]feathercli install update[/]");
@@ -256,8 +258,29 @@ public static class PanelFlow
             plan.Ssl = true;
         }
 
-        await ShowDoneAsync(plan, sslIssued);
+        var url = await PanelUrlAsync(plan, sslIssued);
+        OobeAnswers? setup = null;
+        try
+        {
+            setup = await OobeFlow.OfferAsync(config, url);
+        }
+        catch (PromptCancelledException)
+        {
+            AnsiConsole.MarkupLine("[grey]Setup skipped. Run it any time with:[/] feathercli install setup");
+        }
+        await ShowDoneAsync(plan, sslIssued, url, setup);
         return true;
+    }
+
+    /// <summary>Where people open the panel: the domain (https when a certificate exists) or the public IP and port.</summary>
+    private static async Task<string> PanelUrlAsync(PanelPlan plan, bool ssl)
+    {
+        if (plan.Access == AccessMethod.Direct || (plan.Access == AccessMethod.CloudflareTunnel && plan.Domain == null))
+        {
+            var (v4, _) = await SystemInfo.DetectPublicIpsAsync();
+            return $"http://{v4 ?? "<server-ip>"}:{plan.Port}";
+        }
+        return $"{(ssl || plan.Access == AccessMethod.CloudflareTunnel ? "https" : "http")}://{plan.Domain}";
     }
 
     private static InstallStep SystemPrepStep(bool upgrade, bool cleanup) => new("Update package lists" + (upgrade ? " and upgrade" : ""), async ctx =>
@@ -280,24 +303,15 @@ public static class PanelFlow
         }
     });
 
-    private static async Task ShowDoneAsync(PanelPlan plan, bool ssl)
+    private static async Task ShowDoneAsync(PanelPlan plan, bool ssl, string url, OobeAnswers? setup)
     {
-        string url;
-        if (plan.Access == AccessMethod.Direct || (plan.Access == AccessMethod.CloudflareTunnel && plan.Domain == null))
-        {
-            var (v4, _) = await SystemInfo.DetectPublicIpsAsync();
-            url = $"http://{v4 ?? "<server-ip>"}:{plan.Port}";
-        }
-        else
-        {
-            url = $"{(ssl || plan.Access == AccessMethod.CloudflareTunnel ? "https" : "http")}://{plan.Domain}";
-        }
-
         var responds = await DockerPanelService.PanelRespondsAsync(plan.Port);
         var body = new Rows(
             new Markup($"[bold]{Theme.GradientText("FeatherPanel is installed", 0.1, bold: true)}[/]"),
             new Text(""),
-            new Markup($"Open [link={url}][bold underline]{Markup.Escape(url)}[/][/] and create the first account; it becomes the admin."),
+            new Markup(setup != null
+                ? $"Open [link={url}][bold underline]{Markup.Escape(url)}[/][/] and sign in as [bold]{Markup.Escape(setup.Username)}[/]."
+                : $"Open [link={url}][bold underline]{Markup.Escape(url)}[/][/] and create the first account; it becomes the admin. [grey](or: feathercli install setup)[/]"),
             new Markup(responds ? "[green]✓ The panel answers on the local port.[/]" : "[yellow]The panel isn't answering yet; first boot can take a minute.[/]"),
             new Text(""),
             new Markup("[grey]Manage later with:[/] feathercli install   [grey]·[/]   featherpanel <command>"),

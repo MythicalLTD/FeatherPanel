@@ -7,7 +7,7 @@ using Spectre.Console;
 
 namespace FeatherCli.Installer;
 
-public enum InstallTarget { Menu, Panel, Wings, Certificates, Doctor, Update, Quilld, Tail, Backup, Support, Proxy, Nest }
+public enum InstallTarget { Menu, Panel, Wings, Certificates, Doctor, Update, Quilld, Tail, Backup, Support, Proxy, Nest, Setup, DatabaseHost }
 
 /// <summary>Entry point for `feathercli install`: banner, system scan, OS gate, then the chosen flow.</summary>
 public static class InstallerApp
@@ -56,6 +56,25 @@ public static class InstallerApp
             if (!(target == InstallTarget.Update && options.Unattended) && !TermsService.Ensure(config, options.Unattended)) return 1;
 
             if (target == InstallTarget.Update) return await UpdateAsync(sys, options, config);
+            if (target == InstallTarget.Setup)
+            {
+                if (!DockerPanelService.IsInstalled)
+                {
+                    AnsiConsole.MarkupLine("[red]FeatherPanel isn't installed here.[/] Install it first: feathercli install panel");
+                    return 1;
+                }
+                return await OobeFlow.RunAsync(config, null) != null ? 0 : 1;
+            }
+            if (target == InstallTarget.DatabaseHost)
+            {
+                if (!Theme.Interactive)
+                {
+                    AnsiConsole.MarkupLine("[red]No terminal.[/] The database host setup asks questions; run it in a terminal.");
+                    return 1;
+                }
+                await Tui.Ops.DatabaseHostAsync();
+                return 0;
+            }
 
             AnsiConsole.Write(SystemFlow.Card(sys, config));
             if (!SystemFlow.PassesOsGate(sys, options)) return 1;

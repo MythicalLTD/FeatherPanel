@@ -34,6 +34,16 @@ public static class AnswersFile
         ["accept_terms"] = "FP_ACCEPT_TERMS",
         ["nest_channel"] = "FP_NEST_CHANNEL",
         ["nest_public_host"] = "FP_NEST_PUBLIC_HOST",
+        ["admin_username"] = "FP_ADMIN_USERNAME",
+        ["admin_email"] = "FP_ADMIN_EMAIL",
+        ["admin_password"] = "FP_ADMIN_PASSWORD",
+        ["admin_first_name"] = "FP_ADMIN_FIRST_NAME",
+        ["admin_last_name"] = "FP_ADMIN_LAST_NAME",
+        ["panel_name"] = "FP_PANEL_NAME",
+        ["panel_timezone"] = "FP_PANEL_TIMEZONE",
+        ["panel_support_url"] = "FP_PANEL_SUPPORT_URL",
+        ["panel_features"] = "FP_PANEL_FEATURES",
+        ["registration"] = "FP_REGISTRATION",
     };
 
     /// <summary>install.bash menu numbers for FP_ACCESS_METHOD.</summary>

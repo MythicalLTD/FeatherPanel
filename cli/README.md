@@ -74,6 +74,8 @@ sudo feathercli install            # control center
 sudo feathercli install --classic  # plain menus instead of the full-screen UI
 sudo feathercli install doctor     # check whether this server is ready
 sudo feathercli install panel      # Docker panel + Nginx/Apache/Cloudflare Tunnel + Let's Encrypt
+sudo feathercli install setup      # first-run setup: admin account, panel name, address, features
+sudo feathercli install dbhost     # database host in Docker: MariaDB, MySQL, PostgreSQL, MongoDB, ClickHouse, Redis
 sudo feathercli install update     # backup, pull, recreate; rolls back if the new version won't start
 sudo feathercli install wings      # FeatherWings (APT or direct binary); --only skips the wizard
 sudo feathercli install quilld     # FeatherQuilld; --only skips the wizard
@@ -110,11 +112,18 @@ installs FeatherCLI and starts `feathercli install`.
 | `F1` or `?` | all keys |
 | `F2`, `/`, `:` or `Ctrl+K` | search every section and action (fuzzy), `⏎` runs the result |
 | `F3` | activity: what ran from the dashboard, the result and how long it took |
+| `F4` | alerts: expiring or expired certificates, old or missing backups, a nearly full disk, stopped services. `⏎` opens the section; `d` hides them for this session |
 | `F5` or `R` | refresh |
 | `F9` | next colour theme: feather, aurora, sunset, rose, phosphor, mono. Saved as `TUI_THEME` in `.featherpanel.conf`; `FEATHERCLI_THEME=<name>` overrides it for one run |
 | `F10` or `q` | quit |
 
-The overview shows live CPU, RAM and network charts and a getting-started checklist (panel, domain, HTTPS, Wings, scheduled backups, off-site copies); `g` runs the next step. `FEATHERCLI_NO_ANIMATION=1` stops the colour drift.
+The overview shows live CPU, RAM and network charts and a getting-started checklist (panel, admin account, domain, HTTPS, Wings, scheduled backups, off-site copies); `g` runs the next step. Once the panel runs, a panel card shows its users, servers (and how many run), nodes, databases, the size of its database, and CPU and memory per container. `FEATHERCLI_NO_ANIMATION=1` stops the colour drift.
+
+The **Services** section lists every panel container and FeatherPanel systemd unit with live CPU and memory: start, stop, restart, follow logs, and start-at-boot for units. The **Databases** section runs database hosts for game servers in Docker (MariaDB, MySQL, PostgreSQL, MongoDB, ClickHouse, Redis), one container and volume each, listening on a private address, every interface or localhost. When the panel runs on the same machine it can join the panel's Docker network. `v` shows the login to paste under Admin → Database Hosts. MariaDB from apt (no Docker) is still there.
+
+### First-run setup
+
+After `install panel` finishes, the installer offers a short setup in the terminal. It covers the panel's name, address, time zone and support link, then the first account (it becomes the root admin; the password gets a strength meter). Next you pick which parts of the panel are on (game servers, web hosting, virtual servers, tickets, knowledge base, status page), whether anyone can sign up, and usage stats. It then applies everything through the panel's API and closes the panel's web setup wizard. Run it again any time with `feathercli install setup` or from Panel → First-run setup; on a panel that already has accounts it signs in as an admin instead. A captcha or required email verification sends you to the browser instead.
 - On LXC (and OpenVZ) the installer explains what Docker needs (Proxmox: nesting + keyctl) and asks with Continue anyway / Cancel instead of refusing.
 
 ### macOS and Windows (Docker Desktop)
@@ -173,6 +182,11 @@ Keys are install.bash's `FP_*` variables or the short names `access` (`nginx`, `
 `tunnel_token`, `wings_method`, `wings_channel`, `wings_skip_configure`, `quilld_channel`, `tail_channel`,
 `tail_token`, `tail_bind`, `panel_url`. Variables already set in the environment win.
 
+For the first-run setup add `admin_username`, `admin_email`, `admin_password`, `admin_first_name`,
+`admin_last_name` (3+ characters each), and optionally `panel_name`, `panel_url`, `panel_timezone`,
+`panel_support_url`, `panel_features` (comma list: `game`, `web`, `vds`, `tickets`, `kb`, `status`) and
+`registration` (`yes`/`no`). With `admin_password` set, the setup runs without questions right after the install.
+
 When a step fails, the installer offers to upload the newest part of `install.log` to
 pastes.mythicalsystems.org (unattended runs upload unless `FP_NO_LOG_UPLOAD=1`). Tunnel tokens, API keys and
 passwords are removed from the log, both when it is written and before upload. Set `FEATHERCLI_NO_ANIMATION=1`
@@ -221,6 +235,12 @@ feathercli migrate \
 - Windows: x64, ARM64, x86
 
 Development builds are published when `cli/` changes on `develop`. Stable builds are published with FeatherPanel version tags.
+
+## Development
+
+```bash
+make test    # xunit tests in tests/FeatherCli.Tests (parsers, fuzzy search, panel API client, database hosts)
+```
 
 ## License
 

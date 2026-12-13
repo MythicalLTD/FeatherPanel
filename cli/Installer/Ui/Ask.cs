@@ -82,6 +82,44 @@ public static class Ask
         return AnsiConsole.Prompt(new TextPrompt<string>($"[bold]{Markup.Escape(title)}[/]").Secret('•')).Trim();
     }
 
+    /// <summary>A checkbox list. Without a terminal the values in <paramref name="on"/> are kept.</summary>
+    public static List<T> Toggles<T>(string title, IReadOnlyList<Choice<T>> choices, IEnumerable<T> on)
+    {
+        var set = new HashSet<T>(on);
+        if (!Theme.Interactive) return choices.Where(c => set.Contains(c.Value)).Select(c => c.Value).ToList();
+        if (Rich) return Widgets.Toggles(title, choices, set);
+        var prompt = new MultiSelectionPrompt<Choice<T>>()
+            .Title($"[bold]{Markup.Escape(title)}[/]")
+            .UseConverter(c => c.Hint == null ? Markup.Escape(c.Label) : $"{Markup.Escape(c.Label)} [grey]{Markup.Escape(c.Hint)}[/]")
+            .NotRequired()
+            .AddChoices(choices);
+        foreach (var c in choices.Where(c => set.Contains(c.Value))) prompt.Select(c);
+        return AnsiConsole.Prompt(prompt).Select(c => c.Value).ToList();
+    }
+
+    /// <summary>
+    /// A new password, typed twice, with a live strength meter. <paramref name="validate"/> adds rules on top of the
+    /// length check.
+    /// </summary>
+    public static string NewPassword(string title, int minLength = 8, Func<string, string?>? validate = null)
+    {
+        if (!Theme.Interactive)
+            throw new InvalidOperationException($"'{title}' needs an answer, but there is no terminal to ask on.");
+        string? Check(string v) => v.Length < minLength ? $"At least {minLength} characters" : validate?.Invoke(v);
+        while (true)
+        {
+            var first = Rich
+                ? Widgets.Text(title, null, Check, secret: true, live: v => v.Length == 0 ? "[grey]type a password[/]" : PasswordMeter.Markup(v))
+                : AnsiConsole.Prompt(new TextPrompt<string>($"[bold]{Markup.Escape(title)}[/]").Secret('•')
+                    .Validate(v => Check(v) is { } e ? ValidationResult.Error($"[red]{Markup.Escape(e)}[/]") : ValidationResult.Success()));
+            var again = Rich
+                ? Widgets.Text("Type it again", null, null, secret: true)
+                : AnsiConsole.Prompt(new TextPrompt<string>("[bold]Type it again[/]").Secret('•'));
+            if (again == first) return first;
+            AnsiConsole.MarkupLine($" [{Theme.Hex(Theme.Bad)}]✗[/] [grey]The two passwords differ. Once more.[/]");
+        }
+    }
+
     public static bool Confirm(string title, bool fallback) => Confirm(title, fallback, "Yes", "No");
 
     /// <summary>Two buttons with custom labels, e.g. "I agree" / "Decline". <paramref name="danger"/> draws the yes button red.</summary>

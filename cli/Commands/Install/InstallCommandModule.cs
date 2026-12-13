@@ -44,6 +44,8 @@ public class InstallCommandModule : ICommandModule
         command.AddCommand(Sub("wings", "Install FeatherWings", InstallTarget.Wings));
         command.AddCommand(Sub("certs", "Manage TLS certificates (Let's Encrypt and self-signed)", InstallTarget.Certificates));
         command.AddCommand(Sub("doctor", "Check whether this server is ready for FeatherPanel", InstallTarget.Doctor));
+        command.AddCommand(Sub("setup", "First-run setup: admin account, panel name, features", InstallTarget.Setup));
+        command.AddCommand(Sub("dbhost", "Run a database host for game servers (MariaDB, MySQL, PostgreSQL, MongoDB, ClickHouse, Redis)", InstallTarget.DatabaseHost));
         command.AddCommand(Sub("update", "Update the panel (backup, pull, recreate; rolls back if it fails)", InstallTarget.Update));
         command.AddCommand(Sub("quilld", "Install FeatherQuilld (web hosting daemon)", InstallTarget.Quilld));
         command.AddCommand(Sub("tail", "Install FeatherTail on this Proxmox VE node", InstallTarget.Tail));

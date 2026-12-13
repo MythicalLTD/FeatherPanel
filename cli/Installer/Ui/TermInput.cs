@@ -27,7 +27,12 @@ public static partial class TermInput
     [GeneratedRegex(@"^\[<(\d+);(\d+);(\d+)([Mm])$")]
     private static partial Regex SgrMouse();
 
-    public static bool Available => Pending.Count > 0 || Console.KeyAvailable;
+    private static readonly Stack<object> Returned = new();
+
+    public static bool Available => Returned.Count > 0 || Pending.Count > 0 || Console.KeyAvailable;
+
+    /// <summary>Puts an event back so the next <see cref="Read"/> returns it (used when coalescing pointer movement).</summary>
+    public static void PushBack(object input) => Returned.Push(input);
 
     /// <param name="motion">Also report pointer movement without a button pressed (hover). Only the dashboard asks for it.</param>
     public static void EnableMouse(bool motion = false)
@@ -49,6 +54,7 @@ public static partial class TermInput
     /// <summary>Blocks for the next key or mouse event; returns a <see cref="ConsoleKeyInfo"/> or a <see cref="MouseEvent"/>.</summary>
     public static object Read()
     {
+        if (Returned.Count > 0) return Returned.Pop();
         if (Pending.Count > 0) return Pending.Dequeue();
         var first = Console.ReadKey(intercept: true);
         if (first.Key != ConsoleKey.Escape) return first;

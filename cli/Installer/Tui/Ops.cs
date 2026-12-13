@@ -34,7 +34,7 @@ public static class Ops
         AnsiConsole.Write(new Panel(new Markup(
                 "Source installs put PHP, Node, MariaDB and Redis directly on this server.\n" +
                 "[yellow]They get best-effort support only.[/] Docker is the recommended way to run FeatherPanel."))
-            .Header("[yellow] source install [/]").BorderColor(Theme.Warn));
+            .Header("[yellow] source install [/]").BorderColor(Theme.Warn).Border(BoxBorder.Rounded));
         if (!Ask.Confirm("Continue with a source install?", false)) return;
 
         var o = app.Options;
@@ -121,7 +121,7 @@ public static class Ops
                 "This permanently deletes:\n  [red]•[/] all FeatherPanel containers [bold]and their volumes (database, uploads)[/]\n" +
                 "  [red]•[/] .env secrets and docker-compose.yml\n  [red]•[/] the Cloudflare Tunnel and its DNS record (if set up here)\n\n" +
                 "[grey]backups/ and migrations/ in /var/www/featherpanel are kept.[/]"))
-            .Header("[red] uninstall [/]").BorderColor(Theme.Bad));
+            .Header("[red] uninstall [/]").BorderColor(Theme.Bad).Border(BoxBorder.Rounded));
         if (Ask.Confirm("Create a backup first?", true))
             await Run("Backup before uninstall", new InstallStep("Create panel backup", async ctx => ctx.Note(Path.GetFileName(await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note)))) { Optional = true });
         if (!Ask.TypeToConfirm("Really uninstall FeatherPanel?", "uninstall")) return;
@@ -146,7 +146,7 @@ public static class Ops
             ("block", plan.Deny is { } d ? $"{d}/tcp (direct panel access)" : "nothing"),
             ("ufw", plan.Ufw ? plan.UfwActive ? "[green]active[/]" : "[yellow]installed, inactive (skipped)[/]" : "[grey]not installed[/]"),
             ("iptables", plan.Iptables ? "[green]available[/]" : "[grey]not installed[/]"));
-        AnsiConsole.Write(new Panel(grid).Header(" firewall plan ").BorderColor(Theme.Accent).Padding(2, 1));
+        AnsiConsole.Write(new Panel(grid).Header(" firewall plan ").BorderColor(Theme.Accent).Padding(2, 1).Border(BoxBorder.Rounded));
         AnsiConsole.MarkupLine("[grey]Make sure SSH stays reachable: these rules only add allows for the web ports and one deny for the panel port.[/]");
         if (!Ask.Confirm("Apply these rules?", true)) return;
         await Run("Firewall", new InstallStep("Apply rules", ctx => FirewallService.ApplyAsync(plan, ctx.Log)));
@@ -190,7 +190,7 @@ public static class Ops
                 "  [green]✓[/] Zero Trust is enabled (one.dash.cloudflare.com)\n" +
                 "  [green]✓[/] a billing address is set (required for tunnels, the free plan is fine)\n" +
                 "  [green]✓[/] the domain is added to this account"))
-            .Header(" requirements ").BorderColor(Theme.Accent));
+            .Header(" requirements ").BorderColor(Theme.Accent).Border(BoxBorder.Rounded));
 
         var saved = EnvFile.Read();
         var email = InstallerOptions.Env("FP_EMAIL") ?? Ask.Text("Cloudflare account email", saved.GetValueOrDefault("CF_EMAIL"), Ask.Email);
@@ -355,7 +355,7 @@ public static class Ops
         }) { OfferSupport = false }.RunAsync();
         if (result is { Ok: false })
             AnsiConsole.Write(new Panel(new Markup($"[bold]{Markup.Escape(archive.Name)}[/]: {Markup.Escape(result.Message)}.\n[grey]Do not rely on it. Make a fresh backup, and if it came from another server, copy it again.[/]"))
-                .Header("[red] archive is not usable [/]").BorderColor(Theme.Bad));
+                .Header("[red] archive is not usable [/]").BorderColor(Theme.Bad).Border(BoxBorder.Rounded));
     }
 
     public static async Task OffsiteSetupAsync(AppState app)
@@ -365,7 +365,7 @@ public static class Ops
                 "Copies backups to another server over SSH, so a dead disk or a lost VPS does not take them with it.\n" +
                 "[grey]A dedicated key is created on this server; you add its public key on the other one.\n" +
                 "Scheduled backups are copied right after they are made.[/]"))
-            .Header(" off-site backups ").BorderColor(Theme.Accent));
+            .Header(" off-site backups ").BorderColor(Theme.Accent).Border(BoxBorder.Rounded));
         if (current != null)
         {
             var what = Ask.Select($"Off-site target: {current}", new List<Choice<string>>
@@ -402,7 +402,7 @@ public static class Ops
 
     private static void ShowKey(string key)
     {
-        AnsiConsole.Write(new Panel(new Text(key)).Header(" public key ").BorderColor(Theme.Good));
+        AnsiConsole.Write(new Panel(new Text(key)).Header(" public key ").BorderColor(Theme.Good).Border(BoxBorder.Rounded));
         AnsiConsole.MarkupLine("[grey]On the remote, as that user:[/] mkdir -p ~/.ssh && echo '[bold]<key above>[/]' >> ~/.ssh/authorized_keys");
     }
 
@@ -517,7 +517,7 @@ public static class Ops
                 (key.Length > 0 ? $"2. Paste this node's WireGuard public key there:\n   [bold]{Markup.Escape(key)}[/]\n" : "2. Run [bold]featherproxy key[/] and paste the key into the panel.\n") +
                 $"3. Copy the config the panel shows into [bold]{DaemonService.ProxyConfig}[/] (the editor opens next).\n" +
                 $"[grey]Nodes talk over UDP {DaemonService.ProxyWireGuardPort}; the agent API stays on 127.0.0.1:8443 unless you change api.host.[/]"))
-            .Header(" FeatherProxy node setup ").BorderColor(Theme.Accent).Padding(1, 0));
+            .Header(" FeatherProxy node setup ").BorderColor(Theme.Accent).Padding(1, 0).Border(BoxBorder.Rounded));
 
         DaemonService.PrepareProxyConfig(_ => { });
         if (Ask.Confirm($"Open {DaemonService.ProxyConfig} in an editor now?", true))
@@ -557,6 +557,91 @@ public static class Ops
 
     // ---- databases ----------------------------------------------------------------------------
 
+    /// <summary>New database host: pick an engine, where it listens, then run it in Docker (or MariaDB on the host).</summary>
+    public static async Task DatabaseHostAsync()
+    {
+        AnsiConsole.Write(new Panel(new Markup(
+                "A [bold]database host[/] lets the panel hand every game server its own database.\n" +
+                "Each engine runs in its own Docker container with a volume for its data and a generated admin login.\n" +
+                "[grey]Run it on the panel server, a Wings node or a separate box; the panel only needs to reach the port.[/]"))
+            .Header($" {Theme.GradientText("◆ database host", 0.2, bold: true)} ").BorderColor(Theme.Accent).Border(BoxBorder.Rounded).Padding(1, 0));
+
+        var existing = await DatabaseHostService.ListAsync();
+        var native = await RemoteDatabaseService.ServiceAsync();
+        var choices = DatabaseHostService.Engines.Select(e => new Choice<string>(e.Id, e.Title,
+            existing.Any(h => h.Engine == e) ? "(already running here)" : $"({e.Hint})")).ToList();
+        choices.Add(new("native", "MariaDB installed on the host", native != null ? $"({native} found; no Docker)" : "(apt package, no Docker)"));
+        var pick = Ask.Select("Which database engine?", choices);
+        if (pick == "native")
+        {
+            await RemoteDatabaseAsync();
+            return;
+        }
+
+        var engine = DatabaseHostService.Engine(pick)!;
+        if (existing.FirstOrDefault(h => h.Engine == engine) is { } running)
+        {
+            AnsiConsole.MarkupLine($"[grey]{engine.Title} already runs here as {running.Container}. Its login:[/]");
+            await ShowDatabaseLoginAsync(running);
+            return;
+        }
+
+        var docker = Shell.CommandExists("docker");
+        if (!docker && !Ask.Confirm("Docker isn't installed. Install it now?", true)) return;
+
+        var binds = new List<Choice<string>>();
+        foreach (var (address, nic, isPrivate) in DatabaseHostService.LocalAddresses().Where(a => a.Private))
+            binds.Add(new(address, $"Private network {address}", $"({nic}; only machines on that network)"));
+        binds.Add(new("0.0.0.0", "Every interface", "(reachable from the internet; Docker ports skip ufw)"));
+        binds.Add(new("127.0.0.1", "Only this server", "(for a panel running on this machine)"));
+        var bind = Ask.Select("Where should it listen?", binds);
+
+        var port = int.Parse(Ask.Text("Port", DatabaseHostService.SuggestPort(engine.Port).ToString(), v =>
+            !int.TryParse(v, out var p) || p is < 1 or > 65535 ? "1–65535" : !DatabaseHostService.PortFree(p) ? $"Port {p} is in use" : null));
+
+        var join = false;
+        if (await DatabaseHostService.PanelNetworkAsync() != null)
+            join = Ask.Confirm("The panel runs here too. Connect it straight to the database over Docker's network?", true);
+
+        DbHostCredentials? login = null;
+        var steps = new List<InstallStep>();
+        if (!docker) steps.Add(new("Install Docker engine", ctx => DockerPanelService.InstallDockerEngineAsync(ctx.Log)));
+        steps.Add(new($"Run {engine.Title} on {bind}:{port}", async ctx =>
+        {
+            login = await DatabaseHostService.CreateAsync(new DatabaseHostService.CreateOptions(engine, bind, port, join), ctx.Log, ctx.Note);
+        }));
+        if (!await Run($"{engine.Title} database host", steps.ToArray()) || login == null) return;
+        ShowDatabaseLogin(engine, login);
+    }
+
+    public static async Task ShowDatabaseLoginAsync(DbHostInstance host)
+    {
+        var login = await DatabaseHostService.CredentialsAsync(host);
+        if (login == null)
+        {
+            AnsiConsole.MarkupLine($"[red]Could not read the login from {Markup.Escape(host.Container)}.[/]");
+            return;
+        }
+        ShowDatabaseLogin(host.Engine, login);
+    }
+
+    private static void ShowDatabaseLogin(DbEngine engine, DbHostCredentials login)
+    {
+        var grid = Draw.KeyValues(
+            ("type", $"[bold]{Markup.Escape(login.Type)}[/]"),
+            ("host", login.PanelHost != null
+                ? $"[bold]{Markup.Escape(login.PanelHost)}[/] [grey](from this panel)[/] · {Markup.Escape(login.Host)} [grey](from elsewhere)[/]"
+                : $"[bold]{Markup.Escape(login.Host)}[/]"),
+            ("port", login.PanelHost != null && login.Port != engine.Port
+                ? $"[bold]{engine.Port}[/] [grey](from this panel)[/] · {login.Port} [grey](from elsewhere)[/]"
+                : $"[bold]{login.Port}[/]"),
+            ("username", $"[bold]{Markup.Escape(login.User)}[/]"),
+            ("password", $"[bold]{Markup.Escape(login.Password)}[/]"));
+        AnsiConsole.Write(new Panel(grid)
+            .Header($"[{Theme.Hex(Theme.Good)}] add this under Admin → Database Hosts [/]").BorderColor(Theme.Good).Padding(2, 1).Border(BoxBorder.Rounded));
+        AnsiConsole.MarkupLine($"[grey]Show it again any time: Databases page → select {engine.Container} → Show login.[/]");
+    }
+
     public static async Task RemoteDatabaseAsync()
     {
         AnsiConsole.Write(new Panel(new Markup(
@@ -565,7 +650,7 @@ public static class Ops
                 "  • optionally opens 3306/tcp in the firewall\n" +
                 "  • creates a [bold]featherworker[/] user with full privileges for the panel\n\n" +
                 "[yellow]Only expose 3306 to the networks your nodes are on.[/]"))
-            .Header(" remote databases ").BorderColor(Theme.Accent));
+            .Header(" remote databases ").BorderColor(Theme.Accent).Border(BoxBorder.Rounded));
         var service = await RemoteDatabaseService.ServiceAsync();
         var install = false;
         if (service == null)
@@ -585,7 +670,7 @@ public static class Ops
         AnsiConsole.Write(new Panel(Draw.KeyValues(
                 ("host", $"[bold]{Markup.Escape(result.Host)}[/]"), ("port", "3306"),
                 ("username", result.User), ("password", $"[bold]{Markup.Escape(result.Password)}[/]")))
-            .Header("[green] add this under Admin → Database Hosts [/]").BorderColor(Theme.Good).Padding(2, 1));
+            .Header("[green] add this under Admin → Database Hosts [/]").BorderColor(Theme.Good).Padding(2, 1).Border(BoxBorder.Rounded));
         AnsiConsole.MarkupLine("[yellow]This password is shown once. The user has global privileges; keep it secret.[/]");
     }
 

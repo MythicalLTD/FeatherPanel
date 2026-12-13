@@ -18,11 +18,14 @@ internal static class Widgets
 
     private static int Width => Math.Clamp(AnsiConsole.Profile.Width - 2, 40, 96);
 
+    private static bool Still => Environment.GetEnvironmentVariable("FEATHERCLI_NO_ANIMATION") != null;
+    private static double Phase => Still ? 0 : Environment.TickCount64 / 2500.0;
+
     private static Panel Box(string title, IRenderable body, string keys, Color border) =>
         new Panel(new Rows(body, new Text(""), new Markup($"[grey]{keys}[/]")))
         {
             Width = Width,
-            Header = new PanelHeader($" {title} "),
+            Header = new PanelHeader($" {Theme.GradientText("◆", Phase)} {title} "),
             Border = BoxBorder.Rounded,
             BorderStyle = new Style(border),
             Padding = new Padding(1, 0, 1, 0),
@@ -36,7 +39,8 @@ internal static class Widgets
     private static void Loop(Func<IRenderable> render, Func<ConsoleKeyInfo, bool> onKey, Func<MouseEvent, string?, bool>? onMouse = null)
     {
         Console.Write("\u001b[?25l");
-        if (onMouse != null) TermInput.EnableMouse();
+        if (onMouse != null) TermInput.EnableMouse(motion: true);
+        _bottom = null;
         try
         {
             AnsiConsole.Live(render()).AutoClear(true).Overflow(VerticalOverflow.Visible).Start(ctx =>
@@ -48,8 +52,17 @@ internal static class Widgets
                     bool done;
                     if (input is MouseEvent mouse)
                     {
-                        if (onMouse == null || (!mouse.LeftClick && mouse.Wheel == 0)) continue;
-                        done = onMouse(mouse, LineAt(render(), mouse.Y));
+                        // Movement comes in bursts: skip to the latest position before redrawing.
+                        while (mouse.Motion && TermInput.Available)
+                        {
+                            var next = TermInput.Read();
+                            if (next is MouseEvent { Motion: true } later) { mouse = later; continue; }
+                            TermInput.PushBack(next);
+                            break;
+                        }
+                        var hover = mouse.Motion && mouse.Button == 3;
+                        if (onMouse == null || (!mouse.LeftClick && mouse.Wheel == 0 && !hover)) continue;
+                        done = onMouse(mouse, LineAt(render(), mouse.Y, reuse: hover));
                     }
                     else
                     {
@@ -70,19 +83,31 @@ internal static class Widgets
         }
     }
 
-    /// <summary>Plain text of the widget line at screen row <paramref name="screenY"/>, or null if the row is outside it.</summary>
-    private static string? LineAt(IRenderable widget, int screenY)
+    /// <summary>Screen row of the widget's last line and its height when last measured; hover reuses it.</summary>
+    private static (int Row, int Lines)? _bottom;
+
+    /// <summary>
+    /// Plain text of the widget line at screen row <paramref name="screenY"/>, or null if the row is outside it.
+    /// With <paramref name="reuse"/> the last measured position is used while the widget keeps its height, so
+    /// pointer movement does not query the terminal for every cell it crosses.
+    /// </summary>
+    private static string? LineAt(IRenderable widget, int screenY, bool reuse = false)
     {
         var lines = TextLines(widget, AnsiConsole.Profile.Width);
         int cursorRow;
-        try
+        if (reuse && _bottom is { } b && b.Lines == lines.Count) cursorRow = b.Row;
+        else
         {
-            // Live leaves the cursor on the widget's last line.
-            cursorRow = Console.GetCursorPosition().Top;
-        }
-        catch (IOException)
-        {
-            return null;
+            try
+            {
+                // Live leaves the cursor on the widget's last line.
+                cursorRow = Console.GetCursorPosition().Top;
+                _bottom = (cursorRow, lines.Count);
+            }
+            catch (IOException)
+            {
+                return null;
+            }
         }
         var row = screenY - (cursorRow - (lines.Count - 1));
         return row >= 0 && row < lines.Count ? lines[row] : null;
@@ -112,7 +137,7 @@ internal static class Widgets
     }
 
     private static void Answer(string title, string value) =>
-        AnsiConsole.MarkupLine($"[{Theme.Hex(Theme.Good)}]✓[/] [grey]{Markup.Escape(title)}[/] [bold]{Markup.Escape(value)}[/]");
+        AnsiConsole.MarkupLine($" [{Theme.Hex(Theme.Good)}]✓[/] [grey]{Markup.Escape(title)}[/] [bold {Theme.Hex(Theme.Accent)}]{Markup.Escape(value)}[/]");
 
     // ---- select -------------------------------------------------------------------------------
 
@@ -141,8 +166,9 @@ internal static class Widgets
             {
                 var c = choices[i];
                 var hint = c.Hint != null ? $" [grey]{Markup.Escape(c.Hint)}[/]" : "";
+                // The current row fills like the dashboard's menus; its text keeps "▸ Label" for click matching.
                 rows.Add(new Markup(i == cursor
-                    ? $"[{Theme.Hex(Theme.Accent)} bold]▸ {Markup.Escape(c.Label)}[/]{hint}"
+                    ? $"[bold black on {Theme.Hex(Theme.At(Phase))}]▸ {Markup.Escape(c.Label)} [/]{hint}"
                     : $"  {Markup.Escape(c.Label)}{hint}").Overflow(Overflow.Ellipsis));
             }
             if (visible.Count > top + MaxVisible) rows.Add(new Markup($"[grey]  ↓ {visible.Count - top - MaxVisible} more[/]"));
@@ -197,14 +223,15 @@ internal static class Widgets
                 return false;
             }
             if (line == null) return false;
-            // A row reads "▸ Label hint" or "  Label hint"; the label decides which choice was clicked.
+            // A row reads "▸ Label hint" or "  Label hint"; the label decides which choice was hit.
+            // Hovering moves the highlight; a click chooses.
             foreach (var i in visible.Skip(top).Take(MaxVisible))
             {
                 var label = choices[i].Label;
                 if (line.Contains($"▸ {label}") || line.Contains($"  {label}"))
                 {
                     cursor = i;
-                    return true;
+                    return mouse.LeftClick;
                 }
             }
             return false;
@@ -215,7 +242,9 @@ internal static class Widgets
 
     // ---- text ---------------------------------------------------------------------------------
 
-    public static string Text(string title, string? fallback, Func<string, string?>? validate, bool secret, bool danger = false)
+    /// <param name="live">Optional extra line drawn under the field from the current value (a strength meter, a preview).</param>
+    public static string Text(string title, string? fallback, Func<string, string?>? validate, bool secret, bool danger = false,
+        Func<string, string?>? live = null)
     {
         var value = new StringBuilder();
         var caret = 0;
@@ -232,6 +261,7 @@ internal static class Widgets
                 ? $"[invert] [/][grey]{Markup.Escape(fallback)}[/]"
                 : $"{before}[invert]{at}[/]{after}";
             var rows = new List<IRenderable> { new Markup($"[{Theme.Hex(accent)}]›[/] {field}") };
+            if (live?.Invoke(value.ToString()) is { } extra) rows.Add(new Markup(extra));
             if (error != null) rows.Add(new Markup($"[red]{Markup.Escape(error)}[/]"));
             else if (fallback != null && !secret && value.Length == 0) rows.Add(new Markup("[grey]Enter keeps the suggested value[/]"));
             return Box($"[bold]{Markup.Escape(title)}[/]", new Rows(rows),
@@ -289,18 +319,97 @@ internal static class Widgets
         return result;
     }
 
+    // ---- toggles ------------------------------------------------------------------------------
+
+    /// <summary>A checkbox list: space or click flips a row, Enter accepts. Returns the values that are on.</summary>
+    public static List<T> Toggles<T>(string title, IReadOnlyList<Choice<T>> choices, ISet<T> on)
+    {
+        var cursor = 0;
+        var state = choices.Select(c => on.Contains(c.Value)).ToArray();
+        const string done = " Done ";
+
+        IRenderable Render()
+        {
+            var rows = new List<IRenderable>();
+            for (var i = 0; i < choices.Count; i++)
+            {
+                var c = choices[i];
+                var box = state[i] ? $"[{Theme.Hex(Theme.Good)}]●[/]" : "[grey]○[/]";
+                var hint = c.Hint != null ? $" [grey]{Markup.Escape(c.Hint)}[/]" : "";
+                rows.Add(new Markup(i == cursor
+                    ? $"{box} [bold black on {Theme.Hex(Theme.At(Phase))}] {Markup.Escape(c.Label)} [/]{hint}"
+                    : $"{box}  {Markup.Escape(c.Label)} {hint}").Overflow(Overflow.Ellipsis));
+            }
+            rows.Add(new Text(""));
+            rows.Add(new Markup(cursor == choices.Count
+                ? $"[bold black on {Theme.Hex(Theme.Accent)}]{done}[/] [grey]{state.Count(x => x)} of {choices.Count} on[/]"
+                : $"[grey on grey19]{done}[/] [grey]{state.Count(x => x)} of {choices.Count} on[/]"));
+            return Box($"[bold]{Markup.Escape(title)}[/]", new Rows(rows), "click or space toggle · ↑↓ move · a all · ⏎ done · esc cancel", Theme.Accent);
+        }
+
+        Loop(Render, key =>
+        {
+            switch (key.Key)
+            {
+                case ConsoleKey.UpArrow:
+                    cursor = cursor == 0 ? choices.Count : cursor - 1;
+                    return false;
+                case ConsoleKey.DownArrow or ConsoleKey.Tab:
+                    cursor = cursor == choices.Count ? 0 : cursor + 1;
+                    return false;
+                case ConsoleKey.Spacebar when cursor < choices.Count:
+                    state[cursor] = !state[cursor];
+                    return false;
+                case ConsoleKey.A:
+                    var all = state.All(x => x);
+                    for (var i = 0; i < state.Length; i++) state[i] = !all;
+                    return false;
+                case ConsoleKey.Enter:
+                    return true;
+            }
+            return false;
+        }, (mouse, line) =>
+        {
+            if (mouse.Wheel != 0)
+            {
+                cursor = Math.Clamp(cursor + mouse.Wheel, 0, choices.Count);
+                return false;
+            }
+            if (line == null) return false;
+            if (Hit(line, done, mouse.X))
+            {
+                cursor = choices.Count;
+                return mouse.LeftClick;
+            }
+            for (var i = 0; i < choices.Count; i++)
+            {
+                if (!line.Contains($" {choices[i].Label} ")) continue;
+                cursor = i;
+                if (mouse.LeftClick) state[i] = !state[i];
+                return false;
+            }
+            return false;
+        });
+        var picked = choices.Where((_, i) => state[i]).ToList();
+        Answer(title, picked.Count == 0 ? "none" : string.Join(", ", picked.Select(c => c.Label)));
+        return picked.Select(c => c.Value).ToList();
+    }
+
     // ---- confirm ------------------------------------------------------------------------------
 
     public static bool Confirm(string title, bool fallback, string yesLabel = "Yes", string noLabel = "No", bool danger = false)
     {
         var yes = fallback;
+        bool? hover = null;
         var accent = danger ? Theme.Bad : Theme.Accent;
         string Plain(string label) => $" {label} ";
         IRenderable Render()
         {
             string Button(string label, bool on, bool isYes) => on
-                ? $"[black on {Theme.Hex(isYes ? accent : Theme.Muted)}]{Markup.Escape(Plain(label))}[/]"
-                : $"[grey on grey19]{Markup.Escape(Plain(label))}[/]";
+                ? $"[bold black on {Theme.Hex(isYes ? accent : Theme.Muted)}]{Markup.Escape(Plain(label))}[/]"
+                : hover == isYes
+                    ? $"[white on grey35]{Markup.Escape(Plain(label))}[/]"
+                    : $"[grey on grey19]{Markup.Escape(Plain(label))}[/]";
             return Box($"[bold]{Markup.Escape(title)}[/]", new Markup($"{Button(yesLabel, yes, true)}   {Button(noLabel, !yes, false)}"),
                 $"click a button · ←→ choose · y/n · ⏎ confirm · esc cancel", accent);
         }
@@ -323,10 +432,15 @@ internal static class Widgets
             return false;
         }, (mouse, line) =>
         {
-            if (line == null || !mouse.LeftClick) return false;
-            if (Hit(line, Plain(yesLabel), mouse.X)) { yes = true; return true; }
-            if (Hit(line, Plain(noLabel), mouse.X)) { yes = false; return true; }
-            return false;
+            bool? over = line == null ? null : Hit(line, Plain(yesLabel), mouse.X) ? true : Hit(line, Plain(noLabel), mouse.X) ? false : null;
+            if (!mouse.LeftClick)
+            {
+                hover = over;
+                return false;
+            }
+            if (over is not { } choice) return false;
+            yes = choice;
+            return true;
         });
         Answer(title, yes ? yesLabel.ToLowerInvariant() : noLabel.ToLowerInvariant());
         return yes;

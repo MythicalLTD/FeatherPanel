@@ -72,7 +72,7 @@ public static class SystemFlow
                         $"This installer supports [bold]Debian 11–13[/] and [bold]Ubuntu 20.04–26.04[/].\n" +
                         $"Detected: [yellow]{Markup.Escape(s.OsPrettyName)}[/]\n\n" +
                         "[grey]Re-run with --skip-os-check to continue at your own risk.[/]"))
-                    .Header("[red] unsupported operating system [/]").BorderColor(Theme.Bad));
+                    .Header("[red] unsupported operating system [/]").BorderColor(Theme.Bad).Border(BoxBorder.Rounded));
                 return false;
             }
             AnsiConsole.MarkupLine("[yellow]⚠ OS check skipped (--skip-os-check). Unsupported systems get no support.[/]");
@@ -84,7 +84,7 @@ public static class SystemFlow
                     $"[bold]{Markup.Escape(s.OsPrettyName)}[/] no longer receives security updates.\n" +
                     "FeatherPanel may not work and the host is exposed to known vulnerabilities.\n" +
                     "[bold]Upgrade the OS before installing.[/]"))
-                .Header("[red] end of life [/]").BorderColor(Theme.Bad));
+                .Header("[red] end of life [/]").BorderColor(Theme.Bad).Border(BoxBorder.Rounded));
             if (!Ask.TypeToConfirm("Continue anyway?", "yes")) return false;
             InstallLog.Warn($"User continued on EOL OS {s.OsPrettyName}");
         }
@@ -106,7 +106,7 @@ public static class SystemFlow
             : $"This server runs under [bold]{Markup.Escape(s.Virtualization)}[/], where Docker usually cannot run containers.\n" +
               "[grey]Use a KVM, VMware, Xen or Hyper-V VPS, or a dedicated server.[/]";
         AnsiConsole.Write(new Panel(new Markup(body + "\n\n[grey]Installs on unsupported virtualization get no support.[/]"))
-            .Header($"[yellow] {(lxc ? "LXC container" : "incompatible virtualization")} [/]").BorderColor(Theme.Warn).Padding(1, 0));
+            .Header($"[yellow] {(lxc ? "LXC container" : "incompatible virtualization")} [/]").BorderColor(Theme.Warn).Padding(1, 0).Border(BoxBorder.Rounded));
         if (!Theme.Interactive || o.Unattended)
         {
             AnsiConsole.MarkupLine("[grey]Re-run with --skip-virt-check to install anyway.[/]");

@@ -229,7 +229,7 @@ public static class CertificateFlow
         grid.AddRow(new Markup("[grey]lifetime[/]"), Lifetime(c));
         foreach (var s in result.ChainStatus)
             grid.AddRow("[grey]chain[/]", $"[yellow]{Markup.Escape(s)}[/]");
-        AnsiConsole.Write(new Panel(grid).Header($" {Markup.Escape(host)}:{port} ").BorderColor(Theme.Muted).Padding(2, 1));
+        AnsiConsole.Write(new Panel(grid).Header($" {Markup.Escape(host)}:{port} ").BorderColor(Theme.Muted).Padding(2, 1).Border(BoxBorder.Rounded));
     }
 
     public static async Task ShowDnsInstructionsAsync(string domain)

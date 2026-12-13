@@ -120,7 +120,7 @@ public static partial class SupportService
             "  [cyan]3.[/] Paste the [bold]Link:[/] URL only in that ticket.\n" +
             "  [cyan]4.[/] Press [bold]Ctrl+C[/] when support is done.\n\n" +
             "[grey]Panel guide: Admin → Settings → Support → Remote shell (sshx)[/]"))
-        .Header("[red] remote shell (sshx), ticket only [/]").BorderColor(Theme.Bad);
+        .Header("[red] remote shell (sshx), ticket only [/]").BorderColor(Theme.Bad).Border(BoxBorder.Rounded);
 
     private static string Truncate(string s) => s.Length <= 200 ? s : s[..200] + "…";
 

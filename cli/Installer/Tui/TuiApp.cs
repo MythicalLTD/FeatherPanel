@@ -16,7 +16,7 @@ namespace FeatherCli.Installer.Tui;
 public sealed class TuiApp
 {
     private enum Focus { Nav, Items, Actions }
-    private enum Overlay { None, Help, Palette, Activity }
+    private enum Overlay { None, Help, Palette, Activity, Alerts }
     private enum ToastKind { Info, Good, Bad }
 
     /// <summary>One line in the command palette: a section to open, an action to run, or an app command.</summary>
@@ -27,6 +27,7 @@ public sealed class TuiApp
         (ConsoleKey.F1, "F1", "Help"),
         (ConsoleKey.F2, "F2", "Search"),
         (ConsoleKey.F3, "F3", "Activity"),
+        (ConsoleKey.F4, "F4", "Alerts"),
         (ConsoleKey.F5, "F5", "Refresh"),
         (ConsoleKey.F9, "F9", "Theme"),
         (ConsoleKey.F10, "F10", "Quit"),
@@ -66,6 +67,10 @@ public sealed class TuiApp
     private int _paletteScroll;
     private List<(PaletteEntry Entry, List<int> Hits)> _results = new();
 
+    /// <summary>Alerts hidden with d in the F4 list, until they change or the dashboard restarts.</summary>
+    private readonly HashSet<string> _dismissed = new();
+    private int _alertIndex;
+
     /// <summary>What the pointer is over (-1 for nothing), for hover highlights.</summary>
     private int _hoverPage = -1, _hoverAction = -1;
 
@@ -81,6 +86,7 @@ public sealed class TuiApp
         {
             _overview,
             new PanelPage(app),
+            new ServicesPage(app),
             new DaemonsPage(app),
             new AccessPage(app),
             new CertificatesPage(app),
@@ -174,12 +180,22 @@ public sealed class TuiApp
 
     private double Phase(double div) => _still ? 0 : _frame / div;
 
+    private List<Alert> ActiveAlerts => _overview.Alerts.Where(a => !_dismissed.Contains(a.Text)).ToList();
+
+    /// <summary>The worst alert pointing at a section, for its sidebar dot.</summary>
+    private Badge AlertBadge(string section)
+    {
+        var mine = ActiveAlerts.Where(a => a.Section == section).ToList();
+        return mine.Any(a => a.Level == Badge.Bad) ? Badge.Bad : mine.Count > 0 ? Badge.Warn : Badge.None;
+    }
+
     // ---- input -----------------------------------------------------------------------------
 
     private (TuiAction?, bool) HandleKey(ConsoleKeyInfo key)
     {
         var ctrl = (key.Modifiers & ConsoleModifiers.Control) != 0;
         if (_overlay == Overlay.Palette) return PaletteKey(key);
+        if (_overlay == Overlay.Alerts) return AlertsKey(key);
         if (_overlay != Overlay.None)
         {
             // Any key closes help and activity; F-keys still switch between overlays.
@@ -270,6 +286,10 @@ public sealed class TuiApp
             case ConsoleKey.F3:
                 _overlay = _overlay == Overlay.Activity ? Overlay.None : Overlay.Activity;
                 break;
+            case ConsoleKey.F4:
+                _overlay = _overlay == Overlay.Alerts ? Overlay.None : Overlay.Alerts;
+                _alertIndex = 0;
+                break;
             case ConsoleKey.F5:
                 Current.Refresh(force: true);
                 _overview.Refresh(force: true);
@@ -358,9 +378,27 @@ public sealed class TuiApp
             }
             return (null, false);
         }
+        if (_overlay == Overlay.Alerts)
+        {
+            var alerts = ActiveAlerts;
+            for (var a = 0; a < alerts.Count; a++)
+                if (line.Contains(Draw.Clip(alerts[a].Text, 30).TrimEnd('…')))
+                {
+                    _alertIndex = a;
+                    GoToAlert(alerts[a]);
+                    return (null, false);
+                }
+            return (null, false);
+        }
         if (_overlay != Overlay.None)
         {
             _overlay = Overlay.None;
+            return (null, false);
+        }
+        if (line.Contains("F4 all alerts"))
+        {
+            _overlay = Overlay.Alerts;
+            _alertIndex = 0;
             return (null, false);
         }
 
@@ -481,6 +519,81 @@ public sealed class TuiApp
     {
         if (_content is { Total: > 0 }) _drawn = _content;
         return _content = new Scrollable(content, _scroll);
+    }
+
+    // ---- alerts ----------------------------------------------------------------------------
+
+    private (TuiAction?, bool) AlertsKey(ConsoleKeyInfo key)
+    {
+        var alerts = ActiveAlerts;
+        switch (key.Key)
+        {
+            case ConsoleKey.UpArrow or ConsoleKey.K:
+                _alertIndex = Math.Max(0, _alertIndex - 1);
+                return (null, false);
+            case ConsoleKey.DownArrow or ConsoleKey.J:
+                _alertIndex = Math.Min(Math.Max(0, alerts.Count - 1), _alertIndex + 1);
+                return (null, false);
+            case ConsoleKey.Enter or ConsoleKey.RightArrow when alerts.Count > 0:
+                GoToAlert(alerts[Math.Clamp(_alertIndex, 0, alerts.Count - 1)]);
+                return (null, false);
+            case ConsoleKey.D:
+                foreach (var a in alerts) _dismissed.Add(a.Text);
+                _overlay = Overlay.None;
+                Toast($"{alerts.Count} alert(s) hidden until they change");
+                return (null, false);
+        }
+        if (FKeys.Any(f => f.Key == key.Key)) return FKey(key.Key);
+        _overlay = Overlay.None;
+        return (null, false);
+    }
+
+    private void GoToAlert(Alert alert)
+    {
+        _overlay = Overlay.None;
+        var index = _pages.FindIndex(p => p.Title == alert.Section);
+        if (index < 0) return;
+        SelectPage(index);
+        _focus = Focus.Nav;
+    }
+
+    private IRenderable AlertsView(int width)
+    {
+        var alerts = ActiveAlerts;
+        var rows = new List<IRenderable>();
+        if (alerts.Count == 0)
+            rows.Add(new Markup(_dismissed.Count > 0
+                ? $"[green]✓[/] [grey]Nothing new. {_dismissed.Count} hidden alert(s) come back when they change or on the next start.[/]"
+                : "[green]✓[/] [grey]All good: certificates, backups, disk and services are fine.[/]"));
+        _alertIndex = Math.Clamp(_alertIndex, 0, Math.Max(0, alerts.Count - 1));
+        for (var i = 0; i < alerts.Count; i++)
+        {
+            var a = alerts[i];
+            var color = a.Level == Badge.Bad ? Theme.Bad : Theme.Warn;
+            var page = _pages.FindIndex(p => p.Title == a.Section);
+            var where = page < 0 ? "" : $"{_pages[page].Icon} {a.Section}";
+            var marker = i == _alertIndex ? $"[{Theme.Hex(Theme.At(Phase(40)))}]▌[/]" : " ";
+            var text = Draw.Clip(a.Text, Math.Max(10, width - where.Length - 10));
+            var line = $"{marker} [{Theme.Hex(color)}]{(a.Level == Badge.Bad ? "✗" : "!")}[/] {Markup.Escape(text)}  [grey]→ {Markup.Escape(where)}[/]";
+            rows.Add(new Markup(i == _alertIndex ? $"[on grey19]{line}[/]" : line).Overflow(Overflow.Ellipsis));
+        }
+        rows.Add(new Text(""));
+        rows.Add(new Markup("[grey]↑↓ pick · ⏎ go to the section that fixes it · d hide these for now · esc close[/]"));
+        return new Panel(new Rows(rows))
+            .Header($" {Theme.GradientText("⚠ Alerts", Phase(60), bold: true)} [grey]{alerts.Count} open[/] ")
+            .Border(BoxBorder.Rounded).BorderStyle(new Style(alerts.Any(a => a.Level == Badge.Bad) ? Theme.Bad : Theme.Accent)).Padding(1, 0).Expand();
+    }
+
+    /// <summary>One line above every page while alerts are open; clicking it opens the F4 list.</summary>
+    private IRenderable? AlertBanner(int width)
+    {
+        var alerts = ActiveAlerts;
+        if (alerts.Count == 0) return null;
+        var first = alerts[0];
+        var color = first.Level == Badge.Bad ? Theme.Bad : Theme.Warn;
+        var more = alerts.Count > 1 ? $" · +{alerts.Count - 1} more" : "";
+        var text = Draw.Clip(first.Text, Math.Max(10, width - more.Length - 28));
+        return new Markup($"{Draw.Pill($"⚠ {alerts.Count}", color)} {Markup.Escape(text)}[grey]{more} ·[/] [{Theme.Hex(Theme.Accent)}]F4 all alerts[/]").Overflow(Overflow.Ellipsis);
     }
 
     // ---- command palette -------------------------------------------------------------------
@@ -615,42 +728,13 @@ public sealed class TuiApp
             var scored = new List<(PaletteEntry Entry, List<int> Hits, int Score)>();
             foreach (var e in entries)
             {
-                if (Fuzzy(e.Label, _query) is { } m) scored.Add((e, m.Hits, m.Score + 20));
-                else if (Fuzzy($"{e.Section} {e.Label} {e.Hint}", _query) is { } w) scored.Add((e, new List<int>(), w.Score));
+                if (FuzzyMatch.Score(e.Label, _query) is { } m) scored.Add((e, m.Hits, m.Score + 20));
+                else if (FuzzyMatch.Score($"{e.Section} {e.Label} {e.Hint}", _query) is { } w) scored.Add((e, new List<int>(), w.Score));
             }
             _results = scored.OrderByDescending(x => x.Score).Select(x => (x.Entry, x.Hits)).ToList();
         }
         _paletteIndex = 0;
         _paletteScroll = 0;
-    }
-
-    /// <summary>
-    /// Subsequence match: every query character must appear in order. Runs of adjacent characters, word starts and
-    /// plain substrings score higher. Returns the matched positions for highlighting.
-    /// </summary>
-    private static (int Score, List<int> Hits)? Fuzzy(string text, string query)
-    {
-        var t = text.ToLowerInvariant();
-        var q = query.ToLowerInvariant().Replace(" ", "");
-        if (q.Length == 0) return (0, new List<int>());
-        var hits = new List<int>();
-        int from = 0, score = 0, last = -2;
-        foreach (var c in q)
-        {
-            var found = t.IndexOf(c, from);
-            if (found < 0) return null;
-            score += 10;
-            if (found == last + 1) score += 15;
-            if (found == 0 || !char.IsLetterOrDigit(t[found - 1])) score += 20;
-            score -= Math.Min(found - from, 10);
-            hits.Add(found);
-            last = found;
-            from = found + 1;
-        }
-        var plain = query.ToLowerInvariant().Trim();
-        if (t.Contains(plain)) score += 40;
-        if (t.StartsWith(plain)) score += 30;
-        return (score - t.Length / 8, hits);
     }
 
     // ---- running actions -------------------------------------------------------------------
@@ -695,6 +779,12 @@ public sealed class TuiApp
         else Toast($"✗ {action.Label} failed · F3 for history", ToastKind.Bad, 8);
     }
 
+    private static Badge Worse(Badge a, Badge b)
+    {
+        static int Rank(Badge x) => x switch { Badge.Bad => 3, Badge.Warn => 2, Badge.Good => 1, _ => 0 };
+        return Rank(b) > Rank(a) ? b : a;
+    }
+
     private static string Duration(TimeSpan t) =>
         t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes}m {t.Seconds}s" : $"{t.TotalSeconds:0}s";
 
@@ -725,6 +815,7 @@ public sealed class TuiApp
             Overlay.Help => Help(),
             Overlay.Palette => Palette(ctx),
             Overlay.Activity => Activity(ctx),
+            Overlay.Alerts => AlertsView(ctx.Width - 4),
             _ => Main(ctx),
         });
         layout["footer"].Update(Footer(width));
@@ -739,6 +830,12 @@ public sealed class TuiApp
         {
             var chips = _overview.Chips().ToList();
             if (chips.Count > 0) left += "   " + string.Join("  ", chips.Select(c => $"{Draw.Dot(c.State, _frame)} [grey]{c.Label}[/]"));
+        }
+        var open = ActiveAlerts;
+        if (open.Count > 0)
+        {
+            var color = open.Any(a => a.Level == Badge.Bad) ? Theme.Bad : Theme.Warn;
+            left += $"  [bold {Theme.Hex(color)}]⚠ {open.Count}[/]";
         }
         var parts = new List<string> { Environment.MachineName };
         if (width >= 150) parts.Add(s.OsPrettyName);
@@ -765,7 +862,7 @@ public sealed class TuiApp
             }
             var selected = i == _page;
             var num = i < 9 ? (i + 1).ToString() : i == 9 ? "0" : " ";
-            var badge = p.IsLoading && !p.Loaded ? Badge.Busy : p.Badge;
+            var badge = p.IsLoading && !p.Loaded ? Badge.Busy : Worse(p.Badge, AlertBadge(p.Title));
             var title = Markup.Escape(p.Title);
             var pad = new string(' ', Math.Max(1, _navWidth - 13 - title.Length));
             if (selected)
@@ -826,6 +923,10 @@ public sealed class TuiApp
         var menuHeight = Math.Max(menuRows, helpWidth > 0 && actions.Count > 0 ? 9 : 0);
         var pageCtx = ctx with { Height = Math.Max(6, ctx.Height - menuHeight) };
 
+        // The alert banner takes a row from the page.
+        var banner = AlertBanner(ctx.Width - 2);
+        if (banner != null) pageCtx = pageCtx with { Height = Math.Max(6, pageCtx.Height - 1) };
+
         IRenderable content;
         if (!page.Loaded) content = Skeleton(ctx);
         else if (page.LoadError != null) content = new Markup($"[red]Could not load: {Markup.Escape(page.LoadError)}[/]");
@@ -834,6 +935,8 @@ public sealed class TuiApp
             try { content = page.Render(pageCtx); }
             catch (Exception ex) { content = new Markup($"[red]{Markup.Escape(ex.Message)}[/]"); }
         }
+
+        if (banner != null) content = new Rows(banner, content);
 
         IRenderable body;
         if (actions.Count == 0) body = NextContent(content);
@@ -1069,6 +1172,7 @@ public sealed class TuiApp
                 ConsoleKey.F1 => _overlay == Overlay.Help,
                 ConsoleKey.F2 => _overlay == Overlay.Palette,
                 ConsoleKey.F3 => _overlay == Overlay.Activity,
+                ConsoleKey.F4 => _overlay == Overlay.Alerts,
                 _ => false,
             };
             var cap = on ? $"[bold black on {Theme.Hex(Theme.At(Phase(40)))}] {f.Cap} [/]" : Draw.Cap(f.Cap);
@@ -1114,6 +1218,7 @@ public sealed class TuiApp
                      ("F1  ?", "this help"),
                      ("F2  /  :  Ctrl+K", "search every section and action, then ⏎ to run it"),
                      ("F3", "activity: what ran, the result and how long it took"),
+                     ("F4", "alerts: expiring certificates, old backups, full disk, stopped services; ⏎ jumps to the fix"),
                      ("F5  R", "refresh the current section"),
                      ("F9", $"next colour theme ({string.Join(", ", Theme.Palettes.Select(p => p.Name))})"),
                      ("F10  q", "quit"),

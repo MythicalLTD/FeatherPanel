@@ -130,7 +130,7 @@ public static class DesktopFlow
             case Action.Logs:
                 var r = await Shell.RunAsync("docker", new[] { "compose", "-f", InstallerPaths.ComposeFile, "logs", "--tail", "60", "--no-color" },
                     workingDirectory: InstallerPaths.PanelRoot);
-                AnsiConsole.Write(new Panel(new Text(SupportService.Redact(r.Output.TrimEnd()))).Header(" docker compose logs ").BorderColor(Theme.Muted));
+                AnsiConsole.Write(new Panel(new Text(SupportService.Redact(r.Output.TrimEnd()))).Header(" docker compose logs ").BorderColor(Theme.Muted).Border(BoxBorder.Rounded));
                 Ask.Pause();
                 break;
             case Action.Uninstall: await UninstallAsync(); break;
@@ -148,7 +148,7 @@ public static class DesktopFlow
                 ("address", installed ? $"[link={Url(config)}]{Url(config)}[/]" : "—"),
                 ("folder", Markup.Escape(InstallerPaths.PanelRoot)),
                 ("host", $"{OsName} {RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()} · Docker Desktop")))
-            .Header(" FeatherPanel ").BorderColor(Theme.Accent).Padding(1, 0);
+            .Header(" FeatherPanel ").BorderColor(Theme.Accent).Padding(1, 0).Border(BoxBorder.Rounded);
     }
 
     // ---- install ------------------------------------------------------------------------------
@@ -211,7 +211,7 @@ public static class DesktopFlow
                 $"[bold]{url}[/]\n\n" +
                 "[grey]Create your admin account on the first visit. The panel starts with Docker Desktop;\n" +
                 $"manage it with [bold]feathercli install[/] (start, stop, update, backups).[/]"))
-            .Header("[green] FeatherPanel is running [/]").BorderColor(Theme.Good).Padding(2, 1));
+            .Header("[green] FeatherPanel is running [/]").BorderColor(Theme.Good).Padding(2, 1).Border(BoxBorder.Rounded));
         if (Theme.Interactive && !o.Yes && Ask.Confirm("Open it in your browser now?", true)) OpenUrl(url);
         return true;
     }

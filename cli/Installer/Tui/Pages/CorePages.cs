@@ -26,6 +26,8 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
     private TunnelStatus? _tunnelStatus;
     private readonly Dictionary<Daemon, DaemonStatus> _daemons = new();
     private CertInfo? _nextCert;
+    private IReadOnlyList<CertInfo> _certs = Array.Empty<CertInfo>();
+    private IReadOnlyList<ServiceRow> _units = Array.Empty<ServiceRow>();
     private int _certCount;
     private bool _domainHasCert;
     private ArchiveFile? _lastBackup;
@@ -33,6 +35,10 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
     private bool _offsite;
     private string? _domain;
     private DateTime _slowRefresh = DateTime.MinValue;
+    private DateTime _panelRefresh = DateTime.MinValue;
+    private PanelDb.Counts? _counts;
+    private string? _panelVersion, _panelName;
+    private readonly Dictionary<string, History> _containerCpu = new();
 
     /// <summary>Samples every refresh (2 s), so the charts cover the last ~5 minutes. The sidebar reads them too.</summary>
     public History Cpu { get; } = new();
@@ -68,6 +74,28 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
         if (DateTime.UtcNow - _slowRefresh < TimeSpan.FromSeconds(15)) return;
         _slowRefresh = DateTime.UtcNow;
         _containers = await LiveStats.PanelContainersAsync();
+        foreach (var c in _containers)
+        {
+            if (!_containerCpu.TryGetValue(c.Service, out var hist)) _containerCpu[c.Service] = hist = new History(24);
+            hist.Add(ParsePercent(c.Cpu));
+        }
+        if (Running > 0 && DateTime.UtcNow - _panelRefresh > TimeSpan.FromSeconds(60))
+        {
+            _panelRefresh = DateTime.UtcNow;
+            _counts = await PanelDb.CountsAsync() ?? _counts;
+            try
+            {
+                using var api = new PanelApi(App.Config.PanelPort);
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+                var settings = await api.PublicSettingsAsync(cts.Token);
+                _panelVersion = settings.GetValueOrDefault("app_version") ?? _panelVersion;
+                _panelName = settings.GetValueOrDefault("app_name") ?? _panelName;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+            {
+                // The API is still booting; keep what we had.
+            }
+        }
         _wings = WingsService.IsInstalled;
         _wingsActive = _wings && await Shell.ServiceActiveAsync("featherwings");
         _wingsConfigured = File.Exists(WingsBackupService.ConfigFile);
@@ -75,6 +103,8 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
         _tunnel = _tunnelStatus.ServiceActive;
         foreach (var d in Daemon.All.Where(d => d != Daemon.Cli)) _daemons[d] = await DaemonService.StatusAsync(d);
         var certs = CertificateService.List();
+        _certs = certs;
+        _units = await ServiceControl.UnitsAsync();
         _certCount = certs.Count;
         _nextCert = certs.OrderBy(c => c.NotAfter).FirstOrDefault();
         _lastBackup = PanelBackupService.List().FirstOrDefault(a => a.Kind == ArchiveKind.Backup);
@@ -84,10 +114,51 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
         _offsite = OffsiteService.Configured(App.Config) != null;
     }
 
+    /// <summary>
+    /// What needs attention: certificates expiring within 14 days or expired, no recent backup, a nearly full disk,
+    /// stopped services. Worst first. The dashboard shows them as a banner, red dots and the F4 list.
+    /// </summary>
+    public IReadOnlyList<Alert> Alerts
+    {
+        get
+        {
+            var list = new List<Alert>();
+            if (_host is not { } h) return list;
+            if (h.DiskTotalGb > 0)
+            {
+                var pct = 100.0 * h.DiskUsedGb / h.DiskTotalGb;
+                if (pct >= 90) list.Add(new Alert(Badge.Bad, $"Disk {pct:0}% full ({h.DiskTotalGb - h.DiskUsedGb} GB free)", "Health"));
+            }
+            if (h.MemTotalMb > 0 && 100.0 * h.MemUsedMb / h.MemTotalMb >= 95) list.Add(new Alert(Badge.Warn, "Memory almost full", "Health"));
+
+            var expired = _certs.Where(c => c.DaysLeft < 0).OrderByDescending(c => c.NotAfter).ToList();
+            if (expired.Count == 1) list.Add(new Alert(Badge.Bad, $"Certificate {expired[0].Name} expired {-expired[0].DaysLeft}d ago", "Certificates"));
+            else if (expired.Count > 1) list.Add(new Alert(Badge.Bad, $"{expired.Count} certificates expired ({string.Join(", ", expired.Take(2).Select(c => c.Name))}{(expired.Count > 2 ? ", …" : "")})", "Certificates"));
+            foreach (var c in _certs.Where(c => c.DaysLeft is >= 0 and <= 14).OrderBy(c => c.DaysLeft))
+                list.Add(new Alert(c.DaysLeft <= 3 ? Badge.Bad : Badge.Warn, $"Certificate {c.Name} expires in {c.DaysLeft}d", "Certificates"));
+
+            if (PanelInstalled)
+            {
+                if (_lastBackup == null) list.Add(new Alert(Badge.Warn, "No panel backup yet", "Backups"));
+                else if (DateTime.Now - _lastBackup.Created > TimeSpan.FromDays(7))
+                    list.Add(new Alert(Badge.Warn, $"Last panel backup is {(int)(DateTime.Now - _lastBackup.Created).TotalDays} days old", "Backups"));
+                var down = _containers.Where(c => c.State != "running").Select(c => c.Service).ToList();
+                if (down.Count > 0 && SourceInstallService.Mode() != "source")
+                    list.Add(new Alert(Badge.Bad, $"Panel container{(down.Count > 1 ? "s" : "")} down: {string.Join(", ", down)}", "Services"));
+            }
+            if (_wings && !_wingsActive) list.Add(new Alert(Badge.Bad, "Wings is stopped", "Daemons"));
+            foreach (var u in _units.Where(u => u.State == "failed"))
+                list.Add(new Alert(Badge.Bad, $"{u.ShortName} failed", "Services"));
+            return list.OrderBy(a => a.Level == Badge.Bad ? 0 : 1).ToList();
+        }
+    }
+
     /// <summary>The getting-started steps, in the order a new server needs them.</summary>
     public IReadOnlyList<SetupStep> Steps => new List<SetupStep>
     {
         new("Install the panel", PanelInstalled, "docker or from source", () => Ops.InstallPanelAsync(App)),
+        new("Create the admin account", !PanelInstalled ? false : _counts == null || _counts.Users > 0, "name, admin, features",
+            async () => await OobeFlow.RunAsync(App.Config, null)),
         new("Give it a domain", _domain != null || _tunnel, "nginx, apache or a tunnel", () => InstallerApp.WebServerMenuAsync(App.Config), Optional: true),
         new("Turn on HTTPS", _tunnel || _domainHasCert, "free Let's Encrypt", async () => await CertificateFlow.IssueAsync(dns: false, domain: _domain), Optional: true),
         new("Add a Wings node", _wings && _wingsConfigured, "runs the game servers", () => _wings
@@ -122,7 +193,82 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
         title.AddRow(new Markup(Theme.GradientText("This server", ctx.Frame / 90.0, bold: true)),
             new Markup($"[grey]{uptime} · {h.Cpus} cores · {Markup.Escape(App.System.Machine)}[/]"));
 
-        return new Rows(title, top, Tiles(ctx));
+        return PanelInstalled && _containers.Count > 0
+            ? new Rows(title, top, PanelCard(ctx), Tiles(ctx))
+            : new Rows(title, top, Tiles(ctx));
+    }
+
+    private static double ParsePercent(string value) =>
+        double.TryParse(value.TrimEnd('%'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0;
+
+    /// <summary>
+    /// What the panel itself is doing: name and version, how many users, servers and nodes it manages, the size of
+    /// its database, and CPU / memory per container with a short history.
+    /// </summary>
+    private IRenderable PanelCard(RenderContext ctx)
+    {
+        var accent = Theme.Hex(Theme.Accent);
+        var rows = new List<IRenderable>();
+        if (_counts is { } c)
+        {
+            string Stat(string glyph, int n, string label, string? extra = null) =>
+                $"[{accent}]{glyph}[/] [bold]{n}[/] [grey]{label}{extra}[/]";
+            var parts = new List<string>
+            {
+                Stat("◉", c.Users, c.Users == 1 ? "user" : "users"),
+                Stat("▣", c.Servers, c.Servers == 1 ? "server" : "servers", c.Servers > 0 ? $" ({c.ServersRunning} running)" : null),
+                Stat("⬢", c.Nodes, c.Nodes == 1 ? "node" : "nodes"),
+                Stat("⛃", c.Databases, "databases"),
+                $"[{accent}]⛁[/] [bold]{ServiceControl.Size(c.DbBytes)}[/] [grey]db[/]",
+            };
+            // Keep whole stats: drop from the end until the line fits instead of wrapping one in half.
+            var fit = new List<string>();
+            foreach (var part in parts)
+            {
+                if (Markup.Remove(string.Join("  ", fit.Append(part))).Length > ctx.Width - 8) break;
+                fit.Add(part);
+            }
+            rows.Add(new Markup(string.Join("  ", fit)));
+            if (c.Users == 0)
+                rows.Add(new Markup($"[{Theme.Hex(Theme.Warn)}]No account yet.[/] [grey]Press[/] {Draw.Cap("g")} [grey]to create the admin and name the panel.[/]"));
+        }
+        else
+        {
+            rows.Add(new Markup("[grey]reading the panel database…[/]"));
+        }
+
+        // Containers in columns: name, a CPU sparkline and memory; on narrow screens just name and CPU.
+        var nameWidth = Math.Min(14, _containers.Max(x => x.Service.Length));
+        var inner = ctx.Width - 6;
+        var full = nameWidth + 32;
+        var compact = inner / (full + 2) < 2 && inner < 3 * (full + 2);
+        var cols = compact ? Math.Clamp(inner / (nameWidth + 12), 1, 3) : Math.Clamp(inner / (full + 2), 1, 3);
+        var cellWidth = inner / cols - 2;
+        var spark = Math.Clamp(cellWidth - nameWidth - 22, 4, 14);
+        var grid = new Grid();
+        for (var i = 0; i < cols; i++) grid.AddColumn(new GridColumn().Width(cellWidth).NoWrap().PadRight(2));
+        var cells = _containers.Select(x =>
+        {
+            var up = x.State == "running";
+            var dot = up ? "[green]●[/]" : "[red]●[/]";
+            var name = Markup.Escape(Draw.Clip(x.Service, nameWidth).PadRight(nameWidth));
+            if (!up) return $"{dot} {name} [red]{Markup.Escape(x.State)}[/]";
+            var cpu = ParsePercent(x.Cpu);
+            if (compact) return $"{dot} {name} [bold]{cpu,4:0.0}%[/]";
+            var hist = _containerCpu.GetValueOrDefault(x.Service)?.Values ?? Array.Empty<double>();
+            return $"{dot} {name} {Draw.Spark(hist, spark, Math.Max(5, hist.DefaultIfEmpty(0).Max() * 1.2), ctx.Frame / 120.0)} [bold]{cpu,4:0.0}%[/] [grey]{Markup.Escape(Draw.Clip(x.Mem, 9))}[/]";
+        }).ToList();
+        foreach (var chunk in cells.Chunk(cols))
+            grid.AddRow(chunk.Concat(Enumerable.Repeat("", cols - chunk.Length)).ToArray());
+        rows.Add(grid);
+
+        var name = _panelName ?? _counts?.AppName ?? "FeatherPanel";
+        var header = $" {Theme.GradientText(name, ctx.Frame / 90.0, bold: true)}" +
+                     (_panelVersion != null ? $" [grey]v{Markup.Escape(_panelVersion)}[/]" : "") +
+                     (_counts?.AppUrl is { } url ? $" [grey]· {Markup.Escape(Draw.Clip(url.Replace("https://", "").Replace("http://", ""), 40))}[/]" : "") + " ";
+        return new Panel(new Rows(rows)).Header(header)
+            .Border(BoxBorder.Rounded).BorderStyle(new Style(Badge == Badge.Good ? Theme.Dim(Theme.Accent, 0.5) : Badge == Badge.Warn ? Theme.Warn : Theme.Bad))
+            .Padding(1, 0).Expand();
     }
 
     private IRenderable Live(HostStats h, RenderContext ctx, int width)
@@ -330,6 +476,7 @@ public sealed class PanelPage(AppState app) : TuiPage(app)
                 list.Add(new('r', "Restart", () => Ops.ComposeAsync("restart")) { Quick = true });
                 list.Add(new('t', "Stop", () => Ops.ComposeAsync("stop")) { Quick = true });
                 list.Add(new('l', "Follow logs", () => Ops.FollowAsync("docker", "compose", "-f", InstallerPaths.ComposeFile, "logs", "-f", "--tail", "200"), "Ctrl+C to return") { Quick = true });
+                list.Add(new('o', "First-run setup", async () => await OobeFlow.RunAsync(App.Config, null), "admin, name, features"));
                 list.Add(new('c', "Repair / reinstall", () => PanelFlow.InstallAsync(App.System, App.Options, App.Config, null)));
                 list.Add(new('h', "Host updater + command", () => new StepRunner("Host integration", new[]
                 {
