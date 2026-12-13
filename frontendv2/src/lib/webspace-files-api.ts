@@ -122,13 +122,6 @@ export function resolveWebSpaceFileCapabilities(
     return resolved;
 }
 
-export function supportsWebSpaceFileFeature(
-    caps: WebSpaceFileCapabilitiesMap | null | undefined,
-    feature: WebSpaceFileCapabilityKey,
-): boolean {
-    return resolveWebSpaceFileCapabilities(caps)[feature];
-}
-
 const DEFAULT_PAGE_SIZE = 250;
 
 const quilldUploadClient = axios.create();

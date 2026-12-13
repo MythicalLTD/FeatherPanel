@@ -25,14 +25,11 @@ import {
     Tooltip,
     ResponsiveContainer,
     Legend,
-    BarChart,
-    Bar,
     XAxis,
     YAxis,
     CartesianGrid,
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useTranslation } from '@/contexts/TranslationContext';
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
 
@@ -126,56 +123,6 @@ export function TrendChart({ title, description, data }: TrendChartProps) {
                             activeDot={{ r: 5 }}
                         />
                     </AreaChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
-    );
-}
-
-interface GrowthBarChartProps {
-    title: string;
-    description: string;
-    data: { name: string; current: number; previous: number }[];
-}
-
-export function GrowthBarChart({ title, description, data }: GrowthBarChartProps) {
-    const { t } = useTranslation();
-    return (
-        <Card className='fp-surface col-span-1 border lg:col-span-2'>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className='h-[300px]'>
-                <ResponsiveContainer width='100%' height='100%'>
-                    <BarChart data={data}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-muted' />
-                        <XAxis dataKey='name' className='text-xs' />
-                        <YAxis className='text-xs' />
-                        <Tooltip
-                            cursor={{ fill: 'hsl(var(--muted))', opacity: 0.1 }}
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--card))',
-                                borderColor: 'hsl(var(--border))',
-                                borderRadius: '0.5rem',
-                                color: 'hsl(var(--foreground))',
-                            }}
-                            itemStyle={{ color: 'hsl(var(--foreground))' }}
-                        />
-                        <Legend />
-                        <Bar
-                            dataKey='current'
-                            name={t('admin.analytics.users.activity.current')}
-                            fill='#3b82f6'
-                            radius={[4, 4, 0, 0]}
-                        />
-                        <Bar
-                            dataKey='previous'
-                            name={t('admin.analytics.users.activity.previous')}
-                            fill='#94a3b8'
-                            radius={[4, 4, 0, 0]}
-                        />
-                    </BarChart>
                 </ResponsiveContainer>
             </CardContent>
         </Card>

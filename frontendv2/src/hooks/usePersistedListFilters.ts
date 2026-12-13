@@ -148,17 +148,3 @@ const NON_FILTER_KEYS = new Set([
     'viewMode',
     'layout',
 ]);
-
-export interface SearchListFilters {
-    searchQuery: string;
-    page: number;
-    pageSize: number;
-}
-
-export function createSearchListDefaults(pageSize = 10): SearchListFilters {
-    return {
-        searchQuery: '',
-        page: 1,
-        pageSize,
-    };
-}

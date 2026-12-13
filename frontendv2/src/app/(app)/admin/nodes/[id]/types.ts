@@ -45,12 +45,6 @@ export interface DockerResponse {
     };
 }
 
-export interface NetworkResponse {
-    ips: {
-        ip_addresses: string[];
-    };
-}
-
 export interface DiagnosticsResult {
     format: 'text' | 'url';
     content: string | null;
@@ -129,13 +123,6 @@ export interface NodeData {
     updated_at: string;
 }
 
-export interface CommandExecutionRequest {
-    command: string;
-    timeout_seconds?: number;
-    working_directory?: string;
-    environment?: Record<string, string>;
-}
-
 export interface CommandExecutionResponse {
     exit_code: number;
     stdout: string;
@@ -144,25 +131,12 @@ export interface CommandExecutionResponse {
     duration_ms: number;
 }
 
-export interface WingsConfigResponse {
-    success: boolean;
-    data: {
-        config: string;
-    };
-    message?: string;
-}
-
 export interface Module {
     name: string;
     description: string;
     version: string;
     enabled: boolean;
     config?: Record<string, unknown>;
-}
-
-export interface ModuleConfig {
-    name: string;
-    config: Record<string, unknown>;
 }
 
 export interface Location {

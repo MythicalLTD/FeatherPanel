@@ -26,9 +26,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 /** Placeholder rendered instead of an IP address while masking is on. */
 export const HIDDEN_IP_PLACEHOLDER = '••••••••';
-
-const IPV4_PATTERN = /^(?:\d{1,3}\.){3}\d{1,3}$/;
-const IPV6_CHARS_PATTERN = /^[0-9a-f:.]+$/i;
 // IPv4 inside text, IPv6 in brackets ([2001:db8::1]:25565), compressed IPv6
 // containing `::` (2001:db8::1, fe80::1, ::1) and bare IPv6 with at least
 // three colon groups - timestamps like 12:30:00 have neither and stay.
@@ -42,18 +39,6 @@ const IP_IN_TEXT_PATTERN =
 export function maskIpsInText(text: string, hidden: boolean): string {
     if (!hidden || !text) return text;
     return text.replace(IP_IN_TEXT_PATTERN, HIDDEN_IP_PLACEHOLDER);
-}
-
-/**
- * Whether a value is an IP address (v4 or a v6-looking string) rather than a
- * hostname. Used where the API returns either - e.g. allocation aliases and
- * SFTP/database hosts, which may point at a node IP or at a domain.
- */
-export function looksLikeIp(value: string | null | undefined): boolean {
-    if (!value) return false;
-    const trimmed = value.trim().replace(/^\[|\]$/g, '');
-    if (IPV4_PATTERN.test(trimmed)) return true;
-    return trimmed.includes(':') && IPV6_CHARS_PATTERN.test(trimmed);
 }
 
 /**

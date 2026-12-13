@@ -96,7 +96,3 @@ export function groupInfrastructureChecks(
 export function infrastructureIssues(checks: InfrastructureCheck[]): InfrastructureCheck[] {
     return checks.filter((c) => c.status !== 'ok');
 }
-
-export function checkTranslationKey(id: string): string {
-    return `webSpaces.infrastructure.checks.${id}`;
-}

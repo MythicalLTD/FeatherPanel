@@ -186,14 +186,6 @@ export function execOutHandles(item: GraphNodeCatalogItem | undefined, data: Rec
     return item.exec_out;
 }
 
-export function serializeGraph(
-    nodes: LogicGraphNode[],
-    edges: LogicGraphEdge[],
-    viewport?: LogicGraph['viewport'],
-): Pick<LogicGraph, 'nodes' | 'edges' | 'viewport'> {
-    return { nodes, edges, viewport };
-}
-
 export function cloneSelection(
     nodes: LogicGraphNode[],
     edges: LogicGraphEdge[],

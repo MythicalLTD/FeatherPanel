@@ -19,8 +19,6 @@ import React from 'react';
 import {
     AreaChart,
     Area,
-    BarChart,
-    Bar,
     PieChart,
     Pie,
     Cell,
@@ -136,46 +134,6 @@ export function ActivityBreakdownChart({ data }: ActivityBreakdownChartProps) {
                             }}
                         />
                     </PieChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
-    );
-}
-
-interface HourlyActivityChartProps {
-    data: { hour: number; count: number }[];
-}
-
-export function HourlyActivityChart({ data }: HourlyActivityChartProps) {
-    const { t } = useTranslation();
-
-    return (
-        <Card className='col-span-1 lg:col-span-3'>
-            <CardHeader>
-                <CardTitle>{t('admin.analytics.activity.hourly_title')}</CardTitle>
-                <CardDescription>{t('admin.analytics.activity.hourly_desc')}</CardDescription>
-            </CardHeader>
-            <CardContent className='h-75'>
-                <ResponsiveContainer width='100%' height='100%'>
-                    <BarChart data={data || []}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-muted' />
-                        <XAxis dataKey='hour' className='text-xs' tickFormatter={(val) => `${val}:00`} />
-                        <YAxis className='text-xs' />
-                        <Tooltip
-                            cursor={{ fill: 'var(--muted)', opacity: 0.2 }}
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--card))',
-                                borderColor: 'hsl(var(--border))',
-                                borderRadius: '0.5rem',
-                            }}
-                            itemStyle={{ color: 'hsl(var(--foreground))' }}
-                            labelFormatter={(val) => {
-                                const hour = Number(val ?? 0);
-                                return `${hour}:00 - ${hour + 1}:00`;
-                            }}
-                        />
-                        <Bar dataKey='count' fill='#8b5cf6' radius={[4, 4, 0, 0]} />
-                    </BarChart>
                 </ResponsiveContainer>
             </CardContent>
         </Card>

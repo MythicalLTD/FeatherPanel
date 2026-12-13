@@ -19,11 +19,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
  * compositor when possible). No-ops when the user prefers reduced motion.
  */
 
-export interface GenieRects {
-    from: DOMRect;
-    to: DOMRect;
-}
-
 function prefersReduced(): boolean {
     if (typeof window === 'undefined') return true;
     const root = document.querySelector('.fos-root');

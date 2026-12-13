@@ -79,10 +79,6 @@ export function isImmersive() {
     return typeof document !== 'undefined' && !!document.fullscreenElement;
 }
 
-export function immersiveError() {
-    return lastError;
-}
-
 /**
  * Fullscreen + Keyboard Lock (the same trick cloud-gaming sites use): Chromium only
  * hands Alt+Tab, the Win key and its chords to the page while both are active.

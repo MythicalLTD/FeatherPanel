@@ -118,19 +118,6 @@ function clickSaveButton(button: HTMLButtonElement | HTMLInputElement): boolean 
 }
 
 /**
- * Submit an opted-in form inside a container (`form[data-fp-save-shortcut]`).
- * Skips when the primary submit button is disabled/loading.
- */
-export function requestSaveShortcutSubmit(root: ParentNode | null | undefined): boolean {
-    if (!root) return false;
-
-    const form = root.querySelector<HTMLFormElement>(`form[${SAVE_SHORTCUT_ATTR}]`);
-    if (!form) return false;
-
-    return submitForm(form);
-}
-
-/**
  * Resolve and trigger the best save target currently on screen:
  * 1) form containing the focused element
  * 2) form inside an open dialog/sheet overlay

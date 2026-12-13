@@ -18,8 +18,6 @@ import type { NavigationItem, PanelModule } from '@/types/navigation';
 
 export type { PanelModule };
 
-export const PANEL_MODULES: PanelModule[] = ['game', 'web', 'vds'];
-
 /** Public setting that switches each module on or off. Missing values mean enabled (backward compatible). */
 export const MODULE_SETTING_KEYS = {
     game: 'module_game_enabled',

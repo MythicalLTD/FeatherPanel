@@ -58,14 +58,6 @@ export function availableAppsForRuntime(runtime: string | undefined | null): Web
     return APPS_BY_RUNTIME[key] ?? [];
 }
 
-export function hasWebSpaceApps(runtime: string | undefined | null, availableApps?: string[] | null): boolean {
-    if (Array.isArray(availableApps)) {
-        return availableApps.length > 0;
-    }
-
-    return availableAppsForRuntime(runtime).length > 0;
-}
-
 export function supportsApp(
     runtime: string | undefined | null,
     app: WebSpaceAppId,

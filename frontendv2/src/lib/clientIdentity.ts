@@ -111,7 +111,3 @@ export function getClientSyncHeaders(): Record<string, string> | null {
 
     return headers;
 }
-
-export function initClientSyncEarly(): void {
-    getOrCreateClientToken();
-}

@@ -18,7 +18,6 @@
 namespace App\Helpers;
 
 use App\App;
-use Gravatar\Gravatar;
 use App\Config\ConfigInterface;
 
 class AvatarHelper
@@ -167,18 +166,19 @@ class AvatarHelper
         ?string $firstName,
         ?string $lastName,
     ): string {
-        try {
-            $gravatar = new Gravatar(['s' => 256, 'd' => 'mp']);
-
-            return $gravatar->avatar($email);
-        } catch (\InvalidArgumentException) {
-            $name = self::buildDisplayName($username, $firstName, $lastName, $email);
-
-            return 'https://ui-avatars.com/api/?' . http_build_query([
-                'name' => $name,
-                'size' => 256,
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
+            return 'https://secure.gravatar.com/avatar/' . md5(strtolower(trim($email))) . '?' . http_build_query([
+                's' => 256,
+                'd' => 'mp',
             ]);
         }
+
+        $name = self::buildDisplayName($username, $firstName, $lastName, $email);
+
+        return 'https://ui-avatars.com/api/?' . http_build_query([
+            'name' => $name,
+            'size' => 256,
+        ]);
     }
 
     private static function applyCustomTemplate(

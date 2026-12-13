@@ -243,17 +243,6 @@ export interface ServerFolder {
 
 export type ViewMode = 'folders' | 'list' | 'table' | 'compact' | 'detailed' | 'status-grouped' | 'minimal';
 
-export type ServerStatus = Server['status'];
-
-export interface ServerFilters {
-    search?: string;
-    status?: ServerStatus;
-    node_id?: number;
-    realm_id?: number;
-    spell_id?: number;
-    folder_id?: number | null;
-}
-
 export interface ServersResponse {
     success: boolean;
     data: {
@@ -267,10 +256,6 @@ export interface ServersResponse {
         };
     };
     message?: string;
-}
-
-export interface DatabaseFilters {
-    search?: string;
 }
 
 export interface Database {
@@ -371,9 +356,6 @@ export interface DatabasesResponse {
         };
     };
     message?: string;
-}
-export interface BackupFilters {
-    search?: string;
 }
 
 export interface BackupItem {
@@ -813,13 +795,4 @@ export interface FilesResponse {
     limited?: boolean;
     limit?: number;
     total?: number;
-}
-
-export interface FileUploadStatus {
-    id: string;
-    name: string;
-    size: number;
-    status: 'pending' | 'processing' | 'uploading' | 'completed' | 'error';
-    progress: number;
-    error?: string;
 }

@@ -326,20 +326,6 @@ export function MacDockItem({ label, active, className, children }: MacDockItemP
     );
 }
 
-export function getDockMetrics(dockSize: DockSize, itemCount = 0, compact = false, withLabels = false) {
-    const cfg = DOCK_SIZE_CONFIG[resolveDockSize(dockSize, itemCount, compact)];
-    const labelExtra = withLabels ? cfg.caption + 4 : 0;
-    const shellHeight = cfg.tile + cfg.padY * 2 + labelExtra + 12;
-    return { panelMinHeight: shellHeight, shellPadding: shellHeight + 28 };
-}
-
-/** Icons-only (compact chrome). Prefer EXPANDED for the expanded dock. */
-export const DOCK_PANEL_HEIGHT_CLASS: Record<DockSize, string> = {
-    sm: 'h-[52px]',
-    md: 'h-[60px]',
-    lg: 'h-[68px]',
-};
-
 export const DOCK_PANEL_COLLAPSED_CLASS = 'h-[50px]';
 
 /** Icons-only expanded dock - room for tiles + hover scale without clipping. */
@@ -354,12 +340,6 @@ export const DOCK_PANEL_LABELS_CLASS: Record<DockSize, string> = {
     sm: 'h-[78px]',
     md: 'h-[88px]',
     lg: 'h-[98px]',
-};
-
-export const DOCK_SHELL_INSET_CLASS: Record<DockSize, string> = {
-    sm: 'lg:pb-[64px]',
-    md: 'lg:pb-[72px]',
-    lg: 'lg:pb-[80px]',
 };
 
 export const DOCK_SHELL_INSET_COLLAPSED_CLASS = 'lg:pb-[62px]';

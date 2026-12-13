@@ -287,9 +287,6 @@ export function isApiMailTransport(transport: string | undefined | null): boolea
 /** Setting keys that apply only when using SMTP transport. */
 export const SMTP_ONLY_SETTING_KEYS = ['smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'smtp_encryption'] as const;
 
-/** Setting keys that apply only when using an HTTP API transport. */
-export const API_ONLY_SETTING_KEYS = ['mail_api_key', 'mail_api_domain', 'mail_api_region'] as const;
-
 /**
  * Whether a settings field should be shown for the current transport / preset.
  */

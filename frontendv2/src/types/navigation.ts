@@ -49,11 +49,6 @@ export interface NavigationItem {
     isCustom?: boolean;
 }
 
-export interface NavigationGroup {
-    name: string;
-    items: NavigationItem[];
-}
-
 export interface PluginSidebarItem {
     name: string;
     icon: string;

@@ -189,48 +189,6 @@ export function resolveCapabilities(
     return { ...capabilitiesForType(daemonType), ...(caps ?? {}) };
 }
 
-/**
- * Keep only known feature keys with boolean values from a daemon's live /api/system "features" map
- * (or a plain list of enabled feature names).
- */
-export function normalizeLiveFeatures(raw: unknown): Partial<DaemonCapabilitiesMap> {
-    const known = new Set<string>(Object.keys(FEATHERWINGS_CAPS));
-    const out: Partial<DaemonCapabilitiesMap> = {};
-    if (Array.isArray(raw)) {
-        for (const item of raw) {
-            if (typeof item === 'string' && known.has(item)) {
-                out[item as DaemonFeature] = true;
-            }
-        }
-        return out;
-    }
-    if (!raw || typeof raw !== 'object') {
-        return out;
-    }
-    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-        if (!known.has(key)) continue;
-        if (typeof value === 'boolean') {
-            out[key as DaemonFeature] = value;
-        } else if (value === 1 || value === '1' || value === 'true') {
-            out[key as DaemonFeature] = true;
-        } else if (value === 0 || value === '0' || value === 'false') {
-            out[key as DaemonFeature] = false;
-        }
-    }
-    return out;
-}
-
-/**
- * Live features reported by the daemon win over the API caps, which win over the static matrix.
- */
-export function resolveCapabilitiesWithLive(
-    caps: Partial<DaemonCapabilitiesMap> | null | undefined,
-    daemonType?: string | null,
-    liveFeatures?: unknown,
-): DaemonCapabilitiesMap {
-    return { ...resolveCapabilities(caps, daemonType), ...normalizeLiveFeatures(liveFeatures) };
-}
-
 export function defaultDaemonBase(type?: string | null): string {
     return normalizeDaemonType(type) === 'wings_rs'
         ? '/var/lib/calagopus-wings/volumes'

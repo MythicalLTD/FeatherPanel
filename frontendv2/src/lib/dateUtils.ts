@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { format, formatDistanceToNowStrict, parseISO, type Locale } from 'date-fns';
 import { enUS } from 'date-fns/locale/en-US';
-import { formatInTimeZone, toZonedTime } from 'date-fns-tz';
+import { formatInTimeZone } from 'date-fns-tz';
 
 const NAIVE_MYSQL_DATETIME = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(\.\d+)?$/;
 
@@ -285,21 +285,6 @@ export function formatDateInTz(
         return formatInTimeZone(date, tz, 'PP', { locale });
     } catch {
         return format(date, 'PP', { locale });
-    }
-}
-
-/**
- * Convert a UTC `Date` into a "wall-clock" `Date` representing the same
- * instant in the given timezone. Useful when feeding date-fns helpers that
- * don't accept a `timeZone` option (e.g. `differenceInBusinessDays`).
- */
-export function dateInUserTz(value: string | number | Date | null | undefined, timeZone?: string): Date | null {
-    const date = parseApiDate(value);
-    if (!date) return null;
-    try {
-        return toZonedTime(date, getEffectiveTimezone(timeZone));
-    } catch {
-        return date;
     }
 }
 

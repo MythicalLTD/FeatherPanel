@@ -62,10 +62,6 @@ export function buildWebSpaceSwitchUrl(targetUuidShort: string, pathname: string
     return `/webspace/${targetUuidShort}${subpath}${qs}`;
 }
 
-export function isWebSpaceFileViewerPath(pathname: string): boolean {
-    return /^\/webspace\/[^/]+\/files\/(edit|ide)\/?$/.test(pathname);
-}
-
 export function filterWebSpacesForSwitcherTab(
     webspaces: WebSpace[],
     tab: WebSpaceSwitcherTab,

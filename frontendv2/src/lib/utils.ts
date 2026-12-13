@@ -137,13 +137,6 @@ export function isEnabledUnlessExplicitlyFalse(val?: string | boolean | number |
     return normalized !== 'false' && normalized !== '0';
 }
 
-export function getCookie(name: string): string | null {
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
-    return null;
-}
-
 /**
  * Format MiB to human-readable size (MiB, GiB, TiB, etc)
  */

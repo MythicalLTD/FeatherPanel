@@ -14,7 +14,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 export type AuthFormDensity = 'comfortable' | 'compact' | 'dense';
-export type AuthSecondaryLayout = 'chips' | 'stack' | 'collapsed';
 export type AuthFooterStyle = 'full' | 'minimal' | 'hidden';
 export type AuthTemplate = 'split' | 'centered' | 'spotlight';
 export type AuthVisualPreset = 'aurora' | 'glass' | 'minimal' | 'contrast';
@@ -41,14 +40,6 @@ export function parseAuthFormDensity(raw: string | undefined): AuthFormDensity {
         return v;
     }
     return 'compact';
-}
-
-export function parseAuthSecondaryLayout(raw: string | undefined): AuthSecondaryLayout {
-    const v = (raw ?? 'chips').trim().toLowerCase();
-    if (v === 'stack' || v === 'collapsed' || v === 'chips') {
-        return v;
-    }
-    return 'chips';
 }
 
 export function parseAuthFooterStyle(raw: string | undefined): AuthFooterStyle {

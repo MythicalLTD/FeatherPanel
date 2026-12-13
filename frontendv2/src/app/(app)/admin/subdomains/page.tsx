@@ -87,23 +87,6 @@ export interface SubdomainDomain {
     updated_at?: string;
 }
 
-export interface SubdomainDomainPayload {
-    domain: string;
-    cloudflare_account_id: string;
-    description?: string | null;
-    is_active?: boolean;
-    cloudflare_zone_id?: string | null;
-    spells: Array<{
-        spell_id: number;
-        protocol_service?: string | null;
-        protocol_type?: string;
-        protocol_types?: string[];
-        priority?: number;
-        weight?: number;
-        ttl?: number;
-    }>;
-}
-
 export interface SubdomainAdminResponse {
     domains: SubdomainDomain[];
     pagination: {
@@ -127,12 +110,6 @@ export interface SubdomainSettings {
     max_subdomains_per_server: number;
     cloudflare_api_key_set: boolean;
     allow_user_subdomains?: boolean;
-}
-
-export interface SubdomainSettingsPayload {
-    cloudflare_email?: string;
-    cloudflare_api_key?: string;
-    max_subdomains_per_server?: number;
 }
 
 export interface SubdomainSpell {

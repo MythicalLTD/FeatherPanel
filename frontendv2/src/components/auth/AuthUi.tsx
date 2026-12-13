@@ -200,19 +200,3 @@ export function AuthHeroCard({
         </div>
     );
 }
-
-export function AuthMetaGrid({ items }: { items: { label: string; value: ReactNode; wide?: boolean }[] }) {
-    return (
-        <div className='grid gap-2.5 sm:grid-cols-2'>
-            {items.map((item) => (
-                <div
-                    key={item.label}
-                    className={cn('fp-surface-inset rounded-xl border px-3.5 py-3', item.wide && 'sm:col-span-2')}
-                >
-                    <p className='text-muted-foreground text-xs'>{item.label}</p>
-                    <div className='text-foreground mt-1 text-sm font-medium break-all'>{item.value}</div>
-                </div>
-            ))}
-        </div>
-    );
-}

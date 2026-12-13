@@ -27,11 +27,6 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { Gauge, Server, ShieldCheck } from 'lucide-react';
 
-/** Kept so older call sites compile. */
-export function AuthAsideSlot({ children }: { children: ReactNode }) {
-    return <>{children}</>;
-}
-
 const FEATURES = [
     { icon: Gauge, key: 'auth.shell.feature_fast' },
     { icon: ShieldCheck, key: 'auth.shell.feature_secure' },

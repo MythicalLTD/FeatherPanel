@@ -13,12 +13,11 @@ by the Free Software Foundation, either version 3 of the License, or
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
-import { ACCENT_PRESETS, type AccentPresetId } from '@/lib/accent-colors';
+import { ACCENT_PRESETS } from '@/lib/accent-colors';
 import {
     deriveAuroraStopsFromHex,
     deriveBeamLightFromHex,
     getCustomAccentHex,
-    hexToHslComponents,
     isCustomAccent,
 } from '@/lib/accent-color-utils';
 
@@ -35,11 +34,6 @@ export const ACCENT_PRIMARY_HEX: Record<string, string> = Object.fromEntries(
 /** Brighter hex for Beams light - shows up on black background */
 export const ACCENT_BEAM_LIGHT_HEX: Record<string, string> = Object.fromEntries(
     Object.entries(ACCENT_PRESETS).map(([id, preset]) => [id, preset.beamLight]),
-);
-
-/** Hue in degrees (0-360) per accent - for animated backgrounds / theme tooling */
-export const ACCENT_HUE: Record<string, number> = Object.fromEntries(
-    Object.entries(ACCENT_PRESETS).map(([id, preset]) => [id, preset.hue]),
 );
 
 export function getAuroraColorStops(accentColor: string): [string, string, string] {
@@ -62,11 +56,4 @@ export function getBeamLightHex(accentColor: string): string {
         return deriveBeamLightFromHex(getCustomAccentHex(accentColor));
     }
     return ACCENT_BEAM_LIGHT_HEX[accentColor] ?? ACCENT_BEAM_LIGHT_HEX.purple;
-}
-
-export function getAccentHue(accentColor: string): number {
-    if (isCustomAccent(accentColor)) {
-        return hexToHslComponents(getCustomAccentHex(accentColor)).h;
-    }
-    return ACCENT_HUE[accentColor as AccentPresetId] ?? ACCENT_HUE.purple;
 }

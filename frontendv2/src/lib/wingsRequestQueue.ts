@@ -47,12 +47,3 @@ export function isWingsAdminNodeRequest(url?: string): boolean {
 
     return url.includes('/wings/admin/node/');
 }
-
-export async function withWingsRequestQueue<T>(fn: () => Promise<T>): Promise<T> {
-    await acquireWingsSlot();
-    try {
-        return await fn();
-    } finally {
-        releaseWingsSlot();
-    }
-}

@@ -68,13 +68,6 @@ export function getProgressColor(percentage: number, isUnlimited: boolean = fals
     return 'bg-green-500';
 }
 
-/**
- * Format resource usage with current/limit display
- */
-export function formatResourceUsage(used: number, limit: number, formatter: (value: number) => string): string {
-    return formatter(used);
-}
-
 export const SERVER_RESOURCE_LIMITS = {
     memory: { min: 128, max: 1048576 },
     swap: { min: 1, max: 1048576 },
@@ -262,20 +255,4 @@ export function isServerAccessible(server: Server): boolean {
     }
 
     return true;
-}
-
-/**
- * Get access restriction reason
- */
-export function getAccessRestrictionReason(server: Server): string {
-    if (server.status === 'suspended') {
-        return 'Server Suspended';
-    }
-    if (server.status === 'install_failed') {
-        return 'Installation Failed';
-    }
-    if (server.status === 'installing') {
-        return 'Installing...';
-    }
-    return 'Access Restricted';
 }

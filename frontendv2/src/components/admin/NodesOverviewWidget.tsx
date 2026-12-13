@@ -17,10 +17,9 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { AdminWidgetLoading } from './AdminWidgetLoading';
 
-import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import axios from 'axios';
-import { Lock, HardDrive } from 'lucide-react';
+
+import { HardDrive } from 'lucide-react';
 import { PageCard } from '@/components/featherui/PageCard';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
@@ -135,37 +134,4 @@ export function NodesOverviewWidget({ nodes, loading, unavailable }: NodesOvervi
             )}
         </PageCard>
     );
-}
-
-export function NodesOverviewWidgetStandalone() {
-    const { t } = useTranslation();
-    const [nodes, setNodes] = useState<HealthNode[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [forbidden, setForbidden] = useState(false);
-    const [unavailable, setUnavailable] = useState(false);
-    const fetchNodes = useCallback(async () => {
-        try {
-            const res = await axios.get('/api/admin/nodes/status/global');
-            if (res.data.success) setNodes(res.data.data.nodes || []);
-            else setUnavailable(true);
-        } catch (err) {
-            if (axios.isAxiosError(err) && err.response?.status === 403) setForbidden(true);
-            else setUnavailable(true);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-    useEffect(() => {
-        fetchNodes();
-    }, [fetchNodes]);
-    if (forbidden)
-        return (
-            <PageCard title={t('admin.nodes_overview.title')}>
-                <div className='text-muted-foreground flex items-center gap-3 py-8 text-sm'>
-                    <Lock className='h-4 w-4' aria-hidden />
-                    {t('admin.recent_servers.no_permission')}
-                </div>
-            </PageCard>
-        );
-    return <NodesOverviewWidget nodes={nodes} loading={loading} unavailable={unavailable} />;
 }

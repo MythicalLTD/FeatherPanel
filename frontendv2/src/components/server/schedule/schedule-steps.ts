@@ -439,16 +439,6 @@ function toJsPattern(pattern: string): string {
     return pattern.replace(/\(\?P<([A-Za-z_][A-Za-z0-9_]*)>/g, '(?<$1>');
 }
 
-export function regexError(pattern: string): string | null {
-    if (pattern === '') return '';
-    try {
-        new RegExp(toJsPattern(pattern));
-        return null;
-    } catch (e) {
-        return e instanceof Error ? e.message : String(e);
-    }
-}
-
 export interface RegexTestResult {
     error: string | null;
     matched: boolean;
