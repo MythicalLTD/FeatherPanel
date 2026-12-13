@@ -67,6 +67,14 @@ jobs:
         with:
           ref: ${{ inputs.version || github.sha }}
 
+      # The hosted runner's Docker 29.4.2 blocks networking in native i386 containers.
+      - name: Set up Docker Engine for 32-bit x86
+        if: matrix.arch == '386'
+        uses: docker/setup-docker-action@v4
+        with:
+          version: v29.10.0
+          set-host: true
+
       - name: Check native x86 support
         if: matrix.arch == '386'
         id: x86
