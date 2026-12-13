@@ -26,6 +26,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Services\NodeVisibilityService;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use App\Services\Wings\AllocationFirewallSync;
 use Symfony\Component\HttpFoundation\Response;
@@ -270,10 +271,9 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::decodeJson($request);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Check for invalid fields
@@ -287,41 +287,27 @@ class AllocationsController
             );
         }
 
+        // The port may be a single port or a "start:end" range; it is parsed below.
+        $data = RequestValidator::data($data, [
+            'id' => 'sometimes|nullable|integer|min:1|max:2147483647',
+            'node_id' => 'required|integer|min:1|max:2147483647',
+            'ip' => 'required|string|ip|max:191',
+            'port' => 'required',
+            'ip_alias' => 'sometimes|nullable|string|max:255|single_line',
+            'server_id' => 'sometimes|nullable|integer|min:1|max:2147483647',
+            'notes' => 'sometimes|nullable|string|max:191|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
+        }
+
         // Handle optional ID for migrations (only works for single port, not port ranges)
         if (isset($data['id'])) {
-            if (!is_int($data['id']) && !ctype_digit((string) $data['id'])) {
-                return ApiResponse::error('ID must be an integer', 'INVALID_DATA_TYPE', 400);
-            }
             $data['id'] = (int) $data['id'];
-            if ($data['id'] < 1) {
-                return ApiResponse::error('ID must be a positive integer', 'INVALID_DATA_LENGTH', 400);
-            }
             // Check if allocation with this ID already exists
             if (Allocation::getById($data['id'])) {
                 return ApiResponse::error('Allocation with this ID already exists', 'DUPLICATE_ID', 400);
             }
-        }
-
-        // Validate required fields
-        $requiredFields = ['node_id', 'ip', 'port'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
-        }
-
-        // Validate data types
-        if (!is_numeric($data['node_id']) || (int) $data['node_id'] <= 0) {
-            return ApiResponse::error('Node ID must be a positive number', 'INVALID_NODE_ID', 400);
-        }
-
-        if (!is_string($data['ip']) || !filter_var($data['ip'], FILTER_VALIDATE_IP)) {
-            return ApiResponse::error('Invalid IP address format', 'INVALID_IP_FORMAT', 400);
         }
 
         // Check if node exists
@@ -371,21 +357,8 @@ class AllocationsController
         }
 
         // Validate optional fields
-        if (isset($data['server_id'])) {
-            if (!is_numeric($data['server_id']) || (int) $data['server_id'] <= 0) {
-                return ApiResponse::error('Server ID must be a positive number', 'INVALID_SERVER_ID', 400);
-            }
-            if (!$this->serverVisible($request, (int) $data['server_id'])) {
-                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
-            }
-        }
-
-        if (isset($data['ip_alias']) && !is_string($data['ip_alias'])) {
-            return ApiResponse::error('IP alias must be a string', 'INVALID_IP_ALIAS', 400);
-        }
-
-        if (isset($data['notes']) && !is_string($data['notes'])) {
-            return ApiResponse::error('Notes must be a string', 'INVALID_NOTES', 400);
+        if (isset($data['server_id']) && !$this->serverVisible($request, (int) $data['server_id'])) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
         // Check for existing allocations and prepare batch data
@@ -532,10 +505,9 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::decodeJson($request);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Check if allocation exists
@@ -561,10 +533,19 @@ class AllocationsController
         }
 
         // Validate data types for provided fields
+        $data = RequestValidator::data($data, [
+            'node_id' => 'sometimes|required|integer|min:1|max:2147483647',
+            'ip' => 'sometimes|required|string|ip|max:191',
+            'port' => 'sometimes|required|port',
+            'ip_alias' => 'sometimes|nullable|string|max:255|single_line',
+            'server_id' => 'sometimes|nullable|integer|min:1|max:2147483647',
+            'notes' => 'sometimes|nullable|string|max:191|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
+        }
+
         if (isset($data['node_id'])) {
-            if (!is_numeric($data['node_id']) || (int) $data['node_id'] <= 0) {
-                return ApiResponse::error('Node ID must be a positive number', 'INVALID_NODE_ID', 400);
-            }
             if (!Node::getNodeById((int) $data['node_id'])) {
                 return ApiResponse::error('Node does not exist', 'NODE_NOT_FOUND', 400);
             }
@@ -573,33 +554,8 @@ class AllocationsController
             }
         }
 
-        if (isset($data['ip'])) {
-            if (!is_string($data['ip']) || !filter_var($data['ip'], FILTER_VALIDATE_IP)) {
-                return ApiResponse::error('Invalid IP address format', 'INVALID_IP_FORMAT', 400);
-            }
-        }
-
-        if (isset($data['port'])) {
-            if (!is_numeric($data['port']) || (int) $data['port'] < 1 || (int) $data['port'] > 65535) {
-                return ApiResponse::error('Port must be a number between 1 and 65535', 'INVALID_PORT', 400);
-            }
-        }
-
-        if (isset($data['server_id'])) {
-            if (!is_numeric($data['server_id']) || (int) $data['server_id'] <= 0) {
-                return ApiResponse::error('Server ID must be a positive number', 'INVALID_SERVER_ID', 400);
-            }
-            if (!$this->serverVisible($request, (int) $data['server_id'])) {
-                return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
-            }
-        }
-
-        if (isset($data['ip_alias']) && !is_string($data['ip_alias'])) {
-            return ApiResponse::error('IP alias must be a string', 'INVALID_IP_ALIAS', 400);
-        }
-
-        if (isset($data['notes']) && !is_string($data['notes'])) {
-            return ApiResponse::error('Notes must be a string', 'INVALID_NOTES', 400);
+        if (isset($data['server_id']) && !$this->serverVisible($request, (int) $data['server_id'])) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
         // Check uniqueness if IP or port is being changed
@@ -783,14 +739,11 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
-        }
-
-        if (!isset($data['server_id']) || !is_numeric($data['server_id']) || (int) $data['server_id'] <= 0) {
-            return ApiResponse::error('Server ID is required and must be a positive number', 'INVALID_SERVER_ID', 400);
+        $data = RequestValidator::json($request, [
+            'server_id' => 'required|integer|min:1|max:2147483647',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $allocation = Allocation::getById($id);
@@ -1014,14 +967,9 @@ class AllocationsController
     public function bulkUpdateAddress(Request $request): Response
     {
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
-        }
-
-        if (!is_array($data)) {
-            return ApiResponse::error('Request body must be a JSON object', 'INVALID_JSON_OBJECT', 400);
+        $data = RequestValidator::decodeJson($request);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $allowedFields = ['node_id', 'from_ip', 'to_ip', 'ip_alias'];
@@ -1034,19 +982,14 @@ class AllocationsController
             );
         }
 
-        $missingFields = [];
-        foreach (['node_id', 'from_ip'] as $field) {
-            if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
-        }
-
-        if (!is_numeric($data['node_id']) || (int) $data['node_id'] <= 0) {
-            return ApiResponse::error('Node ID must be a positive number', 'INVALID_NODE_ID', 400);
+        $data = RequestValidator::data($data, [
+            'node_id' => 'required|integer|min:1|max:2147483647',
+            'from_ip' => 'required|string|max:191',
+            'to_ip' => 'sometimes|nullable|string|max:191',
+            'ip_alias' => 'sometimes|nullable|string|max:255|single_line',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $nodeId = (int) $data['node_id'];
@@ -1054,14 +997,14 @@ class AllocationsController
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 
-        $fromIp = trim((string) $data['from_ip']);
+        $fromIp = $data['from_ip'];
         if (!filter_var($fromIp, FILTER_VALIDATE_IP)) {
             return ApiResponse::error('Invalid source IP address format', 'INVALID_FROM_IP_FORMAT', 400);
         }
 
         $toIp = null;
-        if (array_key_exists('to_ip', $data) && trim((string) $data['to_ip']) !== '') {
-            $toIp = trim((string) $data['to_ip']);
+        if (isset($data['to_ip']) && $data['to_ip'] !== '') {
+            $toIp = $data['to_ip'];
             if (!filter_var($toIp, FILTER_VALIDATE_IP)) {
                 return ApiResponse::error('Invalid target IP address format', 'INVALID_TO_IP_FORMAT', 400);
             }
@@ -1070,10 +1013,7 @@ class AllocationsController
         $updateAlias = array_key_exists('ip_alias', $data);
         $ipAlias = null;
         if ($updateAlias) {
-            if ($data['ip_alias'] !== null && !is_string($data['ip_alias'])) {
-                return ApiResponse::error('IP alias must be a string or null', 'INVALID_IP_ALIAS', 400);
-            }
-            $ipAlias = isset($data['ip_alias']) ? trim($data['ip_alias']) : null;
+            $ipAlias = $data['ip_alias'] ?? null;
             if ($ipAlias === '') {
                 $ipAlias = null;
             }
@@ -1185,21 +1125,12 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
-        }
-
-        if (!isset($data['ids']) || !is_array($data['ids']) || empty($data['ids'])) {
-            return ApiResponse::error('IDs array is required and must not be empty', 'MISSING_IDS', 400);
-        }
-
-        // Validate that all IDs are numeric
-        foreach ($data['ids'] as $id) {
-            if (!is_numeric($id) || (int) $id <= 0) {
-                return ApiResponse::error('All IDs must be positive integers', 'INVALID_IDS', 400);
-            }
+        $data = RequestValidator::json($request, [
+            'ids' => 'required|array|min:1|max:10000',
+            'ids.*' => 'integer|min:1|max:2147483647',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         foreach (Allocation::getAllocationsByIds(array_map('intval', $data['ids'])) as $row) {
@@ -1286,17 +1217,16 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE && $request->getContent() !== '') {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'node_id' => 'sometimes|nullable|integer|min:1|max:2147483647',
+            'ip' => 'sometimes|nullable|string|max:191',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $nodeId = null;
         if (isset($data['node_id'])) {
-            if (!is_numeric($data['node_id']) || (int) $data['node_id'] <= 0) {
-                return ApiResponse::error('Node ID must be a positive integer', 'INVALID_NODE_ID', 400);
-            }
             $nodeId = (int) $data['node_id'];
 
             // Verify node exists
@@ -1307,10 +1237,10 @@ class AllocationsController
 
         $ip = null;
         if (isset($data['ip'])) {
-            if (!is_string($data['ip']) || trim($data['ip']) === '') {
+            if ($data['ip'] === '') {
                 return ApiResponse::error('IP address must be a non-empty string', 'INVALID_IP_FORMAT', 400);
             }
-            $ip = trim($data['ip']);
+            $ip = $data['ip'];
             // Validate IP format
             if (!filter_var($ip, FILTER_VALIDATE_IP)) {
                 return ApiResponse::error('Invalid IP address format', 'INVALID_IP_FORMAT', 400);

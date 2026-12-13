@@ -23,6 +23,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Plugins\Events\Events\RealmsEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -228,40 +229,16 @@ class RealmsController
     )]
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
-        }
-        $requiredFields = ['name'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS');
-        }
-        if (!is_string($data['name'])) {
-            return ApiResponse::error('Name must be a string', 'INVALID_DATA_TYPE');
-        }
-        if (isset($data['description']) && !is_string($data['description'])) {
-            return ApiResponse::error('Description must be a string', 'INVALID_DATA_TYPE');
-        }
-        if (strlen($data['name']) < 2 || strlen($data['name']) > 255) {
-            return ApiResponse::error('Name must be between 2 and 255 characters', 'INVALID_DATA_LENGTH');
-        }
-        if (isset($data['description']) && strlen($data['description']) > 65535) {
-            return ApiResponse::error('Description must be less than 65535 characters', 'INVALID_DATA_LENGTH');
+        $data = RequestValidator::json($request, [
+            'id' => 'sometimes|integer|min:1|max:2147483647',
+            'name' => 'required|string|min:2|max:255|single_line',
+            'description' => 'nullable|string|max_bytes:65535|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
         if (isset($data['id'])) {
-            if (!is_int($data['id']) && !ctype_digit((string) $data['id'])) {
-                return ApiResponse::error('ID must be an integer', 'INVALID_DATA_TYPE');
-            }
             $data['id'] = (int) $data['id'];
-            if ($data['id'] < 1) {
-                return ApiResponse::error('ID must be a positive integer', 'INVALID_DATA_LENGTH');
-            }
             // Check if realm with this ID already exists
             if (Realm::getById($data['id'])) {
                 return ApiResponse::error('Realm with this ID already exists', 'DUPLICATE_ID', 400);
@@ -337,31 +314,15 @@ class RealmsController
         if (!$realm) {
             return ApiResponse::error('Realm not found', 'REALM_NOT_FOUND', 404);
         }
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'name' => 'sometimes|required|string|min:2|max:255|single_line',
+            'description' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
         if (empty($data)) {
             return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
-        }
-        if (isset($data['id'])) {
-            unset($data['id']);
-        }
-        if (isset($data['name'])) {
-            if (!is_string($data['name'])) {
-                return ApiResponse::error('Name must be a string', 'INVALID_DATA_TYPE');
-            }
-            if (strlen($data['name']) < 2 || strlen($data['name']) > 255) {
-                return ApiResponse::error('Name must be between 2 and 255 characters', 'INVALID_DATA_LENGTH');
-            }
-        }
-        if (isset($data['description'])) {
-            if (!is_string($data['description'])) {
-                return ApiResponse::error('Description must be a string', 'INVALID_DATA_TYPE');
-            }
-            if (strlen($data['description']) > 65535) {
-                return ApiResponse::error('Description must be less than 65535 characters', 'INVALID_DATA_LENGTH');
-            }
         }
         $success = Realm::update($id, $data);
         if (!$success) {

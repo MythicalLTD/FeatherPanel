@@ -19,13 +19,13 @@ namespace App\Controllers\Admin;
 
 use App\App;
 use App\Chat\Activity;
-use App\Chat\Database;
 use App\Chat\TicketCategory;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Plugins\Events\Events\TicketEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -242,28 +242,16 @@ class TicketCategoriesController
     )]
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-
-        if (!$data) {
-            return ApiResponse::error('Invalid JSON data', 'INVALID_JSON', 400);
-        }
-
-        foreach ($data as $field => $value) {
-            if ($value !== null && !is_scalar($value)) {
-                return ApiResponse::error('Field ' . $field . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-        }
-
-        $requiredFields = ['name'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
+        $data = RequestValidator::json($request, [
+            'name' => 'required|string|max:255|single_line',
+            'icon' => 'nullable|string|max_bytes:65535|single_line',
+            'color' => 'nullable|string|max:255|single_line',
+            'support_email' => 'nullable|string|email|max:255',
+            'open_hours' => 'nullable|string|max_bytes:65535|no_control_chars',
+            'description' => 'nullable|string|max_bytes:65535|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $categoryId = TicketCategory::create($data);
@@ -342,25 +330,20 @@ class TicketCategoriesController
             return ApiResponse::error('Category not found', 'CATEGORY_NOT_FOUND', 404);
         }
 
-        $data = json_decode($request->getContent(), true);
-
-        if (!$data) {
-            return ApiResponse::error('Invalid JSON data', 'INVALID_JSON', 400);
-        }
-
-        foreach ($data as $field => $value) {
-            if ($value !== null && !is_scalar($value)) {
-                return ApiResponse::error('Field ' . $field . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
+        $data = RequestValidator::json($request, [
+            'name' => 'sometimes|required|string|max:255|single_line',
+            'icon' => 'sometimes|nullable|string|max_bytes:65535|single_line',
+            'color' => 'sometimes|string|max:255|single_line',
+            'support_email' => 'sometimes|string|email|max:255',
+            'open_hours' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
+            'description' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         if (empty($data)) {
             return ApiResponse::error('No data to update', 'NO_DATA', 400);
-        }
-
-        $unknownFields = Database::unknownColumns(TicketCategory::getTableName(), $data);
-        if ($unknownFields !== []) {
-            return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
         }
 
         $updated = TicketCategory::update($id, $data);

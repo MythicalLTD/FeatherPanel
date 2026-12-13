@@ -29,12 +29,16 @@ use App\Helpers\PermissionHelper;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\MountsEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 #[OA\Tag(name: 'Admin - Mounts', description: 'Wings bind mounts (host paths into containers)')]
 class MountsController
 {
+    /** Most ids accepted in one link list (nodes, spells or servers). */
+    private const MAX_LINK_IDS = 5000;
+
     #[OA\Get(path: '/api/admin/mounts', summary: 'List mounts', tags: ['Admin - Mounts'])]
     public function index(Request $request): Response
     {
@@ -80,14 +84,18 @@ class MountsController
     #[OA\Put(path: '/api/admin/mounts', summary: 'Create mount', tags: ['Admin - Mounts'])]
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return ApiResponse::error('Invalid JSON', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'name' => 'required|string|min:2|max:64|single_line',
+            'description' => 'nullable|string|max_bytes:65535|no_control_chars',
+            'source' => 'required|string|max:4096|single_line',
+            'target' => 'required|string|max:4096|single_line',
+            'read_only' => 'sometimes',
+            'user_mountable' => 'sometimes',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
-        $name = isset($data['name']) ? trim((string) $data['name']) : '';
-        if (strlen($name) < 2 || strlen($name) > 64) {
-            return ApiResponse::error('Name must be between 2 and 64 characters', 'VALIDATION_ERROR', 400);
-        }
+        $name = $data['name'];
         if (Mount::getMountByName($name)) {
             return ApiResponse::error('A mount with this name already exists', 'MOUNT_NAME_EXISTS', 409);
         }
@@ -96,12 +104,6 @@ class MountsController
             return ApiResponse::error($paths['error'], 'VALIDATION_ERROR', 400);
         }
         $desc = $data['description'] ?? null;
-        if ($desc !== null && !is_string($desc)) {
-            return ApiResponse::error('Description must be a string', 'VALIDATION_ERROR', 400);
-        }
-        if (is_string($desc) && strlen($desc) > 65535) {
-            return ApiResponse::error('Description is too long', 'VALIDATION_ERROR', 400);
-        }
         $userMountable = true;
         if (array_key_exists('user_mountable', $data)) {
             $parsedUm = self::requestBoolean($data['user_mountable']);
@@ -152,16 +154,20 @@ class MountsController
         if (!$m) {
             return ApiResponse::error('Mount not found', 'MOUNT_NOT_FOUND', 404);
         }
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return ApiResponse::error('Invalid JSON', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'name' => 'sometimes|nullable|string|min:2|max:64|single_line',
+            'description' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
+            'source' => 'sometimes|nullable|string|max:4096|single_line',
+            'target' => 'sometimes|nullable|string|max:4096|single_line',
+            'read_only' => 'sometimes',
+            'user_mountable' => 'sometimes',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
         $update = [];
         if (isset($data['name'])) {
-            $name = trim((string) $data['name']);
-            if (strlen($name) < 2 || strlen($name) > 64) {
-                return ApiResponse::error('Name must be between 2 and 64 characters', 'VALIDATION_ERROR', 400);
-            }
+            $name = $data['name'];
             $existing = Mount::getMountByName($name);
             if ($existing && (int) $existing['id'] !== $id) {
                 return ApiResponse::error('A mount with this name already exists', 'MOUNT_NAME_EXISTS', 409);
@@ -169,11 +175,7 @@ class MountsController
             $update['name'] = $name;
         }
         if (array_key_exists('description', $data)) {
-            $d = $data['description'];
-            if ($d !== null && !is_string($d)) {
-                return ApiResponse::error('Description must be a string or null', 'VALIDATION_ERROR', 400);
-            }
-            $update['description'] = $d;
+            $update['description'] = $data['description'];
         }
         $source = $data['source'] ?? $m['source'];
         $target = $data['target'] ?? $m['target'];
@@ -321,16 +323,12 @@ class MountsController
         if (!$m) {
             return ApiResponse::error('Mount not found', 'MOUNT_NOT_FOUND', 404);
         }
-        $data = json_decode($request->getContent(), true);
-        if (
-            !is_array($data) || !isset($data['node_ids'], $data['spell_ids'])
-            || !is_array($data['node_ids']) || !is_array($data['spell_ids'])
-        ) {
-            return ApiResponse::error(
-                'Missing node_ids and spell_ids arrays',
-                'INVALID_JSON',
-                400
-            );
+        $data = RequestValidator::json($request, [
+            'node_ids' => 'present|array|max:' . self::MAX_LINK_IDS,
+            'spell_ids' => 'present|array|max:' . self::MAX_LINK_IDS,
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
         $nodeParsed = $this->parseBodyPositiveIntIds($data['node_ids'], 'node_ids');
         if ($nodeParsed instanceof Response) {
@@ -466,9 +464,11 @@ class MountsController
         if (!$m) {
             return ApiResponse::error('Mount not found', 'MOUNT_NOT_FOUND', 404);
         }
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data) || !isset($data[$bodyKey]) || !is_array($data[$bodyKey])) {
-            return ApiResponse::error('Missing array field: ' . $bodyKey, 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            $bodyKey => 'present|array|max:' . self::MAX_LINK_IDS,
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
         $parsed = $this->parseBodyPositiveIntIds($data[$bodyKey], $bodyKey);
         if ($parsed instanceof Response) {

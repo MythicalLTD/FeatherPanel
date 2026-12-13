@@ -23,6 +23,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\DnsProvisioner;
 use App\Services\NodeVisibilityService;
+use App\Helpers\Validation\RequestValidator;
 use App\Plugins\Events\Events\DnsHostsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -55,9 +56,13 @@ class DnsHostsController
     #[OA\Put(path: '/api/admin/dns-hosts', summary: 'Create DNS host', tags: ['Admin - DNS Hosts'])]
     public function create(Request $request): Response
     {
-        $body = json_decode($request->getContent(), true);
-        if (!is_array($body)) {
-            return ApiResponse::error('Invalid JSON payload', 'INVALID_JSON', 400);
+        $body = RequestValidator::json($request, [
+            'name' => 'required|string|max:191|single_line',
+            'provider' => 'sometimes|nullable|string|in:node',
+            'web_node_id' => 'required|integer|min:1|max:2147483647',
+        ]);
+        if ($body instanceof Response) {
+            return $body;
         }
 
         $error = $this->validate($body, true);
@@ -94,9 +99,13 @@ class DnsHostsController
             return ApiResponse::error('You cannot manage hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
-        $body = json_decode($request->getContent(), true);
-        if (!is_array($body)) {
-            return ApiResponse::error('Invalid JSON payload', 'INVALID_JSON', 400);
+        $body = RequestValidator::json($request, [
+            'name' => 'sometimes|required|string|max:191|single_line',
+            'provider' => 'sometimes|nullable|string|in:node',
+            'web_node_id' => 'sometimes|nullable|integer|min:0|max:2147483647',
+        ]);
+        if ($body instanceof Response) {
+            return $body;
         }
 
         $error = $this->validate($body, false);

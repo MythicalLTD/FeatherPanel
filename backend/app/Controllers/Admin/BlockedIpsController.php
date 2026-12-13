@@ -22,6 +22,7 @@ use App\Chat\BlockedIp;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -120,9 +121,14 @@ class BlockedIpsController
     )]
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data) || !isset($data['ip']) || !is_string($data['ip'])) {
-            return ApiResponse::error('Field ip is required', 'VALIDATION_ERROR', 400);
+        $data = RequestValidator::json($request, [
+            'ip' => 'required|string|max:64|single_line',
+            'reason' => 'nullable|string|max:1000|no_control_chars',
+            'duration' => 'nullable|string|max:32|single_line',
+            'expires_at' => 'nullable|string|max:64|single_line',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $normalized = BlockedIp::normalizeIpInput($data['ip']);
@@ -131,14 +137,8 @@ class BlockedIpsController
         }
 
         $reason = null;
-        if (isset($data['reason']) && is_string($data['reason'])) {
-            $reason = trim($data['reason']);
-            if (strlen($reason) > 1000) {
-                return ApiResponse::error('Reason must be at most 1000 characters', 'INVALID_REASON', 400);
-            }
-            if ($reason === '') {
-                $reason = null;
-            }
+        if (isset($data['reason']) && $data['reason'] !== '') {
+            $reason = $data['reason'];
         }
 
         $duration = isset($data['duration']) && is_string($data['duration']) ? $data['duration'] : null;

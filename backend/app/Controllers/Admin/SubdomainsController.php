@@ -26,6 +26,7 @@ use App\Chat\SubdomainDomain;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use App\Plugins\Events\Events\SubdomainsEvent;
 use Symfony\Component\HttpFoundation\Response;
@@ -258,10 +259,9 @@ class SubdomainsController
     )]
     public function create(Request $request): Response
     {
-        try {
-            $payload = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $exception) {
-            return ApiResponse::error('Invalid JSON payload', 'INVALID_JSON', Response::HTTP_BAD_REQUEST);
+        $payload = RequestValidator::json($request, self::domainRules(false));
+        if ($payload instanceof Response) {
+            return $payload;
         }
 
         $validation = $this->validateDomainPayload($payload);
@@ -329,10 +329,9 @@ class SubdomainsController
             return ApiResponse::error('Domain not found', 'DOMAIN_NOT_FOUND', Response::HTTP_NOT_FOUND);
         }
 
-        try {
-            $payload = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $exception) {
-            return ApiResponse::error('Invalid JSON payload', 'INVALID_JSON', Response::HTTP_BAD_REQUEST);
+        $payload = RequestValidator::json($request, self::domainRules(true));
+        if ($payload instanceof Response) {
+            return $payload;
         }
 
         $validation = $this->validateDomainPayload($payload, true);
@@ -513,10 +512,14 @@ class SubdomainsController
 
     private function updateSettings(Request $request): Response
     {
-        try {
-            $payload = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $exception) {
-            return ApiResponse::error('Invalid JSON payload', 'INVALID_JSON', Response::HTTP_BAD_REQUEST);
+        $payload = RequestValidator::json($request, [
+            'cloudflare_email' => 'sometimes|nullable|string|email|max:255',
+            'cloudflare_api_key' => 'sometimes|nullable|string|max:255|single_line',
+            'max_subdomains_per_server' => 'sometimes|integer|min:1|max:10000',
+            'allow_user_subdomains' => 'sometimes',
+        ]);
+        if ($payload instanceof Response) {
+            return $payload;
         }
 
         $config = App::getInstance(true)->getConfig();
@@ -608,6 +611,33 @@ class SubdomainsController
         }
 
         return ApiResponse::success([], 'Settings updated successfully');
+    }
+
+    /**
+     * Field types and limits for a domain body. Hostname, spell existence and protocol
+     * checks stay in validateDomainPayload().
+     *
+     * @return array<string, string>
+     */
+    private static function domainRules(bool $isUpdate): array
+    {
+        $required = $isUpdate ? 'sometimes|required' : 'required';
+
+        return [
+            'domain' => $required . '|string|max:255|single_line',
+            'description' => 'sometimes|nullable|string|max:255|single_line',
+            'is_active' => 'sometimes|nullable|boolean',
+            'cloudflare_zone_id' => 'sometimes|nullable|string|max:64|single_line',
+            'cloudflare_account_id' => $required . '|string|max:64|single_line',
+            'spells' => 'sometimes|array|max:500',
+            'spells.*' => 'array',
+            'spells.*.spell_id' => 'required|integer|min:1|max:2147483647',
+            'spells.*.protocol_service' => 'nullable|string|max:64|single_line',
+            'spells.*.protocol_type' => 'nullable|string|max:32',
+            'spells.*.priority' => 'nullable|integer|min:0|max:255',
+            'spells.*.weight' => 'nullable|integer|min:0|max:255',
+            'spells.*.ttl' => 'nullable|integer|min:0|max:86400',
+        ];
     }
 
     private function validateDomainPayload(array $payload, bool $isUpdate = false): bool | string

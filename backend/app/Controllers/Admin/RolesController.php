@@ -29,6 +29,7 @@ use App\Helpers\RoleSafeguards;
 use App\Helpers\PermissionHelper;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Plugins\Events\Events\RolesEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -254,39 +255,24 @@ class RolesController
     )]
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $body = RequestValidator::decodeJson($request);
+        if ($body instanceof Response) {
+            return $body;
         }
-        $requiredFields = ['name', 'display_name', 'color'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS');
-        }
-        if (!is_string($data['name']) || !is_string($data['display_name']) || !is_string($data['color'])) {
-            return ApiResponse::error('Name, display_name, and color must be strings', 'INVALID_DATA_TYPE');
-        }
-        if (strlen($data['name']) < 2 || strlen($data['name']) > 255) {
-            return ApiResponse::error('Name must be between 2 and 255 characters', 'INVALID_DATA_LENGTH');
-        }
-        if (strlen($data['display_name']) < 2 || strlen($data['display_name']) > 255) {
-            return ApiResponse::error('Display name must be between 2 and 255 characters', 'INVALID_DATA_LENGTH');
-        }
-        if (strlen($data['color']) > 32) {
-            return ApiResponse::error('Color must be less than 32 characters', 'INVALID_DATA_LENGTH');
+        $data = RequestValidator::data($body, [
+            'name' => 'required|string|min:2|max:255|single_line',
+            'display_name' => 'required|string|min:2|max:255|single_line',
+            'color' => 'required|string|max:32|single_line',
+            'custom_badge' => 'sometimes|nullable|string|max:64|single_line',
+            'badge_icon' => 'sometimes|nullable|string|max:512|single_line',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
         if (array_key_exists('custom_badge', $data)) {
             $normalizedBadge = $this->normalizeCustomBadge($data['custom_badge']);
             if ($normalizedBadge === false) {
                 return ApiResponse::error('Custom badge must be a string', 'INVALID_DATA_TYPE');
-            }
-            if (is_string($normalizedBadge) && strlen($normalizedBadge) > 64) {
-                return ApiResponse::error('Custom badge must be less than 64 characters', 'INVALID_DATA_LENGTH');
             }
             $data['custom_badge'] = $normalizedBadge;
         }
@@ -295,12 +281,9 @@ class RolesController
             if ($normalizedIcon === false) {
                 return ApiResponse::error('Badge icon must be a string', 'INVALID_DATA_TYPE');
             }
-            if (is_string($normalizedIcon) && strlen($normalizedIcon) > 512) {
-                return ApiResponse::error('Badge icon URL must be less than 512 characters', 'INVALID_DATA_LENGTH');
-            }
             $data['badge_icon'] = $normalizedIcon;
         }
-        $unknownFields = Database::unknownColumns(Role::getTableName(), $data);
+        $unknownFields = Database::unknownColumns(Role::getTableName(), $body);
         if ($unknownFields !== []) {
             return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
         }
@@ -379,47 +362,28 @@ class RolesController
         if (!RoleSafeguards::actorMayManageRole(is_array($actor) ? $actor : null, $id)) {
             return $this->guardError(RoleSafeguards::ROLE_OUTRANKS_ACTOR);
         }
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $body = RequestValidator::decodeJson($request);
+        if ($body instanceof Response) {
+            return $body;
         }
-        if (empty($data)) {
+        if (empty($body)) {
             return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
         }
-        if (isset($data['id'])) {
-            unset($data['id']);
-        }
-        if (isset($data['name'])) {
-            if (!is_string($data['name'])) {
-                return ApiResponse::error('Name must be a string', 'INVALID_DATA_TYPE');
-            }
-            if (strlen($data['name']) < 2 || strlen($data['name']) > 255) {
-                return ApiResponse::error('Name must be between 2 and 255 characters', 'INVALID_DATA_LENGTH');
-            }
-        }
-        if (isset($data['display_name'])) {
-            if (!is_string($data['display_name'])) {
-                return ApiResponse::error('Display name must be a string', 'INVALID_DATA_TYPE');
-            }
-            if (strlen($data['display_name']) < 2 || strlen($data['display_name']) > 255) {
-                return ApiResponse::error('Display name must be between 2 and 255 characters', 'INVALID_DATA_LENGTH');
-            }
-        }
-        if (isset($data['color'])) {
-            if (!is_string($data['color'])) {
-                return ApiResponse::error('Color must be a string', 'INVALID_DATA_TYPE');
-            }
-            if (strlen($data['color']) > 32) {
-                return ApiResponse::error('Color must be less than 32 characters', 'INVALID_DATA_LENGTH');
-            }
+        unset($body['id']);
+        $data = RequestValidator::data($body, [
+            'name' => 'sometimes|required|string|min:2|max:255|single_line',
+            'display_name' => 'sometimes|required|string|min:2|max:255|single_line',
+            'color' => 'sometimes|required|string|max:32|single_line',
+            'custom_badge' => 'sometimes|nullable|string|max:64|single_line',
+            'badge_icon' => 'sometimes|nullable|string|max:512|single_line',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
         if (array_key_exists('custom_badge', $data)) {
             $normalizedBadge = $this->normalizeCustomBadge($data['custom_badge']);
             if ($normalizedBadge === false) {
                 return ApiResponse::error('Custom badge must be a string', 'INVALID_DATA_TYPE');
-            }
-            if (is_string($normalizedBadge) && strlen($normalizedBadge) > 64) {
-                return ApiResponse::error('Custom badge must be less than 64 characters', 'INVALID_DATA_LENGTH');
             }
             $data['custom_badge'] = $normalizedBadge;
         }
@@ -428,12 +392,9 @@ class RolesController
             if ($normalizedIcon === false) {
                 return ApiResponse::error('Badge icon must be a string', 'INVALID_DATA_TYPE');
             }
-            if (is_string($normalizedIcon) && strlen($normalizedIcon) > 512) {
-                return ApiResponse::error('Badge icon URL must be less than 512 characters', 'INVALID_DATA_LENGTH');
-            }
             $data['badge_icon'] = $normalizedIcon;
         }
-        $unknownFields = Database::unknownColumns(Role::getTableName(), $data);
+        $unknownFields = Database::unknownColumns(Role::getTableName(), $body);
         if ($unknownFields !== []) {
             return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
         }
