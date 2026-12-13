@@ -259,7 +259,7 @@ class LocationsController
             'id' => 'sometimes|integer|min:1|max:2147483647',
             'name' => 'required|string|min:2|max:255|single_line',
             'type' => 'required|string|in:game,vps,web',
-            'description' => 'nullable|string|max:65535|no_control_chars',
+            'description' => 'nullable|string|max_bytes:65535|no_control_chars',
             'flag_code' => 'nullable|string|max:16|regex:/^[A-Za-z0-9_-]+$/',
             'latitude' => 'nullable',
             'longitude' => 'nullable',
@@ -362,7 +362,7 @@ class LocationsController
         $data = RequestValidator::json($request, [
             'name' => 'sometimes|required|string|min:2|max:255|single_line',
             'type' => 'sometimes|string|in:game,vps,web',
-            'description' => 'sometimes|nullable|string|max:65535|no_control_chars',
+            'description' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
             'flag_code' => 'sometimes|nullable|string|max:16|regex:/^[A-Za-z0-9_-]+$/',
             'latitude' => 'sometimes|nullable',
             'longitude' => 'sometimes|nullable',

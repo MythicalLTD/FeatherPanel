@@ -314,7 +314,7 @@ class TicketsController
 
         $data = RequestValidator::json($request, [
             'title' => 'required|string|max:255|single_line',
-            'description' => 'required|string|max:16000|no_control_chars',
+            'description' => 'required|string|max_bytes:65535|no_control_chars',
             'category_id' => 'required|integer|min:1',
             'priority_id' => 'required|integer|min:1',
             'server_id' => 'nullable|integer|min:1',
@@ -489,7 +489,7 @@ class TicketsController
         }
 
         $data = RequestValidator::json($request, [
-            'message' => 'required|string|max:16000|no_control_chars',
+            'message' => 'required|string|max_bytes:65535|no_control_chars',
         ]);
         if ($data instanceof Response) {
             return $data;

@@ -42,8 +42,8 @@ use Symfony\Component\HttpFoundation\Response;
  * with surrounding whitespace trimmed from strings, except password-like fields.
  *
  * Every Laravel rule that does not need a database works (exists/unique do not: keep those
- * lookups in the controller). FeatherPanel adds: hostname, host, port, no_control_chars and
- * single_line.
+ * lookups in the controller). FeatherPanel adds: hostname, host, port, no_control_chars,
+ * single_line and max_bytes:N (byte length, for TEXT columns).
  */
 final class RequestValidator
 {
@@ -68,7 +68,7 @@ final class RequestValidator
 
     /** Rules whose failure means a value is too short, too long, too small or too big. */
     private const LENGTH_RULES = [
-        'Min', 'Max', 'Between', 'Size', 'Digits', 'DigitsBetween', 'MinDigits', 'MaxDigits', 'Gt', 'Gte', 'Lt', 'Lte',
+        'Min', 'Max', 'Between', 'Size', 'Digits', 'DigitsBetween', 'MinDigits', 'MaxDigits', 'Gt', 'Gte', 'Lt', 'Lte', 'MaxBytes',
     ];
 
     private static ?Factory $factory = null;
@@ -288,6 +288,13 @@ final class RequestValidator
             'no_control_chars',
             static fn (string $attribute, mixed $value): bool => !is_string($value) || !preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value)
         );
+        // Byte length, for TEXT-style columns whose limit is in bytes (e.g. max_bytes:65535).
+        $factory->extend(
+            'max_bytes',
+            static fn (string $attribute, mixed $value, array $parameters): bool => !is_string($value)
+                || strlen($value) <= (int) ($parameters[0] ?? 0)
+        );
+        $factory->replacer('max_bytes', static fn (string $message, string $attribute, string $rule, array $parameters): string => str_replace(':max', (string) ($parameters[0] ?? ''), $message));
         $factory->extend(
             'single_line',
             static fn (string $attribute, mixed $value): bool => !is_string($value) || !preg_match('/[\x00-\x1F\x7F]/', $value)

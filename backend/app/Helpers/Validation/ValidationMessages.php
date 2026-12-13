@@ -142,6 +142,7 @@ final class ValidationMessages
             'port' => 'The :attribute field must be a port between 1 and 65535.',
             'no_control_chars' => 'The :attribute field contains characters that are not allowed.',
             'single_line' => 'The :attribute field must be a single line of text.',
+            'max_bytes' => 'The :attribute field is too long (at most :max bytes).',
         ];
     }
 }

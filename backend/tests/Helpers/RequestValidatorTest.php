@@ -122,6 +122,16 @@ class RequestValidatorTest extends TestCase
         }
     }
 
+    public function testMaxBytesCountsBytesNotCharacters(): void
+    {
+        $this->assertIsArray(RequestValidator::data(['text' => str_repeat('a', 10)], ['text' => 'string|max_bytes:10']));
+        $result = RequestValidator::data(['text' => str_repeat('é', 6)], ['text' => 'string|max_bytes:10']);
+        $this->assertInstanceOf(Response::class, $result);
+        $body = json_decode((string) $result->getContent(), true);
+        $this->assertSame('INVALID_DATA_LENGTH', $body['error_code']);
+        $this->assertSame('The text field is too long (at most 10 bytes).', $body['error_message']);
+    }
+
     public function testInvalidRulesAreAProgrammingError(): void
     {
         $this->expectException(LogicException::class);
