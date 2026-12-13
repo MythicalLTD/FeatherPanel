@@ -29,6 +29,11 @@ contents:
     expand: true
     file_info:
       mode: 0755
+  - src: packaging/feathercli.bash
+    dst: "/usr/share/bash-completion/completions/${NFPM_NAME}"
+    expand: true
+    file_info:
+      mode: 0644
   - src: packaging/copyright
     dst: "/usr/share/doc/${NFPM_NAME}/copyright"
     expand: true
@@ -42,3 +47,4 @@ contents:
 
 scripts:
   postinstall: packaging/postinstall.sh
+  postremove: packaging/postremove.sh

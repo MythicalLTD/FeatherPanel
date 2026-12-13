@@ -91,6 +91,7 @@ try
         AnsiConsole.MarkupLine("[dim]https://github.com/MythicalLTD/FeatherPanel[/]");
     });
     rootCommand.AddCommand(versionCommand);
+    rootCommand.AddCommand(FeatherCli.Commands.Completion.CompletionCommandModule.Create());
 
     UpdateService.CleanupPreviousUpdate();
 
@@ -98,7 +99,8 @@ try
     using var noticeCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
     Task<string?>? notice = null;
     var skipNotice = args.Length == 0
-        || args[0] is "update" or "version" or "--help" or "-h" or "-?"
+        || args[0] is "update" or "version" or "completion" or "--help" or "-h" or "-?"
+        || args[0].StartsWith("[suggest", StringComparison.Ordinal) // tab completion: no network, no extra output
         || Console.IsErrorRedirected
         || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
         || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FEATHERCLI_NO_UPDATE_CHECK"));

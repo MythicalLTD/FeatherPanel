@@ -87,7 +87,7 @@ public static class PanelFlow
                 new(AccessMethod.Nginx, "Domain via Nginx", "(recommended, free HTTPS)"),
                 new(AccessMethod.Apache, "Domain via Apache2"),
                 new(AccessMethod.CloudflareTunnel, "Cloudflare Tunnel", "(no open ports, HTTPS by Cloudflare)"),
-                new(AccessMethod.Direct, $"Direct http://IP:{plan.Port}", "(home lab / testing, no domain)"),
+                new(AccessMethod.Direct, $"No domain: http://<server-ip>:{plan.Port}", "(LAN, home lab, testing; no Nginx, no HTTPS)"),
             }),
         };
         if (plan.Access == AccessMethod.CloudflareTunnel)

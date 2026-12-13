@@ -27,6 +27,7 @@
   <ItemGroup>
     <!-- Host scripts shared byte-for-byte with installer/install.bash -->
     <EmbeddedResource Include="Installer/Assets/*.sh" LogicalName="FeatherCli.Installer.Assets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="packaging/feathercli.bash" LogicalName="FeatherCli.Completion.feathercli.bash" />
   </ItemGroup>
 
   <ItemGroup>

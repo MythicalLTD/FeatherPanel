@@ -42,7 +42,6 @@ public sealed class TuiApp
         {
             new OverviewPage(app),
             new PanelPage(app),
-            new WingsPage(app),
             new DaemonsPage(app),
             new AccessPage(app),
             new CertificatesPage(app),
@@ -439,38 +438,48 @@ public sealed class TuiApp
         page.ItemsFocused = _focus == Focus.Items;
         page.Selected = Math.Clamp(page.Selected, 0, Math.Max(0, page.ItemCount - 1));
         if (_focus == Focus.Items && page.ItemCount == 0) _focus = Focus.Nav;
+
+        // BIOS-style: the options sit right under the page content as a vertical menu,
+        // and a help pane on the right explains whatever is highlighted.
+        var actions = page.Actions;
+        _action = Math.Clamp(_action, 0, Math.Max(0, actions.Count - 1));
+        var menuRows = actions.Count == 0 ? 0 : actions.Count + 1;
+        // The help pane sits beside the menu only, so tables above keep the full width.
+        var helpWidth = !_compact && ctx.Width >= 70 ? Math.Min(38, ctx.Width * 2 / 5) : 0;
+        var inner = ctx.Width - 2;
+        var menuWidth = inner - (helpWidth > 0 ? helpWidth + 1 : 0);
+        var pageCtx = ctx with { Height = Math.Max(6, ctx.Height - Math.Max(menuRows, helpWidth > 0 && actions.Count > 0 ? 9 : 0)) };
+
         IRenderable content;
         if (!page.Loaded) content = new Markup("[grey]…[/]");
         else if (page.LoadError != null) content = new Markup($"[red]Could not load: {Markup.Escape(page.LoadError)}[/]");
         else
         {
-            try { content = page.Render(ctx); }
+            try { content = page.Render(pageCtx); }
             catch (Exception ex) { content = new Markup($"[red]{Markup.Escape(ex.Message)}[/]"); }
         }
         if (!page.Loaded || page.IsLoading)
             content = new Rows(content, new Text(""), new Markup($"[{Theme.Hex(Theme.At(_frame / 25.0))}]{Theme.SpinnerFrames[_frame % Theme.SpinnerFrames.Length]}[/] [grey]updating…[/]"));
 
-        var actions = page.Actions;
-        var list = new List<IRenderable>();
-        if (actions.Count > 0)
+        IRenderable body;
+        if (actions.Count == 0) body = NextContent(content);
+        else
         {
-            list.Add(new Rule($"[grey]actions[/]").LeftJustified().RuleStyle(new Style(Theme.Muted)));
-            var grid = new Grid().AddColumn(new GridColumn().NoWrap()).AddColumn(new GridColumn().NoWrap());
-            var half = (actions.Count + 1) / 2;
-            for (var i = 0; i < half; i++)
-            {
-                var a = ActionCell(actions, i);
-                var b = i + half < actions.Count ? ActionCell(actions, i + half) : "";
-                grid.AddRow(new Markup(a).Overflow(Overflow.Ellipsis), new Markup(b).Overflow(Overflow.Ellipsis));
-            }
-            list.Add(grid);
+            // Short pages get exactly their height so the menu follows them instead of hugging the bottom.
+            var menuHeight = Math.Max(menuRows, helpWidth > 0 ? 9 : 0);
+            var contentLines = Widgets.TextLines(content, Math.Max(10, inner)).Count;
+            var contentRows = Math.Max(1, Math.Min(contentLines, ctx.Height - menuHeight));
+            var menu = new Layout("menu").Update(new Unbounded(Menu(actions, menuWidth)));
+            var bottom = helpWidth == 0 ? menu : new Layout("bottom").SplitColumns(
+                menu,
+                new Layout("gap").Size(1).Update(new Text("")),
+                new Layout("help").Size(helpWidth).Update(new FixedHeight(HelpPane(page, actions), menuHeight)));
+            body = new Layout("page").SplitRows(
+                new Layout("content").Size(contentRows).Update(NextContent(content)),
+                bottom);
         }
 
         var subtitle = page.Subtitle.Length > 0 ? $" [grey]{Markup.Escape(page.Subtitle)}[/]" : "";
-        var body = new Layout("page").SplitRows(
-            new Layout("content").Update(NextContent(content)),
-            new Layout("actions").Size(actions.Count == 0 ? 0 : (actions.Count + 1) / 2 + 1).Update(new Unbounded(new Rows(list))));
-
         return new Panel(body)
             .Header($" {page.Icon} [bold]{Markup.Escape(page.Title)}[/]{subtitle} ")
             .Border(BoxBorder.Rounded)
@@ -479,18 +488,86 @@ public sealed class TuiApp
             .Expand();
     }
 
-    /// <summary>An action as a small button: a key cap, then the label. Selected actions fill with the accent.</summary>
-    private string ActionCell(IReadOnlyList<TuiAction> actions, int i)
+    /// <summary>
+    /// The options as a vertical menu, one per row: key cap, label, hint. The highlighted row fills the whole width.
+    /// Rows read " k  Label" in plain text, which is what <see cref="HandleMouse"/> matches.
+    /// </summary>
+    private IRenderable Menu(IReadOnlyList<TuiAction> actions, int width)
     {
-        var a = actions[i];
-        var selected = _focus == Focus.Actions && i == _action;
-        var keyChar = char.ToLowerInvariant(a.Key);
-        var label = Markup.Escape(a.Label);
-        var hint = a.Hint != null && !_compact ? $" [grey]{Markup.Escape(a.Hint)}[/]" : "";
-        var cap = a.Danger ? Theme.Hex(Theme.Bad) : Theme.Hex(Theme.Accent);
-        if (selected)
-            return $"[black on {Theme.Hex(Theme.At(_frame / 40.0))}] {keyChar} {label} [/]{hint}  ";
-        return $"[black on {cap}] {keyChar} [/][{(a.Danger ? "red" : "default")} on grey15] {label} [/]{hint}  ";
+        var rows = new List<IRenderable>
+        {
+            new Rule("[grey]actions[/]").LeftJustified().RuleStyle(new Style(Theme.Muted)),
+        };
+        var labelWidth = Math.Min(Math.Max(12, width / 2), actions.Max(a => a.Label.Length) + 2);
+        for (var i = 0; i < actions.Count; i++)
+        {
+            var a = actions[i];
+            var k = char.ToLowerInvariant(a.Key);
+            var label = a.Label.Length > labelWidth ? a.Label[..(labelWidth - 1)] + "…" : a.Label.PadRight(labelWidth);
+            var hint = a.Hint ?? "";
+            var room = Math.Max(0, width - labelWidth - 7);
+            if (hint.Length > room) hint = room > 1 ? hint[..(room - 1)] + "…" : "";
+            if (_focus == Focus.Actions && i == _action)
+            {
+                var line = $" {k}  {label}  {hint}".PadRight(Math.Max(0, width - 1));
+                rows.Add(new Markup($"[bold black on {Theme.Hex(Theme.At(_frame / 40.0))}]{Markup.Escape(line)}[/]").Overflow(Overflow.Crop));
+            }
+            else
+            {
+                var cap = a.Danger ? Theme.Hex(Theme.Bad) : Theme.Hex(Theme.Accent);
+                rows.Add(new Markup($"[black on {cap}] {k} [/] [{(a.Danger ? "red" : "default")}]{Markup.Escape(label)}[/]  [grey]{Markup.Escape(hint)}[/]").Overflow(Overflow.Crop));
+            }
+        }
+        return new Rows(rows);
+    }
+
+    /// <summary>The right-hand pane: explains the highlighted option, or how to use the section.</summary>
+    private IRenderable HelpPane(TuiPage page, IReadOnlyList<TuiAction> actions)
+    {
+        var rows = new List<IRenderable>();
+        if (_focus == Focus.Actions && actions.Count > 0)
+        {
+            var a = actions[_action];
+            var color = a.Danger ? Theme.Bad : Theme.Accent;
+            rows.Add(new Markup($"[bold {Theme.Hex(color)}]{Markup.Escape(a.Label)}[/]"));
+            if (a.Hint != null) rows.Add(new Markup($"[grey]{Markup.Escape(a.Hint)}[/]"));
+            rows.Add(new Text(""));
+            if (page.ItemCount > 0) rows.Add(new Markup("[grey]Runs on the highlighted row of the list.[/]"));
+            if (a.Danger)
+            {
+                rows.Add(new Markup("[red]⚠ Changes or removes data.[/]"));
+                rows.Add(new Markup("[grey]Make a backup first if unsure.[/]"));
+            }
+            rows.Add(new Text(""));
+            rows.Add(new Markup($"[grey]shortcut[/]  [black on {Theme.Hex(color)}] {char.ToLowerInvariant(a.Key)} [/]"));
+            rows.Add(new Markup("[grey]⏎[/] run   [grey]esc[/] back"));
+        }
+        else
+        {
+            rows.Add(new Markup($"[bold]{page.Icon} {Markup.Escape(page.Title)}[/]"));
+            if (page.Subtitle.Length > 0) rows.Add(new Markup($"[grey]{Markup.Escape(page.Subtitle)}[/]"));
+            rows.Add(new Text(""));
+            if (_focus == Focus.Items)
+            {
+                rows.Add(new Markup("[grey]↑↓[/] pick a row"));
+                rows.Add(new Markup("[grey]⏎[/]  go to its actions"));
+                rows.Add(new Markup("[grey]letter[/] run an action on it"));
+            }
+            else if (actions.Count > 0)
+            {
+                rows.Add(new Markup($"[grey]{actions.Count} actions here.[/]"));
+                rows.Add(new Markup("[grey]⏎ or →[/] to choose one,"));
+                rows.Add(new Markup("[grey]or press its letter.[/]"));
+            }
+            rows.Add(new Text(""));
+            rows.Add(new Markup("[grey]Highlight an action to see what it does.[/]"));
+        }
+        return new Panel(new Rows(rows))
+            .Header(" [grey]help[/] ")
+            .Border(BoxBorder.Rounded)
+            .BorderStyle(new Style(Theme.Muted))
+            .Padding(1, 0)
+            .Expand();
     }
 
     private IRenderable Footer()

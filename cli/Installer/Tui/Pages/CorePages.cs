@@ -218,8 +218,21 @@ public sealed class PanelPage(AppState app) : TuiPage(app)
     }
 }
 
+/// <summary>
+/// FeatherWings details and actions. Not a sidebar section of its own: the Daemons tab shows it as the first
+/// node component, next to Quilld, Proxy, Nest and Tail.
+/// </summary>
 public sealed class WingsPage(AppState app) : TuiPage(app)
 {
+    public bool Installed => _installed;
+    public bool Active => _active;
+    public string? Package => _pkg;
+    public string? Version => _version;
+    public bool Configured => _configured;
+
+    /// <summary>Loads synchronously from the Daemons tab's own background load.</summary>
+    public Task LoadNowAsync() => LoadAsync();
+
     public override string Title => "Wings";
     public override string Icon => "⚙";
     public override string Subtitle => "game server daemon";
@@ -256,7 +269,7 @@ public sealed class WingsPage(AppState app) : TuiPage(app)
             ("installed via", _pkg != null ? $"apt ({Markup.Escape(_pkg)} {Markup.Escape(_version ?? "")})" : "direct binary"),
             ("config", _configured ? WingsBackupService.ConfigFile : "[yellow]missing: run the setup wizard[/]"),
             ("server data", Markup.Escape(WingsBackupService.VolumesDir)));
-        var shown = _journal.TakeLast(Math.Max(3, ctx.Height - 14))
+        var shown = _journal.TakeLast(Math.Max(3, ctx.Height - 8))
             .Select(l => $"[grey]{Markup.Escape(l.Length > ctx.Width - 8 ? l[..(ctx.Width - 9)] + "…" : l)}[/]");
         IRenderable journal = _journal.Length == 0 ? new Markup("[grey]no journal entries yet[/]") : new Markup(string.Join("\n", shown));
         var log = new Panel(journal)
@@ -285,28 +298,39 @@ public sealed class DaemonsPage(AppState app) : TuiPage(app)
 {
     public override string Title => "Daemons";
     public override string Icon => "⬡";
-    public override string Subtitle => "Quilld · Proxy · Nest · Tail · CLI";
+    public override string Subtitle => "Wings · Quilld · Proxy · Nest · Tail · CLI";
+    public override TimeSpan RefreshEvery => TimeSpan.FromSeconds(8);
+
+    private const string WingsTitle = "FeatherWings";
+    private const string WingsDescription = "game servers in Docker";
 
     private readonly Dictionary<Daemon, DaemonStatus> _status = new();
+    private readonly WingsPage _wings = new(app);
     private bool _proxyConfigured;
 
-    public override int ItemCount => Daemon.All.Length;
-    private Daemon Current => Daemon.All[Math.Clamp(Selected, 0, Daemon.All.Length - 1)];
+    /// <summary>Row 0 is Wings, then every APT daemon.</summary>
+    public override int ItemCount => Daemon.All.Length + 1;
+    private bool WingsSelected => Selected <= 0;
+    private Daemon Current => Daemon.All[Math.Clamp(Selected - 1, 0, Daemon.All.Length - 1)];
 
-    public override Badge Badge => _status.Values.Any(s => s.Installed && !s.Active && s.AptPackage != "feathercli" && s.AptPackage != "feathercli-dev") ? Badge.Warn
-        : _status.Values.Any(s => s.Installed) ? Badge.Good : Badge.None;
+    public override Badge Badge =>
+        _wings.Installed && !_wings.Active ? Badge.Bad
+        : _status.Values.Any(s => s.Installed && !s.Active && s.AptPackage != "feathercli" && s.AptPackage != "feathercli-dev") ? Badge.Warn
+        : _wings.Installed || _status.Values.Any(s => s.Installed) ? Badge.Good : Badge.None;
 
     protected override async Task LoadAsync()
     {
+        await _wings.LoadNowAsync();
         foreach (var d in Daemon.All) _status[d] = await DaemonService.StatusAsync(d);
         _proxyConfigured = DaemonService.ProxyConfigured();
     }
 
-    /// <summary>Each daemon takes two lines (name, description): either one selects it.</summary>
+    /// <summary>Each component takes two lines (name, description): either one selects it.</summary>
     public override int? ItemAt(IReadOnlyList<string> lines, int y)
     {
+        if (lines[y].Contains(WingsTitle) || lines[y].Contains(WingsDescription)) return 0;
         for (var i = 0; i < Daemon.All.Length; i++)
-            if (lines[y].Contains(Daemon.All[i].Title) || lines[y].Contains(Daemon.All[i].Description)) return i;
+            if (lines[y].Contains(Daemon.All[i].Title) || lines[y].Contains(Daemon.All[i].Description)) return i + 1;
         return null;
     }
 
@@ -323,11 +347,25 @@ public sealed class DaemonsPage(AppState app) : TuiPage(app)
         var table = new Table().Border(TableBorder.Rounded).BorderColor(ItemsFocused ? Theme.Accent : Theme.Muted).Expand()
             .AddColumn(new TableColumn("").Width(2)).AddColumn("[grey]component[/]").AddColumn("[grey]status[/]");
         if (ctx.Width >= 90) table.AddColumn("[grey]package[/]");
+        {
+            var sel = WingsSelected;
+            var state = !_wings.Installed ? "[grey]○ not installed[/]"
+                : !_wings.Active ? "[red]● stopped[/]"
+                : _wings.Configured ? "[green]● running[/]" : "[yellow]● needs setup[/]";
+            var cells = new List<string>
+            {
+                sel ? $"[{Theme.Hex(Theme.At(ctx.Frame / 30.0))}]▶[/]" : " ",
+                $"{(sel ? $"[bold {accent}]{WingsTitle}[/]" : $"[bold]{WingsTitle}[/]")}\n[grey]{WingsDescription}[/]",
+                state,
+            };
+            if (ctx.Width >= 90) cells.Add($"[grey]{Markup.Escape(_wings.Package ?? (_wings.Installed ? "direct binary" : "—"))}\n{Markup.Escape(_wings.Version ?? "")}[/]");
+            table.AddRow(cells.ToArray());
+        }
         for (var i = 0; i < Daemon.All.Length; i++)
         {
             var d = Daemon.All[i];
             var s = _status.GetValueOrDefault(d);
-            var sel = i == Selected;
+            var sel = i + 1 == Selected;
             var name = sel ? $"[bold {accent}]{d.Title}[/]" : $"[bold]{d.Title}[/]";
             var cells = new List<string>
             {
@@ -337,6 +375,13 @@ public sealed class DaemonsPage(AppState app) : TuiPage(app)
             };
             if (ctx.Width >= 90) cells.Add($"[grey]{Markup.Escape(s?.AptPackage ?? "—")}\n{Markup.Escape(s?.Version ?? "")}[/]");
             table.AddRow(cells.ToArray());
+        }
+
+        if (WingsSelected)
+        {
+            var details = new Panel(_wings.Render(ctx with { Height = Math.Max(6, ctx.Height - 2 * ItemCount - 8) }))
+                .Header($" [bold]{WingsTitle}[/] ").Border(BoxBorder.Rounded).BorderStyle(new Style(Theme.Muted)).Padding(1, 0).Expand();
+            return new Rows(table, details);
         }
 
         var c = Current;
@@ -360,6 +405,7 @@ public sealed class DaemonsPage(AppState app) : TuiPage(app)
     {
         get
         {
+            if (WingsSelected) return _wings.Actions;
             var d = Current;
             var s = _status.GetValueOrDefault(d);
             var list = new List<TuiAction>();
