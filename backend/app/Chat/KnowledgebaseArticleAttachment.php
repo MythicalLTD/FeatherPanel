@@ -111,8 +111,8 @@ class KnowledgebaseArticleAttachment
         }
 
         // Validate file_size is numeric
-        if (!self::isValidFileSize($data['file_size'] ?? null)) {
-            App::getInstance(true)->getLogger()->error('Invalid file_size: ' . ($data['file_size'] ?? ''));
+        if (!self::isValidFileSize($data['file_size'])) {
+            App::getInstance(true)->getLogger()->error('Invalid file_size: ' . $data['file_size']);
 
             return false;
         }

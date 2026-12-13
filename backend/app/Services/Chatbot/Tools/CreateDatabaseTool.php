@@ -160,7 +160,7 @@ class CreateDatabaseTool implements ToolInterface
             }
 
             global $eventManager;
-            if (isset($eventManager) && $eventManager !== null) {
+            if (isset($eventManager)) {
                 $eventManager->emit(
                     ServerEvent::onServerDatabaseCreated(),
                     [
@@ -219,7 +219,7 @@ class CreateDatabaseTool implements ToolInterface
 
             // Emit event
             global $eventManager;
-            if (isset($eventManager) && $eventManager !== null) {
+            if (isset($eventManager)) {
                 $eventManager->emit(
                     ServerEvent::onServerDatabaseCreated(),
                     [

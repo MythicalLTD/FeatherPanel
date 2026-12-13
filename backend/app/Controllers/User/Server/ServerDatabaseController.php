@@ -500,7 +500,7 @@ class ServerDatabaseController
 
             // Emit event
             global $eventManager;
-            if (isset($eventManager) && $eventManager !== null) {
+            if (isset($eventManager)) {
                 $eventManager->emit(
                     ServerDatabaseEvent::onServerDatabaseCreated(),
                     [
@@ -644,7 +644,7 @@ class ServerDatabaseController
 
         // Emit event
         global $eventManager;
-        if (isset($eventManager) && $eventManager !== null) {
+        if (isset($eventManager)) {
             $eventManager->emit(
                 ServerDatabaseEvent::onServerDatabaseUpdated(),
                 [
@@ -764,7 +764,7 @@ class ServerDatabaseController
 
             // Emit event
             global $eventManager;
-            if (isset($eventManager) && $eventManager !== null) {
+            if (isset($eventManager)) {
                 $eventManager->emit(
                     ServerDatabaseEvent::onServerDatabaseDeleted(),
                     [
@@ -929,7 +929,7 @@ class ServerDatabaseController
                 ], $user);
 
                 global $eventManager;
-                if (isset($eventManager) && $eventManager !== null) {
+                if (isset($eventManager)) {
                     $eventManager->emit(
                         ServerDatabaseEvent::onServerDatabaseDeleted(),
                         [
@@ -1862,7 +1862,7 @@ class ServerDatabaseController
         }
 
         global $eventManager;
-        if (isset($eventManager) && $eventManager !== null) {
+        if (isset($eventManager)) {
             $eventManager->emit(
                 ServerDatabaseEvent::onServerDatabaseCreated(),
                 [

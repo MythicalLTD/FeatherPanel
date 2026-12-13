@@ -55,7 +55,7 @@ class CrossServerTransfer
             }
         }
 
-        return $path === '' ? '/' : $path;
+        return $path;
     }
 
     /**

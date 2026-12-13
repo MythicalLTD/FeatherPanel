@@ -61,7 +61,7 @@ class PrivateNetwork
             }
             $out['name'] = $name;
         }
-        if (array_key_exists('slug', $data) || (!$partial && isset($out['name']))) {
+        if (array_key_exists('slug', $data) || !$partial) {
             $slug = trim((string) ($data['slug'] ?? ''));
             if ($slug === '') {
                 $slug = Ipam::toLabel($out['name'] ?? '', 40);

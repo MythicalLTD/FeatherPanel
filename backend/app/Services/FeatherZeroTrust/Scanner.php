@@ -56,7 +56,7 @@ class Scanner
     /**
      * Whether a file path matches any ignored path prefix/substring policy.
      *
-     * @param array<int, string> $ignoredPaths
+     * @param array<array-key, mixed> $ignoredPaths Decoded from an admin JSON setting, so entries may be any type
      */
     public static function isIgnoredPath(string $filePath, array $ignoredPaths): bool
     {

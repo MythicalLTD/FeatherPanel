@@ -95,7 +95,7 @@ class WingsImportStatusController
 
         $parsed = self::parseImportPayload($data);
         if (!$parsed['ok']) {
-            $code = $parsed['code'] ?? 'MISSING_FIELD';
+            $code = $parsed['code'];
 
             return ApiResponse::error(
                 $code === 'INVALID_ERROR_FIELD' ? 'Error field must be a string' : 'Missing required field: successful',
