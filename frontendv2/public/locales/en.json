@@ -1979,6 +1979,7 @@
             "NOT_A_FEATHERNEST_NODE": "This database host is not a FeatherNest node",
             "DOCKER_UPDATER_OUTDATED": "The host updater is too old for this. Run \"feathercli install updater setup\" on the server.",
             "DOCKER_UPDATE_RUNNING": "An update is already running.",
+            "DOCKER_UPDATE_INVALID_CHANNEL": "Select either the stable or dev channel.",
             "DOCKER_UPDATE_INVALID_SHA": "The commit SHA must be 7 to 40 hex characters.",
             "DOCKER_UPDATE_INVALID_BRANCH": "Invalid branch name."
         },
