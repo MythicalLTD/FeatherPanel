@@ -168,7 +168,7 @@ internal static class Widgets
                 var hint = c.Hint != null ? $" [grey]{Markup.Escape(c.Hint)}[/]" : "";
                 // The current row fills like the dashboard's menus; its text keeps "▸ Label" for click matching.
                 rows.Add(new Markup(i == cursor
-                    ? $"[bold black on {Theme.Hex(Theme.At(Phase))}]▸ {Markup.Escape(c.Label)} [/]{hint}"
+                    ? $"{Theme.Fill(Theme.Accent, $"▸ {Markup.Escape(c.Label)} ")}{hint}"
                     : $"  {Markup.Escape(c.Label)}{hint}").Overflow(Overflow.Ellipsis));
             }
             if (visible.Count > top + MaxVisible) rows.Add(new Markup($"[grey]  ↓ {visible.Count - top - MaxVisible} more[/]"));
@@ -337,12 +337,12 @@ internal static class Widgets
                 var box = state[i] ? $"[{Theme.Hex(Theme.Good)}]●[/]" : "[grey]○[/]";
                 var hint = c.Hint != null ? $" [grey]{Markup.Escape(c.Hint)}[/]" : "";
                 rows.Add(new Markup(i == cursor
-                    ? $"{box} [bold black on {Theme.Hex(Theme.At(Phase))}] {Markup.Escape(c.Label)} [/]{hint}"
+                    ? $"{box} {Theme.Fill(Theme.Accent, $" {Markup.Escape(c.Label)} ")}{hint}"
                     : $"{box}  {Markup.Escape(c.Label)} {hint}").Overflow(Overflow.Ellipsis));
             }
             rows.Add(new Text(""));
             rows.Add(new Markup(cursor == choices.Count
-                ? $"[bold black on {Theme.Hex(Theme.Accent)}]{done}[/] [grey]{state.Count(x => x)} of {choices.Count} on[/]"
+                ? $"{Theme.Fill(Theme.Accent, done)} [grey]{state.Count(x => x)} of {choices.Count} on[/]"
                 : $"[grey on grey19]{done}[/] [grey]{state.Count(x => x)} of {choices.Count} on[/]"));
             return Box($"[bold]{Markup.Escape(title)}[/]", new Rows(rows), "click or space toggle · ↑↓ move · a all · ⏎ done · esc cancel", Theme.Accent);
         }
@@ -406,10 +406,10 @@ internal static class Widgets
         IRenderable Render()
         {
             string Button(string label, bool on, bool isYes) => on
-                ? $"[bold black on {Theme.Hex(isYes ? accent : Theme.Muted)}]{Markup.Escape(Plain(label))}[/]"
+                ? Theme.Fill(isYes ? accent : Theme.Muted, Markup.Escape(Plain(label)))
                 : hover == isYes
-                    ? $"[white on grey35]{Markup.Escape(Plain(label))}[/]"
-                    : $"[grey on grey19]{Markup.Escape(Plain(label))}[/]";
+                    ? $"[#ffffff on #52525b]{Markup.Escape(Plain(label))}[/]"
+                    : $"[#d4d4d8 on #27272a]{Markup.Escape(Plain(label))}[/]";
             return Box($"[bold]{Markup.Escape(title)}[/]", new Markup($"{Button(yesLabel, yes, true)}   {Button(noLabel, !yes, false)}"),
                 $"click a button · ←→ choose · y/n · ⏎ confirm · esc cancel", accent);
         }

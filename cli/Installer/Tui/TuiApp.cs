@@ -56,6 +56,7 @@ public sealed class TuiApp
     private int _action;
     private Focus _focus = Focus.Nav;
     private Overlay _overlay;
+    private int _helpTab, _helpScroll, _helpTotal, _helpView = 10;
     private int _frame;
     private string? _toast;
     private ToastKind _toastKind;
@@ -105,7 +106,7 @@ public sealed class TuiApp
         ConsoleCancelEventHandler keepAlive = (_, e) => e.Cancel = true;
         Console.CancelKeyPress += keepAlive;
         _ = Task.Run(async () => { using (InstallLog.Mute()) _publicIp = (await SystemInfo.DetectPublicIpsAsync()).V4; });
-        Toast("Welcome · F2 searches everything, F1 lists the keys", ToastKind.Info, 6);
+        Toast("Welcome · ? explains the section you're in, F2 searches everything", ToastKind.Info, 6);
         try
         {
             while (true)
@@ -126,6 +127,7 @@ public sealed class TuiApp
         TuiAction? chosen = null;
         var quit = false;
         Console.Write("\u001b[?1049h\u001b[?25l\u001b[H\u001b[2J");
+        Pager.InsideDashboard = true;
         TermInput.EnableMouse(motion: true);
         try
         {
@@ -171,6 +173,7 @@ public sealed class TuiApp
         finally
         {
             TermInput.DisableMouse();
+            Pager.InsideDashboard = false;
             Console.Write("\u001b[?25h\u001b[?1049l");
         }
         return chosen;
@@ -196,6 +199,7 @@ public sealed class TuiApp
         var ctrl = (key.Modifiers & ConsoleModifiers.Control) != 0;
         if (_overlay == Overlay.Palette) return PaletteKey(key);
         if (_overlay == Overlay.Alerts) return AlertsKey(key);
+        if (_overlay == Overlay.Help) return HelpKey(key);
         if (_overlay != Overlay.None)
         {
             // Any key closes help and activity; F-keys still switch between overlays.
@@ -278,6 +282,8 @@ public sealed class TuiApp
         {
             case ConsoleKey.F1:
                 _overlay = _overlay == Overlay.Help ? Overlay.None : Overlay.Help;
+                _helpTab = 0;
+                _helpScroll = 0;
                 break;
             case ConsoleKey.F2:
                 if (_overlay == Overlay.Palette) _overlay = Overlay.None;
@@ -334,6 +340,11 @@ public sealed class TuiApp
                 _paletteIndex = Math.Clamp(_paletteIndex + m.Wheel, 0, Math.Max(0, _results.Count - 1));
                 return (null, false);
             }
+            if (_overlay == Overlay.Help && !inNav)
+            {
+                _helpScroll = Math.Clamp(_helpScroll + 3 * m.Wheel, 0, Math.Max(0, _helpTotal - _helpView));
+                return (null, false);
+            }
             if (inNav) SelectPage(Math.Clamp(_page + m.Wheel, 0, _pages.Count - 1));
             else if (Current.ItemCount > 0)
             {
@@ -385,8 +396,7 @@ public sealed class TuiApp
                 if (line.Contains(Draw.Clip(alerts[a].Text, 30).TrimEnd('…')))
                 {
                     _alertIndex = a;
-                    GoToAlert(alerts[a]);
-                    return (null, false);
+                    return FixAlert(alerts[a]);
                 }
             return (null, false);
         }
@@ -534,7 +544,9 @@ public sealed class TuiApp
             case ConsoleKey.DownArrow or ConsoleKey.J:
                 _alertIndex = Math.Min(Math.Max(0, alerts.Count - 1), _alertIndex + 1);
                 return (null, false);
-            case ConsoleKey.Enter or ConsoleKey.RightArrow when alerts.Count > 0:
+            case ConsoleKey.Enter or ConsoleKey.F when alerts.Count > 0:
+                return FixAlert(alerts[Math.Clamp(_alertIndex, 0, alerts.Count - 1)]);
+            case ConsoleKey.RightArrow or ConsoleKey.G when alerts.Count > 0:
                 GoToAlert(alerts[Math.Clamp(_alertIndex, 0, alerts.Count - 1)]);
                 return (null, false);
             case ConsoleKey.D:
@@ -546,6 +558,18 @@ public sealed class TuiApp
         if (FKeys.Any(f => f.Key == key.Key)) return FKey(key.Key);
         _overlay = Overlay.None;
         return (null, false);
+    }
+
+    /// <summary>Runs the alert's fix when it has one; otherwise opens the section that fixes it.</summary>
+    private (TuiAction?, bool) FixAlert(Alert alert)
+    {
+        if (alert.Fix == null)
+        {
+            GoToAlert(alert);
+            return (null, false);
+        }
+        _overlay = Overlay.None;
+        return (alert.Fix, false);
     }
 
     private void GoToAlert(Alert alert)
@@ -573,12 +597,16 @@ public sealed class TuiApp
             var page = _pages.FindIndex(p => p.Title == a.Section);
             var where = page < 0 ? "" : $"{_pages[page].Icon} {a.Section}";
             var marker = i == _alertIndex ? $"[{Theme.Hex(Theme.At(Phase(40)))}]▌[/]" : " ";
-            var text = Draw.Clip(a.Text, Math.Max(10, width - where.Length - 10));
-            var line = $"{marker} [{Theme.Hex(color)}]{(a.Level == Badge.Bad ? "✗" : "!")}[/] {Markup.Escape(text)}  [grey]→ {Markup.Escape(where)}[/]";
+            var fix = a.Fix == null ? "" : $"⚡ {a.Fix.Label}";
+            var text = Draw.Clip(a.Text, Math.Max(10, width - where.Length - fix.Length - 12));
+            var line = $"{marker} [{Theme.Hex(color)}]{(a.Level == Badge.Bad ? "✗" : "!")}[/] {Markup.Escape(text)}  " +
+                       (fix.Length > 0 ? $"[{Theme.Hex(Theme.Accent)}]{Markup.Escape(fix)}[/]" : $"[grey]→ {Markup.Escape(where)}[/]");
             rows.Add(new Markup(i == _alertIndex ? $"[on grey19]{line}[/]" : line).Overflow(Overflow.Ellipsis));
         }
         rows.Add(new Text(""));
-        rows.Add(new Markup("[grey]↑↓ pick · ⏎ go to the section that fixes it · d hide these for now · esc close[/]"));
+        rows.Add(new Markup(alerts.Any(a => a.Fix != null)
+            ? "[grey]↑↓ pick · ⏎ run the ⚡ fix (or open the section) · → g go to the section · d hide these for now · esc close[/]"
+            : "[grey]↑↓ pick · ⏎ go to the section that fixes it · d hide these for now · esc close[/]"));
         return new Panel(new Rows(rows))
             .Header($" {Theme.GradientText("⚠ Alerts", Phase(60), bold: true)} [grey]{alerts.Count} open[/] ")
             .Border(BoxBorder.Rounded).BorderStyle(new Style(alerts.Any(a => a.Level == Badge.Bad) ? Theme.Bad : Theme.Accent)).Padding(1, 0).Expand();
@@ -697,7 +725,7 @@ public sealed class TuiApp
         for (var i = 0; i < _pages.Count; i++)
             if (i != _page) AddActions(i);
 
-        list.Add(new PaletteEntry("App", "Help · all keys", null, "F1", () => { _overlay = Overlay.Help; return null; }));
+        list.Add(new PaletteEntry("App", "Help · this section and all keys", null, "?", () => { _overlay = Overlay.Help; _helpTab = 0; _helpScroll = 0; return null; }));
         list.Add(new PaletteEntry("App", "Activity · what ran", null, "F3", () => { _overlay = Overlay.Activity; return null; }));
         list.Add(new PaletteEntry("App", "Refresh everything", null, "F5", () =>
         {
@@ -812,7 +840,7 @@ public sealed class TuiApp
         layout["nav"].Update(Nav(height - 3));
         layout["main"].Update(_overlay switch
         {
-            Overlay.Help => Help(),
+            Overlay.Help => Help(ctx),
             Overlay.Palette => Palette(ctx),
             Overlay.Activity => Activity(ctx),
             Overlay.Alerts => AlertsView(ctx.Width - 4),
@@ -1004,11 +1032,11 @@ public sealed class TuiApp
             if (_focus == Focus.Actions && i == _action && _overlay == Overlay.None)
             {
                 var line = $" {k}  {label}  {hint}".PadRight(Math.Max(0, width - 1));
-                rows.Add(new Markup($"[bold black on {Theme.Hex(Theme.At(Phase(40)))}]{Markup.Escape(line)}[/]").Overflow(Overflow.Crop));
+                rows.Add(new Markup(Theme.Fill(a.Danger ? Theme.Bad : Theme.Accent, Markup.Escape(line))).Overflow(Overflow.Crop));
                 continue;
             }
             var cap = a.Danger ? Theme.Hex(Theme.Bad) : Theme.Hex(Theme.Accent);
-            var text = $"[black on {cap}] {k} [/] [{(a.Danger ? "red" : "default")}]{Markup.Escape(label)}[/]  [grey]{Markup.Escape(hint)}[/]";
+            var text = $"{Theme.Fill(a.Danger ? Theme.Bad : Theme.Accent, $" {k} ", bold: false)} [{(a.Danger ? Theme.Hex(Theme.Bad) : "default")}]{Markup.Escape(label)}[/]  [grey]{Markup.Escape(hint)}[/]";
             if (i == _hoverAction)
             {
                 var fill = new string(' ', Math.Max(0, width - 1 - (5 + labelWidth + 2 + hint.Length)));
@@ -1057,6 +1085,7 @@ public sealed class TuiApp
                 rows.Add(new Markup($"[grey]{actions.Count} actions · ⏎ or → to pick one, or press its letter.[/]"));
             }
             rows.Add(new Text(""));
+            rows.Add(new Markup($"{Draw.Cap("?")} [grey]what this section and its actions do[/]"));
             rows.Add(new Markup($"{Draw.Cap("F2")} [grey]search all sections[/]"));
         }
         return new Panel(new Rows(rows))
@@ -1156,6 +1185,8 @@ public sealed class TuiApp
         var context = _overlay switch
         {
             Overlay.Palette => "[grey]type · ↑↓ · ⏎[/]",
+            Overlay.Help => "[grey]↑↓ · tab · letter · esc[/]",
+            Overlay.Alerts => "[grey]↑↓ · ⏎ fix · g · d · esc[/]",
             Overlay.None => _focus switch
             {
                 Focus.Nav => "[grey]↑↓ · ⏎ · 1-0[/]",
@@ -1175,7 +1206,7 @@ public sealed class TuiApp
                 ConsoleKey.F4 => _overlay == Overlay.Alerts,
                 _ => false,
             };
-            var cap = on ? $"[bold black on {Theme.Hex(Theme.At(Phase(40)))}] {f.Cap} [/]" : Draw.Cap(f.Cap);
+            var cap = on ? Theme.Fill(Theme.Accent, $" {f.Cap} ") : Draw.Cap(f.Cap);
             return $"{cap}[{(on ? "bold" : "grey")}] {f.Label}[/]";
         }));
         // The F-keys always fit; the context hint and the notice share whatever is left.
@@ -1205,34 +1236,145 @@ public sealed class TuiApp
         return grid;
     }
 
-    private IRenderable Help()
+    private static readonly (string Key, string Does)[] KeyRows =
     {
-        var t = new Table().Border(TableBorder.Simple).BorderColor(Theme.Muted).AddColumn("[grey]key[/]").AddColumn("[grey]does[/]");
-        foreach (var (k, v) in new[]
-                 {
-                     ("↑ ↓  j k", "move between sections, list rows or actions"),
-                     ("⏎  →  tab", "go into a section: its list, then its actions"),
-                     ("letters", "run an action directly (the key cap left of each action)"),
-                     ("1 … 9, 0", "jump to a section"),
-                     ("esc  ←", "back out; esc on the sections quits"),
-                     ("F1  ?", "this help"),
-                     ("F2  /  :  Ctrl+K", "search every section and action, then ⏎ to run it"),
-                     ("F3", "activity: what ran, the result and how long it took"),
-                     ("F4", "alerts: expiring certificates, old backups, full disk, stopped services; ⏎ jumps to the fix"),
-                     ("F5  R", "refresh the current section"),
-                     ("F9", $"next colour theme ({string.Join(", ", Theme.Palettes.Select(p => p.Name))})"),
-                     ("F10  q", "quit"),
-                     ("PgUp PgDn", "scroll long sections (health, certificates, logs)"),
-                     ("Ctrl+C", "stops a running log follow, not the installer"),
-                     ("mouse", "click sections, rows, actions and F-keys; wheel scrolls; rows light up on hover"),
-                 })
-            t.AddRow($"[bold]{Markup.Escape(k)}[/]", Markup.Escape(v));
-        return new Panel(new Rows(
-                t,
-                new Markup("[grey]FEATHERCLI_THEME=<name> picks a theme for one run · FEATHERCLI_NO_MOUSE=1 keeps your terminal's own text selection · FEATHERCLI_NO_ANIMATION=1 stops the colour drift.[/]"),
-                new Text(""),
-                new Markup($"[grey]Everything is logged to {Markup.Escape(InstallLog.Path)}. install.bash stays the supported installer while this one is experimental.[/]")))
-            .Header($" {Theme.GradientText("Keys", Phase(50), bold: true)} [grey]any key closes[/] ")
+        ("↑ ↓  j k", "move between sections, list rows or actions"),
+        ("⏎  →  tab", "go into a section: its list, then its actions"),
+        ("letters", "run an action directly (the key cap left of each action)"),
+        ("1 … 9, 0", "jump to a section"),
+        ("esc  ←", "back out; esc on the sections quits"),
+        ("?  F1", "help for the section you are in, and this list of keys"),
+        ("F2  /  :  Ctrl+K", "search every section and action, then ⏎ to run it"),
+        ("F3", "activity: what ran, the result and how long it took"),
+        ("F4", "alerts: expiring certificates, old backups, full disk, stopped services, updates; ⏎ runs the fix"),
+        ("F5  R", "refresh the current section"),
+        ("F9", "next colour theme"),
+        ("F10  q", "quit"),
+        ("PgUp PgDn", "scroll long sections (health, certificates, logs)"),
+        ("Ctrl+C", "stops a running log follow, not the installer"),
+        ("mouse", "click sections, rows, actions and F-keys; wheel scrolls; rows light up on hover"),
+    };
+
+    private (TuiAction?, bool) HelpKey(ConsoleKeyInfo key)
+    {
+        var page = Math.Max(1, _helpView - 2);
+        switch (key.Key)
+        {
+            case ConsoleKey.Tab or ConsoleKey.LeftArrow or ConsoleKey.RightArrow:
+                _helpTab ^= 1;
+                _helpScroll = 0;
+                return (null, false);
+            case ConsoleKey.UpArrow or ConsoleKey.K: _helpScroll--; break;
+            case ConsoleKey.DownArrow or ConsoleKey.J: _helpScroll++; break;
+            case ConsoleKey.PageUp: _helpScroll -= page; break;
+            case ConsoleKey.PageDown or ConsoleKey.Spacebar: _helpScroll += page; break;
+            case ConsoleKey.Home: _helpScroll = 0; break;
+            case ConsoleKey.End: _helpScroll = int.MaxValue / 2; break;
+            case ConsoleKey.Escape or ConsoleKey.Q or ConsoleKey.Enter or ConsoleKey.Backspace:
+                _overlay = Overlay.None;
+                return (null, false);
+            default:
+                if (key.KeyChar == '?')
+                {
+                    _overlay = Overlay.None;
+                    return (null, false);
+                }
+                if (FKeys.Any(f => f.Key == key.Key)) return FKey(key.Key);
+                // Read about an action, then press its letter to run it.
+                if (_helpTab == 0 && char.IsLetter(key.KeyChar)
+                    && Current.Actions.FirstOrDefault(a => char.ToLowerInvariant(a.Key) == char.ToLowerInvariant(key.KeyChar)) is { } action)
+                {
+                    _overlay = Overlay.None;
+                    return (action, false);
+                }
+                return (null, false);
+        }
+        _helpScroll = Math.Clamp(_helpScroll, 0, Math.Max(0, _helpTotal - _helpView));
+        return (null, false);
+    }
+
+    /// <summary>
+    /// The ? overlay: what the current section is for and what each of its actions does (tab 1), or every key (tab 2).
+    /// Lines are wrapped here so scrolling can count them.
+    /// </summary>
+    private IRenderable Help(RenderContext ctx)
+    {
+        var width = Math.Max(30, ctx.Width - 4);
+        var lines = _helpTab == 0 ? SectionHelp(Current, width) : KeysHelp(width);
+        _helpView = Math.Max(3, ctx.Height - 2);
+        _helpTotal = lines.Count;
+        _helpScroll = Math.Clamp(_helpScroll, 0, Math.Max(0, _helpTotal - _helpView));
+
+        var tabs = new[] { $"{Current.Icon} This section", "⌨ Keys" }
+            .Select((t, i) => i == _helpTab ? Theme.Fill(Theme.Accent, Markup.Escape($" {t} ")) : $"[grey] {Markup.Escape(t)} [/]");
+        var position = _helpTotal <= _helpView ? "" : $"{_helpScroll + 1}–{Math.Min(_helpTotal, _helpScroll + _helpView)} of {_helpTotal}{(_helpScroll + _helpView < _helpTotal ? " ↓" : "")}";
+        var head = string.Join(" ", tabs);
+        var gap = Math.Max(1, width - Markup.Remove(head).Length - position.Length);
+        var rows = new List<IRenderable> { new Markup($"{head}{new string(' ', gap)}[grey]{position}[/]") };
+        // An empty Markup takes no row at all; a space keeps the line count right.
+        rows.AddRange(lines.Skip(_helpScroll).Take(_helpView).Select(l => new Markup(l.Length == 0 ? " " : l)));
+        for (var i = Math.Min(_helpView, _helpTotal - _helpScroll); i < _helpView; i++) rows.Add(new Markup(" "));
+        rows.Add(new Markup(_helpTab == 0
+            ? "[grey]↑↓ PgUp PgDn scroll · tab all keys · a letter runs that action · esc closes[/]"
+            : "[grey]↑↓ PgUp PgDn scroll · tab this section · esc closes[/]"));
+        return new Panel(new Rows(rows))
+            .Header($" {Theme.GradientText("? Help", Phase(50), bold: true)} [grey]{Markup.Escape(Current.Title)}[/] ")
             .Border(BoxBorder.Rounded).BorderStyle(new Style(Theme.Accent)).Padding(1, 0).Expand();
+    }
+
+    private static List<string> SectionHelp(TuiPage page, int width)
+    {
+        var lines = new List<string> { "" };
+        var title = $"{page.Icon} {page.Title}";
+        lines.Add($"[bold]{Markup.Escape(title)}[/]{(page.Subtitle.Length > 0 && title.Length + page.Subtitle.Length + 3 < width ? $"  [grey]{Markup.Escape(page.Subtitle)}[/]" : "")}");
+        var about = HelpText.About(page.Title);
+        if (about.Length > 0) lines.AddRange(MarkdownText.Render(about, width));
+        lines.Add("");
+
+        var actions = page.Actions;
+        if (actions.Count == 0)
+        {
+            lines.Add("[grey]Nothing to do here right now.[/]");
+            return lines;
+        }
+        lines.Add($"[{Theme.Hex(Theme.Dim(Theme.Accent, 0.5))}]{new string('─', width)}[/]");
+        if (page.ItemCount > 0) lines.Add("[grey]Actions work on the row selected in the list; ↑↓ there picks another.[/]");
+        lines.Add("");
+        foreach (var a in actions)
+        {
+            var color = a.Danger ? Theme.Bad : Theme.Accent;
+            var label = a.Label.Length > width - 6 ? a.Label[..(width - 7)] + "…" : a.Label;
+            lines.Add($"{Draw.Cap(char.ToLowerInvariant(a.Key).ToString(), color)} [bold]{Markup.Escape(label)}[/]");
+            var text = HelpText.Action(page.Title, a) ?? a.Hint ?? "";
+            if (text.Length > 0) lines.AddRange(MarkdownText.Render(text, width - 4).Select(l => "    " + l));
+            var tags = new List<string>();
+            if (a.Danger) tags.Add($"[{Theme.Hex(Theme.Bad)}]⚠ changes or removes data, asks first[/]");
+            if (a.Quick) tags.Add("[grey]runs right away[/]");
+            if (HelpText.Action(page.Title, a) != null && a.Hint != null && a.Hint.Length < width - 10) tags.Add($"[grey]{Markup.Escape(a.Hint)}[/]");
+            if (tags.Count > 0) lines.Add("    " + string.Join("[grey] · [/]", tags));
+            lines.Add("");
+        }
+        return lines;
+    }
+
+    private static List<string> KeysHelp(int width)
+    {
+        var lines = new List<string> { "" };
+        const int keyWidth = 18;
+        foreach (var (k, v) in KeyRows)
+        {
+            var desc = MarkdownText.Render(v, Math.Max(20, width - keyWidth - 1));
+            for (var i = 0; i < desc.Count; i++)
+                lines.Add(i == 0 ? $"[bold]{Markup.Escape(k.PadRight(keyWidth))}[/] {desc[i]}" : new string(' ', keyWidth + 1) + desc[i]);
+        }
+        lines.Add("");
+        lines.Add($"[grey]Themes: {Markup.Escape(string.Join(", ", Theme.Palettes.Select(p => p.Name)))}.[/]");
+        foreach (var note in new[]
+                 {
+                     "FEATHERCLI_THEME=<name> picks a theme for one run · FEATHERCLI_NO_MOUSE=1 keeps your terminal's own text selection · FEATHERCLI_NO_ANIMATION=1 stops the colour drift.",
+                     $"Everything is logged to {InstallLog.Path}. install.bash stays the supported installer while this one is experimental.",
+                 })
+            lines.AddRange(MarkdownText.Render(note, width).Select(l => $"[grey]{Markup.Escape(Markup.Remove(l))}[/]"));
+        return lines;
     }
 }

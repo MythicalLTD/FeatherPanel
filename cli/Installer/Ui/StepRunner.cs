@@ -18,6 +18,9 @@ public sealed class InstallStep(string title, Func<StepContext, Task> run)
     public StepState State { get; internal set; } = StepState.Pending;
     public string? Note { get; internal set; }
     public TimeSpan Elapsed { get; internal set; }
+
+    /// <summary>How far the running step is (0–1), when it can tell. Moves the progress bar inside a long step.</summary>
+    public double? Fraction { get; internal set; }
     internal Stopwatch? Timer { get; set; }
 }
 
@@ -39,6 +42,9 @@ public sealed class StepContext
 
     /// <summary>Short status shown next to the step title (e.g. "pulling 3/5 images").</summary>
     public void Note(string note) => _step.Note = note;
+
+    /// <summary>Progress inside this step, 0–1. The bar fills between this step's start and end.</summary>
+    public void Progress(double fraction) => _step.Fraction = Math.Clamp(double.IsFinite(fraction) ? fraction : 0, 0, 1);
 
     public void Warn(string message)
     {
@@ -197,7 +203,7 @@ public sealed class StepRunner
         var rows = new List<IRenderable>
         {
             new Text(""),
-            new Markup(ProgressBar(finished, _steps.Count, inner - 15, failed)),
+            new Markup(ProgressBar(finished + (running?.Fraction ?? 0), finished, _steps.Count, inner - 15, failed)),
             new Text(""),
         };
 
@@ -226,7 +232,7 @@ public sealed class StepRunner
             var time = step.State switch
             {
                 StepState.Pending => "",
-                StepState.Running => $"[bold]{Format(elapsed)}[/]",
+                StepState.Running => step.Fraction is { } f ? $"[grey]{(int)(f * 100),3}%[/]  [bold]{Format(elapsed)}[/]" : $"[bold]{Format(elapsed)}[/]",
                 StepState.Skipped => "[grey]skipped[/]",
                 _ => $"[grey]{Format(elapsed)}[/]",
             };
@@ -270,10 +276,10 @@ public sealed class StepRunner
         };
     }
 
-    private string ProgressBar(int done, int total, int width, bool failed)
+    private string ProgressBar(double progress, int done, int total, int width, bool failed)
     {
         width = Math.Clamp(width, 10, 90);
-        var ratio = total == 0 ? 1 : (double)done / total;
+        var ratio = total == 0 ? 1 : Math.Clamp(progress / total, 0, 1);
         var filled = (int)Math.Round(ratio * width);
         var sb = new System.Text.StringBuilder();
         for (var i = 0; i < width; i++)
@@ -316,7 +322,7 @@ public sealed class StepRunner
         {
             var skipped = _steps.Count(s => s.State == StepState.Skipped);
             var extra = (skipped > 0 ? $" · {skipped} skipped" : "") + (Warnings.Count > 0 ? $" · {Warnings.Count} warning{(Warnings.Count == 1 ? "" : "s")}" : "");
-            AnsiConsole.MarkupLine($"  [bold black on {Theme.Hex(Warnings.Count > 0 ? Theme.Warn : Theme.Good)}] {(Warnings.Count > 0 ? "⚠" : "✓")} done [/] [bold]{Markup.Escape(_title)}[/] [grey]in {Format(_clock.Elapsed)} · {_steps.Count} steps{extra}[/]");
+            AnsiConsole.MarkupLine($"  {Theme.Fill(Warnings.Count > 0 ? Theme.Warn : Theme.Good, $" {(Warnings.Count > 0 ? "⚠" : "✓")} done ")} [bold]{Markup.Escape(_title)}[/] [grey]in {Format(_clock.Elapsed)} · {_steps.Count} steps{extra}[/]");
         }
 
         foreach (var w in Warnings)

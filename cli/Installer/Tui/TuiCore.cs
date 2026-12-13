@@ -84,8 +84,8 @@ public abstract class TuiPage(AppState app)
         new Markup($"[{Theme.Hex(Theme.At(ctx.Frame / 25.0))}]{Theme.SpinnerFrames[ctx.Frame % Theme.SpinnerFrames.Length]}[/] [grey]{Markup.Escape(what)}…[/]");
 }
 
-/// <summary>Something that needs attention, and the section where it can be fixed.</summary>
-public sealed record Alert(Badge Level, string Text, string Section);
+/// <summary>Something that needs attention, the section where it can be fixed, and optionally the action that fixes it.</summary>
+public sealed record Alert(Badge Level, string Text, string Section, TuiAction? Fix = null);
 
 /// <summary>A rolling window of samples for sparklines; newest last.</summary>
 public sealed class History(int capacity = 160)
@@ -197,11 +197,11 @@ public static class Draw
 
     /// <summary>A key cap: the key on an accent block, e.g. for F-key bars and shortcuts.</summary>
     public static string Cap(string key, Color? color = null) =>
-        $"[bold black on {Theme.Hex(color ?? Theme.Accent)}] {Markup.Escape(key)} [/]";
+        Theme.Fill(color ?? Theme.Accent, $" {Markup.Escape(key)} ");
 
     /// <summary>A small rounded-looking label on a coloured background.</summary>
     public static string Pill(string text, Color color) =>
-        $"[bold black on {Theme.Hex(color)}] {Markup.Escape(text)} [/]";
+        Theme.Fill(color, $" {Markup.Escape(text)} ");
 
     public static string Dot(Badge b, int frame) => b switch
     {

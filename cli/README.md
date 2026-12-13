@@ -70,7 +70,7 @@ migrations, the remote database host, settings, a health check and the install l
 back, `R` to refresh, `?` for help, `q` to quit. It needs a terminal of at least 70×21.
 
 ```bash
-sudo feathercli install            # control center
+sudo feathercli install            # control center (also: feathercli installer | i | tui)
 sudo feathercli install --classic  # plain menus instead of the full-screen UI
 sudo feathercli install doctor     # check whether this server is ready
 sudo feathercli install panel      # Docker panel + Nginx/Apache/Cloudflare Tunnel + Let's Encrypt
@@ -84,6 +84,10 @@ sudo feathercli install certs      # list, issue, renew, check and delete certif
 sudo feathercli install backup     # panel backup + retention (what the backup timer runs)
 sudo feathercli install support    # upload install.log for support, secrets removed
 ```
+
+Short names work for every subcommand: `panel`/`fp`, `wings`/`wing`/`node`, `certs`/`cert`/`ssl`, `doctor`/`check`,
+`setup`/`oobe`/`wizard`, `dbhost`/`db`/`database`, `update`/`upgrade`, `quilld`/`quill`, `backup`/`backups`.
+For example `sudo feathercli i db` or `sudo feathercli installer ssl`. Tab completion knows them.
 
 From the bash installer, which installs FeatherCLI from the APT repository (or the GitHub binary without APT) and then starts `feathercli install`:
 
@@ -100,7 +104,7 @@ installs FeatherCLI and starts `feathercli install`.
 ### Daemons, terms and mouse
 
 - `feathercli install quilld | proxy | nest | tail` install FeatherQuilld, FeatherProxy (WireGuard network between Wings nodes), FeatherNest (an isolated database container per server) and FeatherTail from the MythicalSystems apt repository. `--only` skips the setup step. Unattended: `FP_PROXY_CONFIG=/path/config.yml`, `FP_NEST_PUBLIC_HOST=db.example.com`, `FP_<NAME>_CHANNEL=stable|nightly`.
-- Before the first install the installer asks you to accept the [Terms of Service](https://www.mythicalsystems.org/terms), [Privacy Policy](https://www.mythicalsystems.org/privacy), [EULA](https://www.mythicalsystems.org/eula) and the [FeatherPanel license (AGPL-3.0)](https://github.com/MythicalLTD/FeatherPanel/blob/main/LICENSE), once per server. Without a terminal set `FP_ACCEPT_TERMS=yes` (answers file: `accept_terms: yes`).
+- Before the first install the installer asks you to accept the [Terms of Service](https://www.mythicalsystems.org/terms), [Privacy Policy](https://www.mythicalsystems.org/privacy), [EULA](https://www.mythicalsystems.org/eula) and the [FeatherPanel license (AGPL-3.0)](https://github.com/MythicalLTD/FeatherPanel/blob/main/LICENSE), once per server. Pick **Read them here** to read all four inside the terminal: they are fetched live (the legal pages as Markdown through Inertia's JSON partial reload, the license from GitHub), with ↑↓/PgUp/PgDn/Home/End or the mouse wheel to scroll, ←→ or `1`–`4` to switch documents and `q` to go back. The decision is remembered in `~/.config/feathercli/terms-accepted` as well as `.featherpanel.conf` (uninstall keeps both), so you are not asked again. Settings → `t` opens the same reader any time. Without a terminal set `FP_ACCEPT_TERMS=yes` (answers file: `accept_terms: yes`).
 - The control center and the prompts take mouse clicks: sections, list rows, actions and buttons; the wheel scrolls and rows light up on hover. Hold Shift to select text, or set `FEATHERCLI_NO_MOUSE=1`.
 
 ### Control center keys
@@ -109,10 +113,10 @@ installs FeatherCLI and starts `feathercli install`.
 
 | Key | Does |
 | --- | --- |
-| `F1` or `?` | all keys |
+| `?` or `F1` | help for the section you are in: what it is for and what every action does (press an action's letter to run it); `tab` switches to the list of all keys |
 | `F2`, `/`, `:` or `Ctrl+K` | search every section and action (fuzzy), `⏎` runs the result |
 | `F3` | activity: what ran from the dashboard, the result and how long it took |
-| `F4` | alerts: expiring or expired certificates, old or missing backups, a nearly full disk, stopped services. `⏎` opens the section; `d` hides them for this session |
+| `F4` | alerts: expiring or expired certificates, a newer FeatherPanel release, old or missing backups, a nearly full disk, stopped services. Alerts marked ⚡ have a fix: `⏎` runs it (renew the certificates, update, back up, start Wings or the containers); `g` or `→` opens the section; `d` hides them for this session |
 | `F5` or `R` | refresh |
 | `F9` | next colour theme: feather, aurora, sunset, rose, phosphor, mono. Saved as `TUI_THEME` in `.featherpanel.conf`; `FEATHERCLI_THEME=<name>` overrides it for one run |
 | `F10` or `q` | quit |
@@ -142,6 +146,19 @@ After `install panel` finishes, the installer offers a short setup in the termin
 change it), backs up first when `BACKUP_BEFORE_UPDATE=yes` (`--backup` / `--no-backup` to override), refreshes
 `docker-compose.yml`, pulls and recreates the stack. If the new containers don't come up, the previous images are
 started again and pinned in `docker-compose.rollback.yml` until the next successful update.
+
+Before a stable update it shows what the update brings: the running version (from the panel's public settings),
+the newest release and a summary of every release in between, with the full changelog one key away in the terminal
+reader. The changelog comes from [mythicalsystems.org/changelogs](https://www.mythicalsystems.org/changelogs)
+(GitHub releases as a fallback). Panel → `n` "What's new" opens it any time, and the Overview flags a newer release
+(red when it carries security fixes).
+
+### Certificates
+
+Expired certificates, and ones expiring within 14 days, raise an alert. Overview → `r`, Certificates → `e` or `⏎` on
+the alert renews all of them in one go: it first shows where each domain points (here, elsewhere, behind a proxy or no
+DNS record, the usual reason a renewal fails), renews them one by one so one dead domain doesn't stop the rest, and
+then offers to delete the ones that still fail.
 
 Settings → Automatic updates / Scheduled backups in the control center install systemd timers
 (`featherpanel-auto-update.timer`, `featherpanel-auto-backup.timer`). Scheduled backups keep the newest

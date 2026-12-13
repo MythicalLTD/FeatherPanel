@@ -97,6 +97,26 @@ public static class CertificateService
     // ---- remote check ----------------------------------------------------------------------
 
     /// <summary>Connects to host:port over TLS and reports the served certificate and any trust problems.</summary>
+    /// <summary>Certificates renewal should look at: expired, or expiring within <see cref="DueDays"/>. Soonest first.</summary>
+    public const int DueDays = 14;
+
+    public static IReadOnlyList<CertInfo> Due(IEnumerable<CertInfo> certs) =>
+        certs.Where(c => c.DaysLeft <= DueDays).OrderBy(c => c.NotAfter).ToList();
+
+    /// <summary>A host's addresses, or none when it doesn't resolve (within 5 s).</summary>
+    public static async Task<IReadOnlyList<string>> ResolveAsync(string host)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            return (await Dns.GetHostAddressesAsync(host.TrimStart('*', '.'), cts.Token)).Select(a => a.ToString()).ToList();
+        }
+        catch (Exception ex) when (ex is SocketException or OperationCanceledException or ArgumentException)
+        {
+            return Array.Empty<string>();
+        }
+    }
+
     public static async Task<RemoteCertCheck> CheckRemoteAsync(string host, int port = 443)
     {
         SslPolicyErrors errors = SslPolicyErrors.None;

@@ -38,6 +38,8 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
     private DateTime _panelRefresh = DateTime.MinValue;
     private PanelDb.Counts? _counts;
     private string? _panelVersion, _panelName;
+    private IReadOnlyList<PanelRelease> _releases = Array.Empty<PanelRelease>();
+    private bool _devImages;
     private readonly Dictionary<string, History> _containerCpu = new();
 
     /// <summary>Samples every refresh (2 s), so the charts cover the last ~5 minutes. The sidebar reads them too.</summary>
@@ -95,6 +97,8 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
             {
                 // The API is still booting; keep what we had.
             }
+            _devImages = DockerPanelService.ComposeUsesDev();
+            if (!_devImages) _releases = await ChangelogService.ReleasesAsync(); // cached for an hour, never throws on network errors
         }
         _wings = WingsService.IsInstalled;
         _wingsActive = _wings && await Shell.ServiceActiveAsync("featherwings");
@@ -131,25 +135,60 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
             }
             if (h.MemTotalMb > 0 && 100.0 * h.MemUsedMb / h.MemTotalMb >= 95) list.Add(new Alert(Badge.Warn, "Memory almost full", "Health"));
 
+            var renew = RenewAction;
             var expired = _certs.Where(c => c.DaysLeft < 0).OrderByDescending(c => c.NotAfter).ToList();
-            if (expired.Count == 1) list.Add(new Alert(Badge.Bad, $"Certificate {expired[0].Name} expired {-expired[0].DaysLeft}d ago", "Certificates"));
-            else if (expired.Count > 1) list.Add(new Alert(Badge.Bad, $"{expired.Count} certificates expired ({string.Join(", ", expired.Take(2).Select(c => c.Name))}{(expired.Count > 2 ? ", …" : "")})", "Certificates"));
-            foreach (var c in _certs.Where(c => c.DaysLeft is >= 0 and <= 14).OrderBy(c => c.DaysLeft))
-                list.Add(new Alert(c.DaysLeft <= 3 ? Badge.Bad : Badge.Warn, $"Certificate {c.Name} expires in {c.DaysLeft}d", "Certificates"));
+            if (expired.Count == 1) list.Add(new Alert(Badge.Bad, $"Certificate {expired[0].Name} expired {-expired[0].DaysLeft}d ago", "Certificates", renew));
+            else if (expired.Count > 1) list.Add(new Alert(Badge.Bad, $"{expired.Count} certificates expired ({string.Join(", ", expired.Take(2).Select(c => c.Name))}{(expired.Count > 2 ? ", …" : "")})", "Certificates", renew));
+            foreach (var c in _certs.Where(c => c.DaysLeft is >= 0 and <= CertificateService.DueDays).OrderBy(c => c.DaysLeft))
+                list.Add(new Alert(c.DaysLeft <= 3 ? Badge.Bad : Badge.Warn, $"Certificate {c.Name} expires in {c.DaysLeft}d", "Certificates", renew));
+            if (UpdateAvailable is { } upd)
+                list.Add(new Alert(upd.Security ? Badge.Bad : Badge.Warn,
+                    $"FeatherPanel {upd.Latest} is out (this server runs {ChangelogService.Display(_panelVersion!)}){(upd.Security ? " · security fixes" : "")}", "Panel",
+                    new TuiAction('u', $"Update to {upd.Latest}", () => Ops.UpdatePanelAsync(App))));
 
             if (PanelInstalled)
             {
-                if (_lastBackup == null) list.Add(new Alert(Badge.Warn, "No panel backup yet", "Backups"));
+                var backup = new TuiAction('b', "Back up panel now", () => Ops.PanelArchiveAsync(ArchiveKind.Backup));
+                if (_lastBackup == null) list.Add(new Alert(Badge.Warn, "No panel backup yet", "Backups", backup));
                 else if (DateTime.Now - _lastBackup.Created > TimeSpan.FromDays(7))
-                    list.Add(new Alert(Badge.Warn, $"Last panel backup is {(int)(DateTime.Now - _lastBackup.Created).TotalDays} days old", "Backups"));
+                    list.Add(new Alert(Badge.Warn, $"Last panel backup is {(int)(DateTime.Now - _lastBackup.Created).TotalDays} days old", "Backups", backup));
                 var down = _containers.Where(c => c.State != "running").Select(c => c.Service).ToList();
                 if (down.Count > 0 && SourceInstallService.Mode() != "source")
-                    list.Add(new Alert(Badge.Bad, $"Panel container{(down.Count > 1 ? "s" : "")} down: {string.Join(", ", down)}", "Services"));
+                    list.Add(new Alert(Badge.Bad, $"Panel container{(down.Count > 1 ? "s" : "")} down: {string.Join(", ", down)}", "Services",
+                        new TuiAction('s', "Start the panel containers", () => Ops.ComposeAsync("up"))));
             }
-            if (_wings && !_wingsActive) list.Add(new Alert(Badge.Bad, "Wings is stopped", "Daemons"));
+            if (_wings && !_wingsActive)
+                list.Add(new Alert(Badge.Bad, "Wings is stopped", "Daemons",
+                    new TuiAction('r', "Start Wings", () => Shell.RunAsync("systemctl", new[] { "start", "featherwings" }))));
+            if (!PanelInstalled && HostIntegrationService.UpdaterInstalled)
+                list.Add(new Alert(Badge.Warn, "Host updater still installed without a panel; Panel → Remove leftovers", "Panel"));
             foreach (var u in _units.Where(u => u.State == "failed"))
                 list.Add(new Alert(Badge.Bad, $"{u.ShortName} failed", "Services"));
             return list.OrderBy(a => a.Level == Badge.Bad ? 0 : 1).ToList();
+        }
+    }
+
+    /// <summary>Renews every expired or soon-expiring certificate; shown on the overview and as the alerts' fix.</summary>
+    private TuiAction RenewAction
+    {
+        get
+        {
+            var due = CertificateService.Due(_certs);
+            var expired = due.Count(c => c.DaysLeft < 0);
+            return new TuiAction('r', due.Count == 1 ? $"Renew {due[0].Name}" : $"Renew {due.Count} certificates",
+                CertificateFlow.RenewDueAsync, expired > 0 ? $"{expired} expired" : "expiring soon");
+        }
+    }
+
+    /// <summary>The newest stable release when it is newer than the running docker panel (not on dev images).</summary>
+    public (string Latest, bool Security)? UpdateAvailable
+    {
+        get
+        {
+            if (_devImages || _panelVersion == null || _releases.Count == 0 || !DockerPanelService.IsInstalled) return null;
+            var newer = ChangelogService.Newer(_releases, _panelVersion);
+            if (newer.Count == 0 || ChangelogService.Key(_panelVersion) == null) return null;
+            return (_releases[0].Version, newer.Any(r => r.Security));
         }
     }
 
@@ -265,6 +304,7 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
         var name = _panelName ?? _counts?.AppName ?? "FeatherPanel";
         var header = $" {Theme.GradientText(name, ctx.Frame / 90.0, bold: true)}" +
                      (_panelVersion != null ? $" [grey]v{Markup.Escape(_panelVersion)}[/]" : "") +
+                     (UpdateAvailable is { } upd ? $" [{Theme.Hex(upd.Security ? Theme.Bad : Theme.Warn)}]→ {Markup.Escape(upd.Latest)} available[/]" : "") +
                      (_counts?.AppUrl is { } url ? $" [grey]· {Markup.Escape(Draw.Clip(url.Replace("https://", "").Replace("http://", ""), 40))}[/]" : "") + " ";
         return new Panel(new Rows(rows)).Header(header)
             .Border(BoxBorder.Rounded).BorderStyle(new Style(Badge == Badge.Good ? Theme.Dim(Theme.Accent, 0.5) : Badge == Badge.Warn ? Theme.Warn : Theme.Bad))
@@ -380,11 +420,12 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
             var list = new List<TuiAction>();
             if (NextStep is { } next) list.Add(new('g', $"Next: {next.Label}", next.Run, next.Hint));
             list.Add(PanelInstalled
-                ? new('u', "Update panel", () => Ops.UpdatePanelAsync(App))
+                ? new('u', UpdateAvailable is { } upd ? $"Update panel to {upd.Latest}" : "Update panel", () => Ops.UpdatePanelAsync(App), UpdateAvailable is { Security: true } ? "security fixes" : null)
                 : new('i', "Install panel", () => Ops.InstallPanelAsync(App), "docker or source"));
             list.Add(new('w', WingsService.IsInstalled ? "Wings setup wizard" : "Install Wings", () => WingsService.IsInstalled
                 ? WingsFlow.ConfigureAsync(null)
                 : WingsFlow.InstallAsync(App.System, App.Options, configure: true)));
+            if (CertificateService.Due(_certs).Count > 0) list.Add(RenewAction);
             list.Add(new('b', "Back up panel now", () => Ops.PanelArchiveAsync(ArchiveKind.Backup)));
             list.Add(new('h', "Health check", () => SystemFlow.DoctorAsync(App.System, App.Config)));
             list.Add(new('x', "Classic bash installer", () => BashBridge.RunInteractiveAsync(null, null), "install.bash"));
@@ -464,11 +505,29 @@ public sealed class PanelPage(AppState app) : TuiPage(app)
         get
         {
             if (_mode == "unknown")
-                return new List<TuiAction>
+            {
+                var none = new List<TuiAction>
                 {
                     new('i', "Install FeatherPanel", () => Ops.InstallPanelAsync(App)),
                     new('m', "Import migration package", () => Ops.PanelRestoreAsync(App, import: true)),
                 };
+                if (HostIntegrationService.UpdaterInstalled || File.Exists(HostIntegrationService.PanelCommand))
+                    none.Add(new('r', "Remove leftovers of the old install", () => new StepRunner("Cleaning up", new[]
+                    {
+                        new InstallStep("Remove host updater service", async c =>
+                        {
+                            if (!HostIntegrationService.UpdaterInstalled) StepContext.Skip("not installed");
+                            await HostIntegrationService.RemoveUpdaterAsync(c.Log);
+                        }),
+                        new InstallStep("Remove 'featherpanel' command", c =>
+                        {
+                            if (!File.Exists(HostIntegrationService.PanelCommand)) StepContext.Skip("not there");
+                            File.Delete(HostIntegrationService.PanelCommand);
+                            return Task.CompletedTask;
+                        }),
+                    }).RunAsync(), "updater service, featherpanel command"));
+                return none;
+            }
             var list = new List<TuiAction> { new('u', "Update", () => Ops.UpdatePanelAsync(App)) };
             if (_mode == "docker")
             {
@@ -476,6 +535,7 @@ public sealed class PanelPage(AppState app) : TuiPage(app)
                 list.Add(new('r', "Restart", () => Ops.ComposeAsync("restart")) { Quick = true });
                 list.Add(new('t', "Stop", () => Ops.ComposeAsync("stop")) { Quick = true });
                 list.Add(new('l', "Follow logs", () => Ops.FollowAsync("docker", "compose", "-f", InstallerPaths.ComposeFile, "logs", "-f", "--tail", "200"), "Ctrl+C to return") { Quick = true });
+                list.Add(new('n', "What's new", () => ChangelogFlow.ShowAsync(App.Config), "changelog since your version") { Quick = true });
                 list.Add(new('o', "First-run setup", async () => await OobeFlow.RunAsync(App.Config, null), "admin, name, features"));
                 list.Add(new('c', "Repair / reinstall", () => PanelFlow.InstallAsync(App.System, App.Options, App.Config, null)));
                 list.Add(new('h', "Host updater + command", () => new StepRunner("Host integration", new[]

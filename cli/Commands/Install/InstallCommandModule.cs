@@ -35,23 +35,24 @@ public class InstallCommandModule : ICommandModule
     public Command CreateCommand(IServiceProvider serviceProvider)
     {
         var command = new Command(Name, Description);
+        foreach (var alias in Aliases) command.AddAlias(alias);
         foreach (var opt in new Option[] { _skipOs, _skipVirt, _skipUpdate, _forceArm, _noAnim, _yes, _classic, _dev, _devBranch, _devSha,
                      _skipInstallCheck, _systemCleanup, _only, _unattended, _stable, _backup, _noBackup, _answers })
             command.AddGlobalOption(opt);
 
         command.SetHandler(ctx => Run(ctx, InstallTarget.Menu));
-        command.AddCommand(Sub("panel", "Install FeatherPanel (Docker)", InstallTarget.Panel));
-        command.AddCommand(Sub("wings", "Install FeatherWings", InstallTarget.Wings));
-        command.AddCommand(Sub("certs", "Manage TLS certificates (Let's Encrypt and self-signed)", InstallTarget.Certificates));
-        command.AddCommand(Sub("doctor", "Check whether this server is ready for FeatherPanel", InstallTarget.Doctor));
-        command.AddCommand(Sub("setup", "First-run setup: admin account, panel name, features", InstallTarget.Setup));
-        command.AddCommand(Sub("dbhost", "Run a database host for game servers (MariaDB, MySQL, PostgreSQL, MongoDB, ClickHouse, Redis)", InstallTarget.DatabaseHost));
-        command.AddCommand(Sub("update", "Update the panel (backup, pull, recreate; rolls back if it fails)", InstallTarget.Update));
-        command.AddCommand(Sub("quilld", "Install FeatherQuilld (web hosting daemon)", InstallTarget.Quilld));
+        command.AddCommand(Sub("panel", "Install FeatherPanel (Docker)", InstallTarget.Panel, "fp"));
+        command.AddCommand(Sub("wings", "Install FeatherWings", InstallTarget.Wings, "wing", "node"));
+        command.AddCommand(Sub("certs", "Manage TLS certificates (Let's Encrypt and self-signed)", InstallTarget.Certificates, "cert", "ssl"));
+        command.AddCommand(Sub("doctor", "Check whether this server is ready for FeatherPanel", InstallTarget.Doctor, "check"));
+        command.AddCommand(Sub("setup", "First-run setup: admin account, panel name, features", InstallTarget.Setup, "oobe", "wizard"));
+        command.AddCommand(Sub("dbhost", "Run a database host for game servers (MariaDB, MySQL, PostgreSQL, MongoDB, ClickHouse, Redis)", InstallTarget.DatabaseHost, "db", "database"));
+        command.AddCommand(Sub("update", "Update the panel (backup, pull, recreate; rolls back if it fails)", InstallTarget.Update, "upgrade"));
+        command.AddCommand(Sub("quilld", "Install FeatherQuilld (web hosting daemon)", InstallTarget.Quilld, "quill"));
         command.AddCommand(Sub("tail", "Install FeatherTail on this Proxmox VE node", InstallTarget.Tail));
         command.AddCommand(Sub("nest", "Install FeatherNest (isolated database instances per server)", InstallTarget.Nest));
         command.AddCommand(Sub("proxy", "Install FeatherProxy (private network between Wings nodes)", InstallTarget.Proxy));
-        command.AddCommand(Sub("backup", "Create a panel backup (and apply the retention policy)", InstallTarget.Backup));
+        command.AddCommand(Sub("backup", "Create a panel backup (and apply the retention policy)", InstallTarget.Backup, "backups"));
         command.AddCommand(UpdaterCommand());
         command.AddCommand(Sub("support", "Upload the install log (secrets removed) and show support options", InstallTarget.Support));
         return command;
@@ -99,9 +100,13 @@ public class InstallCommandModule : ICommandModule
         return true;
     }
 
-    private Command Sub(string name, string description, InstallTarget target)
+    /// <summary>Other names for `install` itself: `feathercli installer`, `feathercli i`, `feathercli tui` …</summary>
+    public static readonly string[] Aliases = { "installer", "i", "tui" };
+
+    private Command Sub(string name, string description, InstallTarget target, params string[] aliases)
     {
         var sub = new Command(name, description);
+        foreach (var alias in aliases) sub.AddAlias(alias);
         sub.SetHandler(ctx => Run(ctx, target));
         return sub;
     }

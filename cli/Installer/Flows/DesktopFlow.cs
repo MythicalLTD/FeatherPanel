@@ -121,7 +121,7 @@ public static class DesktopFlow
                 {
                     new InstallStep("Create backup", async ctx =>
                     {
-                        var path = await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note);
+                        var path = await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note, ctx.Progress);
                         ctx.Info($"Saved {path}");
                     }),
                 }).RunAsync();
@@ -238,7 +238,7 @@ public static class DesktopFlow
         Dictionary<string, string>? snapshot = null;
         var steps = new List<InstallStep>();
         if (backup)
-            steps.Add(new InstallStep("Back up", async ctx => ctx.Note(Path.GetFileName(await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note)))));
+            steps.Add(new InstallStep("Back up", async ctx => ctx.Note(Path.GetFileName(await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note, ctx.Progress)))));
         steps.Add(new InstallStep("Remember running images", async _ => snapshot = await DockerPanelService.SnapshotImagesAsync()) { Optional = true });
         steps.Add(new InstallStep("Refresh docker-compose.yml", async ctx =>
         {
@@ -287,7 +287,7 @@ public static class DesktopFlow
         var config = !File.Exists(InstallerPaths.ComposeFile) || Ask.Confirm("Also restore docker-compose.yml and .env from the archive?", false);
         await new StepRunner("Restoring", new[]
         {
-            new InstallStep("Restore volumes and start", ctx => PanelBackupService.RestoreAsync(path, config, ctx.Log, ctx.Note)),
+            new InstallStep("Restore volumes and start", ctx => PanelBackupService.RestoreAsync(path, config, ctx.Log, ctx.Note, ctx.Progress)),
             new InstallStep("Wait for containers", async ctx => await DockerPanelService.WaitHealthyAsync(ctx.Note, TimeSpan.FromMinutes(3))) { Optional = true },
         }).RunAsync();
     }

@@ -101,3 +101,23 @@ public class ThemeTests
         }
     }
 }
+
+public class InkTests
+{
+    [Theory]
+    [InlineData(239, 68, 68, "#ffffff")]   // danger red
+    [InlineData(139, 92, 246, "#ffffff")]  // purple accent
+    [InlineData(59, 130, 246, "#ffffff")]  // blue accent
+    [InlineData(34, 197, 94, "#000000")]   // green
+    [InlineData(234, 179, 8, "#000000")]   // yellow
+    [InlineData(103, 232, 249, "#000000")] // cyan
+    public void PicksReadableText(byte r, byte g, byte b, string ink) =>
+        Assert.Equal(ink, FeatherCli.Installer.Ui.Theme.Ink(new Spectre.Console.Color(r, g, b)));
+
+    [Fact]
+    public void EveryPaletteAccentGetsHexInk()
+    {
+        foreach (var p in FeatherCli.Installer.Ui.Theme.Palettes)
+            Assert.StartsWith("#", FeatherCli.Installer.Ui.Theme.Ink(p.Accent));
+    }
+}

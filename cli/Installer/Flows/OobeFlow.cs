@@ -326,7 +326,7 @@ public static class OobeFlow
         {
             var label = $"{i + 1} {StepNames[i]}";
             parts.Add(i < current ? $"[{Theme.Hex(Theme.Good)}]✓ {label}[/]"
-                : i == current ? $"[bold black on {Theme.Hex(Theme.At(i / 4.0))}] ● {label} [/]"
+                : i == current ? Theme.Fill(Theme.Accent, $" ● {label} ")
                 : $"[grey]○ {label}[/]");
         }
         var joiner = $" [{Theme.Hex(Theme.Dim(Theme.Accent, 0.4))}]──[/] ";

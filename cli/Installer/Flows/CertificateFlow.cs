@@ -186,6 +186,56 @@ public static class CertificateFlow
         }).RunAsync();
     }
 
+    /// <summary>
+    /// Renews every Let's Encrypt certificate that expired or expires within 14 days, one step each so a dead domain
+    /// doesn't stop the rest. Shows first where each domain points, because "no longer points here" is the usual
+    /// reason a renewal fails, and afterwards offers to delete the ones that still failed so their alert goes away.
+    /// </summary>
+    public static async Task RenewDueAsync()
+    {
+        var due = CertificateService.Due(CertificateService.List());
+        if (due.Count == 0)
+        {
+            AnsiConsole.MarkupLine($"[{Theme.Hex(Theme.Good)}]✓[/] Nothing to renew: every certificate has more than {CertificateService.DueDays} days left.");
+            return;
+        }
+
+        var mine = new HashSet<string>(DatabaseHostService.LocalAddresses().Select(a => a.Address));
+        var (v4, v6) = await SystemInfo.DetectPublicIpsAsync();
+        if (v4 != null) mine.Add(v4);
+        if (v6 != null) mine.Add(v6);
+        var table = new Table().Border(TableBorder.Rounded).BorderColor(Theme.Muted)
+            .AddColumn("[grey]certificate[/]").AddColumn("[grey]expires[/]").AddColumn("[grey]DNS[/]");
+        foreach (var c in due)
+        {
+            var when = c.DaysLeft < 0 ? $"[{Theme.Hex(Theme.Bad)}]expired {-c.DaysLeft}d ago[/]" : $"[{Theme.Hex(Theme.Warn)}]in {c.DaysLeft}d[/]";
+            var dns = await CertificateService.ResolveAsync(c.Names.FirstOrDefault() ?? c.Name);
+            var where = dns.Count == 0 ? $"[{Theme.Hex(Theme.Bad)}]no DNS record[/]"
+                : dns.Any(mine.Contains) ? $"[{Theme.Hex(Theme.Good)}]points here[/]"
+                : $"[{Theme.Hex(Theme.Warn)}]→ {Markup.Escape(string.Join(", ", dns.Take(2)))}[/] [grey](elsewhere or behind a proxy)[/]";
+            if (c.Source == CertSource.SelfSigned) where = "[grey]self-signed: recreate it with Certificates → s[/]";
+            table.AddRow(Markup.Escape(c.Name), when, where);
+        }
+        AnsiConsole.Write(table);
+
+        var renewable = due.Where(c => c.Source == CertSource.LetsEncrypt).ToList();
+        if (renewable.Count == 0) return;
+        if (!Ask.Confirm($"Renew {(renewable.Count == 1 ? renewable[0].Name : $"these {renewable.Count} certificates")} now?", true)) throw new PromptCancelledException();
+        await new StepRunner("Renewing certificates", renewable.Select(c =>
+            new InstallStep($"Renew {c.Name}", ctx => CertificateService.RenewAsync(c.Name, false, ctx.Log)) { Optional = true })).RunAsync();
+
+        var failed = CertificateService.List().Where(c => c.DaysLeft < 0 && renewable.Any(r => r.Name == c.Name)).ToList();
+        if (failed.Count == 0) return;
+        AnsiConsole.MarkupLine($"\n[{Theme.Hex(Theme.Warn)}]{failed.Count} still expired.[/] [grey]Usually the domain no longer points at this server or port 80 is closed. " +
+                               "If you don't use them anymore, delete them and the alert goes away.[/]");
+        var pick = Ask.Toggles("Delete which of these? (space toggles, ⏎ confirms, none = keep all)",
+            failed.Select(c => new Choice<string>(c.Name, c.Name, $"(expired {-c.DaysLeft}d ago)")).ToList(), Array.Empty<string>());
+        if (pick.Count == 0) return;
+        if (!Ask.Confirm($"Delete {pick.Count} certificate(s)? Sites still using them stop loading over HTTPS.", false, "Delete", "Keep", danger: true)) return;
+        await new StepRunner("Deleting certificates", failed.Where(c => pick.Contains(c.Name)).Select(c =>
+            new InstallStep($"Delete {c.Name}", ctx => CertificateService.DeleteAsync(c, ctx.Log)) { Optional = true })).RunAsync();
+    }
+
     public static async Task DeleteAsync()
     {
         if (Pick("Delete which certificate?", letsEncryptOnly: false) is not { } cert) return;

@@ -190,7 +190,7 @@ public static class InstallerApp
         {
             new("Create backup", async ctx =>
             {
-                created = await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note);
+                created = await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note, ctx.Progress);
                 ctx.Note(Path.GetFileName(created));
             }),
         };

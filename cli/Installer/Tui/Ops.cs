@@ -119,11 +119,12 @@ public static class Ops
 
         AnsiConsole.Write(new Panel(new Markup(
                 "This permanently deletes:\n  [red]•[/] all FeatherPanel containers [bold]and their volumes (database, uploads)[/]\n" +
-                "  [red]•[/] .env secrets and docker-compose.yml\n  [red]•[/] the Cloudflare Tunnel and its DNS record (if set up here)\n\n" +
+                "  [red]•[/] .env secrets and docker-compose.yml\n  [red]•[/] the Cloudflare Tunnel and its DNS record (if set up here)\n" +
+                "  [red]•[/] the host updater service and the 'featherpanel' command\n\n" +
                 "[grey]backups/ and migrations/ in /var/www/featherpanel are kept.[/]"))
             .Header("[red] uninstall [/]").BorderColor(Theme.Bad).Border(BoxBorder.Rounded));
         if (Ask.Confirm("Create a backup first?", true))
-            await Run("Backup before uninstall", new InstallStep("Create panel backup", async ctx => ctx.Note(Path.GetFileName(await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note)))) { Optional = true });
+            await Run("Backup before uninstall", new InstallStep("Create panel backup", async ctx => ctx.Note(Path.GetFileName(await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note, ctx.Progress)))) { Optional = true });
         if (!Ask.TypeToConfirm("Really uninstall FeatherPanel?", "uninstall")) return;
         await Run("Uninstalling FeatherPanel", new InstallStep("Remove containers, volumes and files", ctx => DockerPanelService.UninstallAsync(ctx.Log)));
     }
@@ -262,7 +263,7 @@ public static class Ops
     public static Task PanelArchiveAsync(ArchiveKind kind) => Run(kind == ArchiveKind.Backup ? "Panel backup" : "Migration package",
         new InstallStep(kind == ArchiveKind.Backup ? "Create backup" : "Create migration package", async ctx =>
         {
-            var path = await PanelBackupService.CreateAsync(kind, ctx.Log, ctx.Note);
+            var path = await PanelBackupService.CreateAsync(kind, ctx.Log, ctx.Note, ctx.Progress);
             ctx.Info($"Saved {path}");
             ctx.Note($"{Path.GetFileName(path)} · {PanelBackupService.Size(new FileInfo(path).Length)}");
         }));
@@ -297,7 +298,7 @@ public static class Ops
         var steps = new List<InstallStep>();
         if (!Shell.CommandExists("docker"))
             steps.Add(new InstallStep("Install Docker engine", ctx => DockerPanelService.InstallDockerEngineAsync(ctx.Log)));
-        steps.Add(new InstallStep("Restore volumes and start", ctx => PanelBackupService.RestoreAsync(archive.Path, restoreConfig, ctx.Log, ctx.Note)));
+        steps.Add(new InstallStep("Restore volumes and start", ctx => PanelBackupService.RestoreAsync(archive.Path, restoreConfig, ctx.Log, ctx.Note, ctx.Progress)));
         steps.Add(new InstallStep("Wait for containers", async ctx => await DockerPanelService.WaitHealthyAsync(ctx.Note, TimeSpan.FromMinutes(3))) { Optional = true });
         if (import)
             steps.Add(new InstallStep("Host updater and command", async ctx =>

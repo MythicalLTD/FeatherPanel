@@ -347,17 +347,25 @@ public static class DockerPanelService
         if (File.Exists(InstallerPaths.ComposeFile))
             await Compose(new[] { "down", "-v", "--remove-orphans" }, log, throwOnError: false);
 
-        foreach (var f in new[] { InstallerPaths.EnvFile, "/usr/local/bin/featherpanel" })
+        foreach (var f in new[] { InstallerPaths.EnvFile, HostIntegrationService.PanelCommand })
             if (File.Exists(f)) File.Delete(f);
+
+        // The host updater only serves this panel; without it, it would listen on 9418 for nothing.
+        if (HostIntegrationService.UpdaterInstalled)
+        {
+            log($"Removing {HostIntegrationService.UpdaterUnit}");
+            await HostIntegrationService.RemoveUpdaterAsync(log);
+        }
 
         // Keep backups/migrations: they are the only way back after an uninstall.
         foreach (var entry in Directory.EnumerateFileSystemEntries(InstallerPaths.PanelRoot))
         {
             var name = Path.GetFileName(entry);
-            if (name is "backups" or "migrations" or "install.log") continue;
+            // .featherpanel.conf holds the dashboard's settings (theme, schedules, terms answer), not panel data.
+            if (name is "backups" or "migrations" or "install.log" or ".featherpanel.conf") continue;
             if (Directory.Exists(entry)) Directory.Delete(entry, true); else File.Delete(entry);
         }
-        log("Kept backups/, migrations/ and install.log");
+        log("Kept backups/, migrations/, install.log and .featherpanel.conf");
     }
 
     public static Task ComposeActionAsync(string action, Action<string> log) => action switch

@@ -39,6 +39,28 @@ public static class Theme
     /// <summary>The scheme after the current one, wrapping around.</summary>
     public static Palette Next() => Palettes[(Array.IndexOf(Palettes, Current) + 1) % Palettes.Length];
 
+    /// <summary>
+    /// Exact black or white, whichever reads better on <paramref name="background"/> (WCAG contrast). Named colours like
+    /// "black" are remapped by terminal themes, which made highlighted text unreadable, so this returns hex.
+    /// </summary>
+    public static string Ink(Color background)
+    {
+        static double Channel(byte v)
+        {
+            var c = v / 255.0;
+            return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+        var l = 0.2126 * Channel(background.R) + 0.7152 * Channel(background.G) + 0.0722 * Channel(background.B);
+        // White wins on mid tones (red, purple, blue) where both pass on paper but dark text reads muddy;
+        // black only on light fills (green, yellow, cyan).
+        var onWhite = 1.05 / (l + 0.05);
+        return onWhite >= 3.5 ? "#ffffff" : "#000000";
+    }
+
+    /// <summary>Markup for text on a solid background, with readable ink.</summary>
+    public static string Fill(Color background, string escapedText, bool bold = true) =>
+        $"[{(bold ? "bold " : "")}{Ink(background)} on {Hex(background)}]{escapedText}[/]";
+
     public static string Hex(Color c) => $"#{c.R:x2}{c.G:x2}{c.B:x2}";
 
     /// <summary>Colour at position t (0..1, wraps) along the brand gradient.</summary>

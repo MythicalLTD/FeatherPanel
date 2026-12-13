@@ -345,6 +345,9 @@ public static class PanelFlow
             }
         }
 
+        // Stable updates show what they bring first; dev builds have no changelog entry to compare against.
+        if (!o.UseDev) await ChangelogFlow.ReviewBeforeUpdateAsync(config, interactive: !unattended && Theme.Interactive);
+
         var backupDefault = config.Get("BACKUP_BEFORE_UPDATE", "yes") == "yes";
         bool backup;
         if (o.Backup is { } forced) backup = forced;
@@ -360,7 +363,7 @@ public static class PanelFlow
         var steps = new List<InstallStep>();
         if (backup)
             steps.Add(new InstallStep("Back up the panel", async ctx =>
-                ctx.Note(Path.GetFileName(await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note)))));
+                ctx.Note(Path.GetFileName(await PanelBackupService.CreateAsync(ArchiveKind.Backup, ctx.Log, ctx.Note, ctx.Progress)))));
         steps.AddRange(new InstallStep[]
         {
             new("Remember running images", async ctx =>

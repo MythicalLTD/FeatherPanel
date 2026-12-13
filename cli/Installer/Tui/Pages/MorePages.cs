@@ -128,7 +128,8 @@ public sealed class CertificatesPage(AppState app) : TuiPage(app)
         new('l', "Let's Encrypt (HTTP)", () => CertificateFlow.IssueAsync(dns: false), "needs port 80"),
         new('d', "Let's Encrypt (DNS)", () => CertificateFlow.IssueAsync(dns: true), "manual TXT"),
         new('s', "Self-signed", () => { CertificateFlow.SelfSigned(); return Task.CompletedTask; }),
-        new('r', "Renew now", CertificateFlow.RenewOneAsync),
+        new('r', "Renew one now", CertificateFlow.RenewOneAsync, "pick a certificate"),
+        new('e', "Renew all expired / expiring", CertificateFlow.RenewDueAsync, $"within {CertificateService.DueDays} days"),
         new('t', "Test renewals", () => new StepRunner("Testing renewal", new[] { new InstallStep("certbot renew --dry-run", c => CertificateService.RenewAsync(null, true, c.Log)) }).RunAsync()),
         new('a', "Auto-renewal", () => new StepRunner("Automatic renewal", new[] { new InstallStep("Schedule renewals + reload hook", async c => c.Note(await CertificateService.EnsureAutoRenewAsync(c.Log))) }).RunAsync()),
         new('c', "Check a domain", CertificateFlow.CheckAsync, "live TLS"),
@@ -247,7 +248,7 @@ public sealed class BackupsPage(AppState app) : TuiPage(app)
             var mark = verify == null ? (f.Kind == ArchiveKind.Migration ? "[blue]⇪[/]" : "[green]⛁[/]") : verify.Ok ? "[green]✓[/]" : "[red]✗[/]";
             var who = ArchiveInspector.IsPanel(f) ? "panel" : "wings";
             var name = Markup.Escape(Draw.Clip(Label(f), nameWidth));
-            name = sel ? (ItemsFocused ? $"[black on {accent}] {name} [/]" : $"[bold {accent}]{name}[/]") : name;
+            name = sel ? (ItemsFocused ? Theme.Fill(Theme.Accent, $" {name} ", bold: false) : $"[bold {accent}]{name}[/]") : name;
             t.AddRow(sel ? $"[{accent}]›[/]{mark}" : $" {mark}", $"[grey]{who}[/]", name,
                 $"[grey]{PanelBackupService.Size(f.Size)}[/]", $"[grey]{Draw.Ago(f.Created)}[/]");
         }
@@ -490,6 +491,11 @@ public sealed class SettingsPage(AppState app) : TuiPage(app)
         new('g', "Image registry", () => Ops.EditSettingAsync(App, "IMAGE_REGISTRY")),
         new('d', "Dev builds", () => Ops.EditSettingAsync(App, "DEV_BRANCH")),
         new('o', "Skip OS check", () => Ops.EditSettingAsync(App, "SKIP_OS_CHECK")),
+        new('t', "Terms & license", () =>
+        {
+            TermsService.Read(0, new HashSet<int>());
+            return Task.CompletedTask;
+        }, App.Config.Get("TERMS_ACCEPTED_AT") is { Length: >= 10 } at ? $"accepted {at[..10]}" : "read them here") { Quick = true },
     };
 }
 
