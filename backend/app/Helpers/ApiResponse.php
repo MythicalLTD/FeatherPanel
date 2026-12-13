@@ -28,6 +28,12 @@ class ApiResponse
      */
     public const PRETTYPRINT = false;
 
+    /**
+     * Flags passed to json_encode for every response. Set to JSON_PRETTY_PRINT
+     * (together with PRETTYPRINT) only when debugging response bodies by hand.
+     */
+    private const JSON_FLAGS = 0;
+
     private const SECURITY_HEADERS = [
         'X-Content-Type-Options' => 'nosniff',
         'X-Frame-Options' => 'DENY',
@@ -46,7 +52,7 @@ class ApiResponse
             'error' => false,
             'error_message' => null,
             'error_code' => null,
-        ], self::PRETTYPRINT ? JSON_PRETTY_PRINT : 0), $status, [
+        ], self::JSON_FLAGS), $status, [
             'Content-Type' => 'application/json',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -74,7 +80,7 @@ class ApiResponse
                     'status' => $status,
                 ],
             ],
-        ], self::PRETTYPRINT ? JSON_PRETTY_PRINT : 0), $status, [
+        ], self::JSON_FLAGS), $status, [
             'Content-Type' => 'application/json',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -105,7 +111,7 @@ class ApiResponse
                 ],
             ],
             'trace' => $trace,
-        ], self::PRETTYPRINT ? JSON_PRETTY_PRINT : 0), 500, [
+        ], self::JSON_FLAGS), 500, [
             'Content-Type' => 'application/json',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -151,7 +157,7 @@ class ApiResponse
             'error_message' => $firstMessage,
             'error_code' => $errorCode,
             'errors' => $errors,
-        ], self::PRETTYPRINT ? JSON_PRETTY_PRINT : 0), $status, [
+        ], self::JSON_FLAGS), $status, [
             'Content-Type' => 'application/json',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -165,7 +171,7 @@ class ApiResponse
     {
         $status = self::normalizeStatusForCdnSafeJson($status);
 
-        return new Response(json_encode($data, self::PRETTYPRINT ? JSON_PRETTY_PRINT : 0), $status, [
+        return new Response(json_encode($data, self::JSON_FLAGS), $status, [
             'Content-Type' => 'application/json',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
