@@ -70,6 +70,9 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { BackupItem, BackupsResponse, BackupLimitUsage, Server } from '@/types/server';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import type { BackupKind } from '@/components/server/backup/backup-payload';
+import { BackupCreateDialog } from './BackupCreateDialog';
 
 /** Backups whose own storage was removed or disconnected cannot be downloaded or restored. */
 const storageGone = (b: BackupItem) => b.destination?.state === 'orphaned' || b.destination?.state === 'revoked';
@@ -122,6 +125,10 @@ export default function ServerBackupsPage() {
     const { hasPermission, loading: permissionsLoading } = useServerPermissions(uuidShort);
     const canRead = hasPermission('backup.read');
     const canCreate = hasPermission('backup.create');
+    const createDialog = useQueryDialog('create');
+    const [dumpsVersion, setDumpsVersion] = useState(0);
+    const createKind: BackupKind =
+        createDialog.value === 'database' ? 'database' : createDialog.value === 'full' ? 'full' : 'files';
     const canRestore = hasPermission('backup.restore');
     const canDownload = hasPermission('backup.download');
     const canDelete = hasPermission('backup.delete');
@@ -468,7 +475,7 @@ export default function ServerBackupsPage() {
                             <Button
                                 size='default'
                                 disabled={loading}
-                                onClick={() => router.push(`/server/${uuidShort}/backups/new`)}
+                                onClick={() => createDialog.open()}
                                 className='order-1 min-w-0 flex-1 transition-all active:scale-95 sm:order-2 sm:flex-none'
                             >
                                 <Plus className='mr-2 h-5 w-5' />
@@ -650,7 +657,7 @@ export default function ServerBackupsPage() {
                                 canCreate ? (
                                     <Button
                                         size='default'
-                                        onClick={() => router.push(`/server/${uuidShort}/backups/new`)}
+                                        onClick={() => createDialog.open()}
                                         className='h-14 px-10 text-lg'
                                     >
                                         <Plus className='mr-2 h-6 w-6' />
@@ -867,14 +874,32 @@ export default function ServerBackupsPage() {
 
                 <TabsContent value='databases' className='mt-0'>
                     <DatabaseDumpsPanel
+                        key={dumpsVersion}
                         uuidShort={uuidShort}
                         canCreate={canCreate}
-                        onCreate={() => router.push(`/server/${uuidShort}/backups/new?kind=database`)}
+                        onCreate={() => createDialog.open('database')}
                     />
                 </TabsContent>
             </Tabs>
 
             <WidgetRenderer widgets={getWidgets('server-backups', 'backup-bottom')} />
+
+            {canCreate && (
+                <BackupCreateDialog
+                    uuidShort={uuidShort}
+                    open={createDialog.isOpen}
+                    onOpenChange={createDialog.onOpenChange}
+                    initialKind={createKind}
+                    onCreated={(kind) => {
+                        if (kind === 'database') {
+                            setDumpsVersion((v) => v + 1);
+                            router.replace(`/server/${uuidShort}/backups?tab=databases`, { scroll: false });
+                        } else {
+                            void fetchBackups();
+                        }
+                    }}
+                />
+            )}
 
             <Dialog open={restoreDialogOpen} onClose={() => setRestoreDialogOpen(false)} className='max-w-xl'>
                 <div className='space-y-6 p-2'>

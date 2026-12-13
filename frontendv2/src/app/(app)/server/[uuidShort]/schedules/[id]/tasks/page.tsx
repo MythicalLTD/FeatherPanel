@@ -51,6 +51,8 @@ import {
 } from '@/components/server/schedule/schedule-steps';
 import { PageLoading } from '@/components/featherui/PageLoading';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { TaskFormDialog } from './TaskFormDialog';
 
 export default function ServerTasksPage() {
     const { uuidShort, id: scheduleId } = useParams() as { uuidShort: string; id: string };
@@ -62,6 +64,8 @@ export default function ServerTasksPage() {
     const canRead = hasPermission('schedule.read');
     const canUpdate = hasPermission('schedule.update');
     const canDelete = hasPermission('schedule.delete');
+    const createDialog = useQueryDialog('create');
+    const editDialog = useQueryDialog('edit');
 
     const [tasks, setTasks] = React.useState<Task[]>([]);
     const [schedule, setSchedule] = React.useState<Schedule | null>(null);
@@ -309,7 +313,7 @@ export default function ServerTasksPage() {
                             <Button
                                 size='default'
                                 variant='default'
-                                onClick={() => router.push(`/server/${uuidShort}/schedules/${scheduleId}/tasks/new`)}
+                                onClick={() => createDialog.open()}
                                 className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
                             >
                                 <Plus className='mr-2 h-4 w-4' />
@@ -348,11 +352,7 @@ export default function ServerTasksPage() {
                     icon={ListCheck}
                     action={
                         canUpdate ? (
-                            <Button
-                                size='default'
-                                variant='default'
-                                onClick={() => router.push(`/server/${uuidShort}/schedules/${scheduleId}/tasks/new`)}
-                            >
+                            <Button size='default' variant='default' onClick={() => createDialog.open()}>
                                 <Plus className='mr-2 h-6 w-6' />
                                 {t('serverTasks.createTask')}
                             </Button>
@@ -454,11 +454,8 @@ export default function ServerTasksPage() {
                                                 size='sm'
                                                 variant='glass'
                                                 className='h-8 w-8 p-0'
-                                                onClick={() =>
-                                                    router.push(
-                                                        `/server/${uuidShort}/schedules/${scheduleId}/tasks/${task.id}/edit`,
-                                                    )
-                                                }
+                                                onClick={() => editDialog.open(String(task.id))}
+                                                aria-label={t('common.edit')}
                                             >
                                                 <Pencil className='h-3.5 w-3.5' />
                                             </Button>
@@ -486,6 +483,25 @@ export default function ServerTasksPage() {
 
             <WidgetRenderer widgets={getWidgets('server-tasks', 'after-tasks-list')} />
             <WidgetRenderer widgets={getWidgets('server-tasks', 'bottom-of-page')} />
+            {canUpdate && (
+                <>
+                    <TaskFormDialog
+                        uuidShort={uuidShort}
+                        scheduleId={scheduleId}
+                        open={createDialog.isOpen}
+                        onOpenChange={createDialog.onOpenChange}
+                        onSaved={() => fetchTasks()}
+                    />
+                    <TaskFormDialog
+                        uuidShort={uuidShort}
+                        scheduleId={scheduleId}
+                        taskId={editDialog.value}
+                        open={editDialog.isOpen}
+                        onOpenChange={editDialog.onOpenChange}
+                        onSaved={() => fetchTasks()}
+                    />
+                </>
+            )}
 
             <ScheduleRunsSheet
                 open={runsOpen}
