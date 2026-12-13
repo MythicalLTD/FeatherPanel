@@ -44,6 +44,13 @@ export interface NavigationItem {
     /** Module the item belongs to: hidden when that module is off, and badged GAME / WEB / VDS. */
     module?: PanelModule;
     children?: NavigationItem[]; // Optional submenu items
+    /**
+     * Hub the item belongs to (e.g. 'network'). Items of one hub share a single sidebar entry and
+     * are switched with tabs on the page itself, so related pages do not each take a sidebar row.
+     */
+    hub?: string;
+    /** Set on the merged sidebar entry of a hub: the pages it stands for, in sidebar order. */
+    hubItems?: NavigationItem[];
     /** Premium custom / external link */
     openInNewTab?: boolean;
     isCustom?: boolean;

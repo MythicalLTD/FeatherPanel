@@ -1015,6 +1015,7 @@ export const getServerNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'management',
+            hub: 'activity',
             permission: 'activity.read',
         },
         ...(isEnabledUnlessExplicitlyFalse(settings?.server_crash_history_enabled)
@@ -1028,6 +1029,7 @@ export const getServerNavigationItems = (
                       isActive: false,
                       category: 'server' as const,
                       group: 'management',
+                      hub: 'activity',
                       permission: 'control.console',
                   },
               ]
@@ -1096,6 +1098,7 @@ export const getServerNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'automation',
+            hub: 'automation',
             permission: 'schedule.read',
         });
     }
@@ -1110,6 +1113,7 @@ export const getServerNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'automation',
+            hub: 'automation',
             permission: 'schedule.read',
         });
     }
@@ -1161,6 +1165,7 @@ export const getServerNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'networking',
+            hub: 'network',
             permission: 'allocation.read',
         },
     );
@@ -1175,6 +1180,7 @@ export const getServerNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'networking',
+            hub: 'network',
             permission: 'firewall.read',
         });
     }
@@ -1189,6 +1195,7 @@ export const getServerNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'networking',
+            hub: 'network',
             permission: 'proxy.read',
         });
     }
@@ -1203,6 +1210,7 @@ export const getServerNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'networking',
+            hub: 'network',
             permission: 'settings.reinstall',
         });
     }
@@ -1217,6 +1225,7 @@ export const getServerNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'networking',
+            hub: 'network',
         });
     }
 
@@ -1230,6 +1239,7 @@ export const getServerNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'networking',
+            hub: 'network',
             permission: 'subdomain.manage',
         });
     }
@@ -1448,6 +1458,7 @@ export const getVdsNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'files',
+            hub: 'backups',
             permission: 'backup',
         },
         {
@@ -1459,6 +1470,7 @@ export const getVdsNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'files',
+            hub: 'backups',
             permission: 'snapshot',
         },
         {
@@ -1481,6 +1493,7 @@ export const getVdsNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'configuration',
+            hub: 'network',
         },
         {
             id: 'vds-firewall',
@@ -1491,6 +1504,7 @@ export const getVdsNavigationItems = (
             isActive: false,
             category: 'server',
             group: 'configuration',
+            hub: 'network',
             permission: 'firewall',
         },
         {
@@ -1558,6 +1572,7 @@ export const getWebSpaceNavigationItems = (t: TFunction, uuidShort: string): Nav
             isActive: false,
             category: 'server',
             group: 'management',
+            hub: 'insights',
             permission: 'activity.read',
         },
         {
@@ -1602,6 +1617,7 @@ export const getWebSpaceNavigationItems = (t: TFunction, uuidShort: string): Nav
             isActive: false,
             category: 'server',
             group: 'management',
+            hub: 'insights',
             permission: 'activity.read',
         },
         {
@@ -1613,6 +1629,7 @@ export const getWebSpaceNavigationItems = (t: TFunction, uuidShort: string): Nav
             isActive: false,
             category: 'server',
             group: 'management',
+            hub: 'insights',
             permission: 'activity.read',
         },
         {
@@ -1679,6 +1696,7 @@ export const getWebSpaceNavigationItems = (t: TFunction, uuidShort: string): Nav
             isActive: false,
             category: 'server',
             group: 'networking',
+            hub: 'security',
             permission: 'settings.read',
         },
         {
@@ -1690,6 +1708,7 @@ export const getWebSpaceNavigationItems = (t: TFunction, uuidShort: string): Nav
             isActive: false,
             category: 'server',
             group: 'networking',
+            hub: 'security',
             permission: 'settings.read',
         },
         {

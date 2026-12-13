@@ -41,6 +41,7 @@ import {
 import { useServer } from '@/contexts/ServerContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
+import { NavigationHubTabs } from '@/components/layout/NavigationHubTabs';
 
 /** Same icons as the server sidebar, so the header and the active nav item always match. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
@@ -211,6 +212,7 @@ export function ResourcePageHeader({
                 )}
             </div>
 
+            <NavigationHubTabs className='border-border/60 mt-3 border-t pt-3' />
             {children && <div className='border-border/60 mt-3 border-t pt-3'>{children}</div>}
         </section>
     );

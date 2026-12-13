@@ -4464,6 +4464,14 @@
             "devices": "Devices",
             "crashHistory": "Crash history",
             "privateNetworks": "Private networks"
+        },
+        "hubs": {
+            "activity": "Activity",
+            "automation": "Automation",
+            "network": "Network",
+            "backups": "Backups & snapshots",
+            "insights": "Insights",
+            "security": "Security"
         }
     },
     "adminWingsBackups": {

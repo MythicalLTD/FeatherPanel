@@ -34,6 +34,7 @@ import { useWebSpacePermissions } from '@/hooks/useWebSpacePermissions';
 import { useDeveloperMode } from '@/hooks/useDeveloperMode';
 import { applySidebarCustomization, parseSidebarNavigationConfig, type SidebarScope } from '@/lib/sidebarCustomization';
 import { WebSpaceSubuserPermissions } from '@/lib/webspace-permissions';
+import { collapseNavigationHubs } from '@/lib/navigationHubs';
 
 /**
  * Keep items the user may open. Children are checked too (they carry their own permission),
@@ -325,11 +326,15 @@ export function useNavigation() {
             }
 
             const filtered = filterNavigationByPermission(items, (permission) => hasServerPermission(permission));
-            return applySidebarCustomization(
-                filtered,
-                parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
+            return collapseNavigationHubs(
+                applySidebarCustomization(
+                    filtered,
+                    parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
+                    'server',
+                    'server',
+                ),
                 'server',
-                'server',
+                t,
             );
         }
 
@@ -346,11 +351,15 @@ export function useNavigation() {
             }
 
             const filtered = filterNavigationByPermission(items, (permission) => hasVdsPermission(permission));
-            return applySidebarCustomization(
-                filtered,
-                parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
+            return collapseNavigationHubs(
+                applySidebarCustomization(
+                    filtered,
+                    parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
+                    'vds',
+                    'vds',
+                ),
                 'vds',
-                'vds',
+                t,
             );
         }
 
@@ -378,11 +387,15 @@ export function useNavigation() {
                     WebSpaceSubuserPermissions[permission as keyof typeof WebSpaceSubuserPermissions] || permission,
                 ),
             );
-            return applySidebarCustomization(
-                filtered,
-                parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
+            return collapseNavigationHubs(
+                applySidebarCustomization(
+                    filtered,
+                    parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
+                    'webspace',
+                    'webspace',
+                ),
                 'webspace',
-                'webspace',
+                t,
             );
         }
 
