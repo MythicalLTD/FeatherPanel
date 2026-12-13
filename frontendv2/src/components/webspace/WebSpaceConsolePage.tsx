@@ -306,7 +306,7 @@ export default function WebSpaceConsolePage() {
             <div className='flex min-h-[50vh] items-center justify-center'>
                 <div className='text-center'>
                     <AlertTriangle className='text-destructive mx-auto mb-4 h-12 w-12' />
-                    <h2 className='mb-2 text-2xl font-bold'>{t('webSpaces.console.not_found.title')}</h2>
+                    <h2 className='mb-2 text-lg font-semibold'>{t('webSpaces.console.not_found.title')}</h2>
                     <p className='text-muted-foreground'>{t('webSpaces.console.not_found.message')}</p>
                 </div>
             </div>
@@ -358,7 +358,7 @@ export default function WebSpaceConsolePage() {
             <WebSpaceHealthBanners util={mergedUtil} space={space} />
 
             {(transfer?.phase === 'running' || space.status === 'transferring') && (
-                <div className='fp-surface rounded-xl border px-4 py-3 text-sm'>
+                <div className='fp-surface rounded-lg border px-4 py-3 text-sm'>
                     <p className='font-medium'>{t('webSpaces.overview.transferInProgress')}</p>
                     <p className='text-muted-foreground mt-1'>
                         {transfer?.message || t('webSpaces.overview.transferInProgressHelp')}

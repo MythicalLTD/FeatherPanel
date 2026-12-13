@@ -115,28 +115,16 @@ export function TicketSidebar({
 
                         <Tabs defaultValue='details' className='p-4'>
                             <TabsList className='bg-accent/20 border-border/5 grid h-10 grid-cols-4 gap-1 rounded-xl border p-1'>
-                                <TabsTrigger
-                                    value='details'
-                                    className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg text-xs'
-                                >
+                                <TabsTrigger value='details' className='text-xs'>
                                     <User className='h-3.5 w-3.5' />
                                 </TabsTrigger>
-                                <TabsTrigger
-                                    value='servers'
-                                    className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg text-xs'
-                                >
+                                <TabsTrigger value='servers' className='text-xs'>
                                     <Server className='h-3.5 w-3.5' />
                                 </TabsTrigger>
-                                <TabsTrigger
-                                    value='tickets'
-                                    className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg text-xs'
-                                >
+                                <TabsTrigger value='tickets' className='text-xs'>
                                     <TicketIcon className='h-3.5 w-3.5' />
                                 </TabsTrigger>
-                                <TabsTrigger
-                                    value='emails'
-                                    className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg text-xs'
-                                >
+                                <TabsTrigger value='emails' className='text-xs'>
                                     <Mail className='h-3.5 w-3.5' />
                                 </TabsTrigger>
                             </TabsList>
@@ -167,7 +155,7 @@ export function TicketSidebar({
                                                 <div className='bg-primary/5 text-primary flex h-6 w-6 items-center justify-center rounded-md'>
                                                     <Info className='h-3 w-3' />
                                                 </div>
-                                                <span className='text-muted-foreground text-[10px] font-bold tracking-tight uppercase'>
+                                                <span className='text-muted-foreground text-[10px] font-medium tracking-tight uppercase'>
                                                     {item.label}
                                                 </span>
                                             </div>
@@ -230,7 +218,7 @@ export function TicketSidebar({
                                                     <div className='bg-primary/5 text-primary flex h-6 w-6 items-center justify-center rounded-md'>
                                                         <item.icon className='h-3 w-3' />
                                                     </div>
-                                                    <span className='text-muted-foreground text-[10px] font-bold tracking-tight uppercase'>
+                                                    <span className='text-muted-foreground text-[10px] font-medium tracking-tight uppercase'>
                                                         {item.label}
                                                     </span>
                                                 </div>

@@ -34,24 +34,19 @@ interface PageCardProps {
 }
 
 const variantStyles = {
+    // Icons sit next to the title without a tile; colour only marks danger and warning cards.
     default: {
         surface: '',
-        accent: '',
-        iconTile: 'fp-icon-tile',
-        iconColor: 'text-primary',
+        iconColor: 'text-muted-foreground',
         title: '',
     },
     danger: {
-        surface: '',
-        accent: 'via-red-500/40',
-        iconTile: 'bg-red-500/12 ring-1 ring-inset ring-red-500/25',
+        surface: 'border-red-500/30',
         iconColor: 'text-red-600 dark:text-red-400',
         title: 'text-red-600 dark:text-red-400',
     },
     warning: {
-        surface: '',
-        accent: 'via-amber-500/40',
-        iconTile: 'bg-amber-500/12 ring-1 ring-inset ring-amber-500/25',
+        surface: 'border-amber-500/30',
         iconColor: 'text-amber-600 dark:text-amber-400',
         title: 'text-amber-700 dark:text-amber-400',
     },
@@ -76,57 +71,35 @@ export function PageCard({
         <div
             id={id}
             className={cn(
-                'fp-surface relative overflow-visible rounded-xl border',
-                compact ? 'space-y-3 p-3 sm:p-4' : 'space-y-5 p-4 sm:p-6',
+                'fp-surface relative overflow-visible rounded-lg border',
+                compact ? 'space-y-3 p-3 sm:p-4' : 'space-y-4 p-4 sm:p-5',
                 styles.surface,
                 className,
             )}
         >
-            {styles.accent && (
-                <div
-                    aria-hidden
-                    className={cn(
-                        'pointer-events-none absolute inset-x-6 top-0 h-px bg-linear-to-r from-transparent to-transparent',
-                        styles.accent,
-                    )}
-                />
-            )}
             <div
                 className={cn(
                     'relative flex min-w-0 flex-wrap items-start justify-between gap-3 border-b border-[var(--fp-surface-border)]',
-                    compact ? 'pb-2.5' : 'pb-4',
+                    compact ? 'pb-2.5' : 'pb-3.5',
                 )}
             >
-                <div className='flex min-w-48 flex-1 items-center gap-3'>
+                <div className='flex min-w-48 flex-1 items-start gap-2.5'>
                     {(Icon || iconSrc) && (
-                        <div
-                            className={cn(
-                                'flex shrink-0 items-center justify-center overflow-hidden rounded-lg',
-                                compact ? 'h-7 w-7 p-1.5' : 'h-9 w-9 p-2',
-                                styles.iconTile,
-                            )}
-                        >
+                        <div className='mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden'>
                             {iconSrc ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={iconSrc} alt={title} className='h-full w-full object-contain' />
                             ) : (
-                                Icon && <Icon className={cn(compact ? 'h-4 w-4' : 'h-5 w-5', styles.iconColor)} />
+                                Icon && <Icon className={cn('h-4 w-4', styles.iconColor)} />
                             )}
                         </div>
                     )}
                     <div className='min-w-0 flex-1 space-y-0.5'>
-                        <h2
-                            className={cn(
-                                compact ? 'text-sm' : 'text-base',
-                                'font-semibold tracking-tight',
-                                styles.title,
-                            )}
-                            title={title}
-                        >
+                        <h2 className={cn('text-sm leading-5 font-semibold', styles.title)} title={title}>
                             <OverflowText>{title}</OverflowText>
                         </h2>
                         {description && (
-                            <p className='text-muted-foreground line-clamp-3 text-[13px] leading-snug break-words sm:text-sm'>
+                            <p className='text-muted-foreground line-clamp-3 text-[13px] leading-snug break-words'>
                                 {description}
                             </p>
                         )}
@@ -137,7 +110,7 @@ export function PageCard({
 
             <div className='relative'>{children}</div>
 
-            {footer && <div className='border-border/60 relative border-t pt-4'>{footer}</div>}
+            {footer && <div className='relative border-t border-[var(--fp-surface-border)] pt-4'>{footer}</div>}
         </div>
     );
 }

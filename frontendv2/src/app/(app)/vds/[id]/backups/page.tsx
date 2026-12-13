@@ -325,7 +325,7 @@ export default function VdsBackupsPage() {
                 description={
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('serverBackups.description')}</span>
-                        <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-semibold tracking-wide whitespace-nowrap uppercase'>
+                        <span className='bg-primary/5 text-muted-foreground border-primary/20 rounded-full border px-3 py-1 text-[10px] font-medium whitespace-nowrap'>
                             {backups.length} / {formatBackupLimitLabel(backupLimit, t('common.disabled'))}
                             {fifoRolling ? ' · FIFO' : ''}
                         </span>
@@ -360,16 +360,14 @@ export default function VdsBackupsPage() {
             />
 
             {fifoRolling && backupLimit > 0 && (
-                <div className='relative overflow-hidden rounded-xl border border-sky-500/20 bg-sky-500/10 p-6'>
-                    <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/20'>
-                            <Info className='h-6 w-6 text-sky-500' />
+                <div className='rounded-lg border border-sky-500/30 px-3.5 py-3 text-sm'>
+                    <div className='flex items-start gap-3'>
+                        <div className='mt-0.5 shrink-0'>
+                            <Info className='h-4 w-4 text-sky-500' />
                         </div>
                         <div className='space-y-1'>
-                            <h3 className='text-lg leading-none font-bold text-sky-600 dark:text-sky-400'>
-                                {t('serverBackups.fifoRollingTitle')}
-                            </h3>
-                            <p className='text-sm leading-relaxed font-medium text-sky-600/85 dark:text-sky-400/85'>
+                            <h3 className='text-foreground font-medium'>{t('serverBackups.fifoRollingTitle')}</h3>
+                            <p className='text-muted-foreground'>
                                 {t('serverBackups.fifoRollingDescription', { limit: String(backupLimit) })}
                             </p>
                         </div>
@@ -378,16 +376,14 @@ export default function VdsBackupsPage() {
             )}
 
             {limitReached && (
-                <div className='relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6'>
-                    <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
-                            <AlertTriangle className='h-6 w-6 text-yellow-700 dark:text-yellow-400' />
+                <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                    <div className='flex items-start gap-3'>
+                        <div className='mt-0.5 shrink-0'>
+                            <AlertTriangle className='h-4 w-4 text-yellow-500' />
                         </div>
                         <div className='space-y-1'>
-                            <h3 className='text-lg leading-none font-bold text-yellow-700 dark:text-yellow-400'>
-                                {t('serverBackups.backupLimitReached')}
-                            </h3>
-                            <p className='text-sm leading-relaxed font-medium text-yellow-800 dark:text-yellow-500/80'>
+                            <h3 className='text-foreground font-medium'>{t('serverBackups.backupLimitReached')}</h3>
+                            <p className='text-muted-foreground'>
                                 {t('serverBackups.backupLimitReachedDescription', {
                                     limit: String(backupLimit),
                                 })}
@@ -430,13 +426,8 @@ export default function VdsBackupsPage() {
                         icon={Archive}
                         action={
                             !limitReached ? (
-                                <Button
-                                    size='default'
-                                    onClick={() => setConfirmCreateOpen(true)}
-                                    className='h-14 px-10 text-lg'
-                                    disabled={loading}
-                                >
-                                    <Plus className='mr-2 h-6 w-6' />
+                                <Button size='default' onClick={() => setConfirmCreateOpen(true)} disabled={loading}>
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('serverBackups.createBackup')}
                                 </Button>
                             ) : undefined
@@ -495,12 +486,12 @@ export default function VdsBackupsPage() {
                                     badges={
                                         <div className='flex items-center gap-2'>
                                             {backup.storage && (
-                                                <span className='bg-background/50 border-border/40 rounded-full border px-3 py-1 text-[10px] leading-none font-semibold tracking-wide uppercase'>
+                                                <span className='bg-background/50 border-border/40 rounded-full border px-3 py-1 text-[10px] leading-none font-medium'>
                                                     {backup.storage}
                                                 </span>
                                             )}
                                             {isPending && (
-                                                <span className='animate-pulse rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-[10px] leading-none font-semibold tracking-wide text-blue-500 uppercase'>
+                                                <span className='animate-pulse rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-[10px] leading-none font-medium text-blue-500'>
                                                     {t(
                                                         backup.is_stale
                                                             ? 'serverBackups.statusStale'
@@ -509,7 +500,7 @@ export default function VdsBackupsPage() {
                                                 </span>
                                             )}
                                             {isFailed && (
-                                                <span className='rounded-full border border-red-500/20 bg-red-500/10 px-3 py-1 text-[10px] leading-none font-semibold tracking-wide text-red-500 uppercase'>
+                                                <span className='rounded-full border border-red-500/20 bg-red-500/10 px-3 py-1 text-[10px] leading-none font-medium text-red-500'>
                                                     {t('serverBackups.failed')}
                                                 </span>
                                             )}

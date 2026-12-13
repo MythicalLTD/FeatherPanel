@@ -338,16 +338,16 @@ export default function WebSpaceDatabasesPage() {
                 <WebSpacePageTips page='databases' />
 
                 {atLimit && (
-                    <div className='relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6'>
-                        <div className='relative z-10 flex items-start gap-5'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
-                                <AlertTriangle className='h-6 w-6 text-yellow-500' />
+                    <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                        <div className='flex items-start gap-3'>
+                            <div className='mt-0.5 shrink-0'>
+                                <AlertTriangle className='h-4 w-4 text-yellow-500' />
                             </div>
                             <div className='space-y-1'>
-                                <h3 className='text-lg leading-none font-bold text-yellow-500'>
+                                <h3 className='text-foreground font-medium'>
                                     {t('webSpaces.databases.databaseLimitReached')}
                                 </h3>
-                                <p className='text-sm leading-relaxed font-medium text-yellow-500/80'>
+                                <p className='text-muted-foreground'>
                                     {t('webSpaces.databases.databaseLimitReachedDescription', {
                                         limit: String(databaseLimit),
                                     })}
@@ -380,12 +380,8 @@ export default function WebSpaceDatabasesPage() {
                             icon={DatabaseIcon}
                             action={
                                 canCreate && !atLimit && hosts.length > 0 ? (
-                                    <Button
-                                        size='default'
-                                        onClick={() => createDialog.open()}
-                                        className='h-14 px-10 text-lg'
-                                    >
-                                        <Plus className='mr-2 h-6 w-6' />
+                                    <Button size='default' onClick={() => createDialog.open()}>
+                                        <Plus className='mr-2 h-4 w-4' />
                                         {t('webSpaces.databases.createDatabase')}
                                     </Button>
                                 ) : undefined
@@ -436,8 +432,8 @@ export default function WebSpaceDatabasesPage() {
                                         actions={
                                             (canViewPassword || canReset || canDelete || canRead) && (
                                                 <DropdownMenu>
-                                                    <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                                        <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
+                                                    <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg transition-colors outline-none'>
+                                                        <MoreVertical className='text-muted-foreground group-hover:text-primary h-5 w-5 transition-colors' />
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent
                                                         align='end'
@@ -562,7 +558,7 @@ export default function WebSpaceDatabasesPage() {
                             </DialogDescription>
                         </DialogHeader>
                         <div
-                            className='fp-surface group hover:bg-accent/50 mx-1 flex cursor-pointer items-center gap-4 rounded-xl border p-5 transition-all'
+                            className='fp-surface group hover:bg-accent/50 mx-1 flex cursor-pointer items-center gap-4 rounded-lg border p-5 transition-all'
                             onClick={() => setRememberSensitiveChoice(!rememberSensitiveChoice)}
                         >
                             <Checkbox
@@ -578,20 +574,16 @@ export default function WebSpaceDatabasesPage() {
                                 >
                                     {t('serverDatabases.rememberChoice')}
                                 </label>
-                                <p className='text-[10px] font-bold tracking-tighter uppercase opacity-40'>
+                                <p className='text-[10px] font-medium tracking-tighter uppercase opacity-40'>
                                     {t('serverDatabases.skipWarningInFuture')}
                                 </p>
                             </div>
                         </div>
                         <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
-                            <Button
-                                variant='ghost'
-                                className='h-12 flex-1 rounded-xl font-bold'
-                                onClick={() => setSensitiveWarningOpen(false)}
-                            >
+                            <Button variant='ghost' className='flex-1' onClick={() => setSensitiveWarningOpen(false)}>
                                 {t('common.cancel')}
                             </Button>
-                            <Button className='h-12 flex-1 rounded-xl font-bold' onClick={confirmSensitiveWarning}>
+                            <Button className='flex-1' onClick={confirmSensitiveWarning}>
                                 {t('serverDatabases.viewDatabase')}
                             </Button>
                         </DialogFooter>
@@ -603,8 +595,8 @@ export default function WebSpaceDatabasesPage() {
                         <div className='space-y-6 p-2'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='bg-primary/10 border-primary/20 flex h-12 w-12 items-center justify-center rounded-xl border shadow-inner'>
-                                        <DatabaseIcon className='text-primary h-6 w-6' />
+                                    <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                                        <DatabaseIcon className='text-primary h-5 w-5' />
                                     </div>
                                     <div className='space-y-0.5'>
                                         <DialogTitle className='text-xl leading-none font-bold'>
@@ -771,14 +763,14 @@ export default function WebSpaceDatabasesPage() {
                         <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
                             <Button
                                 variant='ghost'
-                                className='h-12 flex-1 rounded-xl font-bold'
+                                className='flex-1'
                                 onClick={() => setConfirmDeleteDialogOpen(false)}
                             >
                                 {t('common.cancel')}
                             </Button>
                             <Button
                                 variant='destructive'
-                                className='h-12 flex-1 rounded-xl font-bold'
+                                className='flex-1'
                                 onClick={() => void handleDeleteDatabase()}
                                 disabled={deletingId !== null}
                             >

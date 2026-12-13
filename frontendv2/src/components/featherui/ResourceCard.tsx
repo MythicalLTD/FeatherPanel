@@ -55,21 +55,21 @@ export function ResourceTable({
             <div
                 role='table'
                 className={cn(
-                    'lg:fp-surface-solid space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_auto] lg:space-y-0 lg:divide-y lg:divide-[var(--fp-surface-border)] lg:overflow-hidden lg:rounded-xl lg:border',
+                    'lg:fp-surface-solid space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_auto] lg:space-y-0 lg:divide-y lg:divide-[var(--fp-surface-border)] lg:overflow-hidden lg:rounded-lg lg:border',
                     className,
                 )}
             >
                 <div
                     role='row'
-                    className='text-muted-foreground hidden text-xs font-medium lg:col-span-3 lg:grid lg:grid-cols-subgrid'
+                    className='text-muted-foreground lg:bg-foreground/[0.02] hidden text-xs font-medium lg:col-span-3 lg:grid lg:grid-cols-subgrid'
                 >
-                    <div role='columnheader' className='px-4 py-3'>
+                    <div role='columnheader' className='px-4 py-2.5'>
                         {nameHeader ?? t('common.name')}
                     </div>
-                    <div role='columnheader' className='px-4 py-3'>
+                    <div role='columnheader' className='px-4 py-2.5'>
                         {detailsHeader ?? t('common.details')}
                     </div>
-                    <div role='columnheader' className='px-4 py-3 text-right'>
+                    <div role='columnheader' className='px-4 py-2.5 text-right'>
                         {actionsHeader ?? t('common.actions')}
                     </div>
                 </div>
@@ -131,7 +131,7 @@ export function ResourceCard({
                 <span
                     key={i}
                     className={cn(
-                        'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium',
+                        'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium',
                         badge.className || 'bg-secondary text-secondary-foreground border-transparent',
                     )}
                     style={badge.style}
@@ -150,7 +150,7 @@ export function ResourceCard({
 
     if (inTable) {
         const rowClassName = cn(
-            'group relative max-lg:fp-surface-solid max-lg:rounded-xl max-lg:border lg:col-span-3 lg:grid lg:grid-cols-subgrid lg:transition-colors lg:hover:bg-primary/[0.04]',
+            'group relative max-lg:fp-surface-solid max-lg:rounded-lg max-lg:border lg:col-span-3 lg:grid lg:grid-cols-subgrid lg:transition-colors lg:hover:bg-foreground/[0.025]',
             (href || onClick) && 'cursor-pointer max-lg:fp-surface-interactive',
             className,
         );
@@ -169,7 +169,7 @@ export function ResourceCard({
                     <div role='cell' className='flex min-w-0 items-center gap-3 lg:px-4 lg:py-3'>
                         <div
                             className={cn(
-                                'fp-icon-tile relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg',
+                                'fp-icon-tile relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md',
                                 iconWrapperClassName,
                             )}
                         >
@@ -177,7 +177,7 @@ export function ResourceCard({
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img src={image} alt={title} className='h-full w-full object-cover' />
                             ) : (
-                                <Icon className={cn('text-primary h-4.5 w-4.5', iconClassName)} />
+                                <Icon className={cn('text-muted-foreground h-4 w-4', iconClassName)} />
                             )}
                         </div>
                         <div className='min-w-0 flex-1'>
@@ -241,7 +241,7 @@ export function ResourceCard({
     }
 
     const cardClassName = cn(
-        'group fp-surface-solid relative overflow-hidden rounded-xl border',
+        'group fp-surface-solid relative overflow-hidden rounded-lg border',
         (href || onClick) && 'fp-surface-interactive cursor-pointer',
         className,
     );
@@ -261,7 +261,7 @@ export function ResourceCard({
             >
                 <div
                     className={cn(
-                        'fp-icon-tile relative z-10 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg',
+                        'fp-icon-tile relative z-10 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md',
                         iconWrapperClassName,
                     )}
                 >
@@ -269,23 +269,18 @@ export function ResourceCard({
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img src={image} alt={title} className='h-full w-full object-cover' />
                     ) : (
-                        <Icon className={cn('text-primary h-5 w-5', iconClassName)} />
+                        <Icon className={cn('text-muted-foreground h-4 w-4', iconClassName)} />
                     )}
                 </div>
 
                 <div className='min-w-0 flex-1 space-y-1.5'>
                     <div className='flex flex-wrap items-center gap-2'>
-                        <h3
-                            className={cn(
-                                'text-foreground max-w-full min-w-0 text-base font-semibold tracking-tight',
-                                titleClassName,
-                            )}
-                        >
+                        <h3 className={cn('text-foreground max-w-full min-w-0 text-sm font-semibold', titleClassName)}>
                             {titleClassName?.includes('break-') ? title : <OverflowText>{title}</OverflowText>}
                         </h3>
                         {renderBadges()}
                     </div>
-                    {subtitle && <div className='text-muted-foreground -mt-0.5 text-sm'>{subtitle}</div>}
+                    {subtitle && <div className='text-muted-foreground -mt-0.5 text-[13px]'>{subtitle}</div>}
 
                     {description && <div className='w-full min-w-0'>{description}</div>}
                 </div>

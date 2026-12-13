@@ -89,7 +89,7 @@ export function EditorFileInfo({ fileName, directory, engineLabel, dirty, saving
 
     return (
         <div className='flex min-w-0 items-center gap-3'>
-            <div className='bg-primary/10 text-primary border-primary/20 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border'>
+            <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border'>
                 <FileCode className='h-5 w-5' />
             </div>
             <div className='flex min-w-0 flex-col gap-0.5'>

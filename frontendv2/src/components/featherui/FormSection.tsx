@@ -35,8 +35,8 @@ export function FormSection({ children, className, variant = 'surface', ...props
         <div
             className={cn(
                 variant === 'inset'
-                    ? 'fp-surface-inset space-y-5 rounded-xl border p-4 sm:p-5'
-                    : 'fp-surface space-y-6 rounded-xl border p-4 sm:p-6',
+                    ? 'fp-surface-inset space-y-5 rounded-lg border p-4 sm:p-5'
+                    : 'fp-surface space-y-6 rounded-lg border p-4 sm:p-6',
                 className,
             )}
             {...props}

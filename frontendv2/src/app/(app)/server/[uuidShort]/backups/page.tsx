@@ -504,18 +504,12 @@ export default function ServerBackupsPage() {
                 onValueChange={(value) => setActiveTab(value === 'databases' ? 'databases' : 'files')}
                 className='space-y-6'
             >
-                <TabsList className='fp-surface grid h-auto w-full grid-cols-2 gap-1 rounded-xl border p-1.5'>
-                    <TabsTrigger
-                        value='files'
-                        className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold'
-                    >
+                <TabsList>
+                    <TabsTrigger value='files' className='gap-1.5 px-3'>
                         <HardDrive className='h-4 w-4' />
                         {t('serverBackups.tabFiles')}
                     </TabsTrigger>
-                    <TabsTrigger
-                        value='databases'
-                        className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold'
-                    >
+                    <TabsTrigger value='databases' className='gap-1.5 px-3'>
                         <Database className='h-4 w-4' />
                         {t('serverBackups.tabDatabases')}
                     </TabsTrigger>
@@ -523,16 +517,16 @@ export default function ServerBackupsPage() {
 
                 <TabsContent value='files' className='mt-0 space-y-6'>
                     {server && fifoRolling && server.backup_limit > 0 && (
-                        <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-sky-500/20 bg-sky-500/10 p-6 backdrop-blur-xl duration-500'>
-                            <div className='relative z-10 flex items-start gap-5'>
-                                <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/20'>
-                                    <Info className='h-6 w-6 text-sky-500' />
+                        <div className='rounded-lg border border-sky-500/30 px-3.5 py-3 text-sm'>
+                            <div className='flex items-start gap-3'>
+                                <div className='mt-0.5 shrink-0'>
+                                    <Info className='h-4 w-4 text-sky-500' />
                                 </div>
                                 <div className='space-y-1'>
-                                    <h3 className='text-lg leading-none font-bold text-sky-600 dark:text-sky-400'>
+                                    <h3 className='text-foreground font-medium'>
                                         {t('serverBackups.fifoRollingTitle')}
                                     </h3>
-                                    <p className='text-sm leading-relaxed font-medium text-sky-600/85 dark:text-sky-400/85'>
+                                    <p className='text-muted-foreground'>
                                         {t('serverBackups.fifoRollingDescription', {
                                             limit: String(server.backup_limit),
                                         })}
@@ -543,34 +537,30 @@ export default function ServerBackupsPage() {
                     )}
 
                     {backupsDisabled && (
-                        <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
-                            <div className='relative z-10 flex items-start gap-5'>
-                                <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
-                                    <AlertTriangle className='h-6 w-6 text-yellow-700 dark:text-yellow-400' />
+                        <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                            <div className='flex items-start gap-3'>
+                                <div className='mt-0.5 shrink-0'>
+                                    <AlertTriangle className='h-4 w-4 text-yellow-500' />
                                 </div>
                                 <div className='space-y-1'>
-                                    <h3 className='text-lg leading-none font-bold text-yellow-700 dark:text-yellow-400'>
-                                        {t('common.disabled')}
-                                    </h3>
-                                    <p className='text-sm leading-relaxed font-medium text-yellow-800 dark:text-yellow-500/80'>
-                                        {t('serverBackups.noBackupsNoLimit')}
-                                    </p>
+                                    <h3 className='text-foreground font-medium'>{t('common.disabled')}</h3>
+                                    <p className='text-muted-foreground'>{t('serverBackups.noBackupsNoLimit')}</p>
                                 </div>
                             </div>
                         </div>
                     )}
 
                     {atBackupCapacity && (
-                        <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
-                            <div className='relative z-10 flex items-start gap-5'>
-                                <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
-                                    <AlertTriangle className='h-6 w-6 text-yellow-700 dark:text-yellow-400' />
+                        <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                            <div className='flex items-start gap-3'>
+                                <div className='mt-0.5 shrink-0'>
+                                    <AlertTriangle className='h-4 w-4 text-yellow-500' />
                                 </div>
                                 <div className='space-y-1'>
-                                    <h3 className='text-lg leading-none font-bold text-yellow-700 dark:text-yellow-400'>
+                                    <h3 className='text-foreground font-medium'>
                                         {t('serverBackups.backupLimitReached')}
                                     </h3>
-                                    <p className='text-sm leading-relaxed font-medium text-yellow-800 dark:text-yellow-500/80'>
+                                    <p className='text-muted-foreground'>
                                         {t('serverBackups.backupLimitReachedDescription', {
                                             limit: String(server?.backup_limit || 0),
                                         })}
@@ -607,7 +597,7 @@ export default function ServerBackupsPage() {
                     </div>
 
                     {canDelete && backups.length > 0 && (
-                        <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3'>
+                        <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3'>
                             <div className='flex items-center gap-3'>
                                 <Checkbox
                                     checked={allDeletableSelected}
@@ -655,12 +645,8 @@ export default function ServerBackupsPage() {
                             icon={Archive}
                             action={
                                 canCreate ? (
-                                    <Button
-                                        size='default'
-                                        onClick={() => createDialog.open()}
-                                        className='h-14 px-10 text-lg'
-                                    >
-                                        <Plus className='mr-2 h-6 w-6' />
+                                    <Button size='default' onClick={() => createDialog.open()}>
+                                        <Plus className='mr-2 h-4 w-4' />
                                         {t('serverBackups.createBackup')}
                                     </Button>
                                 ) : undefined
@@ -693,7 +679,7 @@ export default function ServerBackupsPage() {
                                     header: t('serverBackups.name'),
                                     cell: (backup) => (
                                         <div className='flex min-w-0 items-center gap-3'>
-                                            <span className='fp-icon-tile text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                                            <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                                                 <Archive className='h-4 w-4' />
                                             </span>
                                             <div className='min-w-0'>
@@ -905,8 +891,8 @@ export default function ServerBackupsPage() {
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
                         <div className='flex items-center gap-4'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-orange-500/20 bg-orange-500/10'>
-                                <RotateCcw className='h-6 w-6 text-orange-500' />
+                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-orange-500/20 bg-orange-500/10'>
+                                <RotateCcw className='h-5 w-5 text-orange-500' />
                             </div>
                             <div className='space-y-0.5'>
                                 <DialogTitle className='text-xl leading-none font-bold'>
@@ -931,7 +917,7 @@ export default function ServerBackupsPage() {
 
                     <form onSubmit={handleRestoreBackup} className='space-y-6' data-fp-save-shortcut>
                         <div
-                            className='fp-surface fp-surface-interactive group mx-1 flex cursor-pointer items-center gap-4 rounded-xl border p-5'
+                            className='fp-surface fp-surface-interactive group mx-1 flex cursor-pointer items-center gap-4 rounded-lg border p-5'
                             onClick={() => setTruncateDirectory(!truncateDirectory)}
                         >
                             <Checkbox
@@ -947,7 +933,7 @@ export default function ServerBackupsPage() {
                                 >
                                     {t('serverBackups.truncateDirectory')}
                                 </label>
-                                <p className='text-[10px] font-bold opacity-40'>
+                                <p className='text-[10px] font-medium opacity-40'>
                                     {t('serverBackups.truncateDirectoryDescription')}
                                 </p>
                             </div>
@@ -957,17 +943,12 @@ export default function ServerBackupsPage() {
                             <Button
                                 type='button'
                                 variant='ghost'
-                                className='h-12 flex-1 rounded-xl font-bold'
+                                className='flex-1'
                                 onClick={() => setRestoreDialogOpen(false)}
                             >
                                 {t('common.cancel')}
                             </Button>
-                            <Button
-                                type='submit'
-                                disabled={restoring}
-                                variant='destructive'
-                                className='h-12 flex-1 rounded-xl font-bold'
-                            >
+                            <Button type='submit' disabled={restoring} variant='destructive' className='flex-1'>
                                 {restoring ? (
                                     <Loader2 className='h-5 w-5 animate-spin' />
                                 ) : (

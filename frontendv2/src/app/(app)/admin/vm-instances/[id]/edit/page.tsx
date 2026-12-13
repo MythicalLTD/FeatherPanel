@@ -734,7 +734,7 @@ export default function VmInstanceEditPage() {
                 className='flex w-full flex-col gap-6 md:flex-row'
             >
                 <aside className='w-full shrink-0 md:sticky md:top-24 md:w-64 md:self-start'>
-                    <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-xl border p-2 md:flex-col md:gap-1 md:overflow-visible'>
+                    <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-lg border p-2 md:flex-col md:gap-1 md:overflow-visible'>
                         {editTabs.map((tab) => {
                             const Icon = tab.icon;
                             return (

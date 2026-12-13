@@ -26,7 +26,7 @@ interface SupportCommandBlockProps {
 
 export function SupportCommandBlock({ command, copyLabel, onCopy }: SupportCommandBlockProps) {
     return (
-        <div className='overflow-hidden rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950'>
+        <div className='overflow-hidden rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950'>
             <div className='flex justify-end border-b border-[var(--fp-surface-border)] bg-zinc-900 px-3 py-2'>
                 <Button
                     type='button'

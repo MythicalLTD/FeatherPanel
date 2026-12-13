@@ -51,7 +51,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             }
                             error={!!errors.fqdn}
                         />
-                        {errors.fqdn && <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.fqdn}</p>}
+                        {errors.fqdn && <p className='text-[10px] font-medium text-red-500 uppercase'>{errors.fqdn}</p>}
                         <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.fqdn_help')}</p>
                     </div>
                     <div className='space-y-2'>
@@ -160,7 +160,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             error={!!errors.daemonListen}
                         />
                         {errors.daemonListen && (
-                            <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.daemonListen}</p>
+                            <p className='text-[10px] font-medium text-red-500 uppercase'>{errors.daemonListen}</p>
                         )}
                         <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.daemon_port_help')}</p>
                     </div>
@@ -178,7 +178,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             error={!!errors.sftpPort}
                         />
                         {errors.sftpPort && (
-                            <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.sftpPort}</p>
+                            <p className='text-[10px] font-medium text-red-500 uppercase'>{errors.sftpPort}</p>
                         )}
                         <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.sftp_port_help')}</p>
                     </div>
@@ -204,7 +204,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             error={!!errors.backendPortMin}
                         />
                         {errors.backendPortMin && (
-                            <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.backendPortMin}</p>
+                            <p className='text-[10px] font-medium text-red-500 uppercase'>{errors.backendPortMin}</p>
                         )}
                         <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.backend_port_min_help')}
@@ -223,7 +223,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             error={!!errors.backendPortMax}
                         />
                         {errors.backendPortMax && (
-                            <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.backendPortMax}</p>
+                            <p className='text-[10px] font-medium text-red-500 uppercase'>{errors.backendPortMax}</p>
                         )}
                         <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.backend_port_max_help')}

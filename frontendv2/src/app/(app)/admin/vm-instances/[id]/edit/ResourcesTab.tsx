@@ -123,7 +123,7 @@ export function ResourcesTab({
                                 min={1}
                                 value={cpus}
                                 onChange={(e) => setCpus(parseInt(e.target.value, 10) || 1)}
-                                className='bg-muted/30 mt-1 h-11 rounded-xl'
+                                className='bg-muted/30 mt-1 h-9 rounded-md'
                             />
                         </div>
                         <div>
@@ -133,7 +133,7 @@ export function ResourcesTab({
                                 min={1}
                                 value={cores}
                                 onChange={(e) => setCores(parseInt(e.target.value, 10) || 1)}
-                                className='bg-muted/30 mt-1 h-11 rounded-xl'
+                                className='bg-muted/30 mt-1 h-9 rounded-md'
                             />
                         </div>
                         <div className='flex items-center gap-2 pt-8'>
@@ -152,7 +152,7 @@ export function ResourcesTab({
                                 <div className='space-y-2'>
                                     <Label>{t('admin.vmInstances.bios_mode')}</Label>
                                     <select
-                                        className='bg-muted/30 mt-1 h-11 rounded-xl px-3 text-sm'
+                                        className='bg-muted/30 mt-1 h-9 rounded-md px-3 text-sm'
                                         value={biosMode}
                                         onChange={(e) => setBiosMode(e.target.value)}
                                     >
@@ -178,7 +178,7 @@ export function ResourcesTab({
                                     </div>
                                     {efiEnabled && (
                                         <select
-                                            className='bg-muted/30 mt-1 h-11 rounded-xl px-3 text-sm'
+                                            className='bg-muted/30 mt-1 h-9 rounded-md px-3 text-sm'
                                             value={nodeEfiStorageDefault}
                                             disabled
                                         >
@@ -207,7 +207,7 @@ export function ResourcesTab({
                                     </div>
                                     {tpmEnabled && (
                                         <select
-                                            className='bg-muted/30 mt-1 h-11 rounded-xl px-3 text-sm'
+                                            className='bg-muted/30 mt-1 h-9 rounded-md px-3 text-sm'
                                             value={nodeTpmStorageDefault}
                                             disabled
                                         >
@@ -244,7 +244,7 @@ export function ResourcesTab({
                                                 Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)),
                                             )
                                         }
-                                        className='bg-muted/30 h-11 rounded-xl'
+                                        className='bg-muted/30 h-9 rounded-md'
                                     />
                                     <p className='text-muted-foreground text-xs'>
                                         {t('admin.vmInstances.backups.limit_help')}
@@ -253,7 +253,7 @@ export function ResourcesTab({
                                 <div className='space-y-3'>
                                     <Label>{t('admin.vmInstances.backups.retention_label_edit')}</Label>
                                     <select
-                                        className='border-input bg-muted/30 h-11 w-full rounded-xl border px-3 text-sm'
+                                        className='border-input bg-muted/30 h-9 w-full rounded-md border px-3 text-sm'
                                         value={vmBackupRetention}
                                         onChange={(e) =>
                                             setVmBackupRetention(
@@ -296,7 +296,7 @@ export function ResourcesTab({
                                                           ),
                                                 )
                                             }
-                                            className='bg-muted/30 h-11 rounded-xl'
+                                            className='bg-muted/30 h-9 rounded-md'
                                         />
                                         <p className='text-muted-foreground text-xs'>
                                             {t('admin.vmInstances.snapshot_limit_help')}
@@ -307,7 +307,7 @@ export function ResourcesTab({
                                     <div className='space-y-3'>
                                         <Label>{t('admin.vmInstances.iso_mode')}</Label>
                                         <select
-                                            className='border-input bg-muted/30 h-11 w-full rounded-xl border px-3 text-sm'
+                                            className='border-input bg-muted/30 h-9 w-full rounded-md border px-3 text-sm'
                                             value={isoMode}
                                             onChange={(e) => setIsoMode(e.target.value)}
                                         >

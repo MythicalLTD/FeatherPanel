@@ -224,7 +224,7 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                 title={t('adminBackupSchedules.basics')}
                 description={t('adminBackupSchedules.basicsHelp')}
                 icon={Target}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <div className='space-y-6'>
                     <div className='space-y-3'>
@@ -376,7 +376,7 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                 title={t('adminBackupSchedules.schedule')}
                 description={t('adminBackupSchedules.scheduleHelp')}
                 icon={CalendarClock}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <div className='space-y-6'>
                     <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-5'>
@@ -419,7 +419,7 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                 title={t('adminBackupSchedules.backupOptions')}
                 description={t('adminBackupSchedules.backupOptionsHelp')}
                 icon={HardDrive}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <BackupTaskFields
                     fields={form.backupFields}
@@ -439,7 +439,7 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                 title={t('adminBackupSchedules.options')}
                 description={t('adminBackupSchedules.optionsHelp')}
                 icon={Settings2}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <div className='space-y-6'>
                     <div className='max-w-xs space-y-3'>
@@ -491,11 +491,7 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                 </div>
             </PageCard>
 
-            <PageCard
-                title={t('adminBackupSchedules.destinationNote')}
-                icon={Archive}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
-            >
+            <PageCard title={t('adminBackupSchedules.destinationNote')} icon={Archive} className='duration-300'>
                 <p className='text-muted-foreground text-sm leading-relaxed'>
                     {t('adminBackupSchedules.destinationHelp')}
                 </p>

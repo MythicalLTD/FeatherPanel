@@ -55,7 +55,7 @@ export function CustomHeadersEditor({ entries, onChange, error }: CustomHeadersE
             </div>
 
             {entries.length === 0 ? (
-                <div className='fp-surface rounded-xl border border-dashed px-4 py-8 text-center'>
+                <div className='fp-surface rounded-lg border border-dashed px-4 py-8 text-center'>
                     <p className='text-muted-foreground text-xs'>
                         {t('admin.webNodes.form.remote_custom_headers_empty')}
                     </p>
@@ -121,7 +121,7 @@ export function CustomHeadersEditor({ entries, onChange, error }: CustomHeadersE
                 </div>
             )}
 
-            {error && <p className='text-[10px] font-bold text-red-500 uppercase'>{error}</p>}
+            {error && <p className='text-[10px] font-medium text-red-500 uppercase'>{error}</p>}
             <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.remote_custom_headers_help')}</p>
         </div>
     );

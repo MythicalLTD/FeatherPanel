@@ -157,6 +157,16 @@ export default function BackgroundWrapper({
         !useSpellBlend &&
         effectiveBackgroundType !== 'gradient' &&
         !(effectiveBackgroundType === 'image' && backgroundImage);
+    // Cards are flat over a uniform page; glass only pays off over a picture or animation. The flag
+    // lives on <html> so chrome rendered outside this wrapper (the sidebar) follows it too.
+    useEffect(() => {
+        if (!mounted) return;
+        const root = document.documentElement;
+        if (plainBackground) root.removeAttribute('data-fp-glass');
+        else root.setAttribute('data-fp-glass', '');
+        return () => root.removeAttribute('data-fp-glass');
+    }, [mounted, plainBackground]);
+
     // Darken veil breaks light-mode contrast; keep blur only when useful.
     const effectiveDarken = isLight ? 0 : backdropDarken;
     const effectiveBlur = isLight ? 0 : backdropBlur;

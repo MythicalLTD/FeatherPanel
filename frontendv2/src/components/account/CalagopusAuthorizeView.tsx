@@ -91,9 +91,9 @@ export function CalagopusAuthorizeView({
     if (completedKey !== undefined && completedKey !== null) {
         return (
             <div className='flex min-h-[70vh] items-center justify-center p-6'>
-                <div className='fp-surface w-full max-w-2xl space-y-6 rounded-xl border border-emerald-500/30 p-6 md:p-8'>
+                <div className='fp-surface w-full max-w-2xl space-y-6 rounded-lg border border-emerald-500/30 p-6 md:p-8'>
                     <div className='flex min-w-0 items-center gap-4'>
-                        <div className='flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15'>
+                        <div className='flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15'>
                             <CheckCircle2 className='h-6 w-6 text-emerald-400' />
                         </div>
                         <div className='min-w-0'>
@@ -144,9 +144,9 @@ export function CalagopusAuthorizeView({
 
     return (
         <div className='flex min-h-[70vh] items-center justify-center p-6'>
-            <div className='fp-surface w-full max-w-2xl space-y-6 rounded-xl border p-6 md:p-8'>
+            <div className='fp-surface w-full max-w-2xl space-y-6 rounded-lg border p-6 md:p-8'>
                 <div className='flex min-w-0 items-center gap-4'>
-                    <div className='bg-muted flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border'>
+                    <div className='bg-muted flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border'>
                         <Code2 className='text-muted-foreground h-6 w-6' />
                     </div>
                     <div className='min-w-0'>
@@ -156,12 +156,12 @@ export function CalagopusAuthorizeView({
                 </div>
 
                 {errorMessage ? (
-                    <div className='flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100'>
+                    <div className='text-foreground flex gap-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-4 text-sm [&_svg]:text-amber-500'>
                         <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0' />
                         <p>{errorMessage}</p>
                     </div>
                 ) : (
-                    <div className='rounded-xl border border-amber-500/30 bg-amber-500/10 p-4'>
+                    <div className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-4'>
                         <p className='text-sm font-medium text-amber-900 dark:text-amber-100'>
                             {t('account.calagopus.permissionsNote')}
                         </p>

@@ -68,7 +68,7 @@ function KeyValueList({
                 }
             >
                 {pairs.length === 0 ? (
-                    <div className='fp-surface rounded-xl border border-dashed px-4 py-8 text-center'>
+                    <div className='fp-surface rounded-lg border border-dashed px-4 py-8 text-center'>
                         <p className='text-muted-foreground text-xs'>{emptyLabel}</p>
                     </div>
                 ) : (
@@ -151,7 +151,7 @@ export function AdvancedTab({
                     }
                 >
                     {params.length === 0 ? (
-                        <div className='fp-surface rounded-xl border border-dashed px-4 py-8 text-center'>
+                        <div className='fp-surface rounded-lg border border-dashed px-4 py-8 text-center'>
                             <p className='text-muted-foreground text-xs'>{t('admin.vdsNodes.advanced.no_params')}</p>
                         </div>
                     ) : (

@@ -27,6 +27,7 @@ import { Button } from '@/components/featherui/Button';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/featherui/EmptyState';
 
 interface Category {
     id: number;
@@ -124,8 +125,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
             <div
                 className={cn(
                     'flex flex-col justify-between gap-3 sm:flex-row sm:items-center',
-                    isPublicKnowledgebasePage &&
-                        'border-border/60 from-card via-card/90 to-primary/5 rounded-xl border bg-linear-to-b p-5 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)] md:p-7',
+                    isPublicKnowledgebasePage && 'fp-surface rounded-lg border p-5 md:p-6',
                 )}
             >
                 <div className='flex items-center gap-4'>
@@ -135,7 +135,9 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                         </Button>
                     </Link>
                     <div>
-                        <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>{category.name}</h1>
+                        <h1 className='text-xl font-semibold tracking-tight sm:text-[1.375rem] sm:leading-8'>
+                            {category.name}
+                        </h1>
                         {category.description && (
                             <p className='text-muted-foreground mt-1 text-sm'>{category.description}</p>
                         )}
@@ -146,7 +148,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
 
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-category', 'before-articles-list')} />
             {pagination && pagination.total_pages > 1 && (
-                <div className='fp-surface-solid flex items-center justify-between gap-4 rounded-xl border px-4 py-3'>
+                <div className='fp-surface-solid flex items-center justify-between gap-4 rounded-lg border px-4 py-3'>
                     <Button
                         variant='outline'
                         size='sm'
@@ -173,17 +175,13 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                 </div>
             )}
             {articles.length === 0 ? (
-                <div className='border-border/50 bg-card/10 rounded-xl border border-dashed py-24 text-center'>
-                    <div className='bg-primary/10 mb-6 inline-flex h-16 w-16 items-center justify-center rounded-full'>
-                        <BookOpen className='text-primary h-8 w-8' />
-                    </div>
-                    <h3 className='mb-2 text-xl font-medium'>{t('dashboard.knowledgebase.noArticles')}</h3>
-                    <p className='text-muted-foreground mx-auto max-w-sm'>
-                        {t('dashboard.knowledgebase.no_articles_desc')}
-                    </p>
-                </div>
+                <EmptyState
+                    icon={BookOpen}
+                    title={t('dashboard.knowledgebase.noArticles')}
+                    description={t('dashboard.knowledgebase.no_articles_desc')}
+                />
             ) : (
-                <div className='fp-surface overflow-hidden rounded-xl border'>
+                <div className='fp-surface overflow-hidden rounded-lg border'>
                     <div className='divide-border/50 divide-y'>
                         {articles.map((article) => (
                             <Link
@@ -191,9 +189,9 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                 href={`${knowledgebaseBasePath}/article/${article.id}`}
                                 className='block'
                             >
-                                <div className='group hover:border-l-primary flex cursor-pointer flex-col justify-between gap-3 border-l-2 border-l-transparent p-4 transition-all duration-200 hover:bg-white/2 sm:flex-row sm:items-center'>
+                                <div className='group hover:bg-foreground/[0.03] flex cursor-pointer items-center justify-between gap-4 px-4 py-3.5 transition-colors'>
                                     <div className='flex flex-1 items-center gap-4'>
-                                        <div className='bg-primary/5 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110'>
+                                        <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
                                             {article.icon ? (
                                                 <div className='relative h-5 w-5 overflow-hidden rounded-sm'>
                                                     <Image

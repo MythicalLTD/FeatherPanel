@@ -478,7 +478,7 @@ export function DashboardServerGaugeCard({
     return (
         <div
             className={cn(
-                'fp-surface group relative flex min-w-0 flex-col overflow-hidden rounded-xl border transition-colors',
+                'fp-surface group relative flex min-w-0 flex-col overflow-hidden rounded-lg border transition-colors',
                 selected ? 'border-primary ring-primary/30 ring-2' : 'hover:border-primary/40',
                 !accessible && 'opacity-75',
             )}
@@ -537,7 +537,7 @@ export function DashboardServerGaugeCard({
             </div>
             <div className='relative flex min-w-0 flex-1 flex-col gap-3 px-4 pb-3'>
                 <div className='-mt-5 flex min-w-0 items-end gap-3'>
-                    <span className='fp-icon-tile border-background flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2'>
+                    <span className='fp-icon-tile border-background flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2'>
                         <ServerIcon className='h-5 w-5' aria-hidden />
                     </span>
                     <span className='mb-0.5 ml-auto'>

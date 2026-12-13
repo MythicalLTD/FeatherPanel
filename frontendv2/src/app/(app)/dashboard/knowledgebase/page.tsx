@@ -26,6 +26,7 @@ import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/featherui/EmptyState';
 
 interface Category {
     id: number;
@@ -74,7 +75,7 @@ export default function KnowledgeBasePage() {
         return (
             <div className='flex h-[50vh] items-center justify-center'>
                 <div className='text-muted-foreground flex items-center gap-3'>
-                    <div className='border-primary h-6 w-6 animate-spin rounded-full border-2 border-t-transparent' />
+                    <div className='border-muted-foreground/40 h-4 w-4 animate-spin rounded-full border-2 border-t-transparent' />
                     <span>{t('dashboard.knowledgebase.loading')}</span>
                 </div>
             </div>
@@ -93,22 +94,21 @@ export default function KnowledgeBasePage() {
             <div
                 className={cn(
                     'flex flex-col justify-between gap-4 sm:flex-row sm:items-center',
-                    isPublicKnowledgebasePage &&
-                        'border-border/60 from-card via-card/90 to-primary/5 rounded-xl border bg-linear-to-b p-5 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)] md:p-7',
+                    isPublicKnowledgebasePage && 'fp-surface rounded-lg border p-5 md:p-6',
                 )}
             >
                 <div>
                     {isPublicKnowledgebasePage && (
                         <div className='mb-3 flex flex-wrap items-center gap-2'>
-                            <Badge className='bg-primary/15 text-primary border-primary/20 border text-[10px] font-bold tracking-wide uppercase'>
+                            <Badge className='bg-primary/15 text-muted-foreground border-primary/20 border text-[10px] font-medium'>
                                 {t('public_portal.badges.public')}
                             </Badge>
-                            <Badge className='border border-amber-500/20 bg-amber-500/15 text-[10px] font-bold tracking-wide text-amber-500 uppercase'>
+                            <Badge className='border border-amber-500/20 bg-amber-500/15 text-[10px] font-medium text-amber-500'>
                                 {t('public_portal.badges.docs')}
                             </Badge>
                         </div>
                     )}
-                    <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>
+                    <h1 className='text-xl font-semibold tracking-tight sm:text-[1.375rem] sm:leading-8'>
                         {t('dashboard.knowledgebase.title')}
                     </h1>
                     <p className='text-muted-foreground mt-1 text-sm'>
@@ -120,23 +120,19 @@ export default function KnowledgeBasePage() {
 
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase', 'before-categories-list')} />
             {categories.length === 0 ? (
-                <div className='border-border/50 bg-card/10 rounded-xl border border-dashed py-24 text-center'>
-                    <div className='bg-primary/10 mb-6 inline-flex h-16 w-16 items-center justify-center rounded-full'>
-                        <BookOpen className='text-primary h-8 w-8' />
-                    </div>
-                    <h3 className='mb-2 text-xl font-medium'>{t('dashboard.knowledgebase.noCategories')}</h3>
-                    <p className='text-muted-foreground mx-auto max-w-sm'>
-                        {t('dashboard.knowledgebase.no_categories_desc')}
-                    </p>
-                </div>
+                <EmptyState
+                    icon={BookOpen}
+                    title={t('dashboard.knowledgebase.noCategories')}
+                    description={t('dashboard.knowledgebase.no_categories_desc')}
+                />
             ) : (
-                <div className='fp-surface overflow-hidden rounded-xl border'>
-                    <div className='divide-border/50 divide-y'>
+                <div className='fp-surface overflow-hidden rounded-lg border'>
+                    <div className='divide-border divide-y'>
                         {categories.map((cat) => (
                             <Link key={cat.id} href={`${knowledgebaseBasePath}/category/${cat.id}`} className='block'>
-                                <div className='group hover:border-l-primary flex cursor-pointer flex-col justify-between gap-4 border-l-2 border-l-transparent p-5 transition-all duration-200 hover:bg-white/2 sm:flex-row sm:items-center'>
+                                <div className='group hover:bg-foreground/[0.03] flex cursor-pointer items-center justify-between gap-4 px-4 py-3.5 transition-colors'>
                                     <div className='flex flex-1 items-center gap-4'>
-                                        <div className='bg-primary/5 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110'>
+                                        <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
                                             {cat.icon ? (
                                                 <div className='relative h-5 w-5 overflow-hidden rounded-sm'>
                                                     <Image
@@ -148,13 +144,11 @@ export default function KnowledgeBasePage() {
                                                     />
                                                 </div>
                                             ) : (
-                                                <BookOpen className='h-5 w-5' />
+                                                <BookOpen className='h-4 w-4' />
                                             )}
                                         </div>
                                         <div className='min-w-0'>
-                                            <h3 className='text-foreground group-hover:text-primary truncate text-lg font-semibold transition-colors'>
-                                                {cat.name}
-                                            </h3>
+                                            <h3 className='text-foreground truncate text-sm font-medium'>{cat.name}</h3>
                                             {cat.description && (
                                                 <p className='text-muted-foreground mt-0.5 line-clamp-1 text-sm'>
                                                     {cat.description}
@@ -162,11 +156,7 @@ export default function KnowledgeBasePage() {
                                             )}
                                         </div>
                                     </div>
-                                    <div className='flex translate-x-2 transform items-center gap-2 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100'>
-                                        <div className='border-border/50 border-l pl-4'>
-                                            <ChevronRight className='text-primary h-5 w-5' />
-                                        </div>
-                                    </div>
+                                    <ChevronRight className='text-muted-foreground group-hover:text-foreground h-4 w-4 shrink-0 transition-colors' />
                                 </div>
                             </Link>
                         ))}

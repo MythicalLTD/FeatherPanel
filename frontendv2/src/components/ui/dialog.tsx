@@ -122,7 +122,7 @@ export function Dialog({
                         >
                             <DialogPanel
                                 className={cn(
-                                    'bg-card border-border/50 w-full transform text-left align-middle shadow-2xl transition-all',
+                                    'bg-card border-border w-full transform text-left align-middle shadow-xl shadow-black/20 transition-all',
                                     fullscreen
                                         ? 'flex h-dvh max-h-dvh max-w-none flex-col overflow-hidden rounded-none border-0 p-0'
                                         : // Phones: bottom sheet with a grab handle and home-bar padding. sm+: centred card.

@@ -114,7 +114,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                 title={t('adminWingsBackups.destinationBasics')}
                 description={t('adminWingsBackups.destinationBasicsHelp')}
                 icon={HardDrive}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <div className='space-y-6'>
                     <div className='space-y-3'>
@@ -172,7 +172,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                     title={t('adminWingsBackups.sftpConnection')}
                     description={t('adminWingsBackups.sftpConnectionHelp')}
                     icon={Server}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <div className='space-y-6'>
                         <div className='grid gap-4 sm:grid-cols-3'>
@@ -234,7 +234,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                     title={t('adminWingsBackups.privateKey')}
                     description={t('adminWingsBackups.privateKeyHelp')}
                     icon={KeyRound}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <Textarea
                         data-fp-sensitive=''
@@ -252,7 +252,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                     title={t('adminWingsBackups.s3Connection')}
                     description={t('adminWingsBackups.s3ConnectionHelp')}
                     icon={Server}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <div className='space-y-6'>
                         <div className='space-y-3'>
@@ -349,11 +349,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
             )}
 
             {editMode && (
-                <PageCard
-                    title={t('adminWingsBackups.credentialsLocked')}
-                    icon={KeyRound}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
-                >
+                <PageCard title={t('adminWingsBackups.credentialsLocked')} icon={KeyRound} className='duration-300'>
                     <p className='text-muted-foreground text-sm leading-relaxed'>
                         {t('adminWingsBackups.credentialsLockedHelp')}
                     </p>

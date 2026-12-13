@@ -191,7 +191,7 @@ export function AllocationFirewallCard({ nodeId, form, setForm }: AllocationFire
         >
             <div className='space-y-6'>
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
-                    <div className='flex items-start justify-between gap-4 rounded-xl border border-[var(--fp-surface-border)] p-4'>
+                    <div className='flex items-start justify-between gap-4 rounded-lg border border-[var(--fp-surface-border)] p-4'>
                         <div className='space-y-1'>
                             <Label htmlFor='allocation-firewall-enabled' className='text-sm font-semibold'>
                                 {t('admin.node.allocation_firewall.enabled')}
@@ -311,7 +311,7 @@ export function AllocationFirewallCard({ nodeId, form, setForm }: AllocationFire
                                     {status.families.map((f) => (
                                         <div
                                             key={f.family}
-                                            className='space-y-2 rounded-xl border border-[var(--fp-surface-border)] p-4'
+                                            className='space-y-2 rounded-lg border border-[var(--fp-surface-border)] p-4'
                                         >
                                             <div className='flex items-center justify-between gap-2'>
                                                 <span className='font-mono text-sm font-semibold'>{f.chain}</span>
@@ -361,7 +361,7 @@ export function AllocationFirewallCard({ nodeId, form, setForm }: AllocationFire
                     )}
 
                     {plan ? (
-                        <div className='space-y-3 rounded-xl border border-[var(--fp-surface-border)] p-4'>
+                        <div className='space-y-3 rounded-lg border border-[var(--fp-surface-border)] p-4'>
                             <div className='flex items-center justify-between gap-2'>
                                 <h5 className='text-sm font-semibold'>
                                     {t('admin.node.allocation_firewall.plan_title')}

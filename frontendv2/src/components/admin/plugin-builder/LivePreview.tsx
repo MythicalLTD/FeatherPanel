@@ -104,7 +104,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                 </Select>
                 <Button
                     type='button'
-                    variant={device === 'desktop' ? 'default' : 'outline'}
+                    variant={device === 'desktop' ? 'selected' : 'outline'}
                     size='sm'
                     onClick={() => setDevice('desktop')}
                 >
@@ -113,7 +113,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                 </Button>
                 <Button
                     type='button'
-                    variant={device === 'tablet' ? 'default' : 'outline'}
+                    variant={device === 'tablet' ? 'selected' : 'outline'}
                     size='sm'
                     onClick={() => setDevice('tablet')}
                     data-testid='plugin-builder-preview-tablet'
@@ -123,7 +123,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                 </Button>
                 <Button
                     type='button'
-                    variant={device === 'mobile' ? 'default' : 'outline'}
+                    variant={device === 'mobile' ? 'selected' : 'outline'}
                     size='sm'
                     onClick={() => setDevice('mobile')}
                 >
@@ -132,7 +132,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                 </Button>
                 <Button
                     type='button'
-                    variant={theme === 'light' ? 'default' : 'outline'}
+                    variant={theme === 'light' ? 'selected' : 'outline'}
                     size='sm'
                     data-testid='plugin-builder-preview-light'
                     onClick={() => setThemeOverride('light')}
@@ -142,7 +142,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                 </Button>
                 <Button
                     type='button'
-                    variant={theme === 'dark' ? 'default' : 'outline'}
+                    variant={theme === 'dark' ? 'selected' : 'outline'}
                     size='sm'
                     data-testid='plugin-builder-preview-dark'
                     onClick={() => setThemeOverride('dark')}
@@ -152,7 +152,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                 </Button>
                 <Button
                     type='button'
-                    variant={engine === 'native' ? 'default' : 'outline'}
+                    variant={engine === 'native' ? 'selected' : 'outline'}
                     size='sm'
                     data-testid='plugin-builder-preview-native'
                     onClick={() => setEngine('native')}
@@ -161,7 +161,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                 </Button>
                 <Button
                     type='button'
-                    variant={engine === 'html' ? 'default' : 'outline'}
+                    variant={engine === 'html' ? 'selected' : 'outline'}
                     size='sm'
                     data-testid='plugin-builder-preview-html'
                     onClick={() => setEngine('html')}
@@ -171,7 +171,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
             </div>
             <div
                 {...themeProps}
-                className={cn('fp-surface flex justify-center rounded-xl border p-4', themeProps.className)}
+                className={cn('fp-surface flex justify-center rounded-lg border p-4', themeProps.className)}
                 data-testid='plugin-builder-preview-theme'
             >
                 {loading && engine === 'html' ? (

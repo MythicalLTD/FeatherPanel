@@ -76,12 +76,7 @@ export function BulkSelectionRow({
     const allSelected = visibleCount > 0 && selectedCount >= visibleCount;
 
     return (
-        <div
-            className={cn(
-                'fp-surface-solid flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-2.5 text-sm',
-                className,
-            )}
-        >
+        <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 px-1 py-1 text-sm', className)}>
             <div className='flex items-center gap-2.5'>
                 <Checkbox
                     checked={allSelected}
@@ -91,7 +86,7 @@ export function BulkSelectionRow({
                 <button
                     type='button'
                     onClick={() => (allSelected ? onClear() : onSelectAll())}
-                    className='text-foreground hover:text-primary text-xs font-medium transition-colors sm:text-sm'
+                    className='text-foreground hover:text-foreground/80 text-[13px] font-medium transition-colors'
                 >
                     {t('servers.bulk.selectAllPage')}
                 </button>

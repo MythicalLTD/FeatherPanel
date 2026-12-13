@@ -436,7 +436,7 @@ export default function ObservabilityPage() {
             />
 
             {!data.status.redis_available && (
-                <div className='flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
+                <div className='text-foreground flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-3 text-sm [&_svg]:text-amber-500'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                     {t('admin.observability.redis_missing')}
                 </div>

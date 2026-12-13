@@ -110,7 +110,7 @@ export function LocalStorageManagerDialog({
                 <DialogContent className='flex max-h-[min(90dvh,56rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl'>
                     <DialogHeader className='border-border/50 bg-muted/15 space-y-0 border-b px-4 py-4 text-left sm:px-5'>
                         <div className='flex gap-3'>
-                            <div className='border-border/50 bg-card/80 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-sm'>
+                            <div className='border-border/50 bg-card/80 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border'>
                                 <Database className='h-5 w-5' aria-hidden />
                             </div>
                             <div className='min-w-0 flex-1 space-y-1'>

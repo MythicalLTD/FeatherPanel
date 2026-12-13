@@ -114,6 +114,7 @@ export function DetailsTab({
                                 )}
                             </div>
                             <Button
+                                variant='outline'
                                 type='button'
                                 size='icon'
                                 onClick={openLocationModal}

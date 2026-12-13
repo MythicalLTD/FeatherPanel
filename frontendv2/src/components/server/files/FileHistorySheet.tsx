@@ -182,7 +182,7 @@ export function FileHistorySheet({
                         ) : loadError ? (
                             <p className='text-destructive text-sm'>{loadError}</p>
                         ) : revisions.length === 0 ? (
-                            <div className='fp-surface-inset text-muted-foreground rounded-xl border p-4 text-sm'>
+                            <div className='fp-surface-inset text-muted-foreground rounded-lg border p-4 text-sm'>
                                 {t('files.history.empty')}
                             </div>
                         ) : (
@@ -257,7 +257,7 @@ export function FileHistorySheet({
                                 </Button>
                             )}
                         </div>
-                        <div className='fp-surface-inset relative min-h-[50vh] flex-1 overflow-hidden rounded-xl border'>
+                        <div className='fp-surface-inset relative min-h-[50vh] flex-1 overflow-hidden rounded-lg border'>
                             {contentLoading ? (
                                 <div className='flex h-full items-center justify-center'>
                                     <Loader2 className='text-primary h-6 w-6 animate-spin' />

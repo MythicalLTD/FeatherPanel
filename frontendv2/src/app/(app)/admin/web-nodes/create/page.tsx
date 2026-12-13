@@ -301,7 +301,7 @@ export default function CreateWebNodePage() {
                     className='flex w-full flex-col gap-6 md:flex-row'
                 >
                     <aside className='w-full shrink-0 md:sticky md:top-24 md:w-64 md:self-start'>
-                        <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-xl border p-2 md:flex-col md:gap-1 md:overflow-visible'>
+                        <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-lg border p-2 md:flex-col md:gap-1 md:overflow-visible'>
                             {tabs.map((tab) => {
                                 const Icon = tab.icon;
                                 return (
@@ -395,7 +395,7 @@ export default function CreateWebNodePage() {
                         <Button
                             type='button'
                             size='sm'
-                            variant={locationPickerMode === 'select' ? 'default' : 'outline'}
+                            variant={locationPickerMode === 'select' ? 'selected' : 'outline'}
                             onClick={() => {
                                 setLocationPickerMode('select');
                                 setWebHostingAccepted(false);
@@ -406,7 +406,7 @@ export default function CreateWebNodePage() {
                         <Button
                             type='button'
                             size='sm'
-                            variant={locationPickerMode === 'create' ? 'default' : 'outline'}
+                            variant={locationPickerMode === 'create' ? 'selected' : 'outline'}
                             onClick={() => setLocationPickerMode('create')}
                         >
                             <Plus className='mr-1 h-3.5 w-3.5' />

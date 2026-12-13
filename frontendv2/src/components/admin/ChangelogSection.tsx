@@ -47,7 +47,7 @@ export function ChangelogSection({ title, items, color, icon }: ChangelogSection
             <div className='flex items-center gap-2'>
                 <div
                     className={cn(
-                        'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[10px] font-bold md:h-6 md:w-6 md:text-xs',
+                        'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[10px] font-medium md:h-6 md:w-6 md:text-xs',
                         colorClasses[color],
                     )}
                 >

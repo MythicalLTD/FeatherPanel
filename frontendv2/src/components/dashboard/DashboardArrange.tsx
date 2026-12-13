@@ -95,7 +95,7 @@ export function ArrangeBar({
         >
             <div className='border-border bg-card/95 flex flex-col gap-3 rounded-xl border p-3 shadow-lg backdrop-blur-md lg:flex-row lg:items-center lg:gap-4 lg:px-4'>
                 <div className='flex min-w-0 flex-1 items-start gap-3'>
-                    <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                    <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                         <LayoutGrid className='h-4.5 w-4.5' aria-hidden />
                     </span>
                     <div className='min-w-0'>
@@ -296,7 +296,7 @@ export function ArrangeFrame({
 export function ArrangePlaceholder() {
     const { t } = useTranslation();
     return (
-        <div className='fp-surface text-muted-foreground rounded-xl border px-4 py-6 text-center text-xs'>
+        <div className='fp-surface text-muted-foreground rounded-lg border px-4 py-6 text-center text-xs'>
             {t('dashboard.arrange.nothing_now')}
         </div>
     );

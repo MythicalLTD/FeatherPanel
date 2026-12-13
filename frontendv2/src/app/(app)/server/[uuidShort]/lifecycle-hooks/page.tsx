@@ -610,10 +610,10 @@ export default function ServerLifecycleHooksPage() {
                     ))}
                 </div>
 
-                <div className='fp-surface rounded-xl border p-4 sm:p-5'>
+                <div className='fp-surface rounded-lg border p-4 sm:p-5'>
                     <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                         <div className='min-w-0 space-y-1'>
-                            <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('lifecycleHooks.pipelineLabel')}
                             </p>
                             <p className='text-base font-semibold sm:text-lg'>{hookLabels[selectedHookType]}</p>

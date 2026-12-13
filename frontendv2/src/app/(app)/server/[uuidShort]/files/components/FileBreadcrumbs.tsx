@@ -273,7 +273,7 @@ export function FileBreadcrumbs({
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
                         placeholder={t('files.breadcrumbs.search_placeholder')}
-                        className='focus:border-primary/50 focus:ring-primary/10 border-border/60 bg-background/60 h-10 rounded-xl pr-10 pl-10 text-sm font-medium transition-all focus:ring-4'
+                        className='focus:border-primary/50 focus:ring-primary/15 border-border h-8 rounded-md bg-transparent pr-8 pl-9 text-sm transition-colors focus:ring-2'
                     />
                     {searchQuery && (
                         <button
@@ -288,13 +288,13 @@ export function FileBreadcrumbs({
                     <Button
                         variant='ghost'
                         size='sm'
-                        className='h-10 shrink-0 rounded-xl px-3'
+                        className='h-8 shrink-0 px-2.5'
                         onClick={onToggleFilters}
                         title={t('files.search.advanced.show_filters')}
                     >
                         <Settings2 className='h-4 w-4' />
                         {activeFiltersCount > 0 && (
-                            <span className='bg-primary/20 text-primary ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold'>
+                            <span className='bg-foreground/10 ml-1.5 rounded-full px-1.5 text-[11px] font-medium'>
                                 {activeFiltersCount}
                             </span>
                         )}

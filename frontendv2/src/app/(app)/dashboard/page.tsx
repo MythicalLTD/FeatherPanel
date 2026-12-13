@@ -642,7 +642,7 @@ export default function DashboardPage() {
     const statsBlock = loadingResources ? (
         <div className='grid grid-cols-2 gap-3 lg:grid-cols-4' aria-busy='true'>
             {[0, 1, 2, 3].map((i) => (
-                <div key={i} className='fp-surface h-[6.25rem] animate-pulse rounded-xl border' />
+                <div key={i} className='fp-surface h-[6.25rem] animate-pulse rounded-lg border' />
             ))}
         </div>
     ) : statTiles.length > 0 ? (
@@ -672,7 +672,7 @@ export default function DashboardPage() {
         ) : null;
 
     const sectionSkeleton = (
-        <div className='fp-surface space-y-2 rounded-xl border p-4' aria-busy='true'>
+        <div className='fp-surface space-y-2 rounded-lg border p-4' aria-busy='true'>
             <div className='bg-muted h-4 w-32 animate-pulse rounded' />
             {[0, 1, 2].map((i) => (
                 <div key={i} className='bg-muted/40 h-14 animate-pulse rounded-lg' style={{ opacity: 1 - i * 0.2 }} />
@@ -685,8 +685,8 @@ export default function DashboardPage() {
         .map((w) => w.id)
         .filter((id) => id === 'servers' || id === 'vds' || id === 'webspaces');
     const onboarding = (
-        <section className='fp-surface rounded-xl border p-6 text-center sm:p-8'>
-            <span className='fp-icon-tile mx-auto flex h-12 w-12 items-center justify-center rounded-xl'>
+        <section className='fp-surface rounded-lg border p-6 text-center sm:p-8'>
+            <span className='fp-icon-tile mx-auto flex h-12 w-12 items-center justify-center rounded-lg'>
                 <Server className='h-6 w-6' aria-hidden />
             </span>
             <h2 className='mt-4 text-base font-semibold'>{t('dashboard.home.onboarding.title')}</h2>
@@ -789,14 +789,14 @@ export default function DashboardPage() {
 
     const activityLiveBadge =
         activityLiveStatus === 'open' ? (
-            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-600 uppercase dark:text-emerald-400'>
+            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'>
                 <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' aria-hidden />
                 {t('dashboard.activity.live')}
             </span>
         ) : null;
 
     const activityBlock = loadingActivity ? (
-        <div className='fp-surface space-y-2 rounded-xl border p-4' aria-busy='true'>
+        <div className='fp-surface space-y-2 rounded-lg border p-4' aria-busy='true'>
             <div className='bg-muted h-4 w-28 animate-pulse rounded' />
             {[0, 1, 2].map((i) => (
                 <div key={i} className='bg-muted/40 h-10 animate-pulse rounded-lg' />
@@ -824,7 +824,7 @@ export default function DashboardPage() {
     const profileBlock = user ? (
         <Link
             href='/dashboard/account'
-            className='fp-surface fp-surface-interactive flex min-w-0 items-center gap-3 rounded-xl border p-4'
+            className='fp-surface fp-surface-interactive flex min-w-0 items-center gap-3 rounded-lg border p-4'
         >
             {user.avatar ? (
                 <Image

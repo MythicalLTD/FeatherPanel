@@ -413,17 +413,14 @@ export function RoleEditor({
             />
 
             <div
-                className='border-border/60 relative overflow-hidden rounded-xl border p-5 sm:p-6'
-                style={{
-                    borderColor: `${form.color}44`,
-                    background: `linear-gradient(135deg, ${form.color}18 0%, transparent 60%)`,
-                }}
+                className='fp-surface relative overflow-hidden rounded-lg border p-4 sm:p-5'
+                style={{ borderLeft: `3px solid ${form.color}` }}
             >
                 <div className='flex flex-wrap items-center gap-4'>
-                    <RoleIconAvatar role={form} className='h-14 w-14' iconClassName='h-7 w-7' fallbackIcon={Shield} />
+                    <RoleIconAvatar role={form} className='h-10 w-10' iconClassName='h-5 w-5' fallbackIcon={Shield} />
                     <div className='min-w-0 flex-1'>
                         <div className='flex flex-wrap items-center gap-2'>
-                            <h2 className='text-xl font-bold'>
+                            <h2 className='text-base font-semibold'>
                                 {form.display_name || t('admin.roles.form.display_name')}
                             </h2>
                             {isYourRole && <Badge variant='secondary'>{t('admin.roles.labels.your_role')}</Badge>}
@@ -441,23 +438,17 @@ export function RoleEditor({
                     </div>
                     {canEditPermissions && (
                         <div className='grid w-full grid-cols-3 gap-3 sm:ml-auto sm:w-auto sm:min-w-[280px]'>
-                            <div className='fp-surface rounded-xl border px-3 py-2 text-center sm:text-left'>
-                                <p className='text-muted-foreground text-xs font-bold'>
-                                    {t('admin.roles.stats.assigned')}
-                                </p>
-                                <p className='text-lg font-bold'>{assignedCount}</p>
+                            <div className='fp-surface rounded-lg border px-3 py-2 text-center sm:text-left'>
+                                <p className='text-muted-foreground text-xs'>{t('admin.roles.stats.assigned')}</p>
+                                <p className='text-lg font-semibold tabular-nums'>{assignedCount}</p>
                             </div>
-                            <div className='fp-surface rounded-xl border px-3 py-2 text-center sm:text-left'>
-                                <p className='text-muted-foreground text-xs font-bold'>
-                                    {t('admin.roles.stats.total')}
-                                </p>
-                                <p className='text-lg font-bold'>{totalCount}</p>
+                            <div className='fp-surface rounded-lg border px-3 py-2 text-center sm:text-left'>
+                                <p className='text-muted-foreground text-xs'>{t('admin.roles.stats.total')}</p>
+                                <p className='text-lg font-semibold tabular-nums'>{totalCount}</p>
                             </div>
-                            <div className='fp-surface rounded-xl border px-3 py-2 text-center sm:text-left'>
-                                <p className='text-muted-foreground text-xs font-bold'>
-                                    {t('admin.roles.stats.coverage')}
-                                </p>
-                                <p className='text-lg font-bold'>{coveragePercent}%</p>
+                            <div className='fp-surface rounded-lg border px-3 py-2 text-center sm:text-left'>
+                                <p className='text-muted-foreground text-xs'>{t('admin.roles.stats.coverage')}</p>
+                                <p className='text-lg font-semibold tabular-nums'>{coveragePercent}%</p>
                             </div>
                         </div>
                     )}
@@ -605,7 +596,7 @@ export function RoleEditor({
                                             title={preset}
                                             onClick={() => onFormChange({ ...form, color: preset })}
                                             className={cn(
-                                                'aspect-square rounded-xl border-2 transition-all hover:scale-105',
+                                                'aspect-square rounded-xl border-2 transition-all',
                                                 form.color.toLowerCase() === preset.toLowerCase()
                                                     ? 'scale-105 border-[var(--fp-surface-border)] shadow-md'
                                                     : 'border-transparent opacity-90 hover:opacity-100',
@@ -619,7 +610,7 @@ export function RoleEditor({
                                         type='color'
                                         value={form.color}
                                         onChange={(e) => onFormChange({ ...form, color: e.target.value })}
-                                        className='h-11 w-14 cursor-pointer rounded-xl p-1'
+                                        className='h-10 w-10 cursor-pointer rounded-lg p-1'
                                     />
                                     <Input
                                         value={form.color}
@@ -768,7 +759,7 @@ export function RoleEditor({
                                         return (
                                             <div
                                                 key={category}
-                                                className='fp-surface overflow-hidden rounded-xl border'
+                                                className='fp-surface overflow-hidden rounded-lg border'
                                             >
                                                 <button
                                                     type='button'

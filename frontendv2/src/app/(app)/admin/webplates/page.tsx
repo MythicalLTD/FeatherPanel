@@ -175,7 +175,7 @@ export default function WebPlatesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-webplates', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-xl border p-4'>
+            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-lg border p-4'>
                 <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
                     <div className='group relative w-full flex-1'>
                         <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
@@ -194,7 +194,7 @@ export default function WebPlatesPage() {
                 <div className='flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center'>
                     <div className='flex flex-wrap items-center gap-2'>
                         <Button
-                            variant={runtime === '' ? 'default' : 'outline'}
+                            variant={runtime === '' ? 'selected' : 'outline'}
                             size='sm'
                             className='h-9 text-xs'
                             onClick={() => patchFilters({ runtime: '', page: 1 })}
@@ -204,7 +204,7 @@ export default function WebPlatesPage() {
                         {WEBPLATE_RUNTIMES.map((r) => (
                             <Button
                                 key={r}
-                                variant={runtime === r ? 'default' : 'outline'}
+                                variant={runtime === r ? 'selected' : 'outline'}
                                 size='sm'
                                 className='h-9 text-xs'
                                 onClick={() => patchFilters({ runtime: r, page: 1 })}

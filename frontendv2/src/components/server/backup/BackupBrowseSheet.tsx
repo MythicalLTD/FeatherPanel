@@ -157,7 +157,7 @@ export function BackupBrowseSheet({
                 </div>
 
                 <div
-                    className='fp-surface-inset mt-3 overflow-hidden rounded-xl border'
+                    className='fp-surface-inset mt-3 overflow-hidden rounded-lg border'
                     data-testid='backup-browse-list'
                 >
                     {loading ? (

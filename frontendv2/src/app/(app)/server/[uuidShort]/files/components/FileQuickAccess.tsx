@@ -119,7 +119,7 @@ export function FileQuickAccessPanel({
     const { t } = useTranslation();
     const pinned = pins.includes(currentDirectory);
     return (
-        <aside className='fp-surface sticky top-4 flex max-h-[calc(100vh-2rem)] w-64 shrink-0 flex-col gap-4 overflow-y-auto rounded-xl border p-3'>
+        <aside className='fp-surface sticky top-4 flex max-h-[calc(100vh-2rem)] w-64 shrink-0 flex-col gap-4 overflow-y-auto rounded-lg border p-3'>
             <div className='flex items-center justify-between gap-2'>
                 <p className='text-sm font-semibold'>{t('files.quick.title')}</p>
                 <button

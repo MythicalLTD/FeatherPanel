@@ -170,7 +170,7 @@ export function FileTransferDialog({
                             <Label className='text-muted-foreground text-xs font-medium'>
                                 {t('files.transfer.mode')}
                             </Label>
-                            <div className='fp-surface-inset flex gap-1 rounded-xl border p-1'>
+                            <div className='fp-surface-inset flex gap-1 rounded-lg border p-1'>
                                 {(['copy', 'move'] as const).map((m) => (
                                     <button
                                         key={m}
@@ -193,7 +193,7 @@ export function FileTransferDialog({
                             <Label className='text-muted-foreground text-xs font-medium'>
                                 {t('files.transfer.destination')}
                             </Label>
-                            <div className='fp-surface-inset rounded-xl border'>
+                            <div className='fp-surface-inset rounded-lg border'>
                                 <div className='flex items-center gap-2 border-b border-[var(--fp-surface-border)] px-3 py-2 font-mono text-xs'>
                                     {parent !== null && (
                                         <button

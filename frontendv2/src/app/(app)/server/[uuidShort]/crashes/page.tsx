@@ -200,7 +200,7 @@ export default function ServerCrashHistoryPage() {
                         { label: t('serverCrashes.stats.oom'), value: stats.oom },
                         { label: t('serverCrashes.stats.autoRestarted'), value: stats.auto_restarted },
                     ].map((s) => (
-                        <div key={s.label} className='fp-surface border-border/50 rounded-xl border p-4'>
+                        <div key={s.label} className='fp-surface border-border/50 rounded-lg border p-4'>
                             <p className='text-muted-foreground text-xs'>{s.label}</p>
                             <p className='mt-1 text-2xl font-semibold tabular-nums'>{s.value}</p>
                         </div>

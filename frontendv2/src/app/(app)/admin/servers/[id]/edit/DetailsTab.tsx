@@ -113,7 +113,7 @@ export function DetailsTab({
                                 <div
                                     role='button'
                                     tabIndex={0}
-                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                     onClick={openOwnerModal}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
@@ -149,7 +149,7 @@ export function DetailsTab({
                                         </span>
                                     )}
                                 </div>
-                                <Button type='button' size='icon' onClick={openOwnerModal}>
+                                <Button variant='outline' type='button' size='icon' onClick={openOwnerModal}>
                                     <Search className='h-4 w-4' />
                                 </Button>
                             </div>
@@ -267,15 +267,11 @@ export function DetailsTab({
             >
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                     <div className='bg-muted/20 border-border/50 rounded-xl border p-4'>
-                        <Label className='text-muted-foreground text-xs tracking-wide uppercase'>
-                            {t('admin.servers.form.location')}
-                        </Label>
+                        <Label className='text-muted-foreground text-xs'>{t('admin.servers.form.location')}</Label>
                         <p className='mt-1 font-medium'>{location?.name || t('common.unknown')}</p>
                     </div>
                     <div className='bg-muted/20 border-border/50 rounded-xl border p-4'>
-                        <Label className='text-muted-foreground text-xs tracking-wide uppercase'>
-                            {t('admin.servers.form.node')}
-                        </Label>
+                        <Label className='text-muted-foreground text-xs'>{t('admin.servers.form.node')}</Label>
                         <p className='mt-1 font-medium'>{node?.name || t('common.unknown')}</p>
                         {node?.fqdn && (
                             <p className='text-muted-foreground text-xs'>

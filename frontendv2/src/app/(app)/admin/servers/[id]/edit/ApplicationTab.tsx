@@ -73,7 +73,7 @@ export function ApplicationTab({
                                 <div
                                     role='button'
                                     tabIndex={0}
-                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                     onClick={openRealmModal}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
@@ -95,7 +95,7 @@ export function ApplicationTab({
                                         </span>
                                     )}
                                 </div>
-                                <Button type='button' size='icon' onClick={openRealmModal}>
+                                <Button variant='outline' type='button' size='icon' onClick={openRealmModal}>
                                     <Search className='h-4 w-4' />
                                 </Button>
                             </div>
@@ -134,7 +134,13 @@ export function ApplicationTab({
                                         </span>
                                     )}
                                 </div>
-                                <Button type='button' size='icon' onClick={openSpellModal} disabled={!form.realms_id}>
+                                <Button
+                                    variant='outline'
+                                    type='button'
+                                    size='icon'
+                                    onClick={openSpellModal}
+                                    disabled={!form.realms_id}
+                                >
                                     <Search className='h-4 w-4' />
                                 </Button>
                             </div>

@@ -138,7 +138,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                     icon={Terminal}
                     className='h-full'
                 >
-                    <h3 className='text-primary font-mono text-3xl font-bold'>
+                    <h3 className='text-primary font-mono text-lg font-semibold'>
                         {!systemData ? (
                             <RefreshCw className='text-primary h-8 w-8 animate-spin' />
                         ) : (
@@ -154,7 +154,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                     className='h-full'
                 >
                     <div className='flex items-center gap-4'>
-                        <h3 className='font-mono text-3xl font-bold'>
+                        <h3 className='font-mono text-lg font-semibold'>
                             {loading ? (
                                 <RefreshCw className='text-primary h-8 w-8 animate-spin' />
                             ) : (
@@ -177,7 +177,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
             >
                 <div className='space-y-8'>
                     <div className='space-y-4'>
-                        <Label className='text-muted-foreground text-xs font-bold tracking-widest uppercase'>
+                        <Label className='text-muted-foreground text-xs font-medium'>
                             {t('admin.node.view.self_update.source')}
                         </Label>
                         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
@@ -194,7 +194,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                                     className={`rounded-xl p-3 transition-all ${
                                         options.source === 'github'
                                             ? 'bg-primary scale-110 text-white'
-                                            : 'bg-muted text-muted-foreground group-hover:scale-105'
+                                            : 'bg-muted text-muted-foreground'
                                     }`}
                                 >
                                     <GitBranch className='h-5 w-5' />
@@ -222,7 +222,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                                     className={`rounded-xl p-3 transition-all ${
                                         options.source === 'url'
                                             ? 'scale-110 bg-blue-500 text-white'
-                                            : 'bg-muted text-muted-foreground group-hover:scale-105'
+                                            : 'bg-muted text-muted-foreground'
                                     }`}
                                 >
                                     <Globe className='h-5 w-5' />
@@ -308,7 +308,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                     </div>
 
                     <div className='border-border/50 space-y-4 border-t pt-6'>
-                        <Label className='text-muted-foreground text-xs font-bold tracking-widest uppercase'>
+                        <Label className='text-muted-foreground text-xs font-medium'>
                             {t('admin.node.view.self_update.flags')}
                         </Label>
                         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
@@ -349,7 +349,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
 
                     <div className='flex justify-end pt-4'>
                         <Button
-                            className='bg-primary hover:bg-primary/90 h-12 rounded-xl px-10 text-white'
+                            className='bg-primary hover:bg-primary/90 h-9 rounded-md px-4 text-white'
                             loading={updating}
                             onClick={handleUpdate}
                         >
@@ -374,12 +374,12 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                         </p>
                     </div>
                 </div>
-                <div className='fp-surface flex items-start gap-4 rounded-xl border p-4'>
+                <div className='fp-surface flex items-start gap-4 rounded-lg border p-4'>
                     <div className='h-fit rounded-xl bg-blue-500/20 p-2'>
                         <Info className='h-5 w-5 text-blue-500' />
                     </div>
                     <div>
-                        <h4 className='mb-1 text-sm font-bold text-blue-500'>
+                        <h4 className='text-foreground mb-1 text-sm font-medium'>
                             {t('admin.node.view.self_update.auto_title')}
                         </h4>
                         <p className='text-[11px] leading-relaxed text-blue-500/70'>

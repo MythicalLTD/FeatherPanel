@@ -196,8 +196,8 @@ export default function SshKeysTab() {
     return (
         <div className='space-y-5'>
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-                <div className='border-border/50 bg-muted/20 min-w-0 flex-1 rounded-xl border p-4'>
-                    <h3 className='text-foreground text-lg font-semibold'>{t('account.sshKeys.title')}</h3>
+                <div className='border-border min-w-0 flex-1 border-b pb-4'>
+                    <h3 className='text-foreground text-base font-semibold'>{t('account.sshKeys.title')}</h3>
                     <p className='text-muted-foreground mt-1 text-sm'>{t('account.sshKeys.description')}</p>
                 </div>
                 <div className='flex flex-wrap gap-2 sm:ml-3 sm:shrink-0 sm:justify-end'>
@@ -237,7 +237,7 @@ export default function SshKeysTab() {
             ) : (
                 <div className='space-y-3'>
                     {filteredKeys.map((key) => (
-                        <div key={key.id} className='fp-surface-inset rounded-xl border p-4'>
+                        <div key={key.id} className='fp-surface-inset rounded-lg border p-4'>
                             <div className='mb-3 flex items-start justify-between'>
                                 <div className='flex-1'>
                                     <h4 className='text-foreground text-sm font-semibold'>{key.name}</h4>

@@ -262,7 +262,7 @@ export default function AdminVdsIsosPage() {
                 }
             />
 
-            <div className='fp-surface flex flex-wrap items-center gap-2 rounded-xl border p-2'>
+            <div className='fp-surface flex flex-wrap items-center gap-2 rounded-lg border p-2'>
                 {(['provider', 'user'] as const).map((k) => (
                     <button
                         key={k}
@@ -270,7 +270,7 @@ export default function AdminVdsIsosPage() {
                         onClick={() => setTab(k)}
                         className={cn(
                             'flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                            tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+                            tab === k ? 'bg-foreground/[0.08] text-foreground' : 'text-muted-foreground hover:bg-muted',
                         )}
                     >
                         {t(`admin.vdsIsos.tabs.${k}`)}
@@ -297,7 +297,7 @@ export default function AdminVdsIsosPage() {
             </div>
 
             {tab === 'provider' && (
-                <div className='fp-surface space-y-3 rounded-xl border p-4'>
+                <div className='fp-surface space-y-3 rounded-lg border p-4'>
                     <div className='flex flex-wrap items-end gap-3'>
                         <div className='min-w-48 flex-1 space-y-1.5'>
                             <Label>{t('admin.vdsIsos.scan_node')}</Label>
@@ -394,7 +394,7 @@ export default function AdminVdsIsosPage() {
                         <div
                             key={iso.id}
                             className={cn(
-                                'fp-surface flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3',
+                                'fp-surface flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3',
                                 iso.kind === 'provider' && !iso.visible && 'opacity-60',
                             )}
                         >

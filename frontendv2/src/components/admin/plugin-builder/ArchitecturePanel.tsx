@@ -296,7 +296,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                         {spec.settings.map((setting, index) => (
                             <div
                                 key={`${setting.name}-${index}`}
-                                className='fp-surface grid gap-3 rounded-xl border p-3 md:grid-cols-2'
+                                className='fp-surface grid gap-3 rounded-lg border p-3 md:grid-cols-2'
                             >
                                 <Field label={t('admin.dev.plugin_builder.fields.name')}>
                                     <Input
@@ -553,7 +553,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                 </TabsContent>
 
                 <TabsContent value='events' className='space-y-6'>
-                    <div className='fp-surface space-y-3 rounded-xl border p-4'>
+                    <div className='fp-surface space-y-3 rounded-lg border p-4'>
                         <h3 className='text-sm font-semibold'>
                             {t('admin.dev.plugin_builder.architecture.events_help_title')}
                         </h3>
@@ -664,7 +664,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                         ))}
                     </ListEditor>
 
-                    <details className='fp-surface rounded-xl border p-4'>
+                    <details className='fp-surface rounded-lg border p-4'>
                         <summary className='cursor-pointer text-sm font-semibold'>
                             {t('admin.dev.plugin_builder.architecture.custom_events_advanced')}
                         </summary>
@@ -1212,7 +1212,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                     </ListEditor>
                 </TabsContent>
                 <TabsContent value='assets'>
-                    <div className='fp-surface space-y-4 rounded-xl border p-4' data-testid='plugin-builder-assets'>
+                    <div className='fp-surface space-y-4 rounded-lg border p-4' data-testid='plugin-builder-assets'>
                         <Field label={t('admin.dev.plugin_builder.fields.css')}>
                             <Textarea
                                 className='min-h-40 font-mono text-sm'
@@ -1629,9 +1629,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
     return (
         <div className='space-y-1'>
-            <Label className='text-[10px] font-semibold tracking-wide text-[var(--fpb-faint,#5c5c68)] uppercase'>
-                {label}
-            </Label>
+            <Label className='text-[10px] font-medium text-[var(--fpb-faint,#5c5c68)]'>{label}</Label>
             {hint ? <p className='text-muted-foreground text-[11px] leading-snug'>{hint}</p> : null}
             {children}
         </div>
@@ -2185,10 +2183,10 @@ function EventListenerCard({
         : event.event;
 
     return (
-        <div className='fp-surface space-y-4 rounded-xl border p-4' data-testid='plugin-builder-listener-card'>
+        <div className='fp-surface space-y-4 rounded-lg border p-4' data-testid='plugin-builder-listener-card'>
             <div className='flex items-start justify-between gap-3'>
                 <div className='min-w-0'>
-                    <p className='text-muted-foreground text-[11px] font-medium tracking-wide uppercase'>
+                    <p className='text-muted-foreground text-[11px] font-medium'>
                         {t('admin.dev.plugin_builder.architecture.listener_card')}
                     </p>
                     <p className='text-foreground truncate text-sm font-semibold'>{selectedLabel}</p>

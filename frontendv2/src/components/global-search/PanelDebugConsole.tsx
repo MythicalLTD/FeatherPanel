@@ -91,7 +91,7 @@ function readStorageRows(store: Storage): StorageRow[] {
 function MetricCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
     return (
         <div className='border-border/60 bg-card hover:border-primary/30 rounded-xl border p-3 transition-colors'>
-            <p className='text-muted-foreground text-[10px] font-medium tracking-wide uppercase'>{label}</p>
+            <p className='text-muted-foreground text-[10px] font-medium'>{label}</p>
             <p className='text-foreground mt-1 truncate text-lg font-semibold tabular-nums'>{value}</p>
             {hint ? <p className='text-muted-foreground mt-1 truncate text-[11px]'>{hint}</p> : null}
         </div>
@@ -127,7 +127,7 @@ function SectionNav({
                         {selected ? (
                             <span className='bg-primary animate-in fade-in zoom-in absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full' />
                         ) : null}
-                        <Icon className='h-4 w-4 shrink-0 opacity-80 transition-transform group-hover:scale-110' />
+                        <Icon className='h-4 w-4 shrink-0 opacity-80 transition-transform' />
                         {item.label}
                     </button>
                 );
@@ -267,7 +267,7 @@ export default function PanelDebugConsole() {
             onOpenChange={(next) => !next && closeDebugConsole()}
             className='flex h-[min(88vh,52rem)] max-w-5xl flex-col overflow-hidden p-0'
         >
-            <div className='border-border/60 from-primary/10 via-muted/20 relative shrink-0 overflow-hidden border-b bg-gradient-to-r to-transparent px-5 py-4'>
+            <div className='border-border/60 relative shrink-0 overflow-hidden border-b px-5 py-4'>
                 <div className='flex items-start justify-between gap-4'>
                     <div className='flex items-center gap-3'>
                         <div className='border-primary/30 bg-primary/10 animate-in zoom-in-75 flex h-10 w-10 items-center justify-center rounded-xl border duration-500 motion-reduce:animate-none'>
@@ -296,8 +296,8 @@ export default function PanelDebugConsole() {
                 </div>
             ) : isDeveloperModeEnabled !== true ? (
                 <div className='flex flex-1 flex-col items-center justify-center gap-3 px-8 py-16 text-center'>
-                    <div className='border-border/60 bg-muted/30 flex h-14 w-14 items-center justify-center rounded-xl border'>
-                        <Bug className='text-muted-foreground h-6 w-6' />
+                    <div className='border-border/60 bg-muted/30 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                        <Bug className='text-muted-foreground h-5 w-5' />
                     </div>
                     <p className='text-foreground font-medium'>{t('globalSearch.debug.disabledTitle')}</p>
                     <p className='text-muted-foreground max-w-md text-sm'>{t('globalSearch.debug.disabledHint')}</p>
@@ -327,10 +327,7 @@ export default function PanelDebugConsole() {
                             ))}
                         </div>
 
-                        <div
-                            key={section}
-                            className='animate-in fade-in slide-in-from-bottom-1 duration-300 motion-reduce:animate-none'
-                        >
+                        <div key={section} className='duration-300'>
                             {section === 'panel' ? <PanelDebugServerSection enabled={canAdminLogs} /> : null}
 
                             {section === 'overview' ? (

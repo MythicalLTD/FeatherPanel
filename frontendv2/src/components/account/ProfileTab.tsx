@@ -236,8 +236,8 @@ export default function ProfileTab() {
 
     return (
         <div className='space-y-6'>
-            <div className='border-border/50 bg-muted/20 rounded-xl border p-4'>
-                <h3 className='text-foreground text-lg font-semibold'>{t('account.editProfile')}</h3>
+            <div className='border-border border-b pb-4'>
+                <h3 className='text-foreground text-base font-semibold'>{t('account.editProfile')}</h3>
                 <p className='text-muted-foreground mt-1 text-sm'>{t('account.editProfileDescription')}</p>
             </div>
 
@@ -365,7 +365,7 @@ export default function ProfileTab() {
                         </Description>
                     </Field>
 
-                    <div className='border-border/50 bg-muted/30 space-y-3 rounded-xl border p-4'>
+                    <div className='border-border/50 bg-muted/30 space-y-3 rounded-lg border p-4'>
                         <div>
                             <Label className='text-foreground text-sm font-medium'>{t('account.analytics')}</Label>
                             <p className='text-muted-foreground mt-0.5 text-xs'>{t('account.analyticsDescription')}</p>

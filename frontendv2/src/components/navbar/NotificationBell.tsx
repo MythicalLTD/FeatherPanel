@@ -331,7 +331,7 @@ export function NotificationBell({ className }: { className?: string }) {
                         </p>
                     ) : items.length === 0 ? (
                         <div className='flex flex-col items-center gap-2 px-4 py-10 text-center'>
-                            <span className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-xl'>
+                            <span className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-lg'>
                                 <Bell className='text-muted-foreground h-5 w-5' aria-hidden />
                             </span>
                             <p className='text-foreground text-sm font-medium'>{t('navbar.inbox.emptyTitle')}</p>

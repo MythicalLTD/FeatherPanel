@@ -280,7 +280,7 @@ function Panel({
     return (
         <section
             className={cn(
-                'waf-rise border-border/50 bg-card/50 hover:border-primary/30 rounded-xl border p-5 backdrop-blur-xl transition duration-300',
+                'waf-rise fp-surface hover:border-foreground/20 rounded-lg border p-5 transition-colors',
                 className,
             )}
         >
@@ -332,7 +332,7 @@ function Stat({
 
 function StatRow({ children }: { children: React.ReactNode }) {
     return (
-        <div className='waf-rise border-border/50 bg-card/50 grid grid-cols-2 overflow-hidden rounded-xl border backdrop-blur-xl sm:grid-cols-4'>
+        <div className='waf-rise fp-surface grid grid-cols-2 overflow-hidden rounded-lg border sm:grid-cols-4'>
             {children}
         </div>
     );
@@ -927,7 +927,7 @@ export function WebSpaceWafDashboard({
             ) : null}
 
             <div className='flex flex-col gap-4 lg:flex-row lg:items-start'>
-                <aside className='waf-rise border-border/40 bg-card/40 rounded-xl border p-2 backdrop-blur-xl lg:sticky lg:top-4 lg:w-60 lg:shrink-0'>
+                <aside className='waf-rise fp-surface rounded-lg border p-2 lg:sticky lg:top-4 lg:w-60 lg:shrink-0'>
                     <nav className='custom-scrollbar flex gap-1 overflow-x-auto lg:block lg:space-y-4 lg:overflow-visible lg:py-1'>
                         {menu.map((g) => {
                             const isOpen = !closed.has(g.id);
@@ -936,7 +936,7 @@ export function WebSpaceWafDashboard({
                                     <button
                                         type='button'
                                         onClick={() => toggleGroup(g.id)}
-                                        className='text-muted-foreground hover:text-foreground mb-1 hidden w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-semibold tracking-wider uppercase transition-colors lg:flex'
+                                        className='text-muted-foreground hover:text-foreground mb-1 hidden w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition-colors lg:flex'
                                     >
                                         {g.label}
                                         <ChevronDown
@@ -1018,7 +1018,7 @@ export function WebSpaceWafDashboard({
                                                 'flex items-center gap-1.5 px-3 py-1.5 transition',
                                                 overview.mode === m.id
                                                     ? m.id === 'block'
-                                                        ? 'bg-primary text-primary-foreground'
+                                                        ? 'bg-foreground/[0.08] text-foreground'
                                                         : m.id === 'detect'
                                                           ? 'bg-amber-400 text-black'
                                                           : 'bg-secondary text-foreground'

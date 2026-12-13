@@ -137,7 +137,7 @@ function Segmented<T extends string>({
 
 function OptionRow({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
     return (
-        <div className='fp-surface-inset flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+        <div className='fp-surface-inset flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
             <div className='min-w-0 space-y-0.5'>
                 <p className='text-sm font-medium'>{title}</p>
                 <p className='text-muted-foreground text-sm'>{hint}</p>
@@ -272,7 +272,7 @@ export default function VdsFirewallPage() {
                     </OptionRow>
 
                     {state.features.presets.length > 0 && (
-                        <div className='fp-surface-inset space-y-3 rounded-xl border p-4'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
                             <div>
                                 <p className='text-sm font-medium'>{t('vds.firewall.presets')}</p>
                                 <p className='text-muted-foreground text-sm'>{t('vds.firewall.presets_hint')}</p>

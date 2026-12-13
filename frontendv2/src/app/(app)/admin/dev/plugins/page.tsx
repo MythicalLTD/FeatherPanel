@@ -488,7 +488,7 @@ export default function PluginManagerPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-dev-plugins', 'before-list')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row'>
+            <div className='fp-surface flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -740,7 +740,7 @@ export default function PluginManagerPage() {
                                         <Code className='text-primary/60 h-12 w-12' />
                                     </div>
                                     <div className='flex-1 space-y-2'>
-                                        <h3 className='text-3xl font-bold tracking-tight'>{selectedPlugin.name}</h3>
+                                        <h3 className='text-lg font-semibold tracking-tight'>{selectedPlugin.name}</h3>
                                         <div className='flex flex-wrap gap-2'>
                                             <Badge
                                                 variant='outline'
@@ -920,14 +920,14 @@ export default function PluginManagerPage() {
                     <SheetFooter className='mt-8'>
                         <Button
                             variant='outline'
-                            className='h-14 flex-1 rounded-xl text-sm font-bold'
+                            className='h-9 flex-1 rounded-md text-sm font-medium'
                             onClick={() => setShowDetailsSheet(false)}
                         >
                             {t('common.close')}
                         </Button>
                         {selectedPlugin && configFields.length > 0 && (
                             <Button
-                                className='h-14 flex-2 rounded-xl text-sm font-bold'
+                                className='h-9 flex-2 rounded-md text-sm font-medium'
                                 disabled={loading}
                                 onClick={updatePluginSettings}
                             >
@@ -975,7 +975,7 @@ export default function PluginManagerPage() {
                                         </Label>
                                         {field.type === 'file' && (
                                             <div className='mb-2'>
-                                                <div className='mb-2 flex items-center gap-2 rounded-xl border border-yellow-500/25 bg-yellow-500/[0.06] p-3 text-xs text-yellow-800 dark:text-yellow-200'>
+                                                <div className='text-foreground mb-2 flex items-center gap-2 rounded-xl border border-yellow-500/25 bg-yellow-500/[0.06] p-3 text-xs [&_svg]:text-yellow-500'>
                                                     <AlertCircle className='h-4 w-4 shrink-0 font-bold' />
                                                     <span>{t('admin.dev.plugins.create_action.file_warning')}</span>
                                                 </div>
@@ -1029,14 +1029,14 @@ export default function PluginManagerPage() {
                     <SheetFooter className='mt-8'>
                         <Button
                             variant='outline'
-                            className='h-14 flex-1 rounded-xl text-sm font-bold'
+                            className='h-9 flex-1 rounded-md text-sm font-medium'
                             disabled={isCreatingAction}
                             onClick={closeCreateActionDialog}
                         >
                             {t('common.cancel')}
                         </Button>
                         <Button
-                            className='h-14 flex-2 rounded-xl text-sm font-bold'
+                            className='h-9 flex-2 rounded-md text-sm font-medium'
                             disabled={isCreatingAction}
                             onClick={createActionItem}
                         >
@@ -1067,7 +1067,7 @@ export default function PluginManagerPage() {
                     <SheetFooter className='mt-8'>
                         <Button
                             variant='outline'
-                            className='h-14 flex-1 rounded-xl text-sm font-bold'
+                            className='h-9 flex-1 rounded-md text-sm font-medium'
                             disabled={isUninstalling}
                             onClick={() => setConfirmUninstallOpen(false)}
                         >
@@ -1075,7 +1075,7 @@ export default function PluginManagerPage() {
                         </Button>
                         <Button
                             variant='destructive'
-                            className='h-14 flex-2 rounded-xl text-sm font-bold'
+                            className='h-9 flex-2 rounded-md text-sm font-medium'
                             disabled={isUninstalling}
                             onClick={() => selectedPluginForUninstall && onUninstall(selectedPluginForUninstall)}
                         >

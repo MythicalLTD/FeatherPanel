@@ -383,7 +383,7 @@ export default function WebSpacesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-webspaces', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-xl border p-4'>
+            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-lg border p-4'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -396,7 +396,7 @@ export default function WebSpacesPage() {
                 <div className='flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center'>
                     <div className='flex flex-wrap items-center gap-2'>
                         <Button
-                            variant={filterOwner ? 'default' : 'outline'}
+                            variant={filterOwner ? 'selected' : 'outline'}
                             size='sm'
                             className='h-9 text-xs'
                             onClick={() => {
@@ -412,7 +412,7 @@ export default function WebSpacesPage() {
                                 : t('admin.webSpaces.filters.user')}
                         </Button>
                         <Button
-                            variant={filterNode ? 'default' : 'outline'}
+                            variant={filterNode ? 'selected' : 'outline'}
                             size='sm'
                             className='h-9 text-xs'
                             onClick={() => {
@@ -817,7 +817,7 @@ export default function WebSpacesPage() {
 
                             <div className='mt-8 space-y-6'>
                                 <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
-                                    <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
+                                    <h4 className='text-muted-foreground mb-4 text-xs font-medium'>
                                         {t('admin.webSpaces.detail.details')}
                                     </h4>
                                     <div className='space-y-4'>

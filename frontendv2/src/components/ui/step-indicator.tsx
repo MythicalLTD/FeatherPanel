@@ -31,77 +31,79 @@ interface StepIndicatorProps {
 
 export function StepIndicator({ steps, currentStep, onStepClick }: StepIndicatorProps) {
     const { t } = useTranslation();
+    const current = steps[currentStep - 1];
     return (
         <div className='w-full'>
-            <div className='flex items-center justify-between'>
+            {/* One compact row: numbered dots with their titles, joined by hairlines. */}
+            <ol className='flex items-center gap-2'>
                 {steps.map((step, index) => {
                     const stepNumber = index + 1;
                     const isActive = stepNumber === currentStep;
                     const isCompleted = stepNumber < currentStep;
                     const isLast = index === steps.length - 1;
                     const clickable = Boolean(onStepClick) && isCompleted;
-                    const Circle = clickable ? 'button' : 'div';
+                    const Item = clickable ? 'button' : 'div';
 
                     return (
-                        <div key={index} className='flex flex-1 items-center'>
-                            <div className='flex flex-col items-center'>
-                                <Circle
-                                    {...(clickable
-                                        ? {
-                                              type: 'button' as const,
-                                              onClick: () => onStepClick?.(stepNumber),
-                                              'aria-label': t('common.goToStep', {
-                                                  step: String(stepNumber),
-                                                  title: step.title,
-                                              }),
+                        <li
+                            key={index}
+                            className={cn('flex min-w-0 items-center gap-2', !isLast && 'flex-1')}
+                            aria-current={isActive ? 'step' : undefined}
+                        >
+                            <Item
+                                {...(clickable
+                                    ? {
+                                          type: 'button' as const,
+                                          onClick: () => onStepClick?.(stepNumber),
+                                          'aria-label': t('common.goToStep', {
+                                              step: String(stepNumber),
                                               title: step.title,
-                                          }
-                                        : {})}
+                                          }),
+                                          title: step.title,
+                                      }
+                                    : {})}
+                                className={cn(
+                                    'flex min-w-0 shrink-0 items-center gap-2 rounded-md',
+                                    clickable &&
+                                        'focus-visible:ring-ring cursor-pointer hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none',
+                                )}
+                            >
+                                <span
                                     className={cn(
-                                        'flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all',
-                                        clickable &&
-                                            'focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:outline-none',
-                                        isCompleted && 'border-primary bg-primary text-white',
-                                        isActive && 'border-primary bg-background text-primary',
-                                        !isActive && !isCompleted && 'border-border bg-muted text-muted-foreground',
+                                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium tabular-nums transition-colors',
+                                        isCompleted && 'border-primary bg-primary text-primary-foreground',
+                                        isActive && 'border-primary text-foreground',
+                                        !isActive && !isCompleted && 'border-border text-muted-foreground',
                                     )}
                                 >
-                                    {isCompleted ? (
-                                        <Check className='h-5 w-5' />
-                                    ) : (
-                                        <span className='text-sm font-semibold'>{stepNumber}</span>
-                                    )}
-                                </Circle>
-
-                                <div className='mt-2 hidden max-w-[120px] flex-col items-center text-center lg:flex'>
-                                    <span
-                                        className={cn(
-                                            'text-sm font-medium',
-                                            isActive ? 'text-primary' : 'text-muted-foreground',
-                                        )}
-                                    >
-                                        {step.title}
-                                    </span>
-                                    <span className='text-muted-foreground mt-0.5 text-xs'>{step.subtitle}</span>
-                                </div>
-                            </div>
-
-                            {!isLast && (
-                                <div
+                                    {isCompleted ? <Check className='h-3.5 w-3.5' strokeWidth={3} /> : stepNumber}
+                                </span>
+                                <span
                                     className={cn(
-                                        'mx-2 h-0.5 flex-1 transition-all',
-                                        isCompleted ? 'bg-primary' : 'bg-border',
+                                        'hidden truncate text-[13px] font-medium xl:inline',
+                                        isActive ? 'text-foreground' : 'text-muted-foreground',
+                                    )}
+                                >
+                                    {step.title}
+                                </span>
+                            </Item>
+                            {!isLast && (
+                                <span
+                                    aria-hidden
+                                    className={cn(
+                                        'h-px min-w-3 flex-1 transition-colors',
+                                        isCompleted ? 'bg-primary/60' : 'bg-border',
                                     )}
                                 />
                             )}
-                        </div>
+                        </li>
                     );
                 })}
-            </div>
+            </ol>
 
-            <div className='mt-4 text-center lg:hidden'>
-                <h3 className='text-primary text-base font-semibold'>{steps[currentStep - 1].title}</h3>
-                <p className='text-muted-foreground mt-1 text-sm'>{steps[currentStep - 1].subtitle}</p>
+            <div className='mt-3 xl:hidden'>
+                <h3 className='text-sm font-semibold'>{current.title}</h3>
+                <p className='text-muted-foreground mt-0.5 text-sm'>{current.subtitle}</p>
             </div>
         </div>
     );

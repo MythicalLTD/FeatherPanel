@@ -388,7 +388,7 @@ export default function ServerSettingsPage() {
 
     if (!canRename && !canReinstall && !canViewSftp) {
         return (
-            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
+            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-lg border py-24 text-center'>
                 <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
                     <Lock className='h-16 w-16 text-red-500' />
                 </div>
@@ -398,7 +398,7 @@ export default function ServerSettingsPage() {
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-xl px-10'
+                    className='mt-8 h-9 rounded-md px-4'
                     onClick={() => router.push(`/server/${uuidShort}`)}
                 >
                     {t('common.goBack')}
@@ -429,7 +429,7 @@ export default function ServerSettingsPage() {
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
                                     disabled={!canRename || saving}
-                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl text-base font-medium'
+                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-9 rounded-md text-sm font-medium'
                                 />
                             </div>
                             <div className='space-y-2'>
@@ -440,7 +440,7 @@ export default function ServerSettingsPage() {
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
                                     disabled={!canRename || saving}
-                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl text-base font-medium'
+                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-9 rounded-md text-sm font-medium'
                                 />
                             </div>
 
@@ -505,7 +505,7 @@ export default function ServerSettingsPage() {
                                     <Label className='text-muted-foreground ml-1 text-xs font-bold'>
                                         {t('serverSettings.backupLimitReadOnlyLabel')}
                                     </Label>
-                                    <div className='border-border/10 bg-muted/40 flex h-12 items-center rounded-xl border px-4 text-sm font-medium'>
+                                    <div className='border-border/10 bg-muted/40 flex h-9 items-center rounded-md border px-4 text-sm font-medium'>
                                         {server?.backup_limit != null
                                             ? formatBackupLimitLabel(server.backup_limit, t('common.disabled'))
                                             : '-'}
@@ -519,7 +519,7 @@ export default function ServerSettingsPage() {
                                         {t('admin.servers.form.backup_retention_mode')}
                                     </Label>
                                     <select
-                                        className='border-border/10 bg-secondary/50 h-12 w-full rounded-xl border px-3 text-sm'
+                                        className='border-border/10 bg-secondary/50 h-9 w-full rounded-md border px-3 text-sm'
                                         value={backupRetentionMode}
                                         onChange={(e) =>
                                             setBackupRetentionMode(
@@ -771,11 +771,11 @@ export default function ServerSettingsPage() {
                             </div>
                         </div>
 
-                        <div className='mt-6 rounded-xl border border-blue-500/10 bg-blue-500/5 p-4'>
+                        <div className='mt-6 rounded-lg border border-blue-500/30 p-3.5'>
                             <div className='flex items-start gap-3'>
-                                <Info className='mt-0.5 h-5 w-5 shrink-0 text-blue-500' />
+                                <Info className='mt-0.5 h-4 w-4 shrink-0 text-blue-500' />
                                 <div className='space-y-2'>
-                                    <h4 className='text-sm font-bold text-blue-500'>
+                                    <h4 className='text-foreground text-sm font-medium'>
                                         {t('serverSettings.sftpInfoTitle')}
                                     </h4>
                                     <p className='text-muted-foreground text-xs leading-relaxed'>
@@ -796,7 +796,7 @@ export default function ServerSettingsPage() {
                             </p>
                             <Button
                                 variant='destructive'
-                                className='mt-4 h-12 w-full rounded-xl border border-orange-500/20 bg-orange-500/10 text-xs font-semibold text-orange-500 hover:border-orange-500/50 hover:bg-orange-500/20'
+                                className='mt-4 h-9 w-full rounded-md border border-orange-500/20 bg-orange-500/10 text-xs font-medium text-orange-500 hover:border-orange-500/50 hover:bg-orange-500/20'
                                 loading={abortingInstall}
                                 onClick={handleAbortInstall}
                             >
@@ -815,7 +815,7 @@ export default function ServerSettingsPage() {
 
                                 <Button
                                     variant='destructive'
-                                    className='mt-4 h-12 w-full rounded-xl border border-orange-500/20 bg-orange-500/10 text-xs font-semibold text-orange-500 hover:border-orange-500/50 hover:bg-orange-500/20'
+                                    className='mt-4 h-9 w-full rounded-md border border-orange-500/20 bg-orange-500/10 text-xs font-medium text-orange-500 hover:border-orange-500/50 hover:bg-orange-500/20'
                                     onClick={() => setShowReinstallDialog(true)}
                                 >
                                     {t('serverSettings.reinstallServer')}
@@ -833,7 +833,7 @@ export default function ServerSettingsPage() {
 
                             <Button
                                 variant='destructive'
-                                className='mt-4 h-12 w-full rounded-xl border border-red-500/20 bg-red-500/10 text-xs font-semibold text-red-500 hover:border-red-500/50 hover:bg-red-500/20'
+                                className='mt-4 h-9 w-full rounded-md border border-red-500/20 bg-red-500/10 text-xs font-medium text-red-500 hover:border-red-500/50 hover:bg-red-500/20'
                                 onClick={() => {
                                     setShowDeleteDialog(true);
                                     setDeleteStep(1);

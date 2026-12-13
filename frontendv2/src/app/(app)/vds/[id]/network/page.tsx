@@ -191,7 +191,7 @@ export default function VdsNetworkingPage() {
                                                 {ip.network_key}
                                             </span>
                                             {Boolean(ip.is_primary) && (
-                                                <span className='inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-400 uppercase'>
+                                                <span className='inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400'>
                                                     <ShieldCheck className='h-3 w-3' />
                                                     {t('vds.networking.assigned_ips.primary_badge')}
                                                 </span>
@@ -206,13 +206,13 @@ export default function VdsNetworkingPage() {
                                     </div>
                                     <div className='grid grid-cols-1 gap-3 text-sm sm:grid-cols-3'>
                                         <div className='border-border/20 bg-background/30 rounded-xl border px-3 py-2'>
-                                            <div className='text-muted-foreground/60 text-[10px] font-semibold tracking-wide uppercase'>
+                                            <div className='text-muted-foreground/60 text-[10px] font-medium'>
                                                 {t('vds.networking.assigned_ips.cidr')}
                                             </div>
                                             <div className='mt-1 font-mono'>{ip.cidr ?? '-'}</div>
                                         </div>
                                         <div className='border-border/20 bg-background/30 rounded-xl border px-3 py-2'>
-                                            <div className='text-muted-foreground/60 text-[10px] font-semibold tracking-wide uppercase'>
+                                            <div className='text-muted-foreground/60 text-[10px] font-medium'>
                                                 {t('vds.networking.assigned_ips.gateway')}
                                             </div>
                                             <div className='mt-1 font-mono'>
@@ -220,7 +220,7 @@ export default function VdsNetworkingPage() {
                                             </div>
                                         </div>
                                         <div className='border-border/20 bg-background/30 rounded-xl border px-3 py-2'>
-                                            <div className='text-muted-foreground/60 text-[10px] font-semibold tracking-wide uppercase'>
+                                            <div className='text-muted-foreground/60 text-[10px] font-medium'>
                                                 {t('vds.networking.assigned_ips.bridge')}
                                             </div>
                                             <div className='mt-1 font-mono'>{ip.bridge || 'vmbr0'}</div>
@@ -276,7 +276,7 @@ export default function VdsNetworkingPage() {
                         )}
 
                         <div className='border-border/20 bg-muted/10 space-y-2 rounded-xl border px-4 py-3'>
-                            <div className='text-muted-foreground/60 text-[10px] font-semibold tracking-wide uppercase'>
+                            <div className='text-muted-foreground/60 text-[10px] font-medium'>
                                 {t('vds.networking.primary_ip_label')}
                             </div>
                             <div className='font-mono text-sm'>{networking?.primary_ip ?? '-'}</div>

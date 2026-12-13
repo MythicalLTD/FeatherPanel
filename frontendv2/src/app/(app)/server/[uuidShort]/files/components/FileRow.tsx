@@ -519,8 +519,8 @@ export function FileRow({
             onContextMenu={handleContextMenu}
             className={cn(
                 grid
-                    ? 'group fp-surface hover:border-primary/40 relative flex cursor-pointer flex-col items-center gap-2 rounded-xl border px-3 pt-8 pb-3 text-center transition-all select-none'
-                    : 'group hover:bg-primary/5 flex min-h-14 cursor-pointer items-center gap-3 bg-transparent px-4 py-2.5 transition-colors select-none',
+                    ? 'group fp-surface hover:border-primary/40 relative flex cursor-pointer flex-col items-center gap-2 rounded-lg border px-3 pt-8 pb-3 text-center transition-all select-none'
+                    : 'group hover:bg-foreground/[0.03] flex min-h-11 cursor-pointer items-center gap-3 bg-transparent px-4 py-1.5 transition-colors select-none',
                 selected && 'bg-primary/5 dark:bg-primary/10',
                 selected && !grid && 'shadow-[inset_3px_0_0_hsl(var(--primary))]',
                 selected && grid && 'border-primary/50 ring-primary/30 ring-1',
@@ -538,7 +538,7 @@ export function FileRow({
                     checked={selected}
                     disabled={virtualTrash}
                     onCheckedChange={() => onSelect(file.name)}
-                    className='border-primary/50 data-[state=checked]:bg-primary data-[state=checked]:border-primary disabled:cursor-not-allowed disabled:opacity-40'
+                    className='disabled:cursor-not-allowed disabled:opacity-40'
                 />
             </div>
 
@@ -554,8 +554,8 @@ export function FileRow({
                     fallback={
                         <div
                             className={cn(
-                                'flex shrink-0 items-center justify-center rounded-lg border border-[var(--fp-surface-border)] transition-all',
-                                grid ? 'h-12 w-12' : 'h-9 w-9',
+                                'flex shrink-0 items-center justify-center rounded-lg transition-all',
+                                grid ? 'h-12 w-12 border border-[var(--fp-surface-border)]' : 'h-5 w-5 !bg-transparent',
                                 virtualTrash
                                     ? 'border-primary/20 bg-primary/10 text-primary'
                                     : file.isFile
@@ -582,8 +582,8 @@ export function FileRow({
             ) : (
                 <div
                     className={cn(
-                        'flex shrink-0 items-center justify-center rounded-lg border border-[var(--fp-surface-border)] transition-all',
-                        grid ? 'h-12 w-12' : 'h-9 w-9',
+                        'flex shrink-0 items-center justify-center rounded-lg transition-all',
+                        grid ? 'h-12 w-12 border border-[var(--fp-surface-border)]' : 'h-5 w-5 !bg-transparent',
                         virtualTrash
                             ? 'border-primary/20 bg-primary/10 text-primary'
                             : file.isFile
@@ -617,7 +617,7 @@ export function FileRow({
                         return (
                             <Link
                                 href={`/server/${serverUuid}/files/trash`}
-                                className='text-foreground block truncate text-sm font-semibold'
+                                className='text-foreground block truncate text-sm font-medium'
                                 onClick={(e) => {
                                     if (onRowClick?.(file, e)) {
                                         e.preventDefault();
@@ -636,7 +636,7 @@ export function FileRow({
                         return (
                             <Link
                                 href={`?path=${encodeURIComponent(fullPath)}`}
-                                className='text-foreground block truncate text-sm font-semibold'
+                                className='text-foreground block truncate text-sm font-medium'
                                 onClick={(e) => {
                                     if (onRowClick?.(file, e)) {
                                         e.preventDefault();
@@ -654,7 +654,7 @@ export function FileRow({
                         return (
                             <Link
                                 href={`${editBase}/edit?file=${encodeURIComponent(file.name)}&directory=${encodeURIComponent(currentDirectory || '/')}`}
-                                className='text-foreground block truncate text-sm font-semibold'
+                                className='text-foreground block truncate text-sm font-medium'
                                 onClick={(e) => {
                                     if (onRowClick?.(file, e)) {
                                         e.preventDefault();
@@ -677,7 +677,7 @@ export function FileRow({
                                     e.stopPropagation();
                                     onAction('preview', file);
                                 }}
-                                className='text-foreground block w-full truncate text-left text-sm font-semibold'
+                                className='text-foreground block w-full truncate text-left text-sm font-medium'
                             >
                                 {file.name}
                             </button>
@@ -696,7 +696,7 @@ export function FileRow({
                                     e.stopPropagation();
                                     onAction('browse-archive', file);
                                 }}
-                                className='text-foreground block w-full truncate text-left text-sm font-semibold'
+                                className='text-foreground block w-full truncate text-left text-sm font-medium'
                             >
                                 {file.name}
                             </button>
@@ -704,7 +704,7 @@ export function FileRow({
                     } else {
                         return (
                             <span
-                                className='text-foreground block cursor-default truncate text-sm font-semibold'
+                                className='text-foreground block cursor-default truncate text-sm font-medium'
                                 onClick={(e) => e.stopPropagation()}
                                 title={t('files.row.cant_preview')}
                             >

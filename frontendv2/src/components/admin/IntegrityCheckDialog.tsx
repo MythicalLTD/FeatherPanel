@@ -213,14 +213,14 @@ export function IntegrityCheckDialog({ open, onOpenChange }: IntegrityCheckDialo
                                     </p>
                                 </div>
                             ) : (
-                                <div className='rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300'>
+                                <div className='text-foreground rounded-lg border border-amber-500/25 bg-amber-500/[0.04] px-3 py-2 text-xs [&_svg]:text-amber-500'>
                                     {t('admin.version.integrity_no_baseline')}
                                 </div>
                             )}
 
                             {data.comparison && (
                                 <div className='space-y-2'>
-                                    <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         {t('admin.version.integrity_drift_heading')}
                                     </p>
                                     <div className='grid grid-cols-3 gap-2 text-center text-xs'>

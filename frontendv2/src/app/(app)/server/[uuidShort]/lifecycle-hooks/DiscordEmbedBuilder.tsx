@@ -132,7 +132,7 @@ function DiscordEmbedLivePreview({ preview }: { preview: DiscordEmbedPayloadPrev
                                                         !f.inline && 'sm:col-span-3',
                                                     )}
                                                 >
-                                                    <div className='truncate text-[10px] font-bold text-white/50 uppercase'>
+                                                    <div className='truncate text-[10px] font-medium text-white/50 uppercase'>
                                                         {f.name}
                                                     </div>
                                                     <div className='text-xs wrap-break-word whitespace-pre-wrap text-[#dcddde]'>

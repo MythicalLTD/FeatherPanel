@@ -54,7 +54,7 @@ interface CommandBlockProps {
 
 function CommandBlock({ command, copyLabel, onCopy, preClassName }: CommandBlockProps) {
     return (
-        <div className='overflow-hidden rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950'>
+        <div className='overflow-hidden rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950'>
             <div className='flex justify-end border-b border-[var(--fp-surface-border)] bg-zinc-900 px-3 py-2'>
                 <Button
                     type='button'
@@ -121,7 +121,7 @@ export function WingsTab({ nodeId, wingsConfigYaml, handleResetKey, resetting, c
                         </p>
                     ) : null}
                     {setupLoading ? (
-                        <div className='text-muted-foreground rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
+                        <div className='text-muted-foreground rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
                             {t('common.loading')}...
                         </div>
                     ) : setupData ? (
@@ -208,7 +208,6 @@ export function WingsTab({ nodeId, wingsConfigYaml, handleResetKey, resetting, c
                                 variant='destructive'
                                 onClick={() => handleResetKey(canPropagate === true && propagate)}
                                 loading={resetting}
-                                className='h-11 px-6'
                             >
                                 <RefreshCw className='mr-2 h-4 w-4' />
                                 {t('admin.node.wings.reset_key')}

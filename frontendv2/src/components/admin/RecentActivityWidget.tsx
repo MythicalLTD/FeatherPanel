@@ -91,7 +91,7 @@ export function RecentActivityWidget() {
                 state !== 'forbidden' ? (
                     <div className='flex items-center gap-2'>
                         {liveStatus === 'open' && (
-                            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-600 uppercase dark:text-emerald-400'>
+                            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'>
                                 <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' aria-hidden />
                                 {t('admin.activity.live')}
                             </span>
@@ -110,7 +110,7 @@ export function RecentActivityWidget() {
 
             {state === 'forbidden' && (
                 <div className='flex flex-col items-center justify-center gap-3 py-3 text-center'>
-                    <div className='bg-muted/30 text-muted-foreground flex h-12 w-12 items-center justify-center rounded-xl'>
+                    <div className='bg-muted/30 text-muted-foreground flex h-10 w-10 items-center justify-center rounded-lg'>
                         <Lock className='h-5 w-5' />
                     </div>
                     <p className='text-sm font-bold'>{t('admin.activity.no_permission_title')}</p>
@@ -122,7 +122,7 @@ export function RecentActivityWidget() {
 
             {(state === 'empty' || state === 'error') && (
                 <div className='flex flex-col items-center justify-center gap-3 py-3 text-center'>
-                    <div className='bg-muted/30 text-muted-foreground flex h-12 w-12 items-center justify-center rounded-xl'>
+                    <div className='bg-muted/30 text-muted-foreground flex h-10 w-10 items-center justify-center rounded-lg'>
                         <User className='h-5 w-5' />
                     </div>
                     <p className='text-sm font-bold'>

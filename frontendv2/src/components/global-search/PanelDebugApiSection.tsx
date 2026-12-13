@@ -239,7 +239,7 @@ export function PanelDebugApiSection() {
                                         <div className='flex items-center gap-2'>
                                             <span
                                                 className={cn(
-                                                    'rounded px-1.5 py-0.5 text-[10px] font-bold',
+                                                    'rounded px-1.5 py-0.5 text-[10px] font-medium',
                                                     methodTone(entry.method),
                                                 )}
                                             >

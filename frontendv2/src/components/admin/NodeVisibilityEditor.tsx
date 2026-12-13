@@ -269,7 +269,7 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                     return (
                         <section
                             key={kind.id}
-                            className='space-y-3 rounded-xl border border-[var(--fp-surface-border)] p-4'
+                            className='space-y-3 rounded-lg border border-[var(--fp-surface-border)] p-4'
                         >
                             <div className='flex flex-wrap items-start justify-between gap-3'>
                                 <div className='min-w-0 flex-1'>

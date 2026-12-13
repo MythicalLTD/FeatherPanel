@@ -62,7 +62,7 @@ interface ReinstallTemplate {
 /** Title + hint on the left, control on the right (same pattern as VDS firewall). */
 function OptionRow({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
     return (
-        <div className='fp-surface-inset flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+        <div className='fp-surface-inset flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
             <div className='min-w-0 space-y-0.5'>
                 <p className='text-sm font-medium'>{title}</p>
                 <p className='text-muted-foreground text-sm'>{hint}</p>
@@ -384,7 +384,7 @@ export default function VdsSettingsPage() {
                         </div>
                     ) : (
                         <div className='space-y-3'>
-                            <div className='fp-surface-inset space-y-2 rounded-xl border p-4'>
+                            <div className='fp-surface-inset space-y-2 rounded-lg border p-4'>
                                 <Select
                                     label={t('vds.settings.hardware.bios_label')}
                                     value={biosMode}
@@ -449,7 +449,7 @@ export default function VdsSettingsPage() {
             {isQemu && (
                 <Link
                     href={`/vds/${id}/boot`}
-                    className='fp-surface group hover:bg-muted/20 focus-visible:ring-primary flex items-center gap-3 rounded-xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5'
+                    className='fp-surface group hover:bg-muted/20 focus-visible:ring-primary flex items-center gap-3 rounded-lg border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5'
                 >
                     <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                         <HardDrive className='text-primary h-5 w-5' />
@@ -578,7 +578,7 @@ export default function VdsSettingsPage() {
 
                     {isQemu && (
                         <div className='space-y-4'>
-                            <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('vds.settings.reinstall.cloud_init_credentials_optional')}
                             </p>
                             <div className='space-y-3'>

@@ -66,7 +66,7 @@ function StatTile({ label, traffic }: { label: string; traffic: Traffic }) {
     const { t } = useTranslation();
     return (
         <div className='border-border/50 bg-card/40 rounded-xl border p-4'>
-            <p className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>{label}</p>
+            <p className='text-muted-foreground text-xs font-medium'>{label}</p>
             <p className='mt-1 text-2xl font-semibold'>{formatBytes(traffic.rx_bytes + traffic.tx_bytes, 2)}</p>
             <div className='text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs'>
                 <span className='flex items-center gap-1'>

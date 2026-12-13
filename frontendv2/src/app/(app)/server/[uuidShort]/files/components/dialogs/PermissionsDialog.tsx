@@ -74,7 +74,7 @@ export function PermissionsDialog({ open, onOpenChange, uuid, root, files, onSuc
             <DialogContent className='sm:max-w-md'>
                 <DialogHeader>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
+                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-xl border'>
                             <ShieldCheck className='h-5 w-5' />
                         </div>
                         <div>
@@ -95,14 +95,14 @@ export function PermissionsDialog({ open, onOpenChange, uuid, root, files, onSuc
                     </div>
 
                     <div className='space-y-2'>
-                        <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
+                        <label className='text-muted-foreground ml-1 text-xs font-medium'>
                             {t('files.dialogs.permissions.mode_label')}
                         </label>
                         <Input
                             placeholder={t('files.dialogs.permissions.mode_placeholder')}
                             value={mode}
                             onChange={(e) => setMode(e.target.value)}
-                            className='border-border/60 bg-muted/40 text-center font-mono text-lg tracking-widest'
+                            className='border-border/60 bg-muted/40 text-center font-mono text-lg tracking-wide'
                             maxLength={4}
                         />
                     </div>

@@ -140,7 +140,7 @@ export function SettingsAccordionSections({
                                 def.alwaysOpen ? 'cursor-default' : 'hover:bg-muted/30',
                             )}
                         >
-                            <span className='bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                            <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
                                 <Icon className='h-4.5 w-4.5' />
                             </span>
                             <span className='min-w-0 flex-1'>
@@ -149,7 +149,7 @@ export function SettingsAccordionSections({
                                     {showPill && (
                                         <span
                                             className={cn(
-                                                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase',
+                                                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium',
                                                 on
                                                     ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                                                     : 'border-border bg-muted/50 text-muted-foreground',

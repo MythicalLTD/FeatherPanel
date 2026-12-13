@@ -529,12 +529,8 @@ export default function WebSpaceEmailPage() {
                         icon={Mail}
                         action={
                             canCreate && !atLimit && hosts.length > 0 && domains.length > 0 ? (
-                                <Button
-                                    size='default'
-                                    onClick={() => setCreateOpen(true)}
-                                    className='h-14 px-10 text-lg'
-                                >
-                                    <Plus className='mr-2 h-6 w-6' />
+                                <Button size='default' onClick={() => setCreateOpen(true)}>
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.email.createMailbox')}
                                 </Button>
                             ) : undefined
@@ -569,7 +565,7 @@ export default function WebSpaceEmailPage() {
                                                     </span>
                                                 )}
                                                 {!spamOn && (
-                                                    <span className='rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs leading-none font-semibold text-amber-600'>
+                                                    <span className='text-foreground rounded-full border border-amber-500/20 bg-amber-500/[0.04] px-3 py-1 text-xs leading-none font-semibold [&_svg]:text-amber-500'>
                                                         {t('webSpaces.email.spamFilterOff')}
                                                     </span>
                                                 )}
@@ -596,8 +592,8 @@ export default function WebSpaceEmailPage() {
                                         actions={
                                             (canViewPassword || canReset || canDelete) && (
                                                 <DropdownMenu>
-                                                    <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                                        <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
+                                                    <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg transition-colors outline-none'>
+                                                        <MoreVertical className='text-muted-foreground group-hover:text-primary h-5 w-5 transition-colors' />
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent
                                                         align='end'
@@ -833,7 +829,7 @@ export default function WebSpaceEmailPage() {
                 )}
 
                 {dns?.client_settings && (
-                    <div className='fp-surface rounded-xl border p-4'>
+                    <div className='fp-surface rounded-lg border p-4'>
                         <h3 className='mb-2 text-sm font-medium'>{t('webSpaces.email.clientSettings')}</h3>
                         <p className='text-muted-foreground font-mono text-xs'>
                             {t('ui.webspace.email.iMAP')} {dns.client_settings.imap_host}:
@@ -850,12 +846,12 @@ export default function WebSpaceEmailPage() {
                         <p className='text-muted-foreground text-sm'>{t('webSpaces.email.deliverability.help')}</p>
                         <div className='grid grid-cols-1 gap-4'>
                             {deliverability.map((block) => (
-                                <div key={block.domain} className='fp-surface rounded-xl border p-4'>
+                                <div key={block.domain} className='fp-surface rounded-lg border p-4'>
                                     <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
                                         <p className='font-mono text-sm font-medium'>{block.domain}</p>
                                         <span
                                             className={cn(
-                                                'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase',
+                                                'rounded-full px-2 py-0.5 text-[10px] font-medium uppercase',
                                                 statusChipClass(block.overall),
                                             )}
                                         >
@@ -915,7 +911,7 @@ export default function WebSpaceEmailPage() {
                         </div>
                         <div className='grid grid-cols-1 gap-4'>
                             {dns.domains.map((block) => (
-                                <div key={block.domain} className='fp-surface rounded-xl border p-4'>
+                                <div key={block.domain} className='fp-surface rounded-lg border p-4'>
                                     <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
                                         <p className='font-mono text-sm font-medium'>{block.domain}</p>
                                         <div className='flex flex-wrap items-center gap-2'>

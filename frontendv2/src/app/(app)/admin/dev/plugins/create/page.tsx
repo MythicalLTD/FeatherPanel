@@ -254,7 +254,7 @@ export default function CreatePluginPage() {
 
     if (isDeveloperModeEnabled === false) {
         return (
-            <div className='mx-auto max-w-4xl px-4 py-8'>
+            <div className='max-w-4xl pb-20'>
                 <EmptyState
                     title={t('admin.dev.developerModeRequired')}
                     description={t('admin.dev.developerModeDescription')}
@@ -272,7 +272,7 @@ export default function CreatePluginPage() {
     return (
         <>
             <WidgetRenderer widgets={getWidgets('admin-dev-plugins-create', 'top-of-page')} />
-            <div className='mx-auto max-w-4xl px-4 py-8'>
+            <div className='max-w-4xl pb-20'>
                 <PageHeader
                     title={t('admin.dev.plugins.create.title')}
                     description={t('admin.dev.plugins.create.description')}

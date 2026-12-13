@@ -615,7 +615,7 @@ export default function ServerActivityPage() {
                     }
                 />
             ) : (
-                <div className='fp-surface overflow-hidden rounded-xl border'>
+                <div className='fp-surface overflow-hidden rounded-lg border'>
                     <div className='text-muted-foreground border-border/60 flex items-center justify-between gap-2 border-b px-4 py-2.5 text-xs'>
                         <span className='font-medium'>
                             {t('serverActivities.eventCount', { count: String(pagination.total) })}
@@ -725,9 +725,9 @@ export default function ServerActivityPage() {
                     <div className='space-y-6 p-2'>
                         <DialogHeader className='mb-0'>
                             <div className='flex items-start gap-4'>
-                                <div className='bg-primary/10 border-primary/20 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border'>
+                                <div className='bg-primary/10 border-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border'>
                                     {React.createElement(getEventIcon(selectedItem.event), {
-                                        className: 'h-6 w-6 text-primary',
+                                        className: 'h-5 w-5 text-primary',
                                     })}
                                 </div>
                                 <div className='min-w-0 flex-1 space-y-1'>
@@ -757,7 +757,7 @@ export default function ServerActivityPage() {
                                             {t('serverActivities.details.executingUser')}
                                         </dt>
                                         <dd className='flex items-center gap-2 text-sm font-semibold'>
-                                            <div className='bg-primary/10 border-primary/15 text-primary flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-bold'>
+                                            <div className='fp-icon-tile flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-bold'>
                                                 {selectedItem.user?.username?.substring(0, 2).toUpperCase() || 'S'}
                                             </div>
                                             <span className='truncate'>
@@ -858,7 +858,7 @@ export default function ServerActivityPage() {
                             <Button
                                 type='button'
                                 variant='ghost'
-                                className='h-12 rounded-xl font-bold'
+
                                 onClick={() => setDetailsOpen(false)}
                             >
                                 {t('common.close')}

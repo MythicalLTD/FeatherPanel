@@ -961,11 +961,11 @@ export default function PluginsPage() {
             <WidgetRenderer widgets={getWidgets('admin-plugins', 'after-header')} />
 
             <div className='grid gap-3 sm:grid-cols-3'>
-                <div className='fp-surface rounded-xl border px-4 py-3'>
+                <div className='fp-surface rounded-lg border px-4 py-3'>
                     <p className='text-muted-foreground text-xs'>{t('admin.plugins.stats.installed')}</p>
                     <p className='mt-1 text-sm font-medium'>{plugins.length}</p>
                 </div>
-                <div className='fp-surface rounded-xl border px-4 py-3'>
+                <div className='fp-surface rounded-lg border px-4 py-3'>
                     <p className='text-muted-foreground text-xs'>{t('admin.plugins.stats.updates')}</p>
                     <p className='mt-1 text-sm font-medium'>
                         {storeError
@@ -977,7 +977,7 @@ export default function PluginsPage() {
                               : t('admin.plugins.stats.up_to_date')}
                     </p>
                 </div>
-                <div className='fp-surface rounded-xl border px-4 py-3'>
+                <div className='fp-surface rounded-lg border px-4 py-3'>
                     <p className='text-muted-foreground text-xs'>{t('admin.plugins.stats.issues')}</p>
                     <p className='mt-1 text-sm font-medium'>
                         {issueCount > 0
@@ -1018,7 +1018,7 @@ export default function PluginsPage() {
                         <Button
                             key={item.key}
                             size='sm'
-                            variant={filter === item.key ? 'default' : 'outline'}
+                            variant={filter === item.key ? 'selected' : 'outline'}
                             onClick={() => setFilter(item.key)}
                             className='h-11'
                         >
@@ -1777,7 +1777,7 @@ export default function PluginsPage() {
                                 {t('admin.plugins.dialogs.install_url.url_description')}
                             </p>
                         </div>
-                        <div className='rounded-md border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm text-yellow-700'>
+                        <div className='text-foreground rounded-md border border-yellow-500/30 bg-yellow-500/[0.04] p-3 text-sm [&_svg]:text-yellow-500'>
                             <div className='mb-1 flex items-center gap-2 font-semibold'>
                                 <AlertTriangle className='h-4 w-4' />
                                 {t('admin.plugins.dialogs.install_url.security_warning_title')}

@@ -127,7 +127,7 @@ export function ApiKeyPermissionPicker({
 
             <div className='custom-scrollbar max-h-80 space-y-2 overflow-y-auto pr-1'>
                 {filtered.length === 0 ? (
-                    <div className='text-muted-foreground rounded-xl border border-dashed p-6 text-center text-sm'>
+                    <div className='text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm'>
                         {t('account.apiKeys.v2.noPermissionsFound')}
                     </div>
                 ) : (
@@ -136,7 +136,7 @@ export function ApiKeyPermissionPicker({
                         const count = values.filter((v) => selectedSet.has(v)).length;
                         const isOpen = searching || expanded.has(group.category);
                         return (
-                            <div key={group.category} className='fp-surface overflow-hidden rounded-xl border'>
+                            <div key={group.category} className='fp-surface overflow-hidden rounded-lg border'>
                                 <div className='flex items-center gap-2 px-3 py-2'>
                                     <button
                                         type='button'

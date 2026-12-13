@@ -120,7 +120,7 @@ export default function VmsPage() {
             <PageHeader title={t('vms.title')} description={t('vms.description')} icon={MonitorCog} />
 
             {/* Controls two rows on mobile, one row on desktop */}
-            <div className='fp-surface space-y-2 rounded-xl border p-3'>
+            <div className='fp-surface space-y-2 rounded-lg border p-3'>
                 {/* Row 1: search */}
                 <input
                     type='text'
@@ -160,7 +160,7 @@ export default function VmsPage() {
                             className={cn(
                                 'p-2 transition-all',
                                 selectedLayout === 'grid'
-                                    ? 'bg-primary text-primary-foreground'
+                                    ? 'bg-foreground/[0.08] text-foreground'
                                     : 'bg-background hover:bg-muted text-muted-foreground',
                             )}
                             title={t('servers.layout.grid')}
@@ -172,7 +172,7 @@ export default function VmsPage() {
                             className={cn(
                                 'p-2 transition-all',
                                 selectedLayout === 'list'
-                                    ? 'bg-primary text-primary-foreground'
+                                    ? 'bg-foreground/[0.08] text-foreground'
                                     : 'bg-background hover:bg-muted text-muted-foreground',
                             )}
                             title={t('servers.layout.list')}

@@ -246,31 +246,31 @@ export default function NodeStatusPage() {
                 <>
                     <WidgetRenderer widgets={getWidgets('admin-nodes-status', 'before-global-stats')} />
 
-                    <div className='grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4'>
+                    <div className='bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border sm:grid-cols-3 lg:grid-cols-5'>
                         {[
                             {
                                 value: globalStats.total_nodes.toString(),
                                 label: t('admin.nodes.total'),
                                 icon: Server,
-                                tone: 'text-primary bg-primary/10 border-primary/20',
+                                tone: 'text-muted-foreground',
                             },
                             {
                                 value: globalStats.healthy_nodes.toString(),
                                 label: t('admin.nodes.healthy'),
                                 icon: Check,
-                                tone: 'text-green-600 dark:text-green-500 bg-green-500/10 border-green-500/20',
+                                tone: 'text-emerald-500',
                             },
                             {
                                 value: globalStats.unhealthy_nodes.toString(),
                                 label: t('admin.nodes.unhealthy'),
                                 icon: AlertTriangle,
-                                tone: 'text-red-600 dark:text-red-500 bg-red-500/10 border-red-500/20',
+                                tone: globalStats.unhealthy_nodes > 0 ? 'text-red-500' : 'text-muted-foreground',
                             },
                             {
                                 value: `${globalStats.avg_cpu_percent.toFixed(1)}%`,
                                 label: t('admin.nodes.avg_cpu'),
                                 icon: Cpu,
-                                tone: 'text-primary bg-primary/10 border-primary/20',
+                                tone: 'text-muted-foreground',
                             },
                             {
                                 value:
@@ -279,24 +279,16 @@ export default function NodeStatusPage() {
                                         : t('common.nA'),
                                 label: t('admin.nodes.avg_latency'),
                                 icon: Timer,
-                                tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20',
+                                tone: 'text-muted-foreground',
                             },
-                        ].map(({ value, label, icon: StatIcon, tone }, i) => (
-                            <div
-                                key={label}
-                                className='fp-surface animate-in fade-in-0 slide-in-from-bottom-1 fill-mode-both flex min-w-0 items-center gap-3 rounded-xl border p-3 duration-300 motion-reduce:animate-none sm:p-4'
-                                style={{ animationDelay: `${i * 50}ms` }}
-                            >
-                                <div
-                                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${tone}`}
-                                >
-                                    <StatIcon className='h-5 w-5' />
+                        ].map(({ value, label, icon: StatIcon, tone }) => (
+                            <div key={label} className='bg-card flex min-w-0 flex-col gap-1.5 p-4'>
+                                <div className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs'>
+                                    <StatIcon className={`h-3.5 w-3.5 shrink-0 ${tone}`} aria-hidden />
+                                    <span className='truncate'>{label}</span>
                                 </div>
-                                <div className='min-w-0'>
-                                    <div className='text-lg leading-tight font-semibold tabular-nums sm:text-xl'>
-                                        {value}
-                                    </div>
-                                    <div className='text-muted-foreground truncate text-xs sm:text-sm'>{label}</div>
+                                <div className='text-2xl leading-none font-semibold tracking-tight tabular-nums'>
+                                    {value}
                                 </div>
                             </div>
                         ))}
@@ -317,7 +309,7 @@ export default function NodeStatusPage() {
                                         {formatBytes(globalStats.used_memory)} / {formatBytes(globalStats.total_memory)}
                                     </span>
                                 </div>
-                                <div className='bg-secondary h-3 w-full overflow-hidden rounded-full'>
+                                <div className='bg-foreground/[0.08] h-1.5 w-full overflow-hidden rounded-full'>
                                     <div
                                         className={`h-full rounded-full transition-all duration-500 ${
                                             getMemoryUsagePercent() > 90
@@ -342,7 +334,7 @@ export default function NodeStatusPage() {
                                         {formatBytes(globalStats.used_disk)} / {formatBytes(globalStats.total_disk)}
                                     </span>
                                 </div>
-                                <div className='bg-secondary h-3 w-full overflow-hidden rounded-full'>
+                                <div className='bg-foreground/[0.08] h-1.5 w-full overflow-hidden rounded-full'>
                                     <div
                                         className={`h-full rounded-full transition-all duration-500 ${
                                             getDiskUsagePercent() > 90
@@ -375,9 +367,7 @@ export default function NodeStatusPage() {
                     <NodesMapDynamic nodes={nodes} />
 
                     <div className='space-y-4'>
-                        <h2 className='text-lg font-bold tracking-tight sm:text-2xl'>
-                            {t('admin.nodes.individual_nodes')}
-                        </h2>
+                        <h2 className='text-lg font-semibold tracking-tight'>{t('admin.nodes.individual_nodes')}</h2>
                         <div className='grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-2'>
                             {nodes.length === 0 ? (
                                 <div className='col-span-2'>

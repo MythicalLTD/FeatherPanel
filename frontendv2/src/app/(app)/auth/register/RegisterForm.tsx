@@ -281,7 +281,6 @@ export default function RegisterForm() {
         return (
             <AuthPage>
                 <AuthPageHeader
-                    align='center'
                     title={t('auth.discordRegistration.title')}
                     subtitle={t('auth.discordRegistration.question')}
                 />
@@ -316,11 +315,7 @@ export default function RegisterForm() {
     if (!registrationEnabled) {
         return (
             <AuthPage>
-                <AuthPageHeader
-                    align='center'
-                    title={t('auth.register.title')}
-                    subtitle={t('auth.register.subtitle')}
-                />
+                <AuthPageHeader title={t('auth.register.title')} subtitle={t('auth.register.subtitle')} />
                 <AuthPanel>
                     <AuthAlert variant='error'>
                         <p className='font-medium'>{t('auth.register.disabled_title')}</p>
@@ -341,7 +336,6 @@ export default function RegisterForm() {
             <WidgetRenderer widgets={getWidgets('auth-register', 'auth-register-top')} />
 
             <AuthPageHeader
-                align='center'
                 title={registerHeadline || t('auth.register.title')}
                 subtitle={registerSubheadline || t('auth.register.subtitle')}
             />

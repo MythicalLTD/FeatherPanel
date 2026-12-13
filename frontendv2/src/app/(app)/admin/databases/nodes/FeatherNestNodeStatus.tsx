@@ -149,7 +149,7 @@ export function FeatherNestNodeStatus({ hostId }: { hostId: number }) {
                     )}
 
                     {status.missing.length > 0 && (
-                        <div className='rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400'>
+                        <div className='text-foreground rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs [&_svg]:text-amber-500'>
                             {t('admin.node_databases.feathernest.missing', {
                                 list: status.missing.map((m) => m.database).join(', '),
                             })}

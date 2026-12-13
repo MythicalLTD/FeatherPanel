@@ -241,7 +241,7 @@ export function MassTransferServersDialog({
                         <label className='text-sm font-bold'>{t('admin.node.mass_transfer.destination_node')}</label>
                         <Button
                             variant='outline'
-                            className='border-border bg-background/50 h-12 w-full justify-between rounded-xl border px-4'
+                            className='border-border bg-background/50 h-9 w-full justify-between rounded-md border px-4'
                             onClick={() => {
                                 fetchNodes();
                                 setNodeModalOpen(true);

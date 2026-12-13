@@ -129,7 +129,7 @@ export function DashboardRecentMails() {
 
     if (loading) {
         return (
-            <div className='fp-surface space-y-3 rounded-xl border p-4'>
+            <div className='fp-surface space-y-3 rounded-lg border p-4'>
                 <div className='flex items-center justify-between'>
                     <div className='bg-muted h-6 w-36 animate-pulse rounded' />
                     <div className='bg-muted h-4 w-24 animate-pulse rounded' />
@@ -149,7 +149,7 @@ export function DashboardRecentMails() {
     }
 
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex min-w-0 items-center justify-between gap-3 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <Mail className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />

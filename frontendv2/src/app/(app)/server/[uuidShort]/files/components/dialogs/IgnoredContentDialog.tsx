@@ -85,7 +85,7 @@ export function IgnoredContentDialog({ open, onOpenChange, uuid, onSuccess }: Ig
             <DialogContent className='sm:max-w-md'>
                 <DialogHeader>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
+                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-xl border'>
                             <Settings className='h-5 w-5' />
                         </div>
                         <div>

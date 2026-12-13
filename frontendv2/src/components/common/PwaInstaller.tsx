@@ -159,7 +159,7 @@ export function PwaInstaller() {
             aria-label={t('pwa.installTitle', { name: appName })}
         >
             <div className='flex items-start gap-3'>
-                <div className='border-border/60 bg-background relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border'>
+                <div className='border-border/60 bg-background relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border'>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={logoUrl} alt='' className='h-full w-full object-contain p-1' />
                 </div>

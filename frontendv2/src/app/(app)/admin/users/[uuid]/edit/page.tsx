@@ -1153,7 +1153,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                         </p>
                         {altSourceIps.length > 0 && (
                             <div className='fp-surface-inset mb-3 rounded-lg border p-3'>
-                                <p className='text-muted-foreground mb-2 text-xs font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-2 text-xs font-medium'>
                                     {t('admin.users.edit.potential_alts.source_ips')}
                                 </p>
                                 <div className='flex flex-wrap gap-2'>
@@ -1167,7 +1167,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                         )}
                         {altSourceDevices.length > 0 && (
                             <div className='fp-surface-inset mb-3 rounded-lg border p-3'>
-                                <p className='text-muted-foreground mb-2 text-xs font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-2 text-xs font-medium'>
                                     {t('admin.users.edit.potential_alts.source_devices')}
                                 </p>
                                 <div className='flex flex-wrap gap-2'>

@@ -351,7 +351,7 @@ export function FilterBarBlock({ block }: { block: BuilderBlock }) {
 
     return (
         <form
-            className='fp-surface flex flex-wrap items-end gap-3 rounded-xl border p-4'
+            className='fp-surface flex flex-wrap items-end gap-3 rounded-lg border p-4'
             data-testid='plugin-surface-filter-bar'
             onSubmit={(event: FormEvent<HTMLFormElement>) => {
                 event.preventDefault();
@@ -723,7 +723,7 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
     if (!row) {
         return (
             <div
-                className='fp-surface text-muted-foreground rounded-xl border border-dashed p-4 text-sm'
+                className='fp-surface text-muted-foreground rounded-lg border border-dashed p-4 text-sm'
                 data-testid='plugin-surface-detail-panel'
             >
                 {str(p.empty) || t('plugins.surface.empty')}
@@ -773,7 +773,7 @@ export function DetailPanelBlock({ block, row }: { block: BuilderBlock; row: Row
     };
 
     return (
-        <div className='fp-surface space-y-3 rounded-xl border p-4' data-testid='plugin-surface-detail-panel'>
+        <div className='fp-surface space-y-3 rounded-lg border p-4' data-testid='plugin-surface-detail-panel'>
             <div className='text-sm font-semibold'>
                 {str(p.title) || t('plugins.surface.details')}: {String(row.name || row.title || row.id || '')}
             </div>

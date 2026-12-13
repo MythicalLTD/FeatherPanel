@@ -298,7 +298,7 @@ export default function ServerSubusersPage() {
 
     if (!isEnabled(settings?.server_allow_subusers)) {
         return (
-            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
+            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-lg border py-24 text-center'>
                 <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
                     <Lock className='h-16 w-16 text-red-500' />
                 </div>
@@ -311,7 +311,7 @@ export default function ServerSubusersPage() {
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-xl px-10'
+                    className='mt-8 h-9 rounded-md px-4'
                     onClick={() => router.push(`/server/${uuidShort}`)}
                 >
                     {t('common.goBack')}
@@ -389,8 +389,8 @@ export default function ServerSubusersPage() {
                     icon={Users}
                     action={
                         canCreate && (
-                            <Button size='default' onClick={() => setIsAddOpen(true)} className='h-14 px-10 text-lg'>
-                                <Plus className='mr-2 h-6 w-6' />
+                            <Button size='default' onClick={() => setIsAddOpen(true)}>
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverSubusers.addSubuser')}
                             </Button>
                         )
@@ -417,7 +417,7 @@ export default function ServerSubusersPage() {
                             size='default'
                             onClick={() => fetchSubusers(1)}
                             disabled={loading}
-                            className='h-14 rounded-xl px-8'
+                            className='h-9 rounded-md px-4'
                         >
                             <Search className='mr-2 h-5 w-5' />
                             {t('common.search')}
@@ -435,7 +435,7 @@ export default function ServerSubusersPage() {
 
                     {subusers.length === 0 ? (
                         <div className='fp-surface border-border/60 rounded-4xl border border-dashed py-12 text-center'>
-                            <h3 className='text-xl font-bold'>{t('serverSubusers.noResults')}</h3>
+                            <h3 className='text-xl font-semibold'>{t('serverSubusers.noResults')}</h3>
                             <p className='text-muted-foreground mt-1'>{t('serverSubusers.noResultsDescription')}</p>
                             <Button
                                 variant='outline'
@@ -458,7 +458,7 @@ export default function ServerSubusersPage() {
                                     header: t('serverSubusers.username'),
                                     cell: (sub) => (
                                         <div className='flex min-w-0 items-center gap-3'>
-                                            <span className='fp-icon-tile text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                                            <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                                                 <Users className='h-4 w-4' />
                                             </span>
                                             <p className='truncate font-medium'>{sub.username || sub.email}</p>
@@ -662,7 +662,7 @@ export default function ServerSubusersPage() {
                     <DialogDescription>{t('serverSubusers.managePermissionsDescription')}</DialogDescription>
                 </DialogHeader>
                 <div className='space-y-6 pt-4'>
-                    <div className='fp-surface flex items-center justify-between rounded-xl border p-5'>
+                    <div className='fp-surface flex items-center justify-between rounded-lg border p-5'>
                         <div className='flex items-center gap-4'>
                             <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
                                 <Mail className='text-primary h-5 w-5' />
@@ -756,7 +756,7 @@ export default function ServerSubusersPage() {
                     )}
 
                     {!permissionsLoadingData && (
-                        <div className='fp-surface space-y-3 rounded-xl border p-5' data-testid='subuser-ignored-files'>
+                        <div className='fp-surface space-y-3 rounded-lg border p-5' data-testid='subuser-ignored-files'>
                             <div className='flex items-start justify-between gap-3'>
                                 <div className='space-y-1'>
                                     <label

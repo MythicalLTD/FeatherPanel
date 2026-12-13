@@ -305,7 +305,7 @@ export function VmIpPickerSheet({
                                 onChange={(e) => setCreateForm((p) => ({ ...p, ip: e.target.value }))}
                             />
                             {createErrors.ip && (
-                                <p className='text-[10px] font-bold text-red-500 uppercase'>{createErrors.ip}</p>
+                                <p className='text-[10px] font-medium text-red-500 uppercase'>{createErrors.ip}</p>
                             )}
                         </div>
                     )}
@@ -322,7 +322,7 @@ export function VmIpPickerSheet({
                                 onChange={(e) => setCreateForm((p) => ({ ...p, cidr: e.target.value }))}
                             />
                             {createErrors.cidr && (
-                                <p className='text-[10px] font-bold text-red-500 uppercase'>{createErrors.cidr}</p>
+                                <p className='text-[10px] font-medium text-red-500 uppercase'>{createErrors.cidr}</p>
                             )}
                         </div>
                         <div className='space-y-2'>
@@ -334,7 +334,7 @@ export function VmIpPickerSheet({
                                 onChange={(e) => setCreateForm((p) => ({ ...p, gateway: e.target.value }))}
                             />
                             {createErrors.gateway && (
-                                <p className='text-[10px] font-bold text-red-500 uppercase'>{createErrors.gateway}</p>
+                                <p className='text-[10px] font-medium text-red-500 uppercase'>{createErrors.gateway}</p>
                             )}
                         </div>
                     </div>

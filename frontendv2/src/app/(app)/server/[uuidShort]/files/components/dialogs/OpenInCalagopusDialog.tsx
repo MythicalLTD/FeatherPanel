@@ -88,7 +88,7 @@ export function OpenInCalagopusDialog({ open, onOpenChange, serverUuid }: OpenIn
             <DialogContent className='sm:max-w-lg'>
                 <DialogHeader>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
+                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-xl border'>
                             <Code2 className='h-5 w-5' />
                         </div>
                         <div>
@@ -130,7 +130,7 @@ export function OpenInCalagopusDialog({ open, onOpenChange, serverUuid }: OpenIn
                     </div>
 
                     <div>
-                        <p className='text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase'>
+                        <p className='text-muted-foreground mb-2 text-xs font-medium'>
                             {t('files.dialogs.calagopus.editorLabel')}
                         </p>
                         <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>

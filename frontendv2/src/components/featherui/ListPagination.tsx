@@ -104,7 +104,7 @@ export function ListPagination({
                 </p>
             )}
 
-            <div className='fp-surface flex w-full items-center justify-between gap-1 rounded-xl border p-1 sm:w-auto sm:justify-start'>
+            <div className='fp-surface flex w-full items-center justify-between gap-1 rounded-lg border p-1 sm:w-auto sm:justify-start'>
                 <button
                     type='button'
                     className={cn(navButton, 'hover:bg-accent text-muted-foreground hover:text-foreground')}
@@ -131,7 +131,7 @@ export function ListPagination({
                                         navButton,
                                         'tabular-nums',
                                         item === page
-                                            ? 'bg-primary text-primary-foreground shadow-sm'
+                                            ? 'bg-foreground/[0.08] text-foreground'
                                             : 'hover:bg-accent text-foreground/80 hover:text-foreground',
                                     )}
                                     aria-current={item === page ? 'page' : undefined}

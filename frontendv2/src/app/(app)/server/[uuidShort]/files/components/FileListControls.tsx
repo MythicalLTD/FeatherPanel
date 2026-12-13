@@ -51,7 +51,7 @@ export function FileListControls({
     return (
         <Popover className='relative'>
             <div className='flex flex-wrap items-center justify-end gap-2'>
-                <div className='fp-surface-inset flex items-center gap-0.5 rounded-xl border p-0.5'>
+                <div className='fp-surface-inset flex items-center gap-0.5 rounded-lg border p-0.5'>
                     {sortKeys.map((key) => (
                         <button
                             key={key}
@@ -84,7 +84,7 @@ export function FileListControls({
                         {prefs.showHidden ? t('files.view.hidden_shown') : t('files.view.hidden_hidden')}
                     </span>
                 </button>
-                <div className='fp-surface-inset flex items-center gap-0.5 rounded-xl border p-0.5'>
+                <div className='fp-surface-inset flex items-center gap-0.5 rounded-lg border p-0.5'>
                     <button
                         type='button'
                         className={segBtn(prefs.view === 'list')}

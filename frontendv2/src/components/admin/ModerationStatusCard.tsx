@@ -57,26 +57,20 @@ export function ModerationStatusCard({
             </div>
             <div className='space-y-2 text-sm'>
                 <div>
-                    <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
-                        {t('admin.moderation.status_reason')}
-                    </p>
+                    <p className='text-muted-foreground text-xs font-medium'>{t('admin.moderation.status_reason')}</p>
                     <p className='mt-1 whitespace-pre-wrap'>
                         {reason?.trim() || t('admin.moderation.no_reason_recorded')}
                     </p>
                 </div>
                 <div className='grid gap-2 sm:grid-cols-2'>
                     <div>
-                        <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
-                            {t('admin.moderation.status_by')}
-                        </p>
+                        <p className='text-muted-foreground text-xs font-medium'>{t('admin.moderation.status_by')}</p>
                         <p className='mt-1'>
                             {actedBy?.username || actedBy?.uuid || t('admin.moderation.unknown_staff')}
                         </p>
                     </div>
                     <div>
-                        <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
-                            {t('admin.moderation.status_at')}
-                        </p>
+                        <p className='text-muted-foreground text-xs font-medium'>{t('admin.moderation.status_at')}</p>
                         <p className='mt-1'>
                             {actedAt ? formatDateTimeInTz(actedAt, dateOpts) : t('admin.moderation.unknown_time')}
                         </p>

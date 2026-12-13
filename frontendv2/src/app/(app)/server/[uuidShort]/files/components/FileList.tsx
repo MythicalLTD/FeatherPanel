@@ -98,7 +98,7 @@ export function FileList({
 
     if (loading && files.length === 0) {
         return (
-            <div className='fp-surface overflow-hidden rounded-xl border' aria-busy='true'>
+            <div className='fp-surface overflow-hidden rounded-lg border' aria-busy='true'>
                 <div className='flex items-center gap-2 border-b border-[var(--fp-surface-border)] px-4 py-3'>
                     <Loader2 className='text-primary h-4 w-4 animate-spin' />
                     <span className='text-muted-foreground text-xs'>{t('files.list.loading')}</span>
@@ -107,7 +107,7 @@ export function FileList({
                     {Array.from({ length: 6 }).map((_, i) => (
                         <div key={i} className='flex min-h-14 items-center gap-3 px-4'>
                             <div className='bg-muted h-4 w-4 animate-pulse rounded' />
-                            <div className='bg-muted h-9 w-9 animate-pulse rounded-lg' />
+                            <div className='bg-muted h-5 w-5 animate-pulse rounded' />
                             <div
                                 className='bg-muted h-3.5 animate-pulse rounded'
                                 style={{ width: `${30 + ((i * 17) % 40)}%` }}
@@ -121,8 +121,8 @@ export function FileList({
 
     if (files.length === 0) {
         return (
-            <div className='fp-surface text-muted-foreground flex min-h-[420px] flex-col items-center justify-center gap-6 rounded-xl border border-dashed px-6 py-12'>
-                <div className='fp-icon-tile text-primary flex h-28 w-28 items-center justify-center rounded-xl'>
+            <div className='fp-surface text-muted-foreground flex min-h-[420px] flex-col items-center justify-center gap-6 rounded-lg border border-dashed px-6 py-12'>
+                <div className='fp-icon-tile flex h-28 w-28 items-center justify-center rounded-lg'>
                     {isSearching ? <SearchX className='h-12 w-12' /> : <FolderOpen className='h-12 w-12' />}
                 </div>
 
@@ -172,21 +172,20 @@ export function FileList({
     );
 
     return (
-        <div className='fp-surface overflow-hidden rounded-xl border'>
-            <div className='text-muted-foreground flex items-center gap-3 border-b border-[var(--fp-surface-border)] px-4 py-3 text-xs font-medium'>
+        <div className='fp-surface overflow-hidden rounded-lg border'>
+            <div className='text-muted-foreground flex items-center gap-3 border-b border-[var(--fp-surface-border)] px-4 py-2.5 text-xs font-medium'>
                 <div className='flex shrink-0 items-center'>
                     <Checkbox
                         checked={allSelected}
                         onCheckedChange={onSelectAll}
                         aria-label={t('files.shortcuts.select_all')}
-                        className='border-primary/50 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-colors'
                     />
                 </div>
                 {view === 'grid' ? (
                     <div className='min-w-0 flex-1 truncate'>{t('files.footer.select_all')}</div>
                 ) : (
                     <>
-                        <div className='w-9 shrink-0' aria-hidden />
+                        <div className='w-5 shrink-0' aria-hidden />
                         <div className='min-w-0 flex-1 truncate'>{t('files.list.header_name')}</div>
                         <div className='hidden w-[5.5rem] shrink-0 text-right sm:block'>
                             {t('files.list.header_size')}

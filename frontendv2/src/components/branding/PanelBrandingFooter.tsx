@@ -26,9 +26,10 @@ import { getConfiguredLinks } from '@/lib/configured-links';
 interface PanelBrandingFooterProps {
     appName?: string;
     className?: string;
+    align?: 'left' | 'center';
 }
 
-export function PanelBrandingFooter({ appName, className }: PanelBrandingFooterProps) {
+export function PanelBrandingFooter({ appName, className, align = 'center' }: PanelBrandingFooterProps) {
     const { settings, core } = useSettings();
     const { t } = useTranslation();
     const showBranding = shouldShowPoweredBy(settings);
@@ -42,31 +43,37 @@ export function PanelBrandingFooter({ appName, className }: PanelBrandingFooterP
     const version = core?.version?.replace(/^v/i, '') ?? '';
 
     return (
-        <div className={cn('text-muted-foreground text-center text-xs transition-all duration-200', className)}>
-            <ConfiguredLinks variant='inline' className='mb-4 justify-center' />
+        <div
+            className={cn('text-muted-foreground text-xs', align === 'center' ? 'text-center' : 'text-left', className)}
+        >
+            <ConfiguredLinks
+                variant='inline'
+                className={cn('mb-3', align === 'center' ? 'justify-center' : 'justify-start')}
+            />
             {showBranding ? (
-                <>
-                    <p className='mb-2 font-medium'>
-                        {t('branding.running_on', { name: displayName, version }).trim()}
-                    </p>
-                    <PoweredByFeatherPanel variant='inline' className='mb-2' />
+                <p
+                    className={cn(
+                        'inline-flex flex-wrap items-center gap-x-2 gap-y-1',
+                        align === 'center' ? 'justify-center' : 'justify-start',
+                    )}
+                >
+                    <span>{t('branding.running_on', { name: displayName, version }).trim()}</span>
+                    <span aria-hidden className='opacity-50'>
+                        ·
+                    </span>
+                    <PoweredByFeatherPanel variant='inline' className='inline' />
+                    <span aria-hidden className='opacity-50'>
+                        ·
+                    </span>
                     <a
                         href={FEATHERPANEL_MARKETING_URL}
                         target='_blank'
                         rel='noopener noreferrer'
-                        className='text-primary hover:text-primary/80 inline-flex items-center gap-1.5 font-medium underline-offset-4 transition-all duration-200 hover:underline'
+                        className='hover:text-foreground underline-offset-4 transition-colors hover:underline'
                     >
                         {t('branding.copyright', { company: 'MythicalSystems' })}
-                        <svg className='h-3.5 w-3.5' fill='none' viewBox='0 0 24 24' stroke='currentColor' aria-hidden>
-                            <path
-                                strokeLinecap='round'
-                                strokeLinejoin='round'
-                                strokeWidth={2}
-                                d='M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14'
-                            />
-                        </svg>
                     </a>
-                </>
+                </p>
             ) : null}
         </div>
     );

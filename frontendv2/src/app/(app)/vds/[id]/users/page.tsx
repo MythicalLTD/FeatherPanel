@@ -245,7 +245,7 @@ export default function VdsSubusersPage() {
                 description={
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('vds.subusers.description')}</span>
-                        <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-semibold tracking-wide whitespace-nowrap uppercase'>
+                        <span className='bg-primary/5 text-muted-foreground border-primary/20 rounded-full border px-3 py-1 text-[10px] font-medium whitespace-nowrap'>
                             {subusers.length} {t('common.users')}
                         </span>
                     </div>
@@ -256,7 +256,7 @@ export default function VdsSubusersPage() {
                             <Button
                                 size='default'
                                 onClick={() => setIsAddOpen(true)}
-                                className='shadow-primary/20 order-1 w-full rounded-xl shadow-lg sm:order-2 sm:w-auto'
+                                className='order-1 w-full sm:order-2 sm:w-auto'
                             >
                                 <Plus className='mr-2 h-4 w-4' />
                                 {t('vds.subusers.add')}
@@ -283,8 +283,8 @@ export default function VdsSubusersPage() {
                     description={t('ui.vds.users.addASubuserToGrantThem')}
                     icon={Users}
                     action={
-                        <Button size='default' onClick={() => setIsAddOpen(true)} className='h-14 px-10 text-lg'>
-                            <Plus className='mr-2 h-6 w-6' />
+                        <Button size='default' onClick={() => setIsAddOpen(true)}>
+                            <Plus className='mr-2 h-4 w-4' />
                             {t('ui.vds.users.addSubuser')}
                         </Button>
                     }
@@ -302,7 +302,7 @@ export default function VdsSubusersPage() {
                                     {(sub.permissions || []).map((p) => (
                                         <span
                                             key={p}
-                                            className='bg-primary/5 text-primary border-primary/20 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase'
+                                            className='bg-primary/5 text-muted-foreground border-primary/20 rounded-full border px-2 py-0.5 text-[10px] font-medium'
                                         >
                                             {p}
                                         </span>
@@ -538,7 +538,7 @@ export default function VdsSubusersPage() {
                             </div>
                         </label>
                     ))}
-                    <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-xl border px-5 py-4 text-xs font-semibold tracking-wide uppercase'>
+                    <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-xl border px-5 py-4 text-xs font-medium'>
                         <Shield className='h-4 w-4' />
                         {editPerms.length} permission{editPerms.length !== 1 ? 's' : ''} selected
                     </div>

@@ -160,7 +160,7 @@ export function TrendsWidget({
     const name = t(METRIC_LABEL_KEYS[metric]);
 
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <TrendingUp className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />

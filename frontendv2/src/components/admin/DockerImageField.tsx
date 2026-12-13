@@ -67,7 +67,7 @@ export function DockerImageField({
 
             {images.length > 0 && (
                 <div className='space-y-2'>
-                    <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
+                    <Label className='text-muted-foreground text-xs font-medium'>
                         {t('admin.servers.form.available_docker_images')}
                     </Label>
                     <div className='custom-scrollbar max-h-50 space-y-2 overflow-y-auto pr-2'>

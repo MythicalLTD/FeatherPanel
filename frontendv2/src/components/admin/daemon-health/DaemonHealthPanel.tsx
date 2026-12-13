@@ -173,7 +173,7 @@ function CheckRow({ check, t }: { check: DaemonHealthCheck; t: TFn }) {
                         {t(`admin.daemonHealth.check_status.${check.status}`)}
                     </span>
                     {check.critical === true ? (
-                        <span className='border-border/60 text-muted-foreground rounded border px-1 text-[10px] tracking-wide uppercase'>
+                        <span className='border-border/60 text-muted-foreground rounded border px-1 text-[10px]'>
                             {t('admin.daemonHealth.critical')}
                         </span>
                     ) : null}
@@ -892,7 +892,7 @@ export function DaemonHealthPanel({ kind, nodeId }: DaemonHealthPanelProps) {
                     </div>
                 </div>
                 {error ? (
-                    <div className='mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400'>
+                    <div className='text-foreground mt-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-3 text-xs [&_svg]:text-amber-500'>
                         {error}
                     </div>
                 ) : null}

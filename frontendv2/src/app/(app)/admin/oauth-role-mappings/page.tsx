@@ -226,7 +226,7 @@ export default function OAuthRoleMappingsPage() {
                 }
             />
 
-            <div className='fp-surface text-muted-foreground space-y-1 rounded-xl border p-4 text-sm'>
+            <div className='fp-surface text-muted-foreground space-y-1 rounded-lg border p-4 text-sm'>
                 <p>{t('admin.oauthRoleMappings.howItWorks')}</p>
                 <p>{t('admin.oauthRoleMappings.howSync')}</p>
             </div>

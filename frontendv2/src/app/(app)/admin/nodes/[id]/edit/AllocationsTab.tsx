@@ -424,11 +424,11 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                                         <Sensitive>{allocation.ip}</Sensitive>
                                                     </span>
                                                     {allocation.server_id ? (
-                                                        <span className='rounded-full border border-green-500/20 bg-green-500/10 px-2 py-0.5 text-[10px] font-bold text-green-500 uppercase'>
+                                                        <span className='rounded-full border border-green-500/20 bg-green-500/10 px-2 py-0.5 text-[10px] font-medium text-green-500 uppercase'>
                                                             {t('admin.node.allocations.assigned')}
                                                         </span>
                                                     ) : (
-                                                        <span className='bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-bold uppercase'>
+                                                        <span className='bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium uppercase'>
                                                             {t('admin.node.allocations.available')}
                                                         </span>
                                                     )}
@@ -559,7 +559,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
             </PageCard>
 
             <div className='mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3'>
-                <div className='fp-surface space-y-3 rounded-xl border p-6'>
+                <div className='fp-surface space-y-3 rounded-lg border p-6'>
                     <div className='text-primary flex items-center gap-3'>
                         <Network className='h-5 w-5' />
                         <h4 className='font-bold'>{t('admin.node.allocations.help.what_are_allocations')}</h4>
@@ -568,7 +568,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                         {t('admin.node.allocations.help.what_are_allocations_text')}
                     </p>
                 </div>
-                <div className='fp-surface space-y-3 rounded-xl border p-6'>
+                <div className='fp-surface space-y-3 rounded-lg border p-6'>
                     <div className='text-primary flex items-center gap-3'>
                         <MapPin className='h-5 w-5' />
                         <h4 className='font-bold'>{t('admin.node.allocations.help.what_you_will_need')}</h4>
@@ -580,7 +580,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                         <li>{t('admin.node.allocations.help.what_you_will_need_notes')}</li>
                     </ul>
                 </div>
-                <div className='fp-surface space-y-3 rounded-xl border p-6'>
+                <div className='fp-surface space-y-3 rounded-lg border p-6'>
                     <div className='text-primary flex items-center gap-3'>
                         <Gamepad2 className='h-5 w-5' />
                         <h4 className='font-bold'>{t('admin.node.allocations.help.popular_game_ranges')}</h4>
@@ -589,7 +589,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                         {t('admin.node.allocations.help.recommendation')}
                     </p>
                 </div>
-                <div className='fp-surface space-y-3 rounded-xl border p-6 md:col-span-2 lg:col-span-3'>
+                <div className='fp-surface space-y-3 rounded-lg border p-6 md:col-span-2 lg:col-span-3'>
                     <div className='text-primary flex items-center gap-3'>
                         <Shield className='h-5 w-5' />
                         <h4 className='font-bold'>{t('admin.node.allocations.help.protocols_and_firewall')}</h4>
@@ -613,7 +613,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                     <div className='mt-8 space-y-6'>
                         <div className='grid grid-cols-2 gap-x-4 gap-y-6'>
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs font-medium'>
                                     {t('admin.node.allocations.ip_address')}
                                 </Label>
                                 <p className='bg-muted/30 border-border/50 rounded-lg border px-3 py-2 font-mono'>
@@ -621,7 +621,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                 </p>
                             </div>
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs font-medium'>
                                     {t('admin.node.allocations.port')}
                                 </Label>
                                 <p className='bg-muted/30 border-border/50 rounded-lg border px-3 py-2 font-mono'>
@@ -629,7 +629,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                 </p>
                             </div>
                             <div className='col-span-2 space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs font-medium'>
                                     {t('admin.node.allocations.ip_alias')}
                                 </Label>
                                 <p className='bg-muted/30 border-border/50 rounded-lg border px-3 py-2'>
@@ -637,7 +637,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                 </p>
                             </div>
                             <div className='col-span-2 space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs font-medium'>
                                     {t('admin.node.allocations.server')}
                                 </Label>
                                 <p className='bg-muted/30 border-border/50 text-primary rounded-lg border px-3 py-2 font-medium'>
@@ -646,7 +646,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                 </p>
                             </div>
                             <div className='col-span-2 space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs font-medium'>
                                     {t('admin.node.allocations.notes')}
                                 </Label>
                                 <p className='bg-muted/30 border-border/50 min-h-[100px] rounded-lg border px-3 py-2'>

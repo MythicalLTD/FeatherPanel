@@ -273,7 +273,8 @@ export function useNavigation() {
 
             // Post-process for complex isActive states
             items = items.map((item) => {
-                let active = checkActive(item.url);
+                // "/admin" is a prefix of every admin page; only the dashboard itself is the dashboard.
+                let active = checkActive(item.url, item.url === '/admin');
 
                 // Manual overrides for complex cases
                 if (item.id === 'admin-tickets') {
@@ -292,11 +293,16 @@ export function useNavigation() {
             }
 
             const filtered = filterNavigationByPermission(items, (permission) => hasPermission(permission));
-            return applySidebarCustomization(
-                filtered,
-                parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
+            return collapseNavigationHubs(
+                applySidebarCustomization(
+                    filtered,
+                    parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
+                    'admin',
+                    'admin',
+                ),
                 'admin',
-                'admin',
+                t,
+                pathname,
             );
         }
 
@@ -414,11 +420,16 @@ export function useNavigation() {
         }
 
         const filtered = filterNavigationByPermission(items, (permission) => hasPermission(permission));
-        return applySidebarCustomization(
-            filtered,
-            parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
-            'main' satisfies SidebarScope,
+        return collapseNavigationHubs(
+            applySidebarCustomization(
+                filtered,
+                parseSidebarNavigationConfig(settings?.sidebar_navigation_config),
+                'main' satisfies SidebarScope,
+                'main',
+            ),
             'main',
+            t,
+            pathname,
         );
     }, [
         pathname,

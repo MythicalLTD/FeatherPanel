@@ -27,6 +27,7 @@ import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Mail, CheckCircle, XCircle, Activity, Bot, KeyRound, ShieldCheck, UserCircle } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 interface MailQueueStats {
     total_queued: number;
@@ -97,17 +98,7 @@ export default function SystemAnalyticsPage() {
     }
 
     if (error) {
-        return (
-            <div className='flex min-h-[400px] flex-col items-center justify-center text-center'>
-                <p className='mb-4 text-red-500'>{error}</p>
-                <button
-                    onClick={fetchData}
-                    className='bg-primary text-primary-foreground rounded-md px-4 py-2 transition-opacity hover:opacity-90'
-                >
-                    {t('admin.analytics.activity.retry')}
-                </button>
-            </div>
-        );
+        return <ErrorState message={error} onRetry={fetchData} retryLabel={t('admin.analytics.activity.retry')} />;
     }
 
     return (

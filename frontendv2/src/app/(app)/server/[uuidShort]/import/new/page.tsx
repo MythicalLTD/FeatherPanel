@@ -345,8 +345,8 @@ export default function CreateServerImportPage() {
 
                     <FormSection className='relative space-y-8 overflow-hidden'>
                         <div className='border-border/10 flex items-center gap-5 border-b pb-8'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10'>
-                                <FolderUp className='h-6 w-6 text-emerald-500' />
+                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10'>
+                                <FolderUp className='h-5 w-5 text-emerald-500' />
                             </div>
                             <div className='space-y-1'>
                                 <h2 className='text-2xl leading-none font-semibold tracking-tight'>
@@ -450,7 +450,7 @@ export default function CreateServerImportPage() {
                                     <div className='space-y-0.5'>
                                         <p
                                             className={cn(
-                                                'text-xs font-semibold tracking-wider uppercase transition-colors',
+                                                'text-xs font-medium transition-colors',
                                                 form.wipe ? 'text-primary' : 'text-muted-foreground',
                                             )}
                                         >
@@ -491,7 +491,7 @@ export default function CreateServerImportPage() {
                                     <div className='space-y-0.5'>
                                         <p
                                             className={cn(
-                                                'text-xs font-semibold tracking-wider uppercase transition-colors',
+                                                'text-xs font-medium transition-colors',
                                                 form.wipeAllFiles ? 'text-red-500' : 'text-muted-foreground',
                                             )}
                                         >
@@ -535,17 +535,13 @@ export default function CreateServerImportPage() {
                         )}
                     </FormSection>
 
-                    <FormSection className='group relative space-y-4 overflow-hidden border-blue-500/10 bg-blue-500/5'>
-                        <div className='relative z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10'>
-                            <ShieldAlert className='h-5 w-5 text-blue-500' />
-                        </div>
-                        <div className='relative z-10 space-y-2'>
-                            <h3 className='text-lg leading-none font-semibold tracking-tight text-blue-500'>
+                    <FormSection className='space-y-2 border-blue-500/30'>
+                        <div className='space-y-1'>
+                            <h3 className='text-foreground flex items-center gap-2 text-sm font-medium'>
+                                <ShieldAlert className='h-4 w-4 text-blue-500' />
                                 {t('serverImport.infoTitle')}
                             </h3>
-                            <p className='text-[11px] leading-relaxed font-bold text-blue-500/70'>
-                                {t('serverImport.infoDescription')}
-                            </p>
+                            <p className='text-muted-foreground text-sm'>{t('serverImport.infoDescription')}</p>
                         </div>
                     </FormSection>
                 </div>

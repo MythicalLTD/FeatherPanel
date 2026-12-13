@@ -372,7 +372,7 @@ export default function ServerStartupPage() {
 
     if (!canRead) {
         return (
-            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
+            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-lg border py-24 text-center'>
                 <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
                     <Lock className='h-16 w-16 text-red-500' />
                 </div>
@@ -385,7 +385,7 @@ export default function ServerStartupPage() {
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-xl px-10'
+                    className='mt-8 h-9 rounded-md px-4'
                     onClick={() => router.push(`/server/${uuidShort}`)}
                 >
                     {t('common.goBack')}
@@ -556,9 +556,7 @@ export default function ServerStartupPage() {
                         <div className='border-border/50 mt-10 space-y-6 border-t pt-8'>
                             <div className='flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between'>
                                 <div>
-                                    <h3 className='text-sm font-semibold tracking-widest uppercase'>
-                                        {t('serverStartup.customEnv.title')}
-                                    </h3>
+                                    <h3 className='text-sm font-medium'>{t('serverStartup.customEnv.title')}</h3>
                                     <p className='text-muted-foreground/50 mt-1 text-xs font-medium'>
                                         {t('serverStartup.customEnv.description')}
                                     </p>
@@ -573,9 +571,7 @@ export default function ServerStartupPage() {
                                             className='bg-card/50 border-border/10 flex items-center justify-between gap-3 rounded-xl border p-4'
                                         >
                                             <div className='min-w-0'>
-                                                <p className='truncate text-xs font-semibold tracking-widest uppercase'>
-                                                    {variable.name}
-                                                </p>
+                                                <p className='truncate text-xs font-medium'>{variable.name}</p>
                                                 <p className='text-muted-foreground/50 mt-1 truncate font-mono text-[10px]'>
                                                     {variable.env_variable}={variable.variable_value}
                                                 </p>
@@ -774,8 +770,8 @@ export default function ServerStartupPage() {
                     {canChangeSpell && (
                         <FormSection className='bg-primary/5 border-primary/10 group relative overflow-hidden'>
                             <div className='relative z-10 flex items-center gap-5'>
-                                <div className='bg-primary/10 border-primary/20 flex h-12 w-12 items-center justify-center rounded-xl border'>
-                                    <Zap className='text-primary h-6 w-6' />
+                                <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                                    <Zap className='text-primary h-5 w-5' />
                                 </div>
                                 <div className='space-y-1'>
                                     <h3 className='text-xl font-semibold tracking-tight'>

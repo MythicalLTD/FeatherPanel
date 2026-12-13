@@ -28,16 +28,16 @@ export function ResourceBar({ label, used, limit, formatter }: ResourceBarProps)
     const isUnlimited = limit === 0;
 
     return (
-        <div className='flex min-w-0 flex-col gap-1.5'>
-            <div className='flex min-w-0 items-center justify-between gap-2 text-[10px] sm:text-xs'>
-                <span className='text-muted-foreground shrink truncate font-semibold'>{label}</span>
-                <span className='max-w-[min(100%,11rem)] truncate text-right font-medium tabular-nums sm:max-w-none'>
+        <div className='flex min-w-0 flex-col gap-1'>
+            <div className='flex min-w-0 items-center justify-between gap-2 text-xs'>
+                <span className='text-muted-foreground shrink truncate'>{label}</span>
+                <span className='text-foreground/80 max-w-[min(100%,11rem)] truncate text-right tabular-nums sm:max-w-none'>
                     {isUnlimited
                         ? `${formatter ? formatter(used) : used} / ∞`
                         : `${formatter ? formatter(used) : used} / ${formatter ? formatter(limit) : limit}`}
                 </span>
             </div>
-            <div className='bg-muted h-2 overflow-hidden rounded-full'>
+            <div className='bg-foreground/[0.07] h-1 overflow-hidden rounded-full'>
                 <div
                     className={cn('h-full transition-all duration-500', getProgressColor(percentage, isUnlimited))}
                     style={{ width: getProgressWidth(used, limit) }}

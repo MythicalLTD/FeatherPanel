@@ -48,7 +48,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                     <AlertCircle className='text-destructive h-6 w-6' />
                 </div>
                 <div>
-                    <h3 className='text-destructive text-lg font-bold'>
+                    <h3 className='text-destructive text-lg font-semibold'>
                         {t('admin.node.view.utilization.error_title')}
                     </h3>
                     <p className='text-muted-foreground space-y-2 text-sm'>{error}</p>

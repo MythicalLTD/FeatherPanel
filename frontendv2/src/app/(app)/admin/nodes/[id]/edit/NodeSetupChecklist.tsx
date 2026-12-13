@@ -138,7 +138,7 @@ export function NodeSetupChecklist({ nodeId, onOpenTab, refreshKey }: NodeSetupC
     ];
 
     return (
-        <section aria-labelledby='node-setup-title' className='fp-surface rounded-xl border p-4 sm:p-5'>
+        <section aria-labelledby='node-setup-title' className='fp-surface rounded-lg border p-4 sm:p-5'>
             <div className='mb-3 flex items-start justify-between gap-3'>
                 <div className='flex min-w-0 items-center gap-3'>
                     <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>

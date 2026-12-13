@@ -219,7 +219,7 @@ export function MinecraftServerPropertiesEditor({
     };
 
     return (
-        <Card className='fp-surface flex flex-col overflow-hidden rounded-xl border'>
+        <Card className='fp-surface flex flex-col overflow-hidden rounded-lg border'>
             <CardHeader className='border-border/10 shrink-0 border-b pb-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='space-y-2'>

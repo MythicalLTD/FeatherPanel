@@ -467,17 +467,9 @@ export function SetupWizard() {
     return (
         <BackgroundWrapper>
             <div className='motion-content relative mx-auto flex min-h-svh w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:items-start lg:gap-8 lg:py-10'>
-                <div
-                    aria-hidden
-                    className='pointer-events-none fixed inset-0 -z-10 overflow-hidden motion-reduce:hidden'
-                >
-                    <div className='bg-primary/15 absolute -top-32 -left-24 h-96 w-96 animate-pulse rounded-full blur-3xl [animation-duration:6s]' />
-                    <div className='bg-primary/10 absolute -right-24 bottom-0 h-[28rem] w-[28rem] animate-pulse rounded-full blur-3xl [animation-delay:2s] [animation-duration:8s]' />
-                </div>
-
-                <aside className='fp-surface animate-in fade-in slide-in-from-left-4 shrink-0 rounded-xl border p-4 shadow-sm duration-500 motion-reduce:animate-none sm:p-5 lg:sticky lg:top-8 lg:w-72'>
+                <aside className='fp-surface animate-in fade-in slide-in-from-left-4 shrink-0 rounded-lg border p-4 shadow-sm duration-500 motion-reduce:animate-none sm:p-5 lg:sticky lg:top-8 lg:w-72'>
                     <div className='mb-5 flex items-center gap-3'>
-                        <div className='fp-icon-tile flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl p-1.5'>
+                        <div className='fp-icon-tile flex h-11 w-11 items-center justify-center overflow-hidden rounded-lg p-1.5'>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                                 src={logoUrl}
@@ -505,7 +497,7 @@ export function SetupWizard() {
                         aria-label={t('setup_wizard.progress_label')}
                     >
                         <div
-                            className='from-primary/70 to-primary h-full rounded-full bg-gradient-to-r transition-[width] duration-700 ease-out'
+                            className='bg-primary h-full rounded-full transition-[width] duration-700 ease-out'
                             style={{ width: `${Math.max(progress, 4)}%` }}
                         />
                     </div>
@@ -561,11 +553,11 @@ export function SetupWizard() {
                     </p>
                 </aside>
 
-                <main className='fp-surface animate-in fade-in slide-in-from-bottom-4 min-w-0 flex-1 overflow-hidden rounded-xl border shadow-sm duration-500 motion-reduce:animate-none'>
+                <main className='fp-surface animate-in fade-in slide-in-from-bottom-4 min-w-0 flex-1 overflow-hidden rounded-lg border shadow-sm duration-500 motion-reduce:animate-none'>
                     <header className='flex items-start gap-4 border-b p-5 sm:p-7'>
                         <div
                             key={`icon-${step.id}`}
-                            className='bg-primary/10 text-primary animate-in zoom-in-75 fade-in flex h-12 w-12 shrink-0 items-center justify-center rounded-xl duration-500 motion-reduce:animate-none'
+                            className='fp-icon-tile animate-in zoom-in-75 fade-in flex h-10 w-10 shrink-0 items-center justify-center rounded-lg duration-500 motion-reduce:animate-none'
                         >
                             <step.icon className='h-5 w-5' />
                         </div>
@@ -1055,13 +1047,13 @@ export function SetupWizard() {
 function WelcomeHero({ logoUrl }: { logoUrl: string }) {
     const { t } = useTranslation();
     return (
-        <div className='border-primary/20 from-primary/15 via-primary/5 relative overflow-hidden rounded-xl border bg-gradient-to-br to-transparent p-5 sm:p-6'>
+        <div className='fp-surface relative overflow-hidden rounded-lg border p-5 sm:p-6'>
             <Sparkles
                 aria-hidden
                 className='text-primary/30 absolute top-4 right-4 h-16 w-16 animate-pulse motion-reduce:animate-none'
             />
             <div className='relative flex items-center gap-4'>
-                <div className='fp-icon-tile animate-in zoom-in-50 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl p-2 shadow-sm duration-700 motion-reduce:animate-none'>
+                <div className='fp-icon-tile animate-in zoom-in-50 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg p-2 shadow-sm duration-700 motion-reduce:animate-none'>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={logoUrl} alt='' className='h-full w-full object-contain' />
                 </div>
@@ -1096,7 +1088,7 @@ function BrandPreview({ name, url, logo }: { name: string; url: string; logo: st
     return (
         <div className='space-y-2'>
             <p className='text-muted-foreground text-xs font-medium'>{t('setup_wizard.preview.label')}</p>
-            <div className='fp-surface-inset overflow-hidden rounded-xl border shadow-sm'>
+            <div className='fp-surface-inset overflow-hidden rounded-lg border shadow-sm'>
                 <div className='bg-muted/30 flex items-center gap-1.5 border-b px-3 py-2'>
                     <span className='h-2 w-2 rounded-full bg-red-400/70' />
                     <span className='h-2 w-2 rounded-full bg-amber-400/70' />
@@ -1154,7 +1146,6 @@ function DoneScreen({ premiumInactive }: { premiumInactive: boolean }) {
         <div className='space-y-6'>
             <div className='flex flex-col items-center gap-3 py-4 text-center'>
                 <div className='relative'>
-                    <span className='absolute inset-0 animate-ping rounded-full bg-emerald-500/30 [animation-iteration-count:2] motion-reduce:hidden' />
                     <div className='animate-in zoom-in-50 relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500 duration-700 motion-reduce:animate-none'>
                         <PartyPopper className='h-8 w-8' />
                     </div>
@@ -1165,7 +1156,7 @@ function DoneScreen({ premiumInactive }: { premiumInactive: boolean }) {
                 <p className='text-muted-foreground max-w-lg text-sm'>{t('setup_wizard.done.saved')}</p>
             </div>
             <div>
-                <p className='text-muted-foreground mb-3 text-xs font-semibold tracking-[0.14em] uppercase'>
+                <p className='text-muted-foreground mb-3 text-xs font-medium tracking-[0.14em]'>
                     {t('setup_wizard.done.next_steps')}
                 </p>
                 <div className='grid gap-3 sm:grid-cols-2'>
@@ -1221,7 +1212,7 @@ function ToggleRow({
         <div
             style={delay ? { animationDelay: `${delay}ms` } : undefined}
             className={cn(
-                'fp-surface-inset animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-xl border p-4 transition-colors duration-300 motion-reduce:animate-none',
+                'fp-surface-inset animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-lg border p-4 transition-colors duration-300 motion-reduce:animate-none',
                 checked && 'border-primary/30 bg-primary/[0.04]',
             )}
         >
@@ -1253,7 +1244,7 @@ function TaskCard({
     children?: ReactNode;
 }) {
     return (
-        <div className='fp-surface-inset flex flex-col gap-4 rounded-xl border p-4'>
+        <div className='fp-surface-inset flex flex-col gap-4 rounded-lg border p-4'>
             <div className='flex items-start gap-3'>
                 <div
                     className={cn(
@@ -1297,10 +1288,10 @@ function NextLink({
             target={external ? '_blank' : undefined}
             rel={external ? 'noopener noreferrer' : undefined}
             style={delay ? { animationDelay: `${delay}ms` } : undefined}
-            className='fp-surface-inset group hover:border-primary/30 animate-in fade-in slide-in-from-bottom-2 fill-mode-both flex items-start gap-3 rounded-xl border p-4 transition-all duration-300 hover:-translate-y-0.5 motion-reduce:animate-none motion-reduce:hover:translate-y-0'
+            className='fp-surface-inset group hover:border-primary/30 animate-in fade-in slide-in-from-bottom-2 fill-mode-both flex items-start gap-3 rounded-lg border p-4 transition-all duration-300 motion-reduce:animate-none motion-reduce:hover:translate-y-0'
         >
             <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
-                <Icon className='h-4 w-4 transition-transform duration-300 group-hover:scale-110' />
+                <Icon className='h-4 w-4 transition-transform duration-300' />
             </div>
             <div className='min-w-0 flex-1'>
                 <p className='text-sm font-medium'>{title}</p>

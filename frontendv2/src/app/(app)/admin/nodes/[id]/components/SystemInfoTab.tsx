@@ -103,7 +103,7 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
             <PageCard title={t('admin.node.view.system.wings_info')} icon={Shield}>
                 <div className='space-y-6'>
                     <div>
-                        <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                        <p className='text-muted-foreground mb-1 text-xs font-medium'>
                             {t('admin.node.view.system.wings_version')}
                         </p>
                         <p className='font-mono text-sm'>{displayValue(wings.version)}</p>
@@ -137,7 +137,7 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                             </div>
                         </div>
                     ) : versionStatus?.is_up_to_date ? (
-                        <div className='fp-surface flex items-center gap-4 rounded-xl border p-4'>
+                        <div className='fp-surface flex items-center gap-4 rounded-lg border p-4'>
                             <div className='h-fit rounded-xl bg-green-500/20 p-2'>
                                 <Check className='h-5 w-5 text-green-500' />
                             </div>
@@ -162,13 +162,13 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                     {hasDockerDetails ? (
                         <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                             <div>
-                                <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.node.view.system.docker_version')}
                                 </p>
                                 <p className='font-mono text-sm'>{displayValue(docker?.version)}</p>
                             </div>
                             <div>
-                                <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.node.view.system.cgroups_driver')}
                                 </p>
                                 <p className='text-sm'>
@@ -176,7 +176,7 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                                 </p>
                             </div>
                             <div>
-                                <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.node.view.system.storage_driver')}
                                 </p>
                                 <p className='text-sm'>
@@ -185,13 +185,13 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                                 </p>
                             </div>
                             <div>
-                                <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.node.view.system.runc_version')}
                                 </p>
                                 <p className='font-mono text-sm'>{displayValue(docker?.runc?.version)}</p>
                             </div>
                             <div className='border-border/50 border-t pt-4 md:col-span-2'>
-                                <p className='text-muted-foreground mb-3 text-xs font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-3 text-xs font-medium'>
                                     {t('admin.node.view.system.containers')}
                                 </p>
                                 <div className='flex flex-wrap gap-3'>
@@ -232,37 +232,37 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                 <PageCard title={t('admin.node.view.system.host_info')} icon={Cpu}>
                     <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                         <div>
-                            <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                            <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                 {t('admin.node.view.system.architecture')}
                             </p>
                             <p className='font-mono text-sm uppercase'>{displayValue(system?.architecture)}</p>
                         </div>
                         <div>
-                            <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                            <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                 {t('admin.node.view.system.cpu_threads')}
                             </p>
                             <p className='text-sm'>{displayValue(system?.cpu_threads, '0')}</p>
                         </div>
                         <div>
-                            <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                            <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                 {t('admin.node.view.system.total_memory')}
                             </p>
                             <p className='text-sm'>{formatBytes(system?.memory_bytes ?? 0)}</p>
                         </div>
                         <div>
-                            <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                            <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                 {t('admin.node.view.system.kernel_version')}
                             </p>
                             <p className='font-mono text-sm'>{displayValue(system?.kernel_version)}</p>
                         </div>
                         <div>
-                            <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                            <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                 {t('admin.node.view.system.operating_system')}
                             </p>
                             <p className='text-sm'>{displayValue(system?.os)}</p>
                         </div>
                         <div>
-                            <p className='text-muted-foreground mb-1 text-xs font-bold tracking-wider uppercase'>
+                            <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                 {t('admin.node.view.system.os_type')}
                             </p>
                             <p className='text-sm capitalize'>{displayValue(system?.os_type)}</p>

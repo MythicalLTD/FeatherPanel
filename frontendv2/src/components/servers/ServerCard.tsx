@@ -88,8 +88,8 @@ export function ServerCard({
         return (
             <div
                 className={cn(
-                    'fp-surface-solid fp-lift group relative flex flex-col items-stretch gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5 md:p-6',
-                    accessible ? 'hover:border-primary' : 'opacity-60',
+                    'fp-surface-solid fp-lift group relative flex flex-col items-stretch gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:gap-5 sm:px-4',
+                    !accessible && 'opacity-60',
                 )}
             >
                 {selectable && (
@@ -104,7 +104,7 @@ export function ServerCard({
                 {server.spell?.banner && (
                     <Link
                         href={serverUrl}
-                        className='block h-28 w-full shrink-0 cursor-pointer overflow-hidden rounded-lg sm:h-16 sm:w-24'
+                        className='block h-24 w-full shrink-0 cursor-pointer overflow-hidden rounded-md sm:h-10 sm:w-16'
                     >
                         <div
                             className='h-full w-full bg-cover bg-center'
@@ -118,14 +118,14 @@ export function ServerCard({
                 )}
 
                 <Link href={serverUrl} className='block w-full min-w-0 flex-1 cursor-pointer'>
-                    <div className='mb-1 flex flex-col gap-2'>
+                    <div className='flex flex-col gap-1'>
                         <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5'>
-                            <h3 className='w-full min-w-0 flex-1 text-base font-semibold sm:w-auto sm:max-w-[12rem] sm:text-lg md:max-w-none'>
+                            <h3 className='w-full min-w-0 flex-1 text-sm font-semibold sm:w-auto sm:max-w-[12rem] md:max-w-none'>
                                 <OverflowText>{server.name}</OverflowText>
                             </h3>
                             <div className='flex flex-wrap items-center gap-2'>
                                 {isSuspended ? (
-                                    <span className='rounded-lg border border-red-500/30 bg-red-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wide text-red-600 uppercase sm:text-xs dark:text-red-400'>
+                                    <span className='rounded-md border border-red-500/30 px-1.5 py-0.5 text-xs font-medium text-red-600 dark:text-red-400'>
                                         {t('servers.status.suspended')}
                                     </span>
                                 ) : (
@@ -134,7 +134,7 @@ export function ServerCard({
                             </div>
                         </div>
                         {server.description ? (
-                            <p className='text-muted-foreground line-clamp-2 text-xs wrap-break-word sm:text-sm'>
+                            <p className='text-muted-foreground line-clamp-1 text-xs wrap-break-word'>
                                 {server.description}
                             </p>
                         ) : null}
@@ -181,21 +181,19 @@ export function ServerCard({
                                     onToggleFavorite();
                                 }}
                                 className={cn(
-                                    'rounded-lg p-2 transition-colors focus:outline-none',
-                                    isFavorite
-                                        ? 'text-amber-500 hover:bg-amber-500/10'
-                                        : 'text-muted-foreground hover:bg-muted',
+                                    'hover:bg-foreground/[0.05] rounded-md p-1.5 transition-colors focus:outline-none',
+                                    isFavorite ? 'text-amber-500' : 'text-muted-foreground',
                                 )}
                             >
-                                <Star className={cn('h-5 w-5', isFavorite && 'fill-current')} />
+                                <Star className={cn('h-4 w-4', isFavorite && 'fill-current')} />
                             </button>
                         ) : null}
                         <Menu as='div' className='relative'>
                             <MenuButton
-                                className='hover:bg-muted rounded-lg p-2 transition-colors focus:outline-none'
+                                className='text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] rounded-md p-1.5 transition-colors focus:outline-none'
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <MoreVertical className='text-muted-foreground h-5 w-5' />
+                                <MoreVertical className='h-4 w-4' />
                             </MenuButton>
                             <Transition
                                 as={Fragment}
@@ -206,7 +204,7 @@ export function ServerCard({
                                 leaveFrom='transform opacity-100 scale-100'
                                 leaveTo='transform opacity-0 scale-95'
                             >
-                                <MenuItems className='bg-popover border-border absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-xl border py-1 focus:outline-none'>
+                                <MenuItems className='fp-menu-surface absolute right-0 z-10 mt-1 w-48 origin-top-right rounded-lg border p-1 focus:outline-none'>
                                     {server.folder_id ? (
                                         <MenuItem>
                                             {({ active }) => (
@@ -216,8 +214,8 @@ export function ServerCard({
                                                         onUnassignFolder();
                                                     }}
                                                     className={cn(
-                                                        'flex w-full items-center gap-2 px-4 py-2 text-sm',
-                                                        active ? 'bg-muted' : '',
+                                                        'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm',
+                                                        active ? 'bg-foreground/[0.06]' : '',
                                                     )}
                                                 >
                                                     <FolderMinus className='h-4 w-4' />
@@ -226,8 +224,8 @@ export function ServerCard({
                                             )}
                                         </MenuItem>
                                     ) : (
-                                        <div className='px-1 py-1'>
-                                            <div className='text-muted-foreground px-3 py-1 text-xs font-semibold tracking-wider uppercase'>
+                                        <div>
+                                            <div className='text-muted-foreground px-2.5 py-1 text-xs font-medium'>
                                                 {t('servers.moveToFolder')}
                                             </div>
                                             {folders.map((folder) => (
@@ -239,8 +237,8 @@ export function ServerCard({
                                                                 onAssignFolder(folder.id);
                                                             }}
                                                             className={cn(
-                                                                'flex w-full items-center gap-2 rounded-lg px-4 py-2 text-sm',
-                                                                active ? 'bg-muted' : '',
+                                                                'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm',
+                                                                active ? 'bg-foreground/[0.06]' : '',
                                                             )}
                                                         >
                                                             <FolderInput className='h-4 w-4' />
@@ -250,7 +248,7 @@ export function ServerCard({
                                                 </MenuItem>
                                             ))}
                                             {folders.length === 0 && (
-                                                <div className='text-muted-foreground px-4 py-2 text-sm'>
+                                                <div className='text-muted-foreground px-2.5 py-1.5 text-sm'>
                                                     {t('servers.noFolders')}
                                                 </div>
                                             )}
@@ -268,8 +266,8 @@ export function ServerCard({
     return (
         <div
             className={cn(
-                'fp-surface-solid fp-lift group relative overflow-hidden rounded-xl border',
-                accessible ? 'hover:border-primary' : 'opacity-60',
+                'fp-surface-solid fp-lift group relative overflow-hidden rounded-lg border',
+                !accessible && 'opacity-60',
             )}
         >
             {selectable && (
@@ -292,9 +290,9 @@ export function ServerCard({
             )}
             <Link href={serverUrl} className='relative block cursor-pointer'>
                 {server.spell?.banner && (
-                    <div className='relative h-28 overflow-hidden sm:h-40'>
+                    <div className='relative h-24 overflow-hidden sm:h-28'>
                         <div
-                            className='absolute inset-0 bg-cover bg-center transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100'
+                            className='absolute inset-0 bg-cover bg-center'
                             style={{
                                 backgroundImage: safeCssUrl(
                                     resolveAttachmentUrl(server.spell.banner) || server.spell.banner,
@@ -306,21 +304,21 @@ export function ServerCard({
                 )}
                 {isConnected && status === 'running' && (
                     <div className='absolute top-3 left-3'>
-                        <span className='flex items-center gap-1.5 rounded-lg bg-green-500/20 px-2 py-1 text-xs font-medium text-green-100 backdrop-blur-sm'>
-                            <span className='h-1.5 w-1.5 animate-pulse rounded-full bg-green-400' />
+                        <span className='flex items-center gap-1.5 rounded-md bg-black/50 px-1.5 py-0.5 text-xs font-medium text-white'>
+                            <span className='h-1.5 w-1.5 rounded-full bg-green-400' />
                             {t('servers.live')}
                         </span>
                     </div>
                 )}
             </Link>
 
-            <div className='space-y-4 p-4 sm:p-6'>
-                <div className='flex items-start justify-between gap-4'>
+            <div className='space-y-3 p-4'>
+                <div className='flex items-start justify-between gap-3'>
                     <Link href={serverUrl} className='block min-w-0 flex-1 cursor-pointer'>
-                        <h3 className='mb-1 text-xl font-bold'>
+                        <h3 className='text-sm font-semibold'>
                             <OverflowText>{server.name}</OverflowText>
                         </h3>
-                        <p className='text-muted-foreground line-clamp-2 text-sm'>
+                        <p className='text-muted-foreground mt-0.5 line-clamp-1 text-xs'>
                             {server.description || t('servers.noDescription')}
                         </p>
                     </Link>
@@ -336,21 +334,19 @@ export function ServerCard({
                                     onToggleFavorite();
                                 }}
                                 className={cn(
-                                    'rounded-lg p-2 transition-colors focus:outline-none',
-                                    isFavorite
-                                        ? 'text-amber-500 hover:bg-amber-500/10'
-                                        : 'text-muted-foreground hover:bg-muted',
+                                    'hover:bg-foreground/[0.05] rounded-md p-1.5 transition-colors focus:outline-none',
+                                    isFavorite ? 'text-amber-500' : 'text-muted-foreground',
                                 )}
                             >
-                                <Star className={cn('h-5 w-5', isFavorite && 'fill-current')} />
+                                <Star className={cn('h-4 w-4', isFavorite && 'fill-current')} />
                             </button>
                         ) : null}
                         <Menu as='div' className='relative'>
                             <MenuButton
-                                className='hover:bg-muted rounded-lg p-2 transition-colors focus:outline-none'
+                                className='text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] rounded-md p-1.5 transition-colors focus:outline-none'
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <MoreVertical className='text-muted-foreground h-5 w-5' />
+                                <MoreVertical className='h-4 w-4' />
                             </MenuButton>
                             <Transition
                                 as={Fragment}
@@ -361,7 +357,7 @@ export function ServerCard({
                                 leaveFrom='transform opacity-100 scale-100'
                                 leaveTo='transform opacity-0 scale-95'
                             >
-                                <MenuItems className='bg-popover border-border absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-xl border py-1 focus:outline-none'>
+                                <MenuItems className='fp-menu-surface absolute right-0 z-10 mt-1 w-48 origin-top-right rounded-lg border p-1 focus:outline-none'>
                                     {server.folder_id ? (
                                         <MenuItem>
                                             {({ active }) => (
@@ -371,8 +367,8 @@ export function ServerCard({
                                                         onUnassignFolder();
                                                     }}
                                                     className={cn(
-                                                        'flex w-full items-center gap-2 px-4 py-2 text-sm',
-                                                        active ? 'bg-muted' : '',
+                                                        'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm',
+                                                        active ? 'bg-foreground/[0.06]' : '',
                                                     )}
                                                 >
                                                     <FolderMinus className='h-4 w-4' />
@@ -381,8 +377,8 @@ export function ServerCard({
                                             )}
                                         </MenuItem>
                                     ) : (
-                                        <div className='px-1 py-1'>
-                                            <div className='text-muted-foreground px-3 py-1 text-xs font-semibold tracking-wider uppercase'>
+                                        <div>
+                                            <div className='text-muted-foreground px-2.5 py-1 text-xs font-medium'>
                                                 {t('servers.moveToFolder')}
                                             </div>
                                             {folders.map((folder) => (
@@ -394,8 +390,8 @@ export function ServerCard({
                                                                 onAssignFolder(folder.id);
                                                             }}
                                                             className={cn(
-                                                                'flex w-full items-center gap-2 rounded-lg px-4 py-2 text-sm',
-                                                                active ? 'bg-muted' : '',
+                                                                'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm',
+                                                                active ? 'bg-foreground/[0.06]' : '',
                                                             )}
                                                         >
                                                             <FolderInput className='h-4 w-4' />
@@ -405,7 +401,7 @@ export function ServerCard({
                                                 </MenuItem>
                                             ))}
                                             {folders.length === 0 && (
-                                                <div className='text-muted-foreground px-4 py-2 text-sm'>
+                                                <div className='text-muted-foreground px-2.5 py-1.5 text-sm'>
                                                     {t('servers.noFolders')}
                                                 </div>
                                             )}
@@ -417,9 +413,9 @@ export function ServerCard({
                     </div>
                 </div>
 
-                <Link href={serverUrl} className='flex cursor-pointer flex-wrap items-center gap-2'>
+                <Link href={serverUrl} className='flex cursor-pointer flex-wrap items-center gap-1.5'>
                     {isSuspended ? (
-                        <span className='rounded-lg border border-red-500/30 bg-red-500/20 px-2 py-1 text-xs font-bold text-red-600 uppercase dark:text-red-400'>
+                        <span className='rounded-md border border-red-500/30 px-1.5 py-0.5 text-xs font-medium text-red-600 dark:text-red-400'>
                             {t('servers.status.suspended')}
                         </span>
                     ) : (
@@ -427,7 +423,7 @@ export function ServerCard({
                     )}
                     {(server.team_access?.length ?? 0) > 0 ? (
                         <span
-                            className='rounded-lg bg-violet-500/10 px-2 py-1 text-xs font-medium text-violet-600 dark:text-violet-400'
+                            className='border-border text-muted-foreground rounded-md border px-1.5 py-0.5 text-xs'
                             title={server.team_access?.map((team) => team.name).join(', ')}
                             data-testid='server-team-badge'
                         >
@@ -435,7 +431,7 @@ export function ServerCard({
                         </span>
                     ) : (
                         server.is_subuser && (
-                            <span className='rounded-lg bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500'>
+                            <span className='border-border text-muted-foreground rounded-md border px-1.5 py-0.5 text-xs'>
                                 {t('servers.subuser')}
                             </span>
                         )
@@ -443,18 +439,18 @@ export function ServerCard({
                     <ServiceExpiryChip expiresAt={server.expires_at} compact />
                 </Link>
 
-                <Link href={serverUrl} className='grid cursor-pointer grid-cols-1 gap-3 pt-2 min-[400px]:grid-cols-2'>
+                <Link href={serverUrl} className='grid cursor-pointer grid-cols-1 gap-3 min-[400px]:grid-cols-2'>
                     <div className='min-w-0 text-sm'>
-                        <div className='text-muted-foreground mb-1 text-xs'>{t('servers.node')}</div>
+                        <div className='text-muted-foreground mb-0.5 text-xs'>{t('servers.node')}</div>
                         <OverflowText className='font-medium'>{server.node?.name || 'N/A'}</OverflowText>
                     </div>
                     <div className='min-w-0 text-sm'>
-                        <div className='text-muted-foreground mb-1 text-xs'>{t('servers.spell')}</div>
+                        <div className='text-muted-foreground mb-0.5 text-xs'>{t('servers.spell')}</div>
                         <OverflowText className='font-medium'>{server.spell?.name || 'N/A'}</OverflowText>
                     </div>
                 </Link>
 
-                <Link href={serverUrl} className='block min-w-0 cursor-pointer space-y-2 pt-2 sm:space-y-2.5'>
+                <Link href={serverUrl} className='border-border block min-w-0 cursor-pointer space-y-2 border-t pt-3'>
                     <ResourceBar
                         label={t('servers.memoryShort')}
                         used={memory}

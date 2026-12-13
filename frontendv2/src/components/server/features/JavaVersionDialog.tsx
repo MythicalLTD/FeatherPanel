@@ -109,7 +109,7 @@ export function JavaVersionDialog({ isOpen, onClose, server, detectedIssue, onUp
                                 {availableDockerImages.map((img) => (
                                     <Button
                                         key={img.label}
-                                        variant={selectedImage === img.value ? 'default' : 'outline'}
+                                        variant={selectedImage === img.value ? 'selected' : 'outline'}
                                         size='sm'
                                         className='h-auto justify-start py-2 text-left'
                                         onClick={() => setSelectedImage(img.value)}

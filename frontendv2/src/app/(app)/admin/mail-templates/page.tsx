@@ -498,7 +498,7 @@ export default function MailTemplatesPage() {
     };
 
     return (
-        <div className='animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-500'>
+        <div className='space-y-6 duration-500'>
             <WidgetRenderer widgets={getWidgets('admin-mail-templates', 'top-of-page')} />
             <PageHeader
                 title={t('admin.mail_templates.title')}
@@ -527,7 +527,7 @@ export default function MailTemplatesPage() {
                 <Button
                     type='button'
                     size='sm'
-                    variant={section === 'templates' ? 'default' : 'ghost'}
+                    variant={section === 'templates' ? 'selected' : 'ghost'}
                     onClick={() => setSection('templates')}
                 >
                     {t('admin.mail_templates.tabs.templates')}
@@ -535,7 +535,7 @@ export default function MailTemplatesPage() {
                 <Button
                     type='button'
                     size='sm'
-                    variant={section === 'components' ? 'default' : 'ghost'}
+                    variant={section === 'components' ? 'selected' : 'ghost'}
                     onClick={() => setSection('components')}
                 >
                     {t('admin.mail_templates.tabs.components')}
@@ -553,7 +553,7 @@ export default function MailTemplatesPage() {
                 />
             ) : (
                 <>
-                    <div className='fp-surface flex flex-col gap-4 rounded-xl border p-4'>
+                    <div className='fp-surface flex flex-col gap-4 rounded-lg border p-4'>
                         <div className='group relative w-full'>
                             <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                             <Input
@@ -567,7 +567,7 @@ export default function MailTemplatesPage() {
                             <div className='flex flex-wrap gap-2'>
                                 <Button
                                     size='sm'
-                                    variant={category === '' ? 'default' : 'outline'}
+                                    variant={category === '' ? 'selected' : 'outline'}
                                     onClick={() => patchFilters({ category: '', page: 1 })}
                                 >
                                     All
@@ -576,7 +576,7 @@ export default function MailTemplatesPage() {
                                     <Button
                                         key={item.id}
                                         size='sm'
-                                        variant={category === item.id ? 'default' : 'outline'}
+                                        variant={category === item.id ? 'selected' : 'outline'}
                                         onClick={() => patchFilters({ category: item.id, page: 1 })}
                                     >
                                         {item.label}

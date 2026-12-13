@@ -599,7 +599,7 @@ export default function AdminWebhooksPage() {
                                                         checked={on}
                                                         onCheckedChange={(v) => toggleGroup(groupEvents, v)}
                                                     />
-                                                    <span className='text-xs font-semibold tracking-wide uppercase'>
+                                                    <span className='text-xs font-medium'>
                                                         {t(`admin.webhooks.groups.${group}`)}
                                                     </span>
                                                 </label>

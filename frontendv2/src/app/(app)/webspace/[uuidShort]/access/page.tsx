@@ -300,7 +300,7 @@ export default function WebSpaceAccessPage() {
                         icon={FolderOpen}
                     >
                         <div className='space-y-4'>
-                            <p className='rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-200'>
+                            <p className='text-foreground rounded-lg border border-amber-500/20 bg-amber-500/[0.04] px-3 py-2 text-xs leading-relaxed [&_svg]:text-amber-500'>
                                 {t('webSpaces.settings.ftpSecurityWarning')}
                             </p>
                             <div className='space-y-2'>

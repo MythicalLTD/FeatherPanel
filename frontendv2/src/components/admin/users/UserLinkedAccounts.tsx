@@ -39,7 +39,7 @@ function Block({
     return (
         <div className='fp-surface-inset min-w-0 space-y-1.5 rounded-lg border p-3'>
             <div className='flex min-w-0 items-center justify-between gap-2'>
-                <h3 className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs font-semibold tracking-wide uppercase'>
+                <h3 className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs font-medium'>
                     <Icon className='h-3.5 w-3.5 shrink-0' />
                     <span className='truncate'>{title}</span>
                 </h3>
@@ -199,7 +199,7 @@ export function UserLinkedAccounts({
 
             {identities.length > 0 && (
                 <div className='mt-3 space-y-1.5'>
-                    <h3 className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                    <h3 className='text-muted-foreground text-xs font-medium'>
                         {t('admin.users.edit.linked.sso_identities')}
                     </h3>
                     <ul className='divide-y divide-[var(--fp-surface-border)] rounded-lg border border-[var(--fp-surface-border)] text-sm'>

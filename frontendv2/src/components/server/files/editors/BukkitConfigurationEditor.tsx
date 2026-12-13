@@ -309,7 +309,7 @@ export function BukkitConfigurationEditor({
     };
 
     return (
-        <Card className='fp-surface flex flex-col overflow-hidden rounded-xl border'>
+        <Card className='fp-surface flex flex-col overflow-hidden rounded-lg border'>
             <CardHeader className='border-border/10 shrink-0 border-b pb-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='space-y-2'>
@@ -561,7 +561,7 @@ export function BukkitConfigurationEditor({
 
                 <section className='space-y-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg'>
+                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-lg'>
                             <Activity className='h-5 w-5' />
                         </div>
                         <div>
@@ -715,7 +715,7 @@ export function BukkitConfigurationEditor({
 
                 <section className='space-y-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg'>
+                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-lg'>
                             <Gauge className='h-5 w-5' />
                         </div>
                         <div>
@@ -884,7 +884,7 @@ export function BukkitConfigurationEditor({
 
                 <section className='space-y-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg'>
+                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-lg'>
                             <Layers className='h-5 w-5' />
                         </div>
                         <div>
@@ -919,7 +919,7 @@ export function BukkitConfigurationEditor({
 
                 <section className='space-y-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg'>
+                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-lg'>
                             <FileText className='h-5 w-5' />
                         </div>
                         <div>

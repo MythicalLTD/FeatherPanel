@@ -148,7 +148,7 @@ export function LogicCanvas({
         >
             {!hideGraphChrome ? (
                 <>
-                    <div className='fp-surface space-y-3 rounded-xl border p-3'>
+                    <div className='fp-surface space-y-3 rounded-lg border p-3'>
                         <div>
                             <p className='text-sm font-semibold'>
                                 {t('admin.dev.plugin_builder.logic.board_help_title')}
@@ -543,7 +543,7 @@ function GraphEditor({
                 </p>
                 {Array.from(groups.entries()).map(([group, items]) => (
                     <div key={group} className='space-y-1'>
-                        <p className='text-muted-foreground text-[11px] font-medium tracking-wide uppercase'>{group}</p>
+                        <p className='text-muted-foreground text-[11px] font-medium'>{group}</p>
                         {items.map((item) => (
                             <button
                                 key={item.id}
@@ -862,7 +862,7 @@ function LogicNodeView({ data, selected }: NodeProps<FlowNode>) {
             )}
             style={{ minHeight: `${36 + rows * 14}px` }}
         >
-            <p className='text-muted-foreground mb-1 text-[10px] tracking-wide uppercase'>{itemLike.group}</p>
+            <p className='text-muted-foreground mb-1 text-[10px]'>{itemLike.group}</p>
             <p className='text-foreground font-medium'>{itemLike.typeName}</p>
             {eventLabel ? (
                 <p className='text-primary mt-0.5 line-clamp-2 text-[10px] font-medium'>

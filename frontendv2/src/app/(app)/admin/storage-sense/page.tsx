@@ -300,12 +300,12 @@ export default function StorageSensePage() {
         sub?: string;
         icon: LucideIcon;
     }) => (
-        <div className='fp-surface flex gap-3 rounded-xl border p-4'>
+        <div className='fp-surface flex gap-3 rounded-lg border p-4'>
             <div className='bg-primary/10 text-primary h-fit rounded-lg p-2.5'>
                 <Icon className='h-5 w-5' />
             </div>
             <div className='min-w-0'>
-                <p className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>{label}</p>
+                <p className='text-muted-foreground text-xs font-medium'>{label}</p>
                 <p className='truncate text-xl font-semibold tabular-nums'>{value}</p>
                 {sub ? <p className='text-muted-foreground mt-0.5 text-xs'>{sub}</p> : null}
             </div>
@@ -397,7 +397,7 @@ export default function StorageSensePage() {
                                     key={d}
                                     type='button'
                                     size='sm'
-                                    variant={daysOld === d ? 'default' : 'outline'}
+                                    variant={daysOld === d ? 'selected' : 'outline'}
                                     onClick={() => void fetchSummary(d)}
                                 >
                                     {d}d
@@ -562,7 +562,7 @@ export default function StorageSensePage() {
                                                             {row.table}
                                                         </div>
                                                         {!row.uses_retention_days ? (
-                                                            <span className='text-primary mt-1 inline-flex text-[10px] font-semibold tracking-wide uppercase'>
+                                                            <span className='text-muted-foreground mt-1 inline-flex text-[10px] font-medium'>
                                                                 {t('admin.storage_sense.retention_na')}
                                                             </span>
                                                         ) : null}

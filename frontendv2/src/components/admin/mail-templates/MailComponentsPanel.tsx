@@ -281,7 +281,7 @@ export function MailComponentsPanel({
 
     return (
         <div className='space-y-4'>
-            <div className='fp-surface flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center'>
+            <div className='fp-surface flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center'>
                 <div className='group relative w-full'>
                     <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input

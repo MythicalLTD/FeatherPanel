@@ -257,7 +257,7 @@ export function MailTemplateEditor({
                         <Button
                             type='button'
                             size='sm'
-                            variant={mode === 'builder' ? 'default' : 'ghost'}
+                            variant={mode === 'builder' ? 'selected' : 'ghost'}
                             onClick={() => handleModeChange('builder')}
                         >
                             {t('admin.mail_templates.editor.visual')}
@@ -265,7 +265,7 @@ export function MailTemplateEditor({
                         <Button
                             type='button'
                             size='sm'
-                            variant={mode === 'html' ? 'default' : 'ghost'}
+                            variant={mode === 'html' ? 'selected' : 'ghost'}
                             onClick={() => handleModeChange('html')}
                         >
                             {t('admin.mail_templates.editor.html')}
@@ -343,7 +343,7 @@ export function MailTemplateEditor({
                         <Button
                             type='button'
                             size='sm'
-                            variant={viewport === 'desktop' ? 'default' : 'ghost'}
+                            variant={viewport === 'desktop' ? 'selected' : 'ghost'}
                             aria-label={t('admin.mail_templates.editor.desktop')}
                             onClick={() => setViewport('desktop')}
                         >
@@ -352,7 +352,7 @@ export function MailTemplateEditor({
                         <Button
                             type='button'
                             size='sm'
-                            variant={viewport === 'mobile' ? 'default' : 'ghost'}
+                            variant={viewport === 'mobile' ? 'selected' : 'ghost'}
                             aria-label={t('admin.mail_templates.editor.mobile')}
                             onClick={() => setViewport('mobile')}
                         >

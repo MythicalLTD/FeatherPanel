@@ -174,7 +174,7 @@ export default function ServerHeader({
             case 'starting':
             case 'stopping':
             case 'installing':
-                return 'bg-amber-500 animate-pulse';
+                return 'bg-amber-500';
             case 'error':
                 return 'bg-destructive';
             default:
@@ -183,12 +183,12 @@ export default function ServerHeader({
     };
 
     const chipClass =
-        'border-border/50 bg-muted/40 inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 text-xs';
+        'border-border inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-md border px-2 text-xs';
 
     const metaRow = (
         <div className='flex flex-wrap items-center gap-2'>
             <span className={chipClass}>
-                <span className={cn('h-2 w-2 shrink-0 rounded-full', statusDot(serverStatus))} aria-hidden />
+                <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', statusDot(serverStatus))} aria-hidden />
                 <span className='font-medium'>
                     {statusLabel ?? t(`servers.status.${serverStatus}`, { defaultValue: serverStatus })}
                 </span>
@@ -342,7 +342,7 @@ export default function ServerHeader({
     // Banner styles (strip / cover / hero) all render the spell art behind the hero, faded towards the
     // text so it stays readable; "off" keeps a plain card.
     return (
-        <div className='fp-surface relative overflow-hidden rounded-xl border'>
+        <div className='fp-surface relative overflow-hidden rounded-lg border'>
             {resolvedBanner ? (
                 <div className='pointer-events-none absolute inset-0' aria-hidden>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -351,7 +351,7 @@ export default function ServerHeader({
                         alt=''
                         className={cn(
                             'absolute inset-y-0 right-0 h-full object-cover',
-                            style === 'hero' ? 'w-full opacity-50' : 'w-full opacity-40 sm:w-2/3',
+                            style === 'hero' ? 'w-full opacity-30' : 'w-full opacity-25 sm:w-1/2',
                         )}
                     />
                     <div className='from-card via-card/85 to-card/30 absolute inset-0 bg-gradient-to-r' />
@@ -360,11 +360,11 @@ export default function ServerHeader({
             <div className='relative flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-end lg:justify-between'>
                 <div className='min-w-0 space-y-3'>
                     <div className='flex min-w-0 items-center gap-3'>
-                        <span className='bg-primary/15 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
-                            <TitleIcon className='h-5 w-5' aria-hidden />
+                        <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
+                            <TitleIcon className='h-4 w-4' aria-hidden />
                         </span>
                         <div className='min-w-0'>
-                            <h1 className='truncate text-xl font-semibold tracking-tight sm:text-2xl'>{serverName}</h1>
+                            <h1 className='truncate text-lg font-semibold tracking-tight sm:text-xl'>{serverName}</h1>
                             {description ? (
                                 <p className='text-muted-foreground line-clamp-1 text-sm'>{description}</p>
                             ) : null}

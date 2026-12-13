@@ -74,7 +74,7 @@ export function ChoicePickerSheet({
                             aria-pressed={selected}
                             className='border-border/50 hover:border-primary hover:bg-primary/5 flex w-full cursor-pointer items-center gap-3 rounded-xl border p-4 text-left transition-all'
                         >
-                            <span className='bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
+                            <span className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
                                 {selected ? <Check className='h-5 w-5' /> : <Search className='h-4 w-4' />}
                             </span>
                             <span className='min-w-0 flex-1'>

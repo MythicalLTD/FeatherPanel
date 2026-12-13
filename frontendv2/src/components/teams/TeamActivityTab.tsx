@@ -90,7 +90,7 @@ export function TeamActivityTab({ teamUuid }: { teamUuid: string }) {
                 <EmptyState icon={History} title={t('teams.activity.emptyTitle')} />
             ) : (
                 <ol
-                    className='fp-surface divide-y divide-[var(--fp-surface-border)] overflow-hidden rounded-xl border'
+                    className='fp-surface divide-y divide-[var(--fp-surface-border)] overflow-hidden rounded-lg border'
                     data-testid='team-activity'
                 >
                     {entries.map((entry) => (

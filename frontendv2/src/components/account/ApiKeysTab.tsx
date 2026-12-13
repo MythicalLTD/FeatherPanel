@@ -394,7 +394,7 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
 
             <WidgetRenderer widgets={getWidgets(slug, 'after-header')} />
 
-            <div className='fp-surface flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center'>
+            <div className='fp-surface flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center'>
                 <div className='relative min-w-0 flex-1'>
                     <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input
@@ -411,7 +411,7 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
             </div>
 
             {legacyClients.length > 0 && (
-                <div className='rounded-xl border border-amber-500/25 bg-amber-500/5 p-4'>
+                <div className='rounded-lg border border-amber-500/25 bg-amber-500/5 p-4'>
                     <div className='flex items-start gap-3'>
                         <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
                         <div className='min-w-0 space-y-1 text-sm'>
@@ -566,16 +566,16 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                 {selectedClient && (
                     <div className='custom-scrollbar max-h-[70vh] space-y-4 overflow-y-auto pr-1'>
                         <div className='grid gap-3 sm:grid-cols-3'>
-                            <div className='fp-surface rounded-xl border p-3'>
-                                <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                            <div className='fp-surface rounded-lg border p-3'>
+                                <p className='text-muted-foreground text-[11px] font-medium'>
                                     {t('account.apiKeys.v2.accessColumn')}
                                 </p>
                                 <div className='mt-1.5'>
                                     <ApiKeyModeBadge client={selectedClient} />
                                 </div>
                             </div>
-                            <div className='fp-surface rounded-xl border p-3'>
-                                <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                            <div className='fp-surface rounded-lg border p-3'>
+                                <p className='text-muted-foreground text-[11px] font-medium'>
                                     {t('account.apiKeys.v2.expiryLabel')}
                                 </p>
                                 <p className='text-foreground mt-1.5 text-sm'>
@@ -583,8 +583,8 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                                         t('account.apiKeys.v2.expiryPresets.never')}
                                 </p>
                             </div>
-                            <div className='fp-surface rounded-xl border p-3'>
-                                <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                            <div className='fp-surface rounded-lg border p-3'>
+                                <p className='text-muted-foreground text-[11px] font-medium'>
                                     {t('account.apiKeys.v2.lastUsedColumn')}
                                 </p>
                                 <div className='mt-1.5'>

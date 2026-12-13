@@ -37,9 +37,9 @@ interface WebSpaceHostingMaturityPanelProps {
 }
 
 function tierStyles(tier: string) {
-    if (tier === 'production') return 'from-emerald-500/20 to-emerald-500/5 text-emerald-700 dark:text-emerald-300';
-    if (tier === 'staging') return 'from-amber-500/20 to-amber-500/5 text-amber-800 dark:text-amber-300';
-    return 'from-red-500/20 to-red-500/5 text-red-700 dark:text-red-300';
+    if (tier === 'production') return 'border-emerald-500/30 text-emerald-700 dark:text-emerald-300';
+    if (tier === 'staging') return 'border-amber-500/30 text-amber-800 dark:text-amber-300';
+    return 'border-red-500/30 text-red-700 dark:text-red-300';
 }
 
 export function WebSpaceHostingMaturityPanel({
@@ -72,16 +72,16 @@ export function WebSpaceHostingMaturityPanel({
     };
 
     return (
-        <div className={cn('border-border/50 bg-card/60 overflow-hidden rounded-xl border shadow-sm', className)}>
+        <div className={cn('fp-surface overflow-hidden rounded-lg border', className)}>
             <div className='flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='min-w-0 flex-1 space-y-2'>
                     <div className='flex flex-wrap items-center gap-2'>
-                        <Rocket className='text-primary h-5 w-5' />
+                        <Rocket className='text-muted-foreground h-4 w-4' />
                         <h3 className='text-base font-semibold'>{t('webSpaces.hosting.title')}</h3>
                         {data && (
                             <span
                                 className={cn(
-                                    'rounded-full bg-gradient-to-r px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/10 ring-inset',
+                                    'rounded-md border px-1.5 py-0.5 text-xs font-medium',
                                     tierStyles(data.tier),
                                 )}
                             >

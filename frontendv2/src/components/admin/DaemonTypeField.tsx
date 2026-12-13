@@ -97,7 +97,7 @@ export function DaemonTypeField({
                         <div className='flex gap-3'>
                             <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0 text-red-500' />
                             <div className='space-y-1'>
-                                <p className='text-sm font-bold tracking-wide text-red-600 uppercase dark:text-red-400'>
+                                <p className='text-sm font-medium text-red-600 dark:text-red-400'>
                                     {t('admin.node.form.daemon_type_last_warning_title')}
                                 </p>
                                 <p className='text-sm leading-relaxed font-medium text-red-700 dark:text-red-300'>

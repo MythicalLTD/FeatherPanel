@@ -561,7 +561,7 @@ export default function AdminUpdatesPage() {
                 }
             />
 
-            <section className='fp-surface relative overflow-hidden rounded-xl border p-5 sm:p-6'>
+            <section className='fp-surface relative overflow-hidden rounded-lg border p-5 sm:p-6'>
                 <div className='flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between'>
                     <div className='flex min-w-0 gap-4'>
                         <div
@@ -606,7 +606,7 @@ export default function AdminUpdatesPage() {
                                     </span>
                                 ) : null}
                                 {panelVersion?.current_listed_on_update_server === false ? (
-                                    <span className='rounded-full border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400'>
+                                    <span className='text-foreground rounded-full border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1 text-xs font-medium [&_svg]:text-amber-500'>
                                         {t('admin.version.unlisted_update_server_badge')}
                                     </span>
                                 ) : null}
@@ -731,7 +731,7 @@ export default function AdminUpdatesPage() {
                 </PageCard>
             </div>
 
-            <div className='fp-surface flex flex-col gap-3 rounded-xl border p-2 sm:flex-row sm:items-center'>
+            <div className='fp-surface flex flex-col gap-3 rounded-lg border p-2 sm:flex-row sm:items-center'>
                 <div className='relative min-w-0 flex-1'>
                     <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input
@@ -984,7 +984,7 @@ function SummaryTile({
     tone: 'success' | 'warning' | 'muted';
 }) {
     return (
-        <div className='fp-surface flex items-center gap-3 rounded-xl border px-4 py-3'>
+        <div className='fp-surface flex items-center gap-3 rounded-lg border px-4 py-3'>
             <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                 <Icon className='h-4 w-4' />
             </div>

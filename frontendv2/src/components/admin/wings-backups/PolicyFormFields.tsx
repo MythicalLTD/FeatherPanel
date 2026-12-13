@@ -189,7 +189,7 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                 title={t('adminWingsBackups.policyBasics')}
                 description={t('adminWingsBackups.policyBasicsHelp')}
                 icon={Target}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <div className='space-y-6'>
                     <div className='space-y-3'>
@@ -311,7 +311,7 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                     title={t('adminWingsBackups.destinations')}
                     description={t('adminWingsBackups.destinationsHelp')}
                     icon={HardDrive}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <div className='space-y-6'>
                         <div className='space-y-3'>
@@ -385,7 +385,7 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                     title={t('adminWingsBackups.schedule')}
                     description={t('adminWingsBackups.scheduleHelp')}
                     icon={CalendarClock}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <div className='space-y-6'>
                         <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-5'>
@@ -429,7 +429,7 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                 title={t('adminWingsBackups.options')}
                 description={t('adminWingsBackups.optionsHelp')}
                 icon={Settings2}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <div className='space-y-6'>
                     <div className='max-w-xs space-y-3'>

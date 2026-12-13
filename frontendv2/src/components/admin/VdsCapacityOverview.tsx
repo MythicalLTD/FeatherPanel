@@ -92,7 +92,7 @@ export function VdsCapacityOverview() {
     if (!data || data.nodes.length === 0) return null;
 
     return (
-        <div className='fp-surface space-y-4 rounded-xl border p-4'>
+        <div className='fp-surface space-y-4 rounded-lg border p-4'>
             <div className='flex items-start justify-between gap-2'>
                 <div>
                     <p className='flex items-center gap-2 font-semibold'>

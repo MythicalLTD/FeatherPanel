@@ -99,7 +99,7 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
 
     return (
         <div className='flex min-h-[60vh] items-center justify-center px-4'>
-            <div className='fp-surface w-full max-w-lg rounded-xl border p-8 text-center'>
+            <div className='fp-surface w-full max-w-lg rounded-lg border p-8 text-center'>
                 <div className='mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/15'>
                     <Wrench className='h-6 w-6 text-amber-500' />
                 </div>

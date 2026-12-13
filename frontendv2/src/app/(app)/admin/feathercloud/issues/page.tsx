@@ -165,7 +165,7 @@ export default function MythicIssuesPage() {
                     <PageCard title={t('admin.feathercloud.issues.form_title')} icon={Send}>
                         <div className='space-y-4'>
                             <div>
-                                <label className='text-muted-foreground mb-1 block text-xs font-semibold uppercase'>
+                                <label className='text-muted-foreground mb-1 block text-xs font-medium'>
                                     {t('admin.feathercloud.issues.field_title')}
                                 </label>
                                 <Input
@@ -176,7 +176,7 @@ export default function MythicIssuesPage() {
                                 />
                             </div>
                             <div>
-                                <label className='text-muted-foreground mb-1 block text-xs font-semibold uppercase'>
+                                <label className='text-muted-foreground mb-1 block text-xs font-medium'>
                                     {t('admin.feathercloud.issues.what_happened')}
                                 </label>
                                 <Textarea
@@ -189,7 +189,7 @@ export default function MythicIssuesPage() {
                             </div>
                             <div className='grid gap-4 md:grid-cols-3'>
                                 <div>
-                                    <label className='text-muted-foreground mb-1 block text-xs font-semibold uppercase'>
+                                    <label className='text-muted-foreground mb-1 block text-xs font-medium'>
                                         {t('admin.feathercloud.issues.steps')}
                                     </label>
                                     <Textarea
@@ -201,7 +201,7 @@ export default function MythicIssuesPage() {
                                     />
                                 </div>
                                 <div>
-                                    <label className='text-muted-foreground mb-1 block text-xs font-semibold uppercase'>
+                                    <label className='text-muted-foreground mb-1 block text-xs font-medium'>
                                         {t('admin.feathercloud.issues.expected')}
                                     </label>
                                     <Textarea
@@ -212,7 +212,7 @@ export default function MythicIssuesPage() {
                                     />
                                 </div>
                                 <div>
-                                    <label className='text-muted-foreground mb-1 block text-xs font-semibold uppercase'>
+                                    <label className='text-muted-foreground mb-1 block text-xs font-medium'>
                                         {t('admin.feathercloud.issues.actual')}
                                     </label>
                                     <Textarea

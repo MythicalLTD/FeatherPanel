@@ -86,7 +86,7 @@ export default function ServerBandwidthUsageCard({
         mbit > 0 ? t('bandwidth.rate.mbit', { value: String(mbit) }) : t('bandwidth.rate.unlimited');
 
     return (
-        <div className='fp-surface rounded-xl border p-6'>
+        <div className='fp-surface rounded-lg border p-6'>
             <div className='mb-4 flex items-center justify-between gap-2'>
                 <h3 className='text-muted-foreground flex items-center gap-2 text-sm font-medium'>
                     <Activity className='h-4 w-4' />

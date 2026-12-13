@@ -243,10 +243,7 @@ export function SidebarBottomDock({
                 </Link>
             </MacDockItem>
 
-            <div
-                className='from-primary/25 mx-0.5 h-6 w-px shrink-0 self-center bg-gradient-to-b to-transparent'
-                aria-hidden
-            />
+            <div className='bg-border mx-0.5 h-6 w-px shrink-0 self-center' aria-hidden />
 
             <MacDockTrack>
                 {sortedGroups.flatMap((group) => {
@@ -262,10 +259,7 @@ export function SidebarBottomDock({
 
             {gameEnabled && (
                 <>
-                    <div
-                        className='from-primary/25 mx-0.5 h-6 w-px shrink-0 self-center bg-gradient-to-b to-transparent'
-                        aria-hidden
-                    />
+                    <div className='bg-border mx-0.5 h-6 w-px shrink-0 self-center' aria-hidden />
                     <MacDockItem label={`${appName} OS`}>
                         <a
                             href='/os'
@@ -282,10 +276,7 @@ export function SidebarBottomDock({
 
             {showCollapseToggle && (
                 <>
-                    <div
-                        className='from-primary/25 mx-0.5 h-6 w-px shrink-0 self-center bg-gradient-to-b to-transparent'
-                        aria-hidden
-                    />
+                    <div className='bg-border mx-0.5 h-6 w-px shrink-0 self-center' aria-hidden />
                     <button
                         type='button'
                         className='text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-ring flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-lg transition-colors outline-none focus-visible:ring-2'

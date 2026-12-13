@@ -154,14 +154,14 @@ export function ArchiveBrowsePanel({
     if (!open || !archiveFileName) return null;
 
     return (
-        <section className='fp-surface border-primary/20 animate-in fade-in slide-in-from-top-2 overflow-hidden rounded-xl border'>
+        <section className='fp-surface border-primary/20 animate-in fade-in slide-in-from-top-2 overflow-hidden rounded-lg border'>
             <div className='border-border/60 flex flex-col gap-4 border-b p-5 lg:flex-row lg:items-start lg:justify-between'>
                 <div className='flex min-w-0 gap-4'>
-                    <div className='bg-primary/10 text-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-xl'>
-                        <Archive className='h-6 w-6' />
+                    <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
+                        <Archive className='h-5 w-5' />
                     </div>
                     <div className='min-w-0 space-y-1'>
-                        <h3 className='text-lg font-bold'>{t('files.archive_browser.title')}</h3>
+                        <h3 className='text-lg font-semibold'>{t('files.archive_browser.title')}</h3>
                         <p className='text-muted-foreground font-mono text-xs break-all' title={titlePath}>
                             {titlePath}
                         </p>

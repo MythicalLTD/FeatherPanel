@@ -24,17 +24,11 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, t, liveConnected }: StatusBadgeProps) {
-    const colors = {
-        running: 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20',
-        stopped: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
-        starting: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-        installing: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-        reinstalling: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-        stopping: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20',
-        transferring: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-        suspended: 'bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/30 font-bold',
-        error: 'bg-red-600/20 text-red-700 dark:text-red-400 border-red-600/40 font-bold',
-        failed: 'bg-red-600/20 text-red-700 dark:text-red-400 border-red-600/40 font-bold',
+    // Neutral pill; colour lives in the dot. Problem states keep a tinted label.
+    const tones: Record<string, string> = {
+        suspended: 'text-red-600 dark:text-red-400',
+        error: 'text-red-600 dark:text-red-400',
+        failed: 'text-red-600 dark:text-red-400',
     };
 
     const displayStatus = t ? t(`servers.status.${status}`) : status;
@@ -44,12 +38,18 @@ export function StatusBadge({ status, t, liveConnected }: StatusBadgeProps) {
     return (
         <span
             className={cn(
-                'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium sm:gap-2 sm:px-3 sm:py-1 sm:text-sm',
-                colors[status as keyof typeof colors] || colors.stopped,
+                'border-border text-foreground/80 inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium',
+                tones[status],
             )}
             title={showLivePulse && t ? t('servers.liveConnected') : undefined}
         >
-            <span className={cn('h-2 w-2 rounded-full', getStatusDotColor(status), showLivePulse && 'fp-live-dot')} />
+            <span
+                className={cn(
+                    'h-1.5 w-1.5 shrink-0 rounded-full',
+                    getStatusDotColor(status),
+                    showLivePulse && 'fp-live-dot',
+                )}
+            />
             {displayStatus}
         </span>
     );

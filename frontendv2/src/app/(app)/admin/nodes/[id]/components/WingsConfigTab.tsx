@@ -196,7 +196,7 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
                 </div>
             </PageCard>
 
-            <div className='fp-surface rounded-xl border p-4'>
+            <div className='fp-surface rounded-lg border p-4'>
                 <div className='flex items-start gap-4'>
                     <div className='rounded-xl bg-blue-500/10 p-2'>
                         <Settings2 className='h-5 w-5 text-blue-500' />

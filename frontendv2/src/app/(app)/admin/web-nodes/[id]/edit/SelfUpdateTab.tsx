@@ -147,7 +147,7 @@ export function SelfUpdateTab({ nodeId, currentVersion, onRefresh }: SelfUpdateT
                     icon={Terminal}
                     className='h-full'
                 >
-                    <h3 className='text-primary font-mono text-3xl font-bold'>
+                    <h3 className='text-primary font-mono text-lg font-semibold'>
                         {!currentVersionReady ? (
                             <RefreshCw className='text-primary h-8 w-8 animate-spin' />
                         ) : (
@@ -163,7 +163,7 @@ export function SelfUpdateTab({ nodeId, currentVersion, onRefresh }: SelfUpdateT
                     className='h-full'
                 >
                     <div className='flex items-center gap-4'>
-                        <h3 className='font-mono text-3xl font-bold'>
+                        <h3 className='font-mono text-lg font-semibold'>
                             {loading ? (
                                 <RefreshCw className='text-primary h-8 w-8 animate-spin' />
                             ) : (

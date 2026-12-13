@@ -322,7 +322,7 @@ function LanguageOptionCard({
                 <div className='flex flex-wrap items-center gap-2'>
                     <span className='text-foreground truncate font-semibold'>{nativeName}</span>
                     {rtl && rtlLabel && (
-                        <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase'>
+                        <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-medium'>
                             {rtlLabel}
                         </span>
                     )}
@@ -474,7 +474,7 @@ export default function AppearanceSettingsPanel() {
         <div className='grid gap-6 lg:grid-cols-[minmax(0,220px)_1fr]'>
             <nav
                 ref={navRef}
-                className='fp-surface flex gap-1 self-start overflow-x-auto rounded-xl border p-2 lg:sticky lg:top-4 lg:flex-col lg:overflow-visible'
+                className='fp-surface flex gap-1 self-start overflow-x-auto rounded-lg border p-2 lg:sticky lg:top-4 lg:flex-col lg:overflow-visible'
             >
                 {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
@@ -677,7 +677,7 @@ export default function AppearanceSettingsPanel() {
                                     value={customAccentHex}
                                     disabled={isAccentColorLocked}
                                     onChange={(e) => applyCustomAccent(e.target.value)}
-                                    className='border-border h-12 w-16 cursor-pointer rounded-xl border disabled:cursor-not-allowed disabled:opacity-50'
+                                    className='border-border h-9 w-16 cursor-pointer rounded-md border disabled:cursor-not-allowed disabled:opacity-50'
                                     aria-label={t('appearance.customAccent.pickerLabel')}
                                 />
                                 <Input
@@ -835,7 +835,7 @@ export default function AppearanceSettingsPanel() {
                                                         setBackgroundImage(e.target.value);
                                                         setBackgroundType('solid');
                                                     }}
-                                                    className='border-border h-12 w-16 cursor-pointer rounded-xl border'
+                                                    className='border-border h-9 w-16 cursor-pointer rounded-md border'
                                                 />
                                                 <Input
                                                     label={t('appearance.background.customColor')}
@@ -1274,7 +1274,7 @@ export default function AppearanceSettingsPanel() {
                         )}
                         <FormSection variant='inset'>
                             <div className='mb-4 flex items-start gap-3'>
-                                <div className='bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
+                                <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
                                     <Globe className='h-5 w-5' aria-hidden />
                                 </div>
                                 <div>

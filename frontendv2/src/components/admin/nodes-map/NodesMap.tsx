@@ -104,7 +104,7 @@ export function NodesMap({ nodes, variant = 'admin' }: { nodes: NodesMapNode[]; 
     }
 
     return (
-        <div className='fp-surface space-y-3 rounded-xl border p-3 sm:p-4'>
+        <div className='fp-surface space-y-3 rounded-lg border p-3 sm:p-4'>
             <div className='flex flex-wrap items-start justify-between gap-2'>
                 <div className='min-w-0'>
                     <h2 className='text-base font-semibold tracking-tight sm:text-lg'>{t('admin.nodes.map_title')}</h2>
@@ -168,9 +168,7 @@ export function NodesMap({ nodes, variant = 'admin' }: { nodes: NodesMapNode[]; 
                                         <div className='space-y-1 text-sm'>
                                             <div className='font-semibold'>{node.name}</div>
                                             {node.kind && (
-                                                <div className='text-muted-foreground text-[10px] tracking-wide uppercase'>
-                                                    {node.kind}
-                                                </div>
+                                                <div className='text-muted-foreground text-[10px]'>{node.kind}</div>
                                             )}
                                             {node.location_name && (
                                                 <div className='text-muted-foreground'>

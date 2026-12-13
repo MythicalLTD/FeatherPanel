@@ -368,7 +368,7 @@ export default function DatabaseBrowserPage() {
                 <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
-                <h1 className='text-2xl font-bold tracking-tight'>{t('common.accessDenied')}</h1>
+                <h1 className='text-lg font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
                 <p className='text-muted-foreground mt-2'>{t('serverDatabases.noDatabasePermission')}</p>
             </div>
         );
@@ -405,7 +405,7 @@ export default function DatabaseBrowserPage() {
             ) : (
                 <div className='grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]'>
                     <aside
-                        className='fp-surface flex max-h-[70vh] flex-col rounded-xl border'
+                        className='fp-surface flex max-h-[70vh] flex-col rounded-lg border'
                         data-testid='db-browser-tables'
                     >
                         <div className='border-border/60 border-b p-3'>
@@ -456,7 +456,7 @@ export default function DatabaseBrowserPage() {
                         </div>
                     </aside>
 
-                    <section className='fp-surface min-w-0 rounded-xl border' data-testid='db-browser-rows'>
+                    <section className='fp-surface min-w-0 rounded-lg border' data-testid='db-browser-rows'>
                         {!activeTable ? (
                             <div className='text-muted-foreground flex min-h-[20rem] items-center justify-center p-6 text-sm'>
                                 {tablesLoading ? null : t('serverDatabases.browser.pickTable')}

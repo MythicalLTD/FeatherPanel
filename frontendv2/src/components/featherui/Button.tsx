@@ -22,20 +22,23 @@ import { Slot } from '@radix-ui/react-slot';
 
 const variants = {
     default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-    destructive: 'bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20',
+    destructive: 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 hover:bg-red-500/15',
     outline:
-        'border border-[var(--fp-surface-border)] bg-[hsl(var(--fp-surface-tint)/0.55)] hover:bg-primary/10 hover:border-primary/30 text-foreground',
+        'border border-[var(--fp-surface-border)] bg-[hsl(var(--fp-surface-tint))] hover:bg-foreground/[0.05] text-foreground',
     secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-    ghost: 'hover:bg-accent hover:text-accent-foreground',
+    ghost: 'hover:bg-foreground/[0.05] text-foreground',
     link: 'text-primary underline-offset-4 hover:underline',
-    warning: 'bg-orange-500/10 text-orange-500 border border-orange-500/20 hover:bg-orange-500/20',
-    glass: 'border border-border/70 bg-background/70 text-foreground shadow-sm backdrop-blur-md hover:border-primary/40 hover:bg-background/90',
-    plain: 'bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground',
+    warning: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25 hover:bg-amber-500/15',
+    // Kept for callers that ask for it; it is the outline button now that surfaces are flat.
+    glass: 'border border-[var(--fp-surface-border)] bg-[hsl(var(--fp-surface-tint))] hover:bg-foreground/[0.05] text-foreground',
+    plain: 'bg-transparent text-foreground hover:bg-foreground/[0.05]',
+    /** Active state of a toggle or filter group: neutral, not a call to action. */
+    selected: 'border border-foreground/20 bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.1]',
 };
 
 const sizes = {
-    default: 'h-9 px-4',
-    sm: 'h-8 rounded-md px-3 text-sm',
+    default: 'h-9 px-3.5',
+    sm: 'h-8 px-3 text-[13px]',
     lg: 'h-10 px-5 text-sm',
     icon: 'h-9 w-9',
 };
@@ -54,7 +57,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ) => {
         const Comp = asChild ? Slot : 'button';
         const baseStyles =
-            'inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 relative';
+            'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 relative';
 
         return (
             <Comp

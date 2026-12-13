@@ -139,7 +139,7 @@ export function ApiKeyEditorDialog({
             aria-pressed={keyMode === value}
             data-testid={'api-key-mode-' + value}
             className={cn(
-                'flex flex-1 items-start gap-3 rounded-xl border p-3 text-left transition-colors',
+                'flex flex-1 items-start gap-3 rounded-lg border p-3 text-left transition-colors',
                 keyMode === value ? 'border-primary bg-primary/5' : 'border-border/70 hover:bg-muted/40',
             )}
         >
@@ -243,7 +243,7 @@ export function ApiKeyEditorDialog({
                                 key={preset}
                                 type='button'
                                 size='sm'
-                                variant={expiryPreset === preset ? 'default' : 'outline'}
+                                variant={expiryPreset === preset ? 'selected' : 'outline'}
                                 data-testid={'api-key-expiry-' + preset}
                                 onClick={() => {
                                     setExpiryPreset(preset);

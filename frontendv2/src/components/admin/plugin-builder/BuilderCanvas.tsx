@@ -175,7 +175,7 @@ export function BuilderCanvas({
                     <Button
                         type='button'
                         size='sm'
-                        variant={device === 'desktop' ? 'default' : 'outline'}
+                        variant={device === 'desktop' ? 'selected' : 'outline'}
                         data-testid='plugin-builder-device-desktop'
                         onClick={() => setDevice('desktop')}
                     >
@@ -185,7 +185,7 @@ export function BuilderCanvas({
                     <Button
                         type='button'
                         size='sm'
-                        variant={device === 'tablet' ? 'default' : 'outline'}
+                        variant={device === 'tablet' ? 'selected' : 'outline'}
                         data-testid='plugin-builder-device-tablet'
                         onClick={() => setDevice('tablet')}
                     >
@@ -195,7 +195,7 @@ export function BuilderCanvas({
                     <Button
                         type='button'
                         size='sm'
-                        variant={device === 'mobile' ? 'default' : 'outline'}
+                        variant={device === 'mobile' ? 'selected' : 'outline'}
                         data-testid='plugin-builder-device-mobile'
                         onClick={() => setDevice('mobile')}
                     >
@@ -212,7 +212,7 @@ export function BuilderCanvas({
                                 : t('admin.dev.plugin_builder.canvas.no_surface')
                         }
                         onDropPayload={(payload) => applyDrop(payload, null, 0, -1)}
-                        className='fp-surface min-h-[480px] rounded-xl border p-4'
+                        className='fp-surface min-h-[480px] rounded-lg border p-4'
                         testId='plugin-builder-canvas'
                     >
                         {blocks.map((block) => (
@@ -233,7 +233,7 @@ export function BuilderCanvas({
                 </div>
                 {surface && blocks.length > 0 && (
                     <div
-                        className={cn('fp-surface mx-auto w-full rounded-xl border p-4', frameClass)}
+                        className={cn('fp-surface mx-auto w-full rounded-lg border p-4', frameClass)}
                         data-testid='plugin-builder-native-preview'
                     >
                         <PluginSurfaceRenderer
@@ -318,7 +318,7 @@ function SurfaceList({
     };
 
     return (
-        <div className='fp-surface space-y-3 rounded-xl border p-3'>
+        <div className='fp-surface space-y-3 rounded-lg border p-3'>
             <div className='flex items-center justify-between'>
                 <h3 className='text-sm font-semibold'>{t('admin.dev.plugin_builder.surfaces.pages')}</h3>
                 <Button
@@ -461,14 +461,12 @@ function BlockPalette({
     }, [catalog]);
 
     return (
-        <div className='fp-surface space-y-3 rounded-xl border p-3' data-testid='plugin-builder-palette'>
+        <div className='fp-surface space-y-3 rounded-lg border p-3' data-testid='plugin-builder-palette'>
             <h3 className='text-sm font-semibold'>{t('admin.dev.plugin_builder.palette.title')}</h3>
             <p className='text-muted-foreground text-xs'>{t('admin.dev.plugin_builder.palette.hint')}</p>
             {groups.map(([group, items]) => (
                 <div key={group} className='space-y-1'>
-                    <div className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
-                        {group}
-                    </div>
+                    <div className='text-muted-foreground text-[11px] font-medium'>{group}</div>
                     {items.map((item) => (
                         <button
                             key={item.id}
@@ -583,7 +581,7 @@ function CanvasBlock({
                 <GripVertical className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                 <BlockGlyph type={block.type} />
                 <div className='min-w-0 flex-1'>
-                    <div className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                    <div className='text-muted-foreground text-[11px] font-medium'>
                         {t(`admin.dev.plugin_builder.blocks.${block.type}`)}
                     </div>
                     {label && <div className='truncate text-sm'>{label}</div>}
@@ -684,7 +682,7 @@ function Inspector({
     const selected = selectedBlockId && current ? findBlock(current.blocks, selectedBlockId) : null;
 
     return (
-        <div className='fp-surface space-y-4 rounded-xl border p-3' data-testid='plugin-builder-inspector'>
+        <div className='fp-surface space-y-4 rounded-lg border p-3' data-testid='plugin-builder-inspector'>
             <h3 className='text-sm font-semibold'>
                 {selected
                     ? t('admin.dev.plugin_builder.inspector.block')

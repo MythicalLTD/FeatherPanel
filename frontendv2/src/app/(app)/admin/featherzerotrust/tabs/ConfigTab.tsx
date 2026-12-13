@@ -239,7 +239,7 @@ const ConfigTab = () => {
 
             <PageCard title={t('admin.featherzerotrust.config.basicSettings')} icon={Settings}>
                 <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                         <div className='min-w-0 space-y-0.5'>
                             <Label className='text-sm font-medium'>
                                 {t('admin.featherzerotrust.config.systemEnabled')}
@@ -254,7 +254,7 @@ const ConfigTab = () => {
                         />
                     </div>
 
-                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                         <div className='min-w-0 space-y-0.5'>
                             <Label className='text-sm font-medium'>
                                 {t('admin.featherzerotrust.config.autoSuspend')}
@@ -333,7 +333,7 @@ const ConfigTab = () => {
 
             <PageCard title={t('admin.featherzerotrust.config.notifications')} icon={Bell}>
                 <div className='space-y-4'>
-                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                         <div className='min-w-0 space-y-0.5'>
                             <Label className='text-sm font-medium'>
                                 {t('admin.featherzerotrust.config.discordWebhook')}
@@ -364,7 +364,7 @@ const ConfigTab = () => {
 
             <PageCard title={t('admin.featherzerotrust.config.malwarebazaar.title')} icon={Shield}>
                 <div className='space-y-4'>
-                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                         <div className='min-w-0 space-y-0.5'>
                             <Label className='text-sm font-medium'>
                                 {t('admin.featherzerotrust.config.malwarebazaar.enable')}
@@ -400,7 +400,7 @@ const ConfigTab = () => {
                             <div className='space-y-2'>
                                 <Label>{t('admin.featherzerotrust.config.malwarebazaar.selector')}</Label>
                                 <select
-                                    className='border-border bg-background flex h-11 w-full rounded-xl border px-3 text-sm'
+                                    className='border-border bg-background flex h-9 w-full rounded-md border px-3 text-sm'
                                     value={config.malwarebazaar_selector || '100'}
                                     onChange={(e) =>
                                         setConfig({
@@ -519,7 +519,7 @@ const ConfigTab = () => {
                     )}
                     {config.malwarebazaar_enabled && (
                         <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                            <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                            <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                                 <div className='min-w-0 space-y-0.5'>
                                     <Label className='text-sm font-medium'>
                                         {t('admin.featherzerotrust.config.malwarebazaar.autoConfirm')}
@@ -536,7 +536,7 @@ const ConfigTab = () => {
                                 />
                             </div>
 
-                            <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                            <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                                 <div className='min-w-0 space-y-0.5'>
                                     <Label className='text-sm font-medium'>
                                         {t('admin.featherzerotrust.config.malwarebazaar.requireSignature')}

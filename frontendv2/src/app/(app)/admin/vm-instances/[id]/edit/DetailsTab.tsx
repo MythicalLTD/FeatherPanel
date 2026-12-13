@@ -79,7 +79,7 @@ export function DetailsTab({
                             value={hostname}
                             onChange={(e) => setHostname(e.target.value)}
                             placeholder='e.g. my-vm'
-                            className='bg-muted/30 mt-1 h-11 rounded-xl'
+                            className='bg-muted/30 mt-1 h-9 rounded-md'
                         />
                     </div>
                     <div>
@@ -97,7 +97,7 @@ export function DetailsTab({
                             type='datetime-local'
                             value={expiresAt || ''}
                             onChange={(e) => setExpiresAt(e.target.value || null)}
-                            className='bg-muted/30 mt-1 h-11 rounded-xl'
+                            className='bg-muted/30 mt-1 h-9 rounded-md'
                         />
                         <p className='text-muted-foreground mt-1 text-xs'>{t('admin.vmInstances.expires_at_help')}</p>
                     </div>
@@ -109,7 +109,7 @@ export function DetailsTab({
                                     value={dnsNameserver}
                                     onChange={(e) => setDnsNameserver(e.target.value)}
                                     placeholder='e.g. 1.1.1.1 8.8.8.8'
-                                    className='bg-muted/30 mt-1 h-11 rounded-xl'
+                                    className='bg-muted/30 mt-1 h-9 rounded-md'
                                 />
                             </div>
                             <div>
@@ -118,7 +118,7 @@ export function DetailsTab({
                                     value={dnsSearchDomain}
                                     onChange={(e) => setDnsSearchDomain(e.target.value)}
                                     placeholder='e.g. local'
-                                    className='bg-muted/30 mt-1 h-11 rounded-xl'
+                                    className='bg-muted/30 mt-1 h-9 rounded-md'
                                 />
                             </div>
                         </>
@@ -138,7 +138,7 @@ export function DetailsTab({
                         <div>
                             <Label>{t('admin.vmInstances.owner')}</Label>
                             <div className='mt-1 flex gap-2'>
-                                <div className='bg-muted/30 border-border/50 text-foreground flex h-11 flex-1 items-center rounded-xl border px-3 text-sm'>
+                                <div className='bg-muted/30 border-border/50 text-foreground flex h-9 flex-1 items-center rounded-md border px-3 text-sm'>
                                     {selectedOwner ? (
                                         <span>
                                             {selectedOwner.username || selectedOwner.uuid}

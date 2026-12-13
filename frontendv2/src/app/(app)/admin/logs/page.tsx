@@ -642,7 +642,6 @@ export default function AdminLogsPage() {
                                     {panelAutoRefresh && (
                                         <span className='flex items-center gap-1.5 text-xs font-medium text-emerald-400'>
                                             <span className='relative flex h-2 w-2'>
-                                                <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75' />
                                                 <span className='relative inline-flex h-2 w-2 rounded-full bg-emerald-400' />
                                             </span>
                                             {t('admin.logs.live')}
@@ -660,7 +659,7 @@ export default function AdminLogsPage() {
                                         {t('admin.logs.actions.refresh')}
                                     </Button>
                                     <Button
-                                        variant={panelAutoRefresh ? 'default' : 'outline'}
+                                        variant={panelAutoRefresh ? 'selected' : 'outline'}
                                         size='sm'
                                         onClick={togglePanelAutoRefresh}
                                     >
@@ -692,7 +691,6 @@ export default function AdminLogsPage() {
                                     {wingsAutoRefresh && (
                                         <span className='flex items-center gap-1.5 text-xs font-medium text-emerald-400'>
                                             <span className='relative flex h-2 w-2'>
-                                                <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75' />
                                                 <span className='relative inline-flex h-2 w-2 rounded-full bg-emerald-400' />
                                             </span>
                                             {t('admin.logs.live')}
@@ -710,7 +708,7 @@ export default function AdminLogsPage() {
                                         {t('admin.logs.actions.refresh')}
                                     </Button>
                                     <Button
-                                        variant={wingsAutoRefresh ? 'default' : 'outline'}
+                                        variant={wingsAutoRefresh ? 'selected' : 'outline'}
                                         size='sm'
                                         onClick={toggleWingsAutoRefresh}
                                     >
@@ -746,13 +744,13 @@ export default function AdminLogsPage() {
                 />
 
                 {/* Mode switcher tabs */}
-                <div className='fp-surface flex w-fit items-center gap-1 rounded-xl border p-1'>
+                <div className='fp-surface flex w-fit items-center gap-1 rounded-lg border p-1'>
                     <button
                         onClick={() => setViewMode('panel')}
                         className={cn(
                             'flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
                             viewMode === 'panel'
-                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                ? 'bg-foreground/[0.08] text-foreground'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
                         )}
                     >
@@ -765,7 +763,7 @@ export default function AdminLogsPage() {
                             className={cn(
                                 'flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
                                 viewMode === 'wings'
-                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    ? 'bg-foreground/[0.08] text-foreground'
                                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
                             )}
                         >
@@ -777,7 +775,7 @@ export default function AdminLogsPage() {
 
                 {/* Panel logs view */}
                 {viewMode === 'panel' && (
-                    <div className='fp-surface overflow-hidden rounded-xl border'>
+                    <div className='fp-surface overflow-hidden rounded-lg border'>
                         {/* Panel toolbar */}
                         <div className='border-border/40 bg-muted/20 flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center'>
                             {/* Log type pills */}
@@ -793,7 +791,7 @@ export default function AdminLogsPage() {
                                                 className={cn(
                                                     'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
                                                     active
-                                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                                        ? 'bg-foreground/[0.08] text-foreground'
                                                         : 'text-muted-foreground hover:text-foreground hover:bg-muted/60',
                                                 )}
                                             >
@@ -826,7 +824,7 @@ export default function AdminLogsPage() {
                                                 className={cn(
                                                     'w-full px-3 py-1.5 text-left text-xs font-semibold transition-colors',
                                                     panelLines === n
-                                                        ? 'bg-primary text-primary-foreground'
+                                                        ? 'bg-foreground/[0.08] text-foreground'
                                                         : 'hover:bg-muted text-muted-foreground',
                                                 )}
                                             >
@@ -889,7 +887,7 @@ export default function AdminLogsPage() {
                         <div className='border-border/30 bg-muted/10 text-muted-foreground/60 flex items-center gap-4 border-t px-4 py-2 text-[11px] font-medium'>
                             <div className='flex items-center gap-1.5'>
                                 <PanelTypeIcon className={cn('h-3 w-3', panelTypeColor) as string} />
-                                <span className='tracking-wide uppercase'>{safePanelMeta.label}</span>
+                                <span>{safePanelMeta.label}</span>
                             </div>
                             {panelCurrentFileInfo && (
                                 <>
@@ -919,10 +917,10 @@ export default function AdminLogsPage() {
 
                 {/* Panel log file inventory */}
                 {viewMode === 'panel' && logFiles.length > 0 && (
-                    <div className='fp-surface overflow-hidden rounded-xl border'>
+                    <div className='fp-surface overflow-hidden rounded-lg border'>
                         <div className='border-border/30 flex items-center gap-2 border-b px-4 py-2.5'>
                             <HardDrive className='text-muted-foreground h-3.5 w-3.5' />
-                            <span className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                            <span className='text-muted-foreground text-xs font-medium'>
                                 {t('admin.logs.files_on_disk')}
                             </span>
                         </div>
@@ -944,11 +942,9 @@ export default function AdminLogsPage() {
                                         <Icon className={cn('h-4 w-4 shrink-0', color)} />
                                         <div className='min-w-0 flex-1'>
                                             <div className='flex items-center gap-2'>
-                                                <span className='text-foreground text-xs font-semibold uppercase'>
-                                                    {file.type}
-                                                </span>
+                                                <span className='text-foreground text-xs font-medium'>{file.type}</span>
                                                 {isActive && (
-                                                    <span className='text-primary bg-primary/10 rounded-full px-1.5 py-0.5 text-[10px] font-bold'>
+                                                    <span className='text-primary bg-primary/10 rounded-full px-1.5 py-0.5 text-[10px] font-medium'>
                                                         {t('admin.logs.active')}
                                                     </span>
                                                 )}
@@ -974,7 +970,7 @@ export default function AdminLogsPage() {
 
                 {/* Wings node logs view */}
                 {viewMode === 'wings' && (
-                    <div className='fp-surface overflow-hidden rounded-xl border'>
+                    <div className='fp-surface overflow-hidden rounded-lg border'>
                         {/* Wings toolbar */}
                         <div className='border-border/40 bg-muted/20 flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center'>
                             {/* Node picker */}
@@ -1004,7 +1000,7 @@ export default function AdminLogsPage() {
                                                 className={cn(
                                                     'flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold transition-colors',
                                                     selectedNodeId === node.id
-                                                        ? 'bg-primary text-primary-foreground'
+                                                        ? 'bg-foreground/[0.08] text-foreground'
                                                         : 'hover:bg-muted text-muted-foreground',
                                                 )}
                                             >
@@ -1054,7 +1050,7 @@ export default function AdminLogsPage() {
                                                 className={cn(
                                                     'w-full px-3 py-1.5 text-left text-xs font-semibold transition-colors',
                                                     wingsLines === n
-                                                        ? 'bg-primary text-primary-foreground'
+                                                        ? 'bg-foreground/[0.08] text-foreground'
                                                         : 'hover:bg-muted text-muted-foreground',
                                                 )}
                                             >
@@ -1158,9 +1154,7 @@ export default function AdminLogsPage() {
                         <div className='border-border/30 bg-muted/10 text-muted-foreground/60 flex items-center gap-4 border-t px-4 py-2 text-[11px] font-medium'>
                             <div className='flex items-center gap-1.5'>
                                 <Server className='h-3 w-3 text-amber-400' />
-                                <span className='tracking-wide uppercase'>
-                                    {selectedNode?.name ?? t('admin.logs.wings_no_node_status')}
-                                </span>
+                                <span>{selectedNode?.name ?? t('admin.logs.wings_no_node_status')}</span>
                             </div>
                             {selectedNode && (
                                 <>
@@ -1186,10 +1180,10 @@ export default function AdminLogsPage() {
 
                 {/* Wings node switcher grid */}
                 {viewMode === 'wings' && nodes.length > 0 && (
-                    <div className='fp-surface overflow-hidden rounded-xl border'>
+                    <div className='fp-surface overflow-hidden rounded-lg border'>
                         <div className='border-border/30 flex items-center gap-2 border-b px-4 py-2.5'>
                             <Server className='text-muted-foreground h-3.5 w-3.5' />
-                            <span className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                            <span className='text-muted-foreground text-xs font-medium'>
                                 {t('admin.logs.wings_nodes')}
                             </span>
                             <span className='text-muted-foreground/50 text-[11px]'>
@@ -1220,7 +1214,7 @@ export default function AdminLogsPage() {
                                                     {node.name}
                                                 </span>
                                                 {isActive && (
-                                                    <span className='text-primary bg-primary/10 shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold'>
+                                                    <span className='text-primary bg-primary/10 shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium'>
                                                         {t('admin.logs.active')}
                                                     </span>
                                                 )}

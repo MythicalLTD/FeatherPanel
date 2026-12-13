@@ -54,7 +54,7 @@ interface CommandBlockProps {
 
 function CommandBlock({ command, copyLabel, onCopy, preClassName }: CommandBlockProps) {
     return (
-        <div className='overflow-hidden rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950'>
+        <div className='overflow-hidden rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950'>
             <div className='flex justify-end border-b border-[var(--fp-surface-border)] bg-zinc-900 px-3 py-2'>
                 <Button
                     type='button'
@@ -141,7 +141,7 @@ export function FeatherQuilldTab({ nodeId, handleResetToken, resetting, configRe
                         </p>
                     ) : null}
                     {setupLoading ? (
-                        <div className='text-muted-foreground rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
+                        <div className='text-muted-foreground rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
                             {t('common.loading')}...
                         </div>
                     ) : setupData ? (
@@ -214,7 +214,7 @@ export function FeatherQuilldTab({ nodeId, handleResetToken, resetting, configRe
                 <div className='space-y-6'>
                     <p className='text-muted-foreground text-sm'>{t('admin.webNodes.quilld.runtime_config_help')}</p>
                     {configLoading ? (
-                        <div className='text-muted-foreground rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
+                        <div className='text-muted-foreground rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
                             {t('common.loading')}...
                         </div>
                     ) : runtimeYaml ? (
@@ -238,13 +238,7 @@ export function FeatherQuilldTab({ nodeId, handleResetToken, resetting, configRe
                                     {t('admin.webNodes.quilld.reset_key_help')}
                                 </p>
                             </div>
-                            <Button
-                                type='button'
-                                variant='destructive'
-                                onClick={handleResetToken}
-                                loading={resetting}
-                                className='h-11 px-6'
-                            >
+                            <Button type='button' variant='destructive' onClick={handleResetToken} loading={resetting}>
                                 <RefreshCw className='mr-2 h-4 w-4' />
                                 {t('admin.webNodes.daemon.reset_key')}
                             </Button>

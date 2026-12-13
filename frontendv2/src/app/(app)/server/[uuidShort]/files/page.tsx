@@ -1431,7 +1431,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
             <WidgetRenderer widgets={getWidgets('server-files', 'after-header')} />
 
             <div className='flex flex-col gap-4'>
-                <div className='fp-surface flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='fp-surface flex flex-col gap-2 rounded-lg border p-1.5 sm:flex-row sm:items-center sm:justify-between'>
                     <FileBreadcrumbs
                         currentDirectory={currentDirectory || '/'}
                         onNavigate={navigate}
@@ -1452,16 +1452,16 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                 <WidgetRenderer widgets={getWidgets('server-files', 'after-search-bar')} />
 
                 {error ? (
-                    <div className='border-destructive/30 bg-destructive/10 rounded-xl border p-6'>
-                        <div className='mb-2 flex items-center gap-2'>
-                            <AlertCircle className='text-destructive h-5 w-5' />
+                    <div className='fp-surface rounded-lg border p-5'>
+                        <div className='mb-1.5 flex items-center gap-2'>
+                            <AlertCircle className='text-muted-foreground h-4 w-4' />
                             <h3 className='text-base font-semibold'>
                                 {t('files.messages.wings_connection_unavailable')}
                             </h3>
                         </div>
                         <p className='text-muted-foreground mb-4 text-sm'>{error}</p>
                         <div className='flex items-center gap-2'>
-                            <Button variant='default' onClick={refresh}>
+                            <Button variant='outline' size='sm' onClick={refresh}>
                                 {t('files.toolbar.refresh')}
                             </Button>
                             <span className='text-muted-foreground text-xs'>{t('files.messages.contact_support')}</span>
@@ -1532,7 +1532,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                             <button
                                                 type='button'
                                                 onClick={() => updateViewPrefs({ sidePanel: true })}
-                                                className='fp-surface-inset text-muted-foreground hover:text-foreground hidden h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs lg:inline-flex'
+                                                className='fp-surface-inset text-muted-foreground hover:text-foreground hidden h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs lg:inline-flex'
                                                 title={t('files.quick.expand')}
                                             >
                                                 <PanelRightOpen className='h-3.5 w-3.5' />
@@ -1545,7 +1545,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                         />
 
                         {uploadQueue.length > 0 && (
-                            <div className='animate-in slide-in-from-top-4 mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
+                            <div className='mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
                                 <div className='flex items-center justify-between md:col-span-2 lg:col-span-3'>
                                     <span className='text-primary/80 text-xs font-bold'>
                                         {uploadQueue.length === 1
@@ -1624,7 +1624,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                     </div>
                                                     {!allDone && !hasError && (
                                                         <div className='space-y-1.5'>
-                                                            <div className='text-muted-foreground flex justify-between text-[10px] font-bold'>
+                                                            <div className='text-muted-foreground flex justify-between text-[10px] font-medium'>
                                                                 <span>
                                                                     {t('files.messages.uploading_folder_progress', {
                                                                         current: String(currentLabel),
@@ -1635,7 +1635,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                             </div>
                                                             <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                                                 <div
-                                                                    className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-300'
+                                                                    className='bg-primary h-full transition-all duration-300'
                                                                     style={{ width: `${batchProgress}%` }}
                                                                 />
                                                             </div>
@@ -1740,7 +1740,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                     item.status === 'pending' ||
                                                     item.status === 'paused') && (
                                                     <div className='space-y-1.5'>
-                                                        <div className='text-muted-foreground flex justify-between text-[10px] font-bold'>
+                                                        <div className='text-muted-foreground flex justify-between text-[10px] font-medium'>
                                                             <span>
                                                                 {item.status === 'uploading'
                                                                     ? t('files.messages.uploading', {
@@ -1754,7 +1754,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                         </div>
                                                         <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                                             <div
-                                                                className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-300'
+                                                                className='bg-primary h-full transition-all duration-300'
                                                                 style={{ width: `${item.progress}%` }}
                                                             />
                                                         </div>
@@ -1795,7 +1795,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                         )}
 
                         {activePulls.length > 0 && (
-                            <div className='animate-in slide-in-from-top-4 mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
+                            <div className='mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
                                 {activePulls.map((pull) => (
                                     <div
                                         key={pull.Identifier}
@@ -1805,7 +1805,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                             <div className='flex items-center justify-between'>
                                                 <div className='flex items-center gap-2'>
                                                     <div className='bg-primary/20 text-primary flex h-8 w-8 items-center justify-center rounded-lg'>
-                                                        <Download className='h-4 w-4 animate-bounce' />
+                                                        <Download className='h-4 w-4' />
                                                     </div>
                                                     <span className='text-primary/80 text-xs font-bold'>
                                                         {t('files.messages.active_pull')}
@@ -1824,7 +1824,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                 </Button>
                                             </div>
                                             <div className='space-y-1.5'>
-                                                <div className='text-muted-foreground flex justify-between text-[10px] font-bold'>
+                                                <div className='text-muted-foreground flex justify-between text-[10px] font-medium'>
                                                     <span>
                                                         {t('files.messages.task_id', {
                                                             id: pull.Identifier.slice(0, 8),
@@ -1835,7 +1835,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                 </div>
                                                 <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                                     <div
-                                                        className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-500'
+                                                        className='bg-primary h-full transition-all duration-500'
                                                         style={{ width: `${pull.Progress}%` }}
                                                     />
                                                 </div>
@@ -1965,19 +1965,17 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
             <input type='file' ref={folderInputRef} className='hidden' onChange={handleFileChange} />
 
             {isDragging && (
-                <div className='bg-primary/10 animate-in fade-in pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-md duration-200 sm:p-6'>
+                <div className='bg-background/70 animate-in fade-in pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-sm duration-150 sm:p-6'>
                     <div
                         aria-hidden
-                        className='border-primary/70 absolute inset-3 rounded-xl border-2 border-dashed sm:inset-6'
+                        className='border-primary/60 absolute inset-3 rounded-lg border-2 border-dashed sm:inset-6'
                     />
-                    <div className='bg-background/85 border-primary/25 animate-in zoom-in-95 relative flex max-w-md flex-col items-center gap-6 rounded-xl border p-8 shadow-sm duration-200 sm:p-12'>
-                        <div className='bg-primary text-primary-foreground shadow-primary/40 fp-empty-icon flex h-20 w-20 items-center justify-center rounded-xl shadow-sm sm:h-24 sm:w-24'>
-                            <Upload className='h-12 w-12' />
+                    <div className='bg-popover relative flex max-w-md flex-col items-center gap-3 rounded-lg border p-6 sm:p-8'>
+                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-md'>
+                            <Upload className='h-5 w-5' />
                         </div>
                         <div className='text-center'>
-                            <h2 className='mb-2 text-2xl font-bold sm:text-3xl'>
-                                {t('files.messages.drop_to_upload')}
-                            </h2>
+                            <h2 className='mb-2 text-lg font-semibold'>{t('files.messages.drop_to_upload')}</h2>
                             <p className='text-muted-foreground'>
                                 {t('files.messages.drop_description')}{' '}
                                 <span className='text-primary font-mono'>{currentDirectory || '/'}</span>

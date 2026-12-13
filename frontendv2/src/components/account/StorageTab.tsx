@@ -338,8 +338,8 @@ export default function StorageTab() {
     return (
         <div className='space-y-5'>
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-                <div className='border-border/50 bg-muted/20 min-w-0 flex-1 rounded-xl border p-4'>
-                    <h3 className='text-foreground text-lg font-semibold'>{t('account.storage.title')}</h3>
+                <div className='border-border min-w-0 flex-1 border-b pb-4'>
+                    <h3 className='text-foreground text-base font-semibold'>{t('account.storage.title')}</h3>
                     <p className='text-muted-foreground mt-1 text-sm'>{t('account.storage.description')}</p>
                 </div>
                 <div className='flex flex-wrap gap-2 sm:ml-3 sm:shrink-0 sm:justify-end'>
@@ -419,7 +419,7 @@ export default function StorageTab() {
                         </p>
                     ) : null}
                     {destinations.map((d) => (
-                        <div key={d.id} className='fp-surface-inset rounded-xl border p-4'>
+                        <div key={d.id} className='fp-surface-inset rounded-lg border p-4'>
                             <div className='mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between'>
                                 <div className='min-w-0 flex-1'>
                                     <h4 className='text-foreground text-sm font-semibold'>{d.name}</h4>
@@ -554,7 +554,7 @@ export default function StorageTab() {
                     </DialogDescription>
                 </DialogHeader>
                 {!editing?.oauth && form.kind !== 's3' ? (
-                    <div className='mb-4 flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300'>
+                    <div className='text-foreground mb-4 flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-3 text-xs [&_svg]:text-amber-500'>
                         <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                         <span>{t('account.storage.relayWarning')}</span>
                     </div>

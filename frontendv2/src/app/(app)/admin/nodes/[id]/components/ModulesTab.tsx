@@ -188,7 +188,7 @@ export function ModulesTab({ node }: ModulesTabProps) {
                                     <LayoutGrid className='text-muted-foreground/30 h-12 w-12' />
                                 </div>
                                 <div className='max-w-xs'>
-                                    <h3 className='text-lg font-bold'>{t('admin.node.view.modules.no_modules')}</h3>
+                                    <h3 className='text-lg font-semibold'>{t('admin.node.view.modules.no_modules')}</h3>
                                     <p className='text-muted-foreground text-sm'>
                                         {t('admin.node.view.modules.no_modules_description')}
                                     </p>
@@ -218,7 +218,7 @@ export function ModulesTab({ node }: ModulesTabProps) {
                                                         </div>
                                                         <Badge
                                                             variant={module.enabled ? 'default' : 'outline'}
-                                                            className={`h-5 text-[10px] font-bold tracking-wider uppercase ${
+                                                            className={`h-5 text-[10px] font-medium ${
                                                                 module.enabled
                                                                     ? 'bg-primary/20 text-primary border-primary/20'
                                                                     : 'text-muted-foreground'

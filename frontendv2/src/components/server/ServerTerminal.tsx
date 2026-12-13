@@ -89,7 +89,7 @@ function QuickRulesList({ filters, onAddPreset, onSelect }: QuickRulesListProps)
             {PRESET_MENU_SECTIONS.map(({ group, presets }, sectionIdx) => (
                 <div key={group}>
                     {sectionIdx > 0 && <div className='bg-border/60 my-1 h-px' role='separator' />}
-                    <p className='text-muted-foreground px-2 py-1 text-[10px] font-bold tracking-wide uppercase'>
+                    <p className='text-muted-foreground px-2 py-1 text-[10px] font-medium'>
                         {t(`servers.console.terminal.preset_group_${group}`)}
                     </p>
                     {presets.map((preset) => {
@@ -117,7 +117,7 @@ function QuickRulesList({ filters, onAddPreset, onSelect }: QuickRulesListProps)
                                     {t(`servers.console.terminal.presets.${preset.presetId}.title`)}
                                 </span>
                                 {taken && (
-                                    <span className='text-primary shrink-0 text-[10px] font-bold uppercase'>
+                                    <span className='text-primary shrink-0 text-[10px] font-medium uppercase'>
                                         {t('servers.console.terminal.preset_active')}
                                     </span>
                                 )}
@@ -227,7 +227,7 @@ function ConsoleCompletionMenu({ menu, commandInput, listRef, onHighlight, onSel
                 <span className='text-foreground min-w-0 flex-1 truncate text-xs font-semibold'>
                     {t('servers.console.terminal.completions')}
                 </span>
-                <Badge variant='secondary' className='h-5 shrink-0 rounded-md px-1.5 text-[10px] font-bold'>
+                <Badge variant='secondary' className='h-5 shrink-0 rounded-md px-1.5 text-[10px] font-medium'>
                     {t('servers.console.terminal.completions_count', { count: String(total) })}
                 </Badge>
             </div>
@@ -349,10 +349,10 @@ function FilterSettingsPanel({
             ) : (
                 <div className='custom-scrollbar max-h-[min(24rem,55dvh)] space-y-3 overflow-y-auto pr-1 sm:max-h-72'>
                     {filters.map((rule) => (
-                        <div key={rule.id} className='fp-surface space-y-2.5 rounded-xl border p-4'>
+                        <div key={rule.id} className='fp-surface space-y-2.5 rounded-lg border p-4'>
                             {rule.presetId && (
                                 <div className='flex flex-wrap items-center gap-2'>
-                                    <span className='bg-primary/12 text-primary inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase'>
+                                    <span className='bg-primary/12 text-muted-foreground inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-medium'>
                                         {t('servers.console.terminal.preset_badge')}
                                     </span>
                                     <span className='text-foreground text-xs font-medium'>
@@ -1312,10 +1312,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                     )}
                 >
                     <CardHeader
-                        className={cn(
-                            'border-border/50 from-muted/50 shrink-0 gap-0 border-b bg-linear-to-b to-transparent px-3 py-1.5 sm:px-4',
-                            isGlass && 'hidden',
-                        )}
+                        className={cn('border-border shrink-0 gap-0 border-b px-3 py-1.5 sm:px-4', isGlass && 'hidden')}
                     >
                         <div className='flex items-center justify-between gap-2'>
                             <h3 className='flex min-w-0 items-center gap-2 text-sm font-medium'>
@@ -1325,17 +1322,11 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                         serverStatus === 'running'
                                             ? 'fp-live-dot bg-emerald-500'
                                             : serverStatus === 'starting' || serverStatus === 'stopping'
-                                              ? 'animate-pulse bg-amber-500'
+                                              ? 'bg-amber-500'
                                               : 'bg-muted-foreground/50',
                                     )}
                                     aria-hidden
                                 />
-                                {/* Window chrome dots (desktop only, decorative). */}
-                                <span aria-hidden className='mr-1 hidden items-center gap-1 lg:flex'>
-                                    <span className='h-2.5 w-2.5 rounded-full bg-rose-400/70' />
-                                    <span className='h-2.5 w-2.5 rounded-full bg-amber-400/70' />
-                                    <span className='h-2.5 w-2.5 rounded-full bg-emerald-400/70' />
-                                </span>
                                 <TerminalIcon
                                     className='text-muted-foreground hidden h-4 w-4 shrink-0 sm:block'
                                     aria-hidden
@@ -1883,12 +1874,12 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                 </div>
                                 <Button
                                     type='button'
-                                    variant={commandInput.trim() ? 'default' : 'outline'}
+                                    variant={commandInput.trim() ? 'selected' : 'outline'}
                                     size='icon'
                                     className={cn(
                                         'focus:ring-primary/15 h-9 w-9 shrink-0 rounded-lg transition-all focus:ring-2',
                                         commandInput.trim()
-                                            ? 'shadow-primary/30 shadow-md'
+                                            ? ''
                                             : 'text-primary hover:bg-primary/10 hover:text-primary border-primary/35',
                                         isGlass && 'hidden',
                                     )}
@@ -1900,7 +1891,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                 </Button>
                             </div>
                             {!canSendCommands && (
-                                <div className='text-destructive border-destructive/20 bg-destructive/5 flex w-full min-w-0 items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium'>
+                                <div className='text-muted-foreground flex w-full min-w-0 items-start gap-2 px-1 text-xs'>
                                     <AlertCircle className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden />
                                     <span className='min-w-0 leading-snug'>
                                         {t('servers.console.noConsolePermissionSend')}
@@ -1908,7 +1899,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                 </div>
                             )}
                             {canSendCommands && !canSend && (
-                                <div className='flex w-full min-w-0 items-start gap-2 rounded-lg border border-orange-500/20 bg-orange-500/10 px-2.5 py-1.5 text-xs font-medium text-orange-600 dark:text-orange-400'>
+                                <div className='text-foreground flex w-full min-w-0 items-start gap-2 rounded-lg border border-orange-500/20 bg-orange-500/[0.04] px-2.5 py-1.5 text-xs font-medium [&_svg]:text-orange-500'>
                                     <AlertCircle className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden />
                                     <span className='min-w-0 leading-snug'>
                                         {t('servers.console.terminal.server_running_required')}

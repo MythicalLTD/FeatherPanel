@@ -184,7 +184,7 @@ export function NotesWidget({ value, onChange }: { value: string; onChange: (val
     };
 
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <NotebookPen className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
@@ -273,7 +273,7 @@ export function QuickLinksWidget({
     };
 
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <Link2 className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
@@ -474,7 +474,7 @@ export function HeatmapWidget({ cells, loading }: { cells: HeatmapCell[]; loadin
     const [metric, setMetric] = useState<HeatmapMetric>('cpu');
     if (loading && cells.length === 0) return <WidgetSkeleton rows={2} />;
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <Flame className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
@@ -520,7 +520,7 @@ export function HeatmapWidget({ cells, loading }: { cells: HeatmapCell[]; loadin
                                             href={`/server/${cell.uuidShort}`}
                                             title={`${cell.name}: ${label}`}
                                             className={cn(
-                                                'flex aspect-square min-w-0 flex-col justify-between rounded-lg p-1.5 text-[10px] leading-tight transition-transform hover:scale-[1.04]',
+                                                'flex aspect-square min-w-0 flex-col justify-between rounded-lg p-1.5 text-[10px] leading-tight transition-transform',
                                                 heatTone(value),
                                             )}
                                         >

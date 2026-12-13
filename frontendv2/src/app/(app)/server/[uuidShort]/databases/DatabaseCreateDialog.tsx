@@ -161,7 +161,7 @@ export function DatabaseCreateDialog({
         >
             <WidgetRenderer widgets={getWidgets('server-databases-new', 'top-of-page')} />
             {blockedReason && (
-                <p className='flex items-start gap-2 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-sm text-yellow-700 dark:text-yellow-300'>
+                <p className='text-foreground flex items-start gap-2 rounded-lg border border-yellow-500/30 bg-yellow-500/[0.04] px-3 py-2 text-sm [&_svg]:text-yellow-500'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                     {blockedReason}
                 </p>

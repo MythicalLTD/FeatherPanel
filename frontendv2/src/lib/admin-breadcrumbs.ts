@@ -105,8 +105,17 @@ export function buildAdminBreadcrumbs(pathname: string, items: NavigationItem[],
 
     let rest: string[];
     if (match) {
-        const section = groupLabel(match.group, t);
-        if (section) crumbs.push({ label: section, kind: 'section' });
+        // Pages of a hub sit under the hub (linked to its overview); the hub entry itself needs no
+        // section crumb. Other pages keep their sidebar group as plain context.
+        const hubEntry = match.hub
+            ? items.find((item) => item.hubOverviewUrl && item.hub === match!.hub && item !== match)
+            : undefined;
+        if (hubEntry?.hubOverviewUrl) {
+            crumbs.push({ label: hubEntry.name, href: hubEntry.hubOverviewUrl, kind: 'section' });
+        } else if (!match.hubItems) {
+            const section = groupLabel(match.group, t);
+            if (section) crumbs.push({ label: section, kind: 'section' });
+        }
         crumbs.push({ label: match.title || match.name, href: matchPath, kind: 'item' });
         rest = path.slice(matchPath.length).split('/').filter(Boolean);
     } else {

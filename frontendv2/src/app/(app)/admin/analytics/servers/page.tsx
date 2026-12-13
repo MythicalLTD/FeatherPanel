@@ -30,6 +30,7 @@ import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Server, HardDrive, Cpu, Archive, Users, Clock, Settings, ShieldAlert, Activity } from 'lucide-react';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 interface ServerOverview {
     total_servers: number;
@@ -255,17 +256,7 @@ export default function ServerAnalyticsPage() {
     }
 
     if (error) {
-        return (
-            <div className='flex min-h-[400px] flex-col items-center justify-center text-center'>
-                <p className='mb-4 text-red-500'>{error}</p>
-                <button
-                    onClick={fetchData}
-                    className='bg-primary text-primary-foreground rounded-md px-4 py-2 transition-opacity hover:opacity-90'
-                >
-                    {t('admin.analytics.activity.retry')}
-                </button>
-            </div>
-        );
+        return <ErrorState message={error} onRetry={fetchData} retryLabel={t('admin.analytics.activity.retry')} />;
     }
 
     return (

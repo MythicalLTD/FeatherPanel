@@ -329,9 +329,8 @@ export default function WebSpaceBackupsPage() {
                                         size='default'
                                         onClick={() => void createBackup()}
                                         disabled={busy === 'create'}
-                                        className='h-14 px-10 text-lg'
                                     >
-                                        <Plus className='mr-2 h-6 w-6' />
+                                        <Plus className='mr-2 h-4 w-4' />
                                         {t('webSpaces.backups.create')}
                                     </Button>
                                 </div>
@@ -375,8 +374,8 @@ export default function WebSpaceBackupsPage() {
                                     }
                                     actions={
                                         <DropdownMenu>
-                                            <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                                <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
+                                            <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg transition-colors outline-none'>
+                                                <MoreVertical className='text-muted-foreground group-hover:text-primary h-5 w-5 transition-colors' />
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent
                                                 align='end'
@@ -449,7 +448,7 @@ export default function WebSpaceBackupsPage() {
                     </>
                 )}
                 {selectBackup && (
-                    <div className='fp-surface-solid space-y-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid space-y-3 rounded-lg border p-4'>
                         <div className='flex items-center justify-between gap-2'>
                             <p className='text-sm font-medium'>{t('webSpaces.backups.restoreSelected')}</p>
                             <Button variant='outline' size='sm' onClick={() => setSelectBackup(null)}>

@@ -160,7 +160,7 @@ export function ReleaseNotesPanel({
                 <button
                     type='button'
                     onClick={() => setOpen((prev) => !prev)}
-                    className='fp-surface-inset hover:bg-muted/20 group flex w-full items-center justify-between rounded-xl border p-3 transition-colors'
+                    className='fp-surface-inset hover:bg-muted/20 group flex w-full items-center justify-between rounded-lg border p-3 transition-colors'
                 >
                     <div className='flex min-w-0 items-center gap-2'>
                         <Package className='text-primary h-4 w-4 shrink-0' />
@@ -181,8 +181,7 @@ export function ReleaseNotesPanel({
                 <div
                     className={cn(
                         'space-y-4 md:space-y-5',
-                        !embedded &&
-                            'fp-surface-inset animate-in fade-in slide-in-from-top-2 rounded-xl border p-4 duration-300 md:p-5',
+                        !embedded && 'fp-surface-inset rounded-lg border p-4 duration-300 md:p-5',
                     )}
                 >
                     {tabs.length > 1 ? (
@@ -258,7 +257,7 @@ export function ReleaseNotesPanel({
                     </div>
 
                     {description ? (
-                        <div className='fp-surface-inset rounded-xl border p-3 md:p-4'>
+                        <div className='fp-surface-inset rounded-lg border p-3 md:p-4'>
                             <p className='text-foreground mb-2 text-sm font-semibold'>
                                 {t('admin.version.release_summary')}
                             </p>

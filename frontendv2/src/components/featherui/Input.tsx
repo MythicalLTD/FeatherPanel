@@ -37,7 +37,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         const field = (
             <div className={cn('w-full min-w-0', icon && 'group relative')}>
                 {icon && (
-                    <div className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 z-10 -translate-y-1/2 transition-colors'>
+                    <div className='text-muted-foreground group-focus-within:text-foreground absolute top-1/2 left-3 z-10 -translate-y-1/2 transition-colors [&>svg]:h-4 [&>svg]:w-4'>
                         {icon}
                     </div>
                 )}
@@ -45,14 +45,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                     id={inputId}
                     type={type}
                     className={cn(
-                        'placeholder:text-muted-foreground/60 text-foreground h-10 w-full rounded-lg border py-2 text-sm transition-colors duration-150 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-                        variant === 'surface' ? 'fp-surface-field' : 'bg-muted/30',
+                        'placeholder:text-muted-foreground/60 text-foreground h-9 w-full rounded-md border py-2 text-sm transition-colors duration-150 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+                        variant === 'surface' ? 'fp-surface-field' : 'bg-foreground/[0.02]',
                         icon ? 'pr-3 pl-9' : 'px-3',
                         hasError
                             ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
                             : variant === 'surface'
-                              ? 'focus:border-primary/60 focus:ring-primary/10'
-                              : 'border-border/50 focus:border-primary focus:ring-primary/20 hover:border-border',
+                              ? 'focus:border-primary/60 focus:ring-primary/15'
+                              : 'border-border focus:border-primary/60 focus:ring-primary/15 hover:border-foreground/20',
                         className,
                     )}
                     ref={ref}

@@ -18,8 +18,8 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useNavigation } from '@/hooks/useNavigation';
+import { useTranslation } from '@/contexts/TranslationContext';
 import { findActiveHub } from '@/lib/navigationHubs';
-import { PanelIcon } from '@/components/icons/PanelIcon';
 import { cn } from '@/lib/utils';
 
 /**
@@ -29,30 +29,44 @@ import { cn } from '@/lib/utils';
 export function NavigationHubTabs({ className }: { className?: string }) {
     const pathname = usePathname() ?? '';
     const { navigationItems } = useNavigation();
+    const { t } = useTranslation();
     const hub = findActiveHub(navigationItems);
     if (!hub?.hubItems) return null;
 
-    const isCurrent = (url: string) => pathname === url || pathname.startsWith(url + '/');
+    const pages = hub.hubItems;
+    // The longest matching URL wins, so /admin/nodes/status is "Status", not also "Nodes".
+    const currentUrl = pages
+        .map((page) => page.url)
+        .filter(
+            (url) => pathname === url || (url !== '/admin' && url !== '/dashboard' && pathname.startsWith(url + '/')),
+        )
+        .sort((a, b) => b.length - a.length)[0];
+
+    const tabs = [
+        ...(hub.hubOverviewUrl
+            ? [{ id: `${hub.id}-overview`, url: hub.hubOverviewUrl, name: t('navigation.hubOverview') }]
+            : []),
+        ...pages.map((page) => ({ id: page.id, url: page.url, name: page.name })),
+    ];
 
     return (
-        <nav aria-label={hub.name} className={cn('-mx-1 overflow-x-auto', className)}>
-            <ul className='flex min-w-max items-center gap-1 px-1'>
-                {hub.hubItems.map((page) => {
-                    const current = isCurrent(page.url);
+        <nav aria-label={hub.name} className={cn('border-b border-[var(--fp-surface-border)]', className)}>
+            <ul className='hide-scrollbar -mb-px flex items-center gap-5 overflow-x-auto'>
+                {tabs.map((tab) => {
+                    const current = tab.url === hub.hubOverviewUrl ? pathname === tab.url : tab.url === currentUrl;
                     return (
-                        <li key={page.id}>
+                        <li key={tab.id} className='shrink-0'>
                             <Link
-                                href={page.url}
+                                href={tab.url}
                                 aria-current={current ? 'page' : undefined}
                                 className={cn(
-                                    'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors',
+                                    'flex h-9 items-center border-b-2 text-[13px] whitespace-nowrap transition-colors',
                                     current
-                                        ? 'bg-primary/10 text-foreground font-medium'
-                                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                                        ? 'border-foreground text-foreground font-medium'
+                                        : 'text-muted-foreground hover:text-foreground border-transparent',
                                 )}
                             >
-                                <PanelIcon source={page} size={14} label={page.name} className='shrink-0' />
-                                {page.name}
+                                {tab.name}
                             </Link>
                         </li>
                     );

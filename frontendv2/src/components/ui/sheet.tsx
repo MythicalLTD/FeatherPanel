@@ -119,7 +119,7 @@ export function SheetHeader({ children, className }: { children: React.ReactNode
 }
 
 export function SheetTitle({ children, className }: { children: React.ReactNode; className?: string }) {
-    return <h2 className={cn('text-2xl font-bold tracking-tight', className)}>{children}</h2>;
+    return <h2 className={cn('text-lg font-semibold tracking-tight', className)}>{children}</h2>;
 }
 
 export function SheetDescription({ children, className }: { children: React.ReactNode; className?: string }) {

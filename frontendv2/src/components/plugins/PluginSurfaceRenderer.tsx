@@ -340,9 +340,7 @@ function BlockView({
             return wrap(
                 <Card>
                     <CardContent className='pt-6'>
-                        <div className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
-                            {str(p.label)}
-                        </div>
+                        <div className='text-muted-foreground text-xs font-medium'>{str(p.label)}</div>
                         <div className='mt-1 text-3xl font-semibold'>
                             {state?.loading
                                 ? t('plugins.surface.loading')
@@ -423,7 +421,7 @@ function BlockView({
                     )}
                     {!state?.loading &&
                         rows.map((row, index) => (
-                            <li key={index} className='fp-surface rounded-xl border p-3'>
+                            <li key={index} className='fp-surface rounded-lg border p-3'>
                                 <div className='text-sm font-medium'>{asText(row[str(p.title_key) || 'name'])}</div>
                                 {str(p.subtitle_key) && (
                                     <div className='text-muted-foreground text-xs'>
@@ -442,7 +440,7 @@ function BlockView({
         }
         case 'keyvalue':
             return wrap(
-                <dl className='fp-surface divide-border rounded-xl border'>
+                <dl className='fp-surface divide-border rounded-lg border'>
                     {(Array.isArray(p.items) ? p.items : []).map((item, index) => {
                         const row = item as { key?: string; value?: string };
                         return (
@@ -480,7 +478,7 @@ function BlockView({
             );
         case 'code':
             return wrap(
-                <figure className='fp-surface overflow-hidden rounded-xl border'>
+                <figure className='fp-surface overflow-hidden rounded-lg border'>
                     {str(p.title) && (
                         <figcaption className='text-muted-foreground border-b px-3 py-2 text-xs'>
                             {str(p.title)}
@@ -670,7 +668,7 @@ function ChartBlock({
     if (rows.length === 0) return <p className='text-muted-foreground text-sm'>{state?.error || emptyLabel}</p>;
     const kind = str(props.chart) || 'bar';
     return (
-        <div className='fp-surface h-56 rounded-xl border p-3' data-testid='plugin-builder-chart'>
+        <div className='fp-surface h-56 rounded-lg border p-3' data-testid='plugin-builder-chart'>
             <PluginSurfaceChart kind={kind} rows={rows} />
         </div>
     );
@@ -696,7 +694,7 @@ function FormBlock({
     }[];
     return (
         <form
-            className='fp-surface space-y-4 rounded-xl border p-4'
+            className='fp-surface space-y-4 rounded-lg border p-4'
             onSubmit={(event: FormEvent<HTMLFormElement>) => {
                 event.preventDefault();
                 if (disabled) return;

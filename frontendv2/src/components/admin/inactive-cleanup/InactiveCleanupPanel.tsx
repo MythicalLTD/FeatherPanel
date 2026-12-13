@@ -710,7 +710,7 @@ export function InactiveCleanupPanel() {
     const changed = useCallback(() => setRefreshKey((k) => k + 1), []);
 
     return (
-        <section className='fp-surface rounded-xl border p-4 sm:p-5'>
+        <section className='fp-surface rounded-lg border p-4 sm:p-5'>
             <Tabs value={tab} onValueChange={setTab}>
                 <ScrollableTabsList wrapperClassName='mb-4 max-w-full'>
                     <TabsTrigger value='preview'>

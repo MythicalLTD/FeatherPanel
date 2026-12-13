@@ -85,7 +85,7 @@ export function WebSpaceCard({
         return (
             <div
                 className={cn(
-                    'fp-surface-solid group relative flex flex-col items-stretch gap-4 rounded-xl border p-4 transition-all sm:flex-row sm:items-center sm:gap-6 sm:p-5 md:p-6',
+                    'fp-surface-solid group relative flex flex-col items-stretch gap-4 rounded-lg border p-4 transition-all sm:flex-row sm:items-center sm:gap-6 sm:p-5 md:p-6',
                     accessible ? 'hover:border-primary' : 'opacity-60',
                 )}
             >
@@ -107,7 +107,7 @@ export function WebSpaceCard({
                             </h3>
                             <div className='flex flex-wrap items-center gap-2'>
                                 {isSuspended ? (
-                                    <span className='rounded-lg border border-red-500/30 bg-red-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wide text-red-600 uppercase sm:text-xs dark:text-red-400'>
+                                    <span className='rounded-lg border border-red-500/30 bg-red-500/20 px-2 py-0.5 text-[10px] font-medium text-red-600 sm:text-xs dark:text-red-400'>
                                         {t('servers.status.suspended')}
                                     </span>
                                 ) : (
@@ -150,7 +150,7 @@ export function WebSpaceCard({
     return (
         <div
             className={cn(
-                'fp-surface-solid group relative overflow-hidden rounded-xl border transition-all',
+                'fp-surface-solid group relative overflow-hidden rounded-lg border transition-all',
                 accessible ? 'hover:border-primary' : 'opacity-60',
             )}
         >
@@ -169,7 +169,7 @@ export function WebSpaceCard({
 
             <div className='space-y-4 p-4 sm:p-6'>
                 <Link href={webspaceUrl} className='block min-w-0 cursor-pointer'>
-                    <h3 className='mb-1 text-xl font-bold'>
+                    <h3 className='mb-1 text-xl font-semibold'>
                         <OverflowText>{webspace.name}</OverflowText>
                     </h3>
                     <p className='text-muted-foreground line-clamp-2 text-sm'>

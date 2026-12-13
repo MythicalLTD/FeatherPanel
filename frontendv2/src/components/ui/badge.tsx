@@ -21,16 +21,16 @@ interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function Badge({ className, variant = 'default', ...props }: BadgeProps) {
     const variants = {
-        default: 'border-transparent bg-primary text-primary-foreground hover:bg-primary/80',
-        secondary: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        destructive: 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
-        outline: 'text-foreground border border-input hover:bg-accent hover:text-accent-foreground',
+        default: 'border-transparent bg-primary/12 text-primary',
+        secondary: 'border-transparent bg-secondary text-secondary-foreground',
+        destructive: 'border-transparent bg-destructive/12 text-red-600 dark:text-red-400',
+        outline: 'text-muted-foreground border border-border',
     };
 
     return (
         <div
             className={cn(
-                'focus:ring-ring inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none',
+                'focus:ring-ring inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] leading-none font-medium transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none',
                 variants[variant],
                 className,
             )}

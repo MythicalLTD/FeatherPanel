@@ -302,7 +302,7 @@ export default function CreateNodePage() {
     };
 
     return (
-        <div className='mx-auto max-w-6xl px-4 py-8'>
+        <div className='max-w-6xl pb-20'>
             <WidgetRenderer widgets={getWidgets('admin-nodes-create', 'top-of-page')} />
 
             <PageHeader
@@ -349,7 +349,7 @@ export default function CreateNodePage() {
                                             type='button'
                                             onClick={openLocationPicker}
                                             aria-label={t('admin.node.form.select_location')}
-                                            className='bg-muted/30 border-border/50 hover:bg-muted/45 hover:border-border flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-left text-sm transition-colors'
+                                            className='bg-muted/30 border-border/50 hover:bg-muted/45 hover:border-border flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-left text-sm transition-colors'
                                         >
                                             {form.location_id && selectedLocationName ? (
                                                 <div className='flex items-center gap-2'>
@@ -369,7 +369,7 @@ export default function CreateNodePage() {
                                         </Button>
                                     </div>
                                     {errors.location_id && (
-                                        <p className='mt-1 text-[10px] font-bold text-red-500 uppercase'>
+                                        <p className='mt-1 text-[10px] font-medium text-red-500 uppercase'>
                                             {errors.location_id}
                                         </p>
                                     )}

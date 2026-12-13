@@ -78,16 +78,16 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
                 </div>
 
                 <div className='relative z-10 w-full max-w-md'>
-                    <div className='bg-card/90 rounded-xl border border-white/15 p-8 backdrop-blur-2xl sm:p-10'>
+                    <div className='fp-surface rounded-lg border p-8'>
                         <div className='flex flex-col items-center text-center'>
-                            <div className='bg-destructive/10 text-destructive border-destructive/20 mb-6 flex h-14 w-14 items-center justify-center rounded-xl border'>
-                                <AlertTriangle className='h-7 w-7' strokeWidth={1.5} />
+                            <div className='bg-destructive/10 text-destructive border-destructive/20 mb-6 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                                <AlertTriangle className='h-5 w-5' strokeWidth={1.5} />
                             </div>
 
-                            <p className='text-muted-foreground mb-2 font-mono text-xs tracking-[0.25em] uppercase'>
+                            <p className='text-muted-foreground mb-1 font-mono text-xs'>
                                 {staleVersion ? t('ui.error.update') : '500'}
                             </p>
-                            <h1 className='text-foreground mb-3 text-2xl font-bold tracking-tight sm:text-3xl'>
+                            <h1 className='text-foreground mb-2 text-xl font-semibold tracking-tight'>
                                 {staleVersion ? t('errors.500.stale_version_title') : t('errors.500.title')}
                             </h1>
                             <p className='text-muted-foreground mb-6 max-w-sm text-sm leading-relaxed'>

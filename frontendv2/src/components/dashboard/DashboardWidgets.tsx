@@ -166,7 +166,7 @@ function percentOf(used: number, limit: number): number | null {
 
 export function WidgetSkeleton({ rows = 3 }: { rows?: number }) {
     return (
-        <div className='fp-surface space-y-3 rounded-xl border p-4' aria-busy='true'>
+        <div className='fp-surface space-y-3 rounded-lg border p-4' aria-busy='true'>
             <div className='bg-muted h-4 w-28 animate-pulse rounded' />
             {Array.from({ length: rows }, (_, i) => (
                 <div key={i} className='bg-muted/40 h-6 animate-pulse rounded' />
@@ -210,7 +210,7 @@ export function UsageWidget({
             <div className='space-y-4'>
                 {usage && (
                     <div className='space-y-3'>
-                        <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                        <p className='text-muted-foreground text-[11px] font-medium'>
                             {t('dashboard.widgets.usage.game_servers', { count: String(overview?.servers.total ?? 0) })}
                         </p>
                         <UsageRow
@@ -259,7 +259,7 @@ export function UsageWidget({
                 )}
                 {webspaces.length > 0 && (
                     <div className='space-y-3'>
-                        <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                        <p className='text-muted-foreground text-[11px] font-medium'>
                             {t('dashboard.widgets.usage.webspaces', { count: String(webspaces.length) })}
                         </p>
                         {bwLimitedCount > 0 ? (
@@ -279,7 +279,7 @@ export function UsageWidget({
                 )}
                 {vms.length > 0 && (
                     <div className='space-y-1.5'>
-                        <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                        <p className='text-muted-foreground text-[11px] font-medium'>
                             {t('dashboard.widgets.usage.vds', { count: String(vms.length) })}
                         </p>
                         <p className='text-xs tabular-nums'>

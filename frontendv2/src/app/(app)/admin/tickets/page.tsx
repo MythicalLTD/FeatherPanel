@@ -221,7 +221,7 @@ export default function TicketsPage() {
                             onChange={(e) => {
                                 patchFilters({ statusFilter: e.target.value, page: 1 });
                             }}
-                            className='bg-background/50 border-border/50 h-11 w-[160px] rounded-xl'
+                            className='bg-background/50 border-border/50 h-9 w-[160px] rounded-md'
                         >
                             <option value='all'>{t('admin.tickets.filters.all_statuses')}</option>
                             {statuses.map((status) => (
@@ -236,7 +236,7 @@ export default function TicketsPage() {
                         onChange={(e) => {
                             patchFilters({ categoryFilter: e.target.value, page: 1 });
                         }}
-                        className='bg-background/50 border-border/50 h-11 w-[160px] rounded-xl'
+                        className='bg-background/50 border-border/50 h-9 w-[160px] rounded-md'
                     >
                         <option value='all'>{t('admin.tickets.filters.all_categories')}</option>
                         {categories.map((category) => (

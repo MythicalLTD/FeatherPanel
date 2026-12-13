@@ -144,7 +144,7 @@ function CircleGauge({
                     <span className='text-xs font-bold tabular-nums'>{Math.round(percent)}%</span>
                 </div>
             </div>
-            <span className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>{label}</span>
+            <span className='text-muted-foreground text-[11px] font-medium'>{label}</span>
             {sub && <span className='text-muted-foreground text-xs'>{sub}</span>}
         </div>
     );

@@ -177,7 +177,7 @@ function SettingFieldRow({
         isBoolSelect
     ) {
         return (
-            <div className='fp-surface-inset hover:border-primary/25 flex flex-row items-center justify-between gap-4 rounded-xl border p-4 transition-colors'>
+            <div className='fp-surface-inset hover:border-primary/25 flex flex-row items-center justify-between gap-4 rounded-lg border p-4 transition-colors'>
                 <div className='min-w-0 space-y-0.5 pr-2'>
                     <Label htmlFor={settingKey} className='text-base font-medium'>
                         {formattedName}
@@ -673,7 +673,7 @@ export default function SettingsPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-settings', 'after-header')} />
 
-            <div className='fp-surface relative rounded-xl border p-1.5'>
+            <div className='fp-surface relative rounded-lg border p-1.5'>
                 <Search
                     className='text-muted-foreground pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2'
                     aria-hidden
@@ -711,7 +711,7 @@ export default function SettingsPage() {
                             <select
                                 value={activeTab || categoryKeys[0]}
                                 onChange={(e) => handleCategoryChange(e.target.value)}
-                                className='fp-surface focus-visible:ring-ring h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2'
+                                className='fp-surface focus-visible:ring-ring h-11 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-2'
                             >
                                 {Object.entries(organizedSettings).map(([key, data]) => (
                                     <option key={key} value={key}>
@@ -725,7 +725,7 @@ export default function SettingsPage() {
                         </label>
                         <ScrollableTabsList
                             wrapperClassName='hidden sm:block'
-                            className='fp-surface flex h-auto w-full flex-row gap-1 rounded-xl border p-2 lg:max-h-[calc(100vh-12rem)] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto'
+                            className='fp-surface flex h-auto w-full flex-row gap-1 rounded-lg border p-2 lg:max-h-[calc(100vh-12rem)] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto'
                         >
                             {Object.entries(organizedSettings).map(([key, data]) => {
                                 const Icon = getIconForCategory(key);
@@ -752,7 +752,7 @@ export default function SettingsPage() {
                                         {showCount ? (
                                             <span
                                                 className={cn(
-                                                    'ml-2 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase tabular-nums',
+                                                    'ml-2 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium tabular-nums',
                                                     matchCount > 0
                                                         ? 'bg-primary/15 text-primary'
                                                         : 'bg-muted text-muted-foreground',

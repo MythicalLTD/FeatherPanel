@@ -222,7 +222,7 @@ export function VmCard({ vm, layout }: VmCardProps) {
 
     if (layout === 'list') {
         return (
-            <div className='fp-surface-solid hover:border-primary group relative flex flex-col items-stretch gap-4 rounded-xl border p-4 transition-all sm:flex-row sm:items-center sm:gap-6 sm:p-5'>
+            <div className='fp-surface-solid hover:border-primary group relative flex flex-col items-stretch gap-4 rounded-lg border p-4 transition-all sm:flex-row sm:items-center sm:gap-6 sm:p-5'>
                 <Link href={href} className='flex min-w-0 flex-1 items-center gap-3'>
                     <div className='bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
                         <Server className='text-primary h-5 w-5' />
@@ -246,7 +246,7 @@ export function VmCard({ vm, layout }: VmCardProps) {
     }
 
     return (
-        <div className='fp-surface-solid hover:border-primary group relative flex h-full flex-col gap-3 rounded-xl border p-4 transition-all sm:p-5'>
+        <div className='fp-surface-solid hover:border-primary group relative flex h-full flex-col gap-3 rounded-lg border p-4 transition-all sm:p-5'>
             <Link href={href} className='flex min-w-0 items-center gap-3'>
                 <div className='bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
                     <Server className='text-primary h-5 w-5' />

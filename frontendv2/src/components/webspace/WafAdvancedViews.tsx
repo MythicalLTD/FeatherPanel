@@ -110,7 +110,7 @@ export function EngineView({ s, save }: { s: WafSettings; save: Save }) {
                             className={cn(
                                 'rounded-xl border p-4 text-left transition duration-300',
                                 e.sensitivity === l
-                                    ? 'border-primary/70 bg-primary/10 shadow-[0_0_24px_-8px_hsl(var(--primary))]'
+                                    ? 'border-primary/70 bg-primary/[0.06]'
                                     : 'border-border/50 bg-card/50 hover:border-primary/40',
                             )}
                         >
@@ -411,7 +411,7 @@ export function GeoView({ s, save }: { s: WafSettings; save: Save }) {
                             className={cn(
                                 'rounded-xl border p-4 text-left transition duration-300',
                                 g.mode === m.id
-                                    ? 'border-primary/70 bg-primary/10 shadow-[0_0_24px_-8px_hsl(var(--primary))]'
+                                    ? 'border-primary/70 bg-primary/[0.06]'
                                     : 'border-border/50 bg-card/50 hover:border-primary/40',
                             )}
                         >

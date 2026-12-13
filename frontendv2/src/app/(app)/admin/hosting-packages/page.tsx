@@ -120,7 +120,7 @@ export default function HostingPackagesPage() {
     };
 
     return (
-        <div className='mx-auto max-w-4xl space-y-8 pb-16'>
+        <div className='space-y-6 pb-16'>
             <PageHeader title={t('admin.hostingPackages.title')} description={t('admin.hostingPackages.description')} />
             <PageCard title={t('admin.hostingPackages.createTitle')} icon={Plus}>
                 <div className='grid gap-4 sm:grid-cols-2'>

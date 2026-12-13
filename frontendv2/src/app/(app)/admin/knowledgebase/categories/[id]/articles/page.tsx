@@ -450,7 +450,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
             <WidgetRenderer widgets={getWidgets('admin-knowledgebase-category-articles', 'after-header')} />
 
             {!isReorderMode && (
-                <div className='fp-surface flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row'>
+                <div className='fp-surface flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row'>
                     <div className='group relative w-full flex-1'>
                         <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                         <Input
@@ -491,7 +491,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                 // Reorder Mode UI - Improved styling
                 <div className='space-y-6'>
                     {hasOrderChanges && (
-                        <div className='flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm text-amber-600'>
+                        <div className='text-foreground flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm [&_svg]:text-amber-500'>
                             <AlertCircle className='h-4 w-4' />
                             {t('admin.knowledgebase.order.unsaved_changes')}
                         </div>
@@ -536,7 +536,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                     </div>
 
                                     {/* Article Icon */}
-                                    <div className='bg-primary/10 flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl'>
+                                    <div className='bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
                                         {article.icon ? (
                                             <Image
                                                 src={article.icon}
@@ -835,7 +835,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
 
                         <div className='grid grid-cols-2 gap-4'>
                             <div className='bg-muted/50 rounded-xl p-4'>
-                                <p className='text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.knowledgebase.articles.form.status')}
                                 </p>
                                 <p className='text-sm font-bold'>
@@ -845,7 +845,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                 </p>
                             </div>
                             <div className='bg-muted/50 rounded-xl p-4'>
-                                <p className='text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.roles.labels.created')}
                                 </p>
                                 <p className='text-sm font-medium'>
@@ -857,7 +857,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                         </div>
 
                         <div className='space-y-2'>
-                            <p className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('admin.knowledgebase.articles.form.pinned')}
                             </p>
                             <p className='text-sm font-medium'>

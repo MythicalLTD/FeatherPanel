@@ -150,7 +150,7 @@ export function VdsScreen({
                 };
         placeholder = (
             <div className='flex h-full flex-col items-center justify-center gap-3 p-6 text-center'>
-                <div className='fp-icon-tile flex h-12 w-12 items-center justify-center rounded-xl'>
+                <div className='fp-icon-tile flex h-12 w-12 items-center justify-center rounded-lg'>
                     <Icon className='h-6 w-6' aria-hidden />
                 </div>
                 <div className='max-w-sm space-y-1'>

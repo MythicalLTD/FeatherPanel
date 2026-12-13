@@ -364,7 +364,7 @@ export default function DatabaseInstancePage() {
 
             {instance && (
                 <>
-                    <div className='fp-surface space-y-5 rounded-xl border p-4 sm:p-6'>
+                    <div className='fp-surface space-y-5 rounded-lg border p-4 sm:p-6'>
                         <div className='flex flex-wrap items-center gap-3'>
                             <span
                                 className={cn(
@@ -463,7 +463,7 @@ export default function DatabaseInstancePage() {
                                 },
                             ].map((item) => (
                                 <div key={item.label} className='bg-card/60 rounded-xl border p-3'>
-                                    <p className='text-muted-foreground text-[10px] font-bold uppercase'>
+                                    <p className='text-muted-foreground text-[10px] font-medium uppercase'>
                                         {item.label}
                                     </p>
                                     <p className='mt-1 font-mono text-lg font-semibold'>{item.value}</p>
@@ -473,14 +473,14 @@ export default function DatabaseInstancePage() {
                         </div>
                     </div>
 
-                    <div className='fp-surface space-y-4 rounded-xl border p-4 sm:p-6'>
+                    <div className='fp-surface space-y-4 rounded-lg border p-4 sm:p-6'>
                         <h2 className='flex items-center gap-2 font-semibold'>
                             <KeyRound className='text-primary h-4 w-4' />
                             {t('serverDatabases.instance.connection')}
                         </h2>
                         <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
                             <div className='space-y-1'>
-                                <p className='text-muted-foreground text-[10px] font-bold uppercase'>
+                                <p className='text-muted-foreground text-[10px] font-medium uppercase'>
                                     {t('serverDatabases.host')}
                                 </p>
                                 <p className='font-mono text-sm break-all'>
@@ -488,20 +488,20 @@ export default function DatabaseInstancePage() {
                                 </p>
                             </div>
                             <div className='space-y-1'>
-                                <p className='text-muted-foreground text-[10px] font-bold uppercase'>
+                                <p className='text-muted-foreground text-[10px] font-medium uppercase'>
                                     {t('serverDatabases.port')}
                                 </p>
                                 <p className='font-mono text-sm'>{instance.port}</p>
                             </div>
                             <div className='space-y-1'>
-                                <p className='text-muted-foreground text-[10px] font-bold uppercase'>
+                                <p className='text-muted-foreground text-[10px] font-medium uppercase'>
                                     {t('serverDatabases.type')}
                                 </p>
                                 <p className='text-sm'>{engineLabel}</p>
                             </div>
                         </div>
                         <div className='space-y-1'>
-                            <p className='text-muted-foreground text-[10px] font-bold uppercase'>
+                            <p className='text-muted-foreground text-[10px] font-medium uppercase'>
                                 {t('serverDatabases.instance.connectionString')}
                             </p>
                             <div className='flex gap-2'>
@@ -580,7 +580,7 @@ export default function DatabaseInstancePage() {
                         )}
                     </div>
 
-                    <div className='fp-surface space-y-4 rounded-xl border p-4 sm:p-6'>
+                    <div className='fp-surface space-y-4 rounded-lg border p-4 sm:p-6'>
                         <div className='flex flex-wrap items-center justify-between gap-3'>
                             <h2 className='flex items-center gap-2 font-semibold'>
                                 <HardDrive className='text-primary h-4 w-4' />
@@ -654,7 +654,7 @@ export default function DatabaseInstancePage() {
                         )}
                     </div>
 
-                    <div className='fp-surface space-y-4 rounded-xl border p-4 sm:p-6'>
+                    <div className='fp-surface space-y-4 rounded-lg border p-4 sm:p-6'>
                         <div className='flex flex-wrap items-center justify-between gap-3'>
                             <h2 className='flex items-center gap-2 font-semibold'>
                                 <ScrollText className='text-primary h-4 w-4' />

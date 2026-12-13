@@ -301,7 +301,7 @@ export default function KnowledgeBaseCategoriesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-knowledgebase-categories', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row'>
+            <div className='fp-surface flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -691,13 +691,13 @@ export default function KnowledgeBaseCategoriesPage() {
 
                         <div className='grid grid-cols-2 gap-4'>
                             <div className='bg-muted/50 rounded-xl p-4'>
-                                <p className='text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.knowledgebase.categories.form.position')}
                                 </p>
                                 <p className='text-lg font-bold'>{selectedCategory?.position}</p>
                             </div>
                             <div className='bg-muted/50 rounded-xl p-4'>
-                                <p className='text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.roles.labels.created')}
                                 </p>
                                 <p className='text-sm font-medium'>
@@ -709,7 +709,7 @@ export default function KnowledgeBaseCategoriesPage() {
                         </div>
 
                         <div className='space-y-2'>
-                            <p className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('admin.knowledgebase.categories.form.description')}
                             </p>
                             <p className='text-muted-foreground bg-muted/30 rounded-xl p-4 text-sm leading-relaxed'>

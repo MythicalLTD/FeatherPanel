@@ -532,16 +532,14 @@ export default function ServerDatabasesPage() {
             />
 
             {limitReached && (
-                <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
-                    <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
-                            <AlertTriangle className='h-6 w-6 text-yellow-600 dark:text-yellow-400' />
+                <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                    <div className='flex items-start gap-3'>
+                        <div className='mt-0.5 shrink-0'>
+                            <AlertTriangle className='h-4 w-4 text-yellow-500' />
                         </div>
                         <div className='space-y-1'>
-                            <h3 className='text-lg leading-none font-bold text-yellow-600 dark:text-yellow-400'>
-                                {t('serverDatabases.databaseLimitReached')}
-                            </h3>
-                            <p className='text-sm leading-relaxed font-medium text-yellow-500/80'>
+                            <h3 className='text-foreground font-medium'>{t('serverDatabases.databaseLimitReached')}</h3>
+                            <p className='text-muted-foreground'>
                                 {t('serverDatabases.databaseLimitReachedDescription', {
                                     limit: String(server?.database_limit || 0),
                                 })}
@@ -580,7 +578,7 @@ export default function ServerDatabasesPage() {
                 </div>
 
                 {canDelete && databases.length > 0 && (
-                    <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3'>
+                    <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3'>
                         <div className='flex items-center gap-3'>
                             <Checkbox
                                 checked={allSelected}
@@ -663,7 +661,7 @@ export default function ServerDatabasesPage() {
                                 header: t('serverDatabases.databaseName'),
                                 cell: (db) => (
                                     <div className='flex min-w-0 items-center gap-3'>
-                                        <span className='fp-icon-tile text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                                        <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                                             <DatabaseIcon className='h-4 w-4' />
                                         </span>
                                         <div className='min-w-0'>
@@ -845,8 +843,8 @@ export default function ServerDatabasesPage() {
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
                         <div className='flex items-center gap-4'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10'>
-                                <Trash2 className='h-6 w-6 text-red-500' />
+                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10'>
+                                <Trash2 className='h-5 w-5 text-red-500' />
                             </div>
                             <div className='space-y-0.5'>
                                 <DialogTitle className='text-xl leading-none font-bold'>
@@ -861,7 +859,7 @@ export default function ServerDatabasesPage() {
                     <DialogFooter className='border-border/40 mt-4 border-t px-1 pt-6'>
                         <Button
                             variant='ghost'
-                            className='h-12 flex-1 rounded-xl font-bold'
+                            className='flex-1'
                             onClick={() => setBulkConfirmOpen(false)}
                             disabled={actionLoading}
                         >
@@ -869,7 +867,7 @@ export default function ServerDatabasesPage() {
                         </Button>
                         <Button
                             variant='destructive'
-                            className='h-12 flex-1 rounded-xl font-bold'
+                            className='flex-1'
                             disabled={actionLoading}
                             onClick={async () => {
                                 if (!bulkAction) return;
@@ -905,7 +903,7 @@ export default function ServerDatabasesPage() {
                     </DialogHeader>
 
                     <div
-                        className='fp-surface fp-surface-interactive group mx-1 flex cursor-pointer items-center gap-4 rounded-xl border p-5'
+                        className='fp-surface fp-surface-interactive group mx-1 flex cursor-pointer items-center gap-4 rounded-lg border p-5'
                         onClick={() => setRememberSensitiveChoice(!rememberSensitiveChoice)}
                     >
                         <Checkbox
@@ -921,21 +919,17 @@ export default function ServerDatabasesPage() {
                             >
                                 {t('serverDatabases.rememberChoice')}
                             </label>
-                            <p className='text-[10px] font-bold opacity-40'>
+                            <p className='text-[10px] font-medium opacity-40'>
                                 {t('serverDatabases.skipWarningInFuture')}
                             </p>
                         </div>
                     </div>
 
                     <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
-                        <Button
-                            variant='ghost'
-                            className='h-12 flex-1 rounded-xl font-bold'
-                            onClick={() => setSensitiveWarningOpen(false)}
-                        >
+                        <Button variant='ghost' className='flex-1' onClick={() => setSensitiveWarningOpen(false)}>
                             {t('common.cancel')}
                         </Button>
-                        <Button className='h-12 flex-1 rounded-xl font-bold' onClick={confirmSensitiveWarning}>
+                        <Button className='flex-1' onClick={confirmSensitiveWarning}>
                             {t('serverDatabases.viewDatabase')}
                         </Button>
                     </DialogFooter>
@@ -947,8 +941,8 @@ export default function ServerDatabasesPage() {
                     <div className='space-y-6 p-2'>
                         <DialogHeader>
                             <div className='flex items-center gap-4'>
-                                <div className='bg-primary/10 border-primary/20 flex h-12 w-12 items-center justify-center rounded-xl border shadow-inner'>
-                                    <DatabaseIcon className='text-primary h-6 w-6' />
+                                <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                                    <DatabaseIcon className='text-primary h-5 w-5' />
                                 </div>
                                 <div className='space-y-0.5'>
                                     <DialogTitle className='text-xl leading-none font-bold'>
@@ -986,7 +980,7 @@ export default function ServerDatabasesPage() {
                                         },
                                     ].map((item, i) => (
                                         <div key={i} className='space-y-2'>
-                                            <label className='text-[10px] font-bold opacity-40'>{item.label}</label>
+                                            <label className='text-[10px] font-medium opacity-40'>{item.label}</label>
                                             <div className='group relative'>
                                                 <Input
                                                     readOnly
@@ -1015,7 +1009,7 @@ export default function ServerDatabasesPage() {
                                 </h3>
                                 <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                     <div className='space-y-2'>
-                                        <label className='text-[10px] font-bold opacity-40'>
+                                        <label className='text-[10px] font-medium opacity-40'>
                                             {t('serverDatabases.username')}
                                         </label>
                                         <div className='group relative'>
@@ -1037,7 +1031,7 @@ export default function ServerDatabasesPage() {
                                     </div>
                                     <div className='space-y-2'>
                                         <div className='flex items-center justify-between'>
-                                            <label className='text-[10px] font-bold opacity-40'>
+                                            <label className='text-[10px] font-medium opacity-40'>
                                                 {t('serverDatabases.password')}
                                             </label>
                                             <button
@@ -1119,16 +1113,12 @@ export default function ServerDatabasesPage() {
                     </div>
 
                     <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
-                        <Button
-                            variant='ghost'
-                            className='h-12 flex-1 rounded-xl font-bold'
-                            onClick={() => setConfirmDeleteDialogOpen(false)}
-                        >
+                        <Button variant='ghost' className='flex-1' onClick={() => setConfirmDeleteDialogOpen(false)}>
                             {t('common.cancel')}
                         </Button>
                         <Button
                             variant='destructive'
-                            className='h-12 flex-1 rounded-xl font-bold'
+                            className='flex-1'
                             onClick={handleDeleteDatabase}
                             disabled={deletingId !== null}
                         >
@@ -1155,8 +1145,8 @@ export default function ServerDatabasesPage() {
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
                         <div className='flex items-center gap-4'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/10'>
-                                <Upload className='h-6 w-6 text-amber-600 dark:text-amber-400' />
+                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10'>
+                                <Upload className='h-5 w-5 text-amber-600 dark:text-amber-400' />
                             </div>
                             <div className='space-y-0.5'>
                                 <DialogTitle className='text-xl leading-none font-bold'>
@@ -1211,14 +1201,11 @@ export default function ServerDatabasesPage() {
                                         setImportSql('');
                                     }}
                                     variant='ghost'
-                                    className='h-12 flex-1 rounded-xl font-bold'
+                                    className='flex-1'
                                 >
                                     {t('serverDatabases.importAgain')}
                                 </Button>
-                                <Button
-                                    onClick={() => setImportDialogOpen(false)}
-                                    className='h-12 flex-1 rounded-xl font-bold'
-                                >
+                                <Button onClick={() => setImportDialogOpen(false)} className='flex-1'>
                                     {t('common.close')}
                                 </Button>
                             </DialogFooter>
@@ -1253,7 +1240,7 @@ export default function ServerDatabasesPage() {
                             />
                             <button
                                 type='button'
-                                className='border-border/40 fp-surface hover:bg-accent/30 flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors'
+                                className='border-border/40 fp-surface hover:bg-accent/30 flex w-full items-center gap-3 rounded-lg border p-4 text-left transition-colors'
                                 onClick={() => setImportIgnoreErrors(!importIgnoreErrors)}
                             >
                                 <Checkbox
@@ -1272,14 +1259,14 @@ export default function ServerDatabasesPage() {
                                     variant='ghost'
                                     onClick={() => setImportDialogOpen(false)}
                                     disabled={importing}
-                                    className='h-12 flex-1 rounded-xl font-bold'
+                                    className='flex-1'
                                 >
                                     {t('common.cancel')}
                                 </Button>
                                 <Button
                                     onClick={handleImportDatabase}
                                     disabled={importing || !importSql.trim()}
-                                    className='h-12 flex-1 rounded-xl font-bold'
+                                    className='flex-1'
                                 >
                                     {importing ? (
                                         <Loader2 className='h-5 w-5 animate-spin' />
@@ -1307,8 +1294,8 @@ export default function ServerDatabasesPage() {
                 <div className='space-y-5 p-2'>
                     <DialogHeader>
                         <div className='flex items-center gap-4'>
-                            <div className='border-primary/20 bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl border'>
-                                <Terminal className='text-primary h-6 w-6' />
+                            <div className='border-primary/20 bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                                <Terminal className='text-primary h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
                                 <DialogTitle className='text-xl leading-none font-bold'>
@@ -1440,12 +1427,7 @@ export default function ServerDatabasesPage() {
                     )}
 
                     <DialogFooter className='border-border/40 border-t pt-4'>
-                        <Button
-                            variant='ghost'
-                            onClick={() => setQueryDialogOpen(false)}
-                            disabled={runningQuery}
-                            className='h-12 rounded-xl px-8 font-bold'
-                        >
+                        <Button variant='ghost' onClick={() => setQueryDialogOpen(false)} disabled={runningQuery}>
                             {t('common.close')}
                         </Button>
                     </DialogFooter>

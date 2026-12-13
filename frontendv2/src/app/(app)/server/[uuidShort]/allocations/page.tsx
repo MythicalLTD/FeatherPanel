@@ -370,16 +370,14 @@ export default function ServerAllocationsPage() {
             <WidgetRenderer widgets={getWidgets('server-allocations', 'allocation-header')} />
 
             {limitReached && (
-                <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
-                    <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
-                            <AlertTriangle className='h-6 w-6 text-yellow-600 dark:text-yellow-400' />
+                <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                    <div className='flex items-start gap-3'>
+                        <div className='mt-0.5 shrink-0'>
+                            <AlertTriangle className='h-4 w-4 text-yellow-500' />
                         </div>
                         <div className='space-y-1'>
-                            <h3 className='text-lg leading-none font-bold text-yellow-600 dark:text-yellow-400'>
-                                {t('serverAllocations.limitReached')}
-                            </h3>
-                            <p className='text-sm leading-relaxed font-medium text-yellow-500/80'>
+                            <h3 className='text-foreground font-medium'>{t('serverAllocations.limitReached')}</h3>
+                            <p className='text-muted-foreground'>
                                 {t('serverAllocations.allocationStatusDescription', {
                                     current: String(server?.current_allocations ?? allocations.length),
                                     limit: String(server?.allocation_limit),
@@ -417,7 +415,7 @@ export default function ServerAllocationsPage() {
                         icon={Network}
                         action={
                             canCreate && !limitReached ? (
-                                <Button size='default' onClick={handleAutoAllocate} className='h-14 px-10 text-lg'>
+                                <Button size='default' onClick={handleAutoAllocate}>
                                     {t('serverAllocations.createFirstAllocation')}
                                 </Button>
                             ) : undefined
@@ -452,7 +450,7 @@ export default function ServerAllocationsPage() {
                                 description={
                                     <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
                                         <div className='text-muted-foreground border-border/60 bg-muted/60 flex items-center gap-2 rounded-lg border p-1 px-2 dark:border-white/5 dark:bg-black/40'>
-                                            <span className='text-xs font-bold uppercase opacity-60'>
+                                            <span className='text-xs font-medium opacity-60'>
                                                 {t('ui.server.allocations.iP')}
                                             </span>
                                             <span className='text-foreground/80 font-mono text-sm font-bold'>
@@ -461,7 +459,7 @@ export default function ServerAllocationsPage() {
                                             <IpVisibilityButton className='-mr-1' />
                                         </div>
                                         <div className='text-muted-foreground border-border/60 bg-muted/60 flex items-center gap-2 rounded-lg border p-1 px-2 dark:border-white/5 dark:bg-black/40'>
-                                            <span className='text-xs font-bold uppercase opacity-60'>
+                                            <span className='text-xs font-medium opacity-60'>
                                                 {t('ui.server.allocations.port')}
                                             </span>
                                             <span className='text-foreground/80 font-mono text-sm font-bold'>
@@ -510,13 +508,10 @@ export default function ServerAllocationsPage() {
 
                                         {!allocation.is_primary && (canUpdate || canDelete) && (
                                             <DropdownMenu>
-                                                <DropdownMenuTrigger className='bg-card/40 group-hover:bg-card/60 border-border/50 hover:bg-muted/70 flex h-12 w-12 items-center justify-center rounded-xl border transition-all outline-none'>
-                                                    <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
+                                                <DropdownMenuTrigger className='bg-card/40 group-hover:bg-card/60 border-border/50 hover:bg-muted/70 flex h-10 w-10 items-center justify-center rounded-lg border transition-all outline-none'>
+                                                    <MoreVertical className='text-muted-foreground group-hover:text-primary h-5 w-5 transition-colors' />
                                                 </DropdownMenuTrigger>
-                                                <DropdownMenuContent
-                                                    align='end'
-                                                    className='bg-card/90 border-border/40 w-56 rounded-xl p-2 backdrop-blur-xl'
-                                                >
+                                                <DropdownMenuContent align='end' className='w-56 rounded-lg p-1'>
                                                     {canUpdate && (
                                                         <DropdownMenuItem
                                                             onClick={() => {
@@ -566,8 +561,8 @@ export default function ServerAllocationsPage() {
                         <div className='space-y-6 p-6'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 shadow-inner'>
-                                        <Trash2 className='h-6 w-6 text-red-500' />
+                                    <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10'>
+                                        <Trash2 className='h-5 w-5 text-red-500' />
                                     </div>
                                     <div className='space-y-0.5'>
                                         <DialogTitle className='text-xl leading-none font-bold'>
@@ -590,19 +585,15 @@ export default function ServerAllocationsPage() {
                                 </div>
                             </div>
 
-                            <DialogFooter className=''>
-                                <Button
-                                    variant='ghost'
-                                    onClick={() => setDeleteDialogOpen(false)}
-                                    className='h-12 flex-1 rounded-xl font-bold'
-                                >
+                            <DialogFooter>
+                                <Button variant='ghost' onClick={() => setDeleteDialogOpen(false)} className='flex-1'>
                                     {t('common.cancel')}
                                 </Button>
                                 <Button
                                     variant='destructive'
                                     onClick={handleDelete}
                                     disabled={isDeleting}
-                                    className='h-12 flex-1 rounded-xl font-bold'
+                                    className='flex-1'
                                 >
                                     {isDeleting && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
                                     {t('serverAllocations.confirmDelete')}
@@ -617,8 +608,8 @@ export default function ServerAllocationsPage() {
                         <div className='space-y-6 p-6'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/20 bg-yellow-500/10 shadow-inner'>
-                                        <Star className='h-6 w-6 fill-yellow-500 text-yellow-600 dark:text-yellow-400' />
+                                    <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-yellow-500/20 bg-yellow-500/10'>
+                                        <Star className='h-5 w-5 fill-yellow-500 text-yellow-600 dark:text-yellow-400' />
                                     </div>
                                     <div className='space-y-0.5'>
                                         <DialogTitle className='text-xl leading-none font-bold'>
@@ -643,18 +634,10 @@ export default function ServerAllocationsPage() {
                             </div>
 
                             <DialogFooter>
-                                <Button
-                                    variant='ghost'
-                                    onClick={() => setPrimaryDialogOpen(false)}
-                                    className='h-12 flex-1 rounded-xl font-bold'
-                                >
+                                <Button variant='ghost' onClick={() => setPrimaryDialogOpen(false)} className='flex-1'>
                                     {t('common.cancel')}
                                 </Button>
-                                <Button
-                                    onClick={handleSetPrimary}
-                                    disabled={isSettingPrimary}
-                                    className='h-12 flex-1 rounded-xl font-bold'
-                                >
+                                <Button onClick={handleSetPrimary} disabled={isSettingPrimary} className='flex-1'>
                                     {isSettingPrimary && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
                                     {t('serverAllocations.confirmSetPrimary')}
                                 </Button>
@@ -668,8 +651,8 @@ export default function ServerAllocationsPage() {
                         <div className='space-y-6 p-6'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='bg-primary/10 border-primary/20 flex h-12 w-12 items-center justify-center rounded-xl border shadow-inner'>
-                                        <Plus className='text-primary h-6 w-6' />
+                                    <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                                        <Plus className='text-primary h-5 w-5' />
                                     </div>
                                     <div className='space-y-0.5'>
                                         <DialogTitle className='text-xl leading-none font-bold'>
@@ -727,7 +710,7 @@ export default function ServerAllocationsPage() {
                                                     <span className='font-mono text-sm font-bold tracking-tight'>
                                                         <Sensitive>{maskEndpoint(item.ip, item.port, false)}</Sensitive>
                                                     </span>
-                                                    <span className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
+                                                    <span className='text-muted-foreground text-xs font-medium'>
                                                         {item.ip_alias
                                                             ? ipMask.ipLike(item.ip_alias)
                                                             : t('ui.server.allocations.noAlias')}
@@ -745,17 +728,13 @@ export default function ServerAllocationsPage() {
                             </div>
 
                             <DialogFooter className='border-border/40 border-t pt-4'>
-                                <Button
-                                    variant='ghost'
-                                    onClick={() => setAssignDialogOpen(false)}
-                                    className='h-12 flex-1 rounded-xl font-bold'
-                                >
+                                <Button variant='ghost' onClick={() => setAssignDialogOpen(false)} className='flex-1'>
                                     {t('common.cancel')}
                                 </Button>
                                 <Button
                                     onClick={handleAssignAllocation}
                                     disabled={isAssigning || !selectedAssignId}
-                                    className='h-12 flex-1 rounded-xl font-bold'
+                                    className='flex-1'
                                 >
                                     {isAssigning && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
                                     {t('serverAllocations.assignAllocation')}

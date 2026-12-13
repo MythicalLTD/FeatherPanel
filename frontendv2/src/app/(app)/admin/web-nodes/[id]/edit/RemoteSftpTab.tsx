@@ -68,7 +68,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             </span>
                         </div>
                         {errors.remoteTimeout && (
-                            <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.remoteTimeout}</p>
+                            <p className='text-[10px] font-medium text-red-500 uppercase'>{errors.remoteTimeout}</p>
                         )}
                         <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.remote_timeout_help')}

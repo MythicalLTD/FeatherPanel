@@ -353,9 +353,6 @@ export default function ServerFirewallPage() {
         return (
             <div className='flex flex-col items-center justify-center py-24'>
                 <div className='relative'>
-                    <div className='absolute inset-0 animate-ping opacity-20'>
-                        <div className='bg-primary/20 h-16 w-16 rounded-full' />
-                    </div>
                     <div className='bg-primary/10 relative rounded-full p-4'>
                         <Loader2 className='text-primary h-8 w-8 animate-spin' />
                     </div>
@@ -401,18 +398,14 @@ export default function ServerFirewallPage() {
             />
             <WidgetRenderer widgets={getWidgets('server-firewall', 'after-header')} />
 
-            <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-blue-500/10 bg-blue-500/5 p-6 backdrop-blur-xl duration-500'>
-                <div className='relative z-10 flex items-start gap-5'>
-                    <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10'>
-                        <Info className='h-6 w-6 text-blue-500' />
+            <div className='rounded-lg border border-blue-500/30 px-3.5 py-3 text-sm'>
+                <div className='flex items-start gap-3'>
+                    <div className='mt-0.5 shrink-0'>
+                        <Info className='h-4 w-4 text-blue-500' />
                     </div>
                     <div className='space-y-1'>
-                        <h3 className='text-lg leading-none font-bold tracking-tight text-blue-500'>
-                            {t('serverFirewall.rulesInfoTitle')}
-                        </h3>
-                        <p className='text-sm leading-relaxed font-medium text-blue-500/80'>
-                            {t('serverFirewall.rulesInfoDescription')}
-                        </p>
+                        <h3 className='text-foreground font-medium'>{t('serverFirewall.rulesInfoTitle')}</h3>
+                        <p className='text-muted-foreground'>{t('serverFirewall.rulesInfoDescription')}</p>
                     </div>
                 </div>
             </div>

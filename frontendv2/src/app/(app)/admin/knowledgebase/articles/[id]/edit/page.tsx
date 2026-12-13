@@ -430,7 +430,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                 <div className='space-y-6 lg:col-span-2'>
                     <WidgetRenderer widgets={getWidgets('admin-knowledgebase-article-edit', 'before-content')} />
                     <Tabs defaultValue='content' className='w-full'>
-                        <div className='fp-surface mb-6 flex items-center justify-between rounded-xl border p-2'>
+                        <div className='fp-surface mb-6 flex items-center justify-between rounded-lg border p-2'>
                             <TabsList className='h-10 bg-transparent'>
                                 <TabsTrigger
                                     value='content'
@@ -478,7 +478,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </div>
 
                         <TabsContent value='content' className='m-0 border-none p-0 outline-none'>
-                            <div className='fp-surface space-y-4 rounded-xl border p-6'>
+                            <div className='fp-surface space-y-4 rounded-lg border p-6'>
                                 <div className='space-y-2'>
                                     <Label htmlFor='title'>{t('admin.knowledgebase.articles.form.title')}</Label>
                                     <Input
@@ -595,10 +595,10 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </TabsContent>
 
                         <TabsContent value='attachments' className='m-0 border-none p-0 outline-none'>
-                            <div className='fp-surface space-y-6 rounded-xl border p-6'>
+                            <div className='fp-surface space-y-6 rounded-lg border p-6'>
                                 <div className='flex items-center justify-between'>
                                     <div>
-                                        <h3 className='text-lg font-bold'>
+                                        <h3 className='text-lg font-semibold'>
                                             {t('admin.knowledgebase.edit.attachments.title')}
                                         </h3>
                                         <p className='text-muted-foreground text-sm'>
@@ -695,10 +695,10 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </TabsContent>
 
                         <TabsContent value='tags' className='m-0 border-none p-0 outline-none'>
-                            <div className='fp-surface space-y-6 rounded-xl border p-6'>
+                            <div className='fp-surface space-y-6 rounded-lg border p-6'>
                                 <div className='flex items-center justify-between'>
                                     <div>
-                                        <h3 className='text-lg font-bold'>
+                                        <h3 className='text-lg font-semibold'>
                                             {t('admin.knowledgebase.edit.tags.title')}
                                         </h3>
                                         <p className='text-muted-foreground text-sm'>
@@ -753,8 +753,8 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                 </div>
 
                 <div className='space-y-6'>
-                    <div className='fp-surface space-y-6 overflow-hidden rounded-xl border p-6'>
-                        <h3 className='mb-2 text-lg font-bold'>{t('common.details')}</h3>
+                    <div className='fp-surface space-y-6 overflow-hidden rounded-lg border p-6'>
+                        <h3 className='mb-2 text-lg font-semibold'>{t('common.details')}</h3>
 
                         <div className='space-y-2'>
                             <Label>{t('admin.knowledgebase.edit.form.category')}</Label>
@@ -949,7 +949,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                             placeholder={t('admin.knowledgebase.edit.tags.placeholder')}
                             value={newTags}
                             onChange={(e) => setNewTags(e.target.value)}
-                            className='focus-visible:ring-primary/20 h-12 rounded-xl'
+                            className='focus-visible:ring-primary/20 h-9 rounded-md'
                         />
                         <p className='text-muted-foreground mt-2 text-center text-xs font-medium'>
                             {t('admin.knowledgebase.edit.tags.messages.added_help')}

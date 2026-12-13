@@ -178,7 +178,7 @@ export function OnboardingTour() {
                 style={cardStyle}
             >
                 <div className='flex items-start gap-3'>
-                    <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
+                    <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
                         <step.icon className='h-5 w-5' />
                     </div>
                     <div className='min-w-0 flex-1'>

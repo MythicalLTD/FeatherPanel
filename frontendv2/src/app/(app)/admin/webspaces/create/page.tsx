@@ -519,7 +519,7 @@ export default function CreateWebSpacePage() {
     };
 
     return (
-        <div className='mx-auto max-w-5xl pb-20'>
+        <div className='max-w-5xl pb-20'>
             <PageHeader
                 title={t('admin.webSpaces.form.create_title')}
                 description={t('admin.webSpaces.form.create_description')}
@@ -541,7 +541,7 @@ export default function CreateWebSpacePage() {
                 </div>
             )}
 
-            <div className='fp-surface mt-8 mb-12 rounded-xl border p-6'>
+            <div className='fp-surface mt-6 mb-6 rounded-lg border px-4 py-3.5'>
                 <StepIndicator steps={wizardSteps} currentStep={currentStep} onStepClick={setCurrentStep} />
                 {loadingOptions && (
                     <p className='text-muted-foreground mt-4 flex items-center gap-2 text-sm'>
@@ -904,7 +904,7 @@ export default function CreateWebSpacePage() {
                 )}
             </div>
 
-            <div className='fp-surface mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 sm:p-6'>
+            <div className='fp-surface mt-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 sm:p-6'>
                 <Button
                     type='button'
                     variant='outline'

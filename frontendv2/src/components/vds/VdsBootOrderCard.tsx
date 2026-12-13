@@ -166,7 +166,7 @@ export function VdsBootOrderCard({ vmId, canEdit, refreshKey = 0 }: VdsBootOrder
                                             onCheckedChange={(v) => toggle(d.id, v)}
                                             aria-label={t('vds.boot.order.enable')}
                                         />
-                                        <span className='bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-lg'>
+                                        <span className='fp-icon-tile flex h-8 w-8 shrink-0 items-center justify-center rounded-lg'>
                                             <Icon className='h-4 w-4' />
                                         </span>
                                         <div className='min-w-0 flex-1'>

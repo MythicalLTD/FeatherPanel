@@ -542,17 +542,24 @@ export default function UsersPage() {
                 description={t('admin.users.subtitle')}
                 icon={UsersIcon}
                 actions={
-                    <div className='flex flex-wrap gap-2'>
-                        <Button variant='outline' onClick={handleClearAllDevices} loading={clearingAllDevices}>
-                            <Trash2 className='mr-2 h-4 w-4' />
-                            {t('admin.users.clear_all_devices')}
-                        </Button>
-                        {canManageUsers && (
-                            <Button variant='destructive' onClick={() => setAltResetOpen(true)}>
-                                <Trash2 className='mr-2 h-4 w-4' />
-                                {t('admin.users.reset_alt_detection')}
-                            </Button>
-                        )}
+                    <div className='flex items-center gap-1.5'>
+                        <RowActionsMenu
+                            items={[
+                                {
+                                    label: t('admin.users.clear_all_devices'),
+                                    icon: Trash2,
+                                    disabled: clearingAllDevices,
+                                    onClick: handleClearAllDevices,
+                                },
+                                {
+                                    label: t('admin.users.reset_alt_detection'),
+                                    icon: Trash2,
+                                    destructive: true,
+                                    hidden: !canManageUsers,
+                                    onClick: () => setAltResetOpen(true),
+                                },
+                            ]}
+                        />
                         <Button onClick={() => router.push('/admin/users/create')}>
                             <UserPlus className='mr-2 h-4 w-4' />
                             {t('admin.users.create.title')}
@@ -572,7 +579,7 @@ export default function UsersPage() {
                 <div className='grid w-full grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5'>
                     <Input
                         placeholder={t('admin.users.filters.ip_placeholder')}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full rounded-md'
                         value={ipFilter}
                         onChange={(e) => patchFilters({ ipFilter: e.target.value })}
                     />
@@ -582,7 +589,7 @@ export default function UsersPage() {
                             onChange={(e) => {
                                 patchFilters({ roleFilter: e.target.value, page: 1 });
                             }}
-                            className='h-11 w-full rounded-xl'
+                            className='h-9 w-full rounded-md'
                         >
                             <option value=''>{t('admin.users.filters.all_roles')}</option>
                             {availableRoles.map((role) => (
@@ -597,7 +604,7 @@ export default function UsersPage() {
                         onChange={(e) => {
                             patchFilters({ bannedFilter: e.target.value, page: 1 });
                         }}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full rounded-md'
                     >
                         <option value=''>{t('admin.users.filters.any_status')}</option>
                         <option value='false'>{t('admin.users.filters.status_active')}</option>
@@ -611,7 +618,7 @@ export default function UsersPage() {
                                 page: 1,
                             });
                         }}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full rounded-md'
                     >
                         <option value=''>{t('admin.users.filters.any_email_status')}</option>
                         <option value='true'>{t('admin.users.filters.email_verified')}</option>
@@ -627,7 +634,7 @@ export default function UsersPage() {
                                 ];
                                 patchFilters({ sortBy: field, sortOrder: order, page: 1 });
                             }}
-                            className='h-11 w-full rounded-xl'
+                            className='h-9 w-full rounded-md'
                         >
                             <option value='created_at-DESC'>{t('admin.users.sort.created_desc')}</option>
                             <option value='created_at-ASC'>{t('admin.users.sort.created_asc')}</option>

@@ -143,9 +143,8 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
 
             <div
                 className={cn(
-                    'fp-surface flex flex-wrap items-center gap-3 rounded-xl border p-3 sm:gap-4 sm:p-4',
-                    isPublicKnowledgebasePage &&
-                        'border-border/60 from-card via-card/90 to-primary/5 bg-linear-to-b shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)]',
+                    'fp-surface flex flex-wrap items-center gap-3 rounded-lg border p-3 sm:gap-4 sm:p-4',
+                    isPublicKnowledgebasePage && 'fp-surface',
                 )}
             >
                 <div className='flex min-w-0 flex-1 items-center gap-3'>
@@ -169,7 +168,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'after-header')} />
 
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'before-article-content')} />
-            <div className='fp-surface text-card-foreground overflow-hidden rounded-xl border'>
+            <div className='fp-surface text-card-foreground overflow-hidden rounded-lg border'>
                 <div className='p-6 sm:p-8'>
                     {/* Use semantic colors only prose-blue + dark:prose-invert can yield light headings on light cards */}
                     <div
@@ -205,9 +204,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
                                     <h5 className='text-foreground mt-5 mb-1.5 text-base font-semibold'>{children}</h5>
                                 ),
                                 h6: ({ children }) => (
-                                    <h6 className='text-muted-foreground mt-4 mb-1 text-sm font-semibold tracking-wide uppercase'>
-                                        {children}
-                                    </h6>
+                                    <h6 className='text-muted-foreground mt-4 mb-1 text-sm font-medium'>{children}</h6>
                                 ),
                                 ul: ({ children }) => (
                                     <ul className='text-muted-foreground marker:text-primary my-4 list-disc space-y-1.5 pl-6'>
@@ -335,10 +332,10 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
                                 <a
                                     key={attachment.id}
                                     href={attachment.url}
-                                    className='fp-surface fp-surface-interactive group flex items-center justify-between rounded-xl border p-4 transition-all'
+                                    className='fp-surface fp-surface-interactive group flex items-center justify-between rounded-lg border p-4 transition-all'
                                 >
                                     <div className='flex min-w-0 items-center gap-4'>
-                                        <div className='bg-primary/5 text-primary rounded-lg p-3 transition-transform group-hover:scale-110'>
+                                        <div className='bg-primary/5 text-primary rounded-lg p-3 transition-transform'>
                                             <FileText className='h-6 w-6' />
                                         </div>
                                         <div className='min-w-0'>

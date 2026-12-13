@@ -946,7 +946,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
             <WebSpacePageTips page='files' />
 
             <div className='flex flex-col gap-4'>
-                <div className='fp-surface flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='fp-surface flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'>
                     <FileBreadcrumbs
                         currentDirectory={currentDirectory || '/'}
                         onNavigate={navigate}
@@ -1035,7 +1035,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                     <div className='mb-2 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
                         {uploadBatches.flatMap(({ items }) =>
                             items.map((item) => (
-                                <div key={item.id} className='fp-surface rounded-xl border p-4'>
+                                <div key={item.id} className='fp-surface rounded-lg border p-4'>
                                     <div className='mb-2 flex items-center justify-between gap-2'>
                                         <div className='flex min-w-0 items-center gap-2'>
                                             {item.status === 'done' && (
@@ -1106,7 +1106,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                         item.status === 'pending' ||
                                         item.status === 'paused') && (
                                         <div className='space-y-1.5'>
-                                            <div className='text-muted-foreground flex justify-between text-[10px] font-bold tracking-tighter uppercase'>
+                                            <div className='text-muted-foreground flex justify-between text-[10px] font-medium tracking-tighter uppercase'>
                                                 <span>
                                                     {item.status === 'paused'
                                                         ? t('files.upload.paused')
@@ -1116,7 +1116,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                             </div>
                                             <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                                 <div
-                                                    className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-300'
+                                                    className='bg-primary h-full transition-all duration-300'
                                                     style={{ width: `${item.progress}%` }}
                                                 />
                                             </div>
@@ -1154,7 +1154,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                 {pullProgressEnabled && activePulls.length > 0 && (
                     <div className='mb-2 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
                         {activePulls.map((pull) => (
-                            <div key={pull.Identifier} className='fp-surface rounded-xl border p-4'>
+                            <div key={pull.Identifier} className='fp-surface rounded-lg border p-4'>
                                 <div className='mb-2 flex items-center justify-between gap-2'>
                                     <span className='truncate text-sm font-medium'>
                                         {t('files.messages.task_id', { id: pull.Identifier.slice(0, 8) })}...
@@ -1169,13 +1169,13 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                     </Button>
                                 </div>
                                 <div className='space-y-1.5'>
-                                    <div className='text-muted-foreground flex justify-between text-[10px] font-bold tracking-tighter uppercase'>
+                                    <div className='text-muted-foreground flex justify-between text-[10px] font-medium tracking-tighter uppercase'>
                                         <span>{t('files.toolbar.pull')}</span>
                                         <span className='text-primary'>{pull.Progress}%</span>
                                     </div>
                                     <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                         <div
-                                            className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-500'
+                                            className='bg-primary h-full transition-all duration-500'
                                             style={{ width: `${pull.Progress}%` }}
                                         />
                                     </div>

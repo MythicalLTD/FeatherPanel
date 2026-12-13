@@ -219,8 +219,8 @@ export function ServerGroupsDialog({ open, onClose, groups, onGroupsChange, t }:
             <div className='space-y-5 p-2' data-testid='server-groups-dialog'>
                 <DialogHeader>
                     <div className='flex items-center gap-4'>
-                        <div className='border-primary/20 bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl border'>
-                            <Layers className='text-primary h-6 w-6' />
+                        <div className='border-primary/20 bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                            <Layers className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
                             <DialogTitle className='text-xl leading-none font-bold'>

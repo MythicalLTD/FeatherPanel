@@ -255,9 +255,9 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                         </div>
 
                         {options.includeLogs && (
-                            <div className='bg-muted/30 border-border/50 animate-in fade-in slide-in-from-top-1 space-y-4 rounded-xl border p-6'>
+                            <div className='bg-muted/30 border-border/50 space-y-4 rounded-xl border p-6'>
                                 <div>
-                                    <Label className='text-muted-foreground mb-2 block text-xs font-bold tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground mb-2 block text-xs font-medium'>
                                         {t('admin.node.view.diagnostics.log_lines')}
                                     </Label>
                                     <Input
@@ -276,9 +276,9 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                         )}
 
                         {options.format === 'url' && (
-                            <div className='bg-muted/30 border-border/50 animate-in fade-in slide-in-from-top-1 space-y-4 rounded-xl border p-6'>
+                            <div className='bg-muted/30 border-border/50 space-y-4 rounded-xl border p-6'>
                                 <div>
-                                    <Label className='text-muted-foreground mb-2 block text-xs font-bold tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground mb-2 block text-xs font-medium'>
                                         {t('admin.node.view.diagnostics.custom_url')}
                                     </Label>
                                     <Input
@@ -297,7 +297,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                     </div>
 
                     <div className='border-border/50 border-t pt-6'>
-                        <Button className='h-12 w-full text-sm font-bold' loading={loading} onClick={handleGenerate}>
+                        <Button className='w-full' loading={loading} onClick={handleGenerate}>
                             {!loading && <FileText className='mr-2 h-4 w-4' />}
                             {t('admin.node.view.diagnostics.generate')}
                         </Button>
@@ -326,7 +326,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                         {systemLogs && (
                             <div className='space-y-3'>
                                 <div className='flex items-center justify-between'>
-                                    <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground text-xs font-medium'>
                                         {t('admin.node.view.diagnostics.system_logs_output')}
                                     </Label>
                                     <Button
@@ -364,7 +364,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                     <div className='space-y-6'>
                         {result.format === 'url' && result.url ? (
                             <div className='space-y-4'>
-                                <div className='fp-surface flex items-center gap-3 rounded-xl border p-4'>
+                                <div className='fp-surface flex items-center gap-3 rounded-lg border p-4'>
                                     <CheckCircle2 className='h-5 w-5 text-green-500' />
                                     <p className='text-sm font-bold text-green-500'>
                                         {t('admin.node.view.diagnostics.upload_success')}
@@ -385,7 +385,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                         ) : result.format === 'text' && result.content ? (
                             <div className='space-y-3'>
                                 <div className='flex items-center justify-between'>
-                                    <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground text-xs font-medium'>
                                         {t('admin.node.view.diagnostics.raw_data')}
                                     </Label>
                                     <Button variant='ghost' size='sm' onClick={() => copyToClipboard(result.content!)}>
@@ -405,7 +405,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
             {error && (
                 <div className='bg-destructive/10 border-destructive/20 animate-in fade-in zoom-in-95 rounded-xl border p-6 text-center'>
                     <AlertTriangle className='text-destructive mx-auto mb-4 h-8 w-8' />
-                    <h3 className='text-destructive mb-2 text-lg font-bold'>
+                    <h3 className='text-destructive mb-2 text-lg font-semibold'>
                         {t('admin.node.view.diagnostics.generate_failed')}
                     </h3>
                     <p className='text-muted-foreground text-sm'>{error}</p>

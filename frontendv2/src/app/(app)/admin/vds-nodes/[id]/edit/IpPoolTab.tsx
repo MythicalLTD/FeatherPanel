@@ -390,7 +390,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                             />
                         </div>
                         <select
-                            className='border-border/50 bg-background h-11 rounded-xl border px-3 text-sm'
+                            className='border-border/50 bg-background h-9 rounded-md border px-3 text-sm'
                             value={filterScope}
                             onChange={(e) => setFilterScope(e.target.value as 'all' | 'public' | 'private')}
                             aria-label={t('admin.vdsNodes.ips.col_scope')}
@@ -400,7 +400,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                             <option value='private'>{t('admin.vdsNodes.ips.scope_private')}</option>
                         </select>
                         <select
-                            className='border-border/50 bg-background h-11 rounded-xl border px-3 text-sm'
+                            className='border-border/50 bg-background h-9 rounded-md border px-3 text-sm'
                             value={filterMode}
                             onChange={(e) => setFilterMode(e.target.value as 'all' | 'static' | 'dhcp')}
                             aria-label={t('admin.vdsNodes.ips.col_mode')}
@@ -410,7 +410,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                             <option value='dhcp'>{t('admin.vdsNodes.ips.mode_dhcp')}</option>
                         </select>
                         <select
-                            className='border-border/50 bg-background h-11 rounded-xl border px-3 text-sm'
+                            className='border-border/50 bg-background h-9 rounded-md border px-3 text-sm'
                             value={filterPve}
                             onChange={(e) => setFilterPve(e.target.value)}
                             aria-label={t('admin.vdsNodes.ips.col_pve_node')}
@@ -491,7 +491,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                                                     </span>
                                                     {ip.is_primary === 'true' && (
                                                         <span
-                                                            className='rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-600 uppercase dark:text-amber-400'
+                                                            className='text-foreground rounded-full border border-amber-500/30 bg-amber-500/[0.04] px-2 py-0.5 text-xs font-bold uppercase [&_svg]:text-amber-500'
                                                             title={t('admin.vdsNodes.ips.primary_proxmox_help')}
                                                         >
                                                             {t('admin.vdsNodes.ips.primary_badge')}
@@ -750,7 +750,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                         <div className='space-y-2'>
                             <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_scope')}</Label>
                             <select
-                                className='border-border/50 bg-background h-11 w-full rounded-xl border px-3 text-sm'
+                                className='border-border/50 bg-background h-9 w-full rounded-md border px-3 text-sm'
                                 value={createForm.address_scope}
                                 onChange={(e) =>
                                     setCreateForm((p) => ({
@@ -766,7 +766,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                         <div className='space-y-2'>
                             <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_mode')}</Label>
                             <select
-                                className='border-border/50 bg-background h-11 w-full rounded-xl border px-3 text-sm'
+                                className='border-border/50 bg-background h-9 w-full rounded-md border px-3 text-sm'
                                 value={createForm.assignment_mode}
                                 onChange={(e) =>
                                     setCreateForm((p) => ({
@@ -782,7 +782,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                         <div className='space-y-2'>
                             <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_pve_node')}</Label>
                             <select
-                                className='border-border/50 bg-background h-11 w-full rounded-xl border px-3 text-sm'
+                                className='border-border/50 bg-background h-9 w-full rounded-md border px-3 text-sm'
                                 value={createForm.pve_node}
                                 onChange={(e) => setCreateForm((p) => ({ ...p, pve_node: e.target.value }))}
                             >
@@ -868,7 +868,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                         <div className='space-y-2'>
                             <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_scope')}</Label>
                             <select
-                                className='border-border/50 bg-background h-11 w-full rounded-xl border px-3 text-sm'
+                                className='border-border/50 bg-background h-9 w-full rounded-md border px-3 text-sm'
                                 value={editForm.address_scope}
                                 onChange={(e) =>
                                     setEditForm((p) => ({
@@ -884,7 +884,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                         <div className='space-y-2'>
                             <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_mode')}</Label>
                             <select
-                                className='border-border/50 bg-background h-11 w-full rounded-xl border px-3 text-sm'
+                                className='border-border/50 bg-background h-9 w-full rounded-md border px-3 text-sm'
                                 value={editForm.assignment_mode}
                                 onChange={(e) =>
                                     setEditForm((p) => ({
@@ -900,7 +900,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                         <div className='space-y-2'>
                             <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_pve_node')}</Label>
                             <select
-                                className='border-border/50 bg-background h-11 w-full rounded-xl border px-3 text-sm'
+                                className='border-border/50 bg-background h-9 w-full rounded-md border px-3 text-sm'
                                 value={editForm.pve_node}
                                 onChange={(e) => setEditForm((p) => ({ ...p, pve_node: e.target.value }))}
                             >

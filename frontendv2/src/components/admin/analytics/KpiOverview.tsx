@@ -77,7 +77,7 @@ export function Panel({
     children: ReactNode;
 }) {
     return (
-        <section className={cn('fp-surface flex min-w-0 flex-col rounded-xl border p-4 sm:p-5', className)}>
+        <section className={cn('fp-surface flex min-w-0 flex-col rounded-lg border p-4 sm:p-5', className)}>
             <div className='mb-4 flex flex-wrap items-start justify-between gap-2'>
                 <div className='min-w-0'>
                     <h2 className='text-sm font-semibold sm:text-base'>{title}</h2>
@@ -200,7 +200,7 @@ export function KpiCard({
             )}
         </>
     );
-    const className = 'fp-surface flex min-w-0 flex-col rounded-xl border p-3 sm:p-4';
+    const className = 'fp-surface flex min-w-0 flex-col rounded-lg border p-3 sm:p-4';
     if (href) {
         return (
             <Link href={href} className={cn(className, 'fp-surface-interactive')}>

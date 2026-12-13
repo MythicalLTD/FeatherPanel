@@ -33,8 +33,9 @@ import { Select } from '@/components/ui/select-native';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import axios from 'axios';
-import { MessageSquare, Settings as SettingsIcon, Sparkles, Zap, Save, AlertCircle, RefreshCw } from 'lucide-react';
+import { MessageSquare, Settings as SettingsIcon, Sparkles, Zap, Save, RefreshCw } from 'lucide-react';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 export default function FeatherAiAgentPage() {
     const { t } = useTranslation();
@@ -238,7 +239,7 @@ export default function FeatherAiAgentPage() {
                                 <div className='bg-primary/10 rounded-lg p-2'>
                                     <SettingsIcon className='text-primary h-5 w-5' />
                                 </div>
-                                <h3 className='text-xl font-bold'>
+                                <h3 className='text-xl font-semibold'>
                                     {t('admin.featherai_agent.config.general_settings')}
                                 </h3>
                             </div>
@@ -588,7 +589,7 @@ export default function FeatherAiAgentPage() {
                                         <div className='bg-primary/10 rounded-lg p-2'>
                                             <Zap className='text-primary h-5 w-5' />
                                         </div>
-                                        <h3 className='text-xl font-bold'>
+                                        <h3 className='text-xl font-semibold'>
                                             {t('admin.featherai_agent.config.system_prompt_core')}
                                         </h3>
                                     </div>
@@ -628,7 +629,7 @@ export default function FeatherAiAgentPage() {
                                     <div className='bg-primary/10 rounded-lg p-2'>
                                         <MessageSquare className='text-primary h-5 w-5' />
                                     </div>
-                                    <h3 className='text-xl font-bold'>
+                                    <h3 className='text-xl font-semibold'>
                                         {t('admin.featherai_agent.config.custom_prompts')}
                                     </h3>
                                 </div>
@@ -675,30 +676,23 @@ export default function FeatherAiAgentPage() {
                             </div>
                         </div>
 
-                        <div className='flex items-center justify-end gap-3 border-t pt-8'>
-                            <Button variant='outline' className='h-12 px-8' onClick={resetSettings}>
+                        <div className='flex items-center justify-end gap-2 border-t pt-5'>
+                            <Button variant='outline' onClick={resetSettings}>
                                 {t('ui.admin.featherpanelAiAgent.reset')}
                             </Button>
-                            <Button type='submit' size='lg' className='h-12 gap-2 px-8' disabled={saving}>
+                            <Button type='submit' className='gap-2' disabled={saving}>
                                 {saving ? <RefreshCw className='h-4 w-4 animate-spin' /> : <Save className='h-4 w-4' />}
                                 {saving ? t('common.saving') : t('common.saveChanges')}
                             </Button>
                         </div>
                     </form>
                 ) : (
-                    <div className='flex flex-col items-center justify-center space-y-4 py-16 text-center'>
-                        <AlertCircle className='text-destructive h-12 w-12' />
-                        <div className='space-y-1'>
-                            <h3 className='text-lg font-semibold'>{t('admin.featherai_agent.config.load_failed')}</h3>
-                            <p className='text-muted-foreground text-sm'>
-                                {t('admin.featherai_agent.config.load_failed_description')}
-                            </p>
-                        </div>
-                        <Button onClick={fetchChatbotSettings} variant='outline' className='mt-4'>
-                            <RefreshCw className='mr-2 h-4 w-4' />
-                            {t('ui.admin.featherpanelAiAgent.tryAgain')}
-                        </Button>
-                    </div>
+                    <ErrorState
+                        title={t('admin.featherai_agent.config.load_failed')}
+                        message={t('admin.featherai_agent.config.load_failed_description')}
+                        onRetry={fetchChatbotSettings}
+                        retryLabel={t('ui.admin.featherpanelAiAgent.tryAgain')}
+                    />
                 )}
             </PageCard>
 

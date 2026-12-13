@@ -128,7 +128,7 @@ export function AllocationsTab({
                         <div
                             role='button'
                             tabIndex={0}
-                            className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                            className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                             onClick={() => openAllocationModal('primary')}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' || e.key === ' ') {
@@ -156,7 +156,12 @@ export function AllocationsTab({
                                 </span>
                             )}
                         </div>
-                        <Button type='button' size='icon' onClick={() => openAllocationModal('primary')}>
+                        <Button
+                            variant='outline'
+                            type='button'
+                            size='icon'
+                            onClick={() => openAllocationModal('primary')}
+                        >
                             <Search className='h-4 w-4' />
                         </Button>
                     </div>

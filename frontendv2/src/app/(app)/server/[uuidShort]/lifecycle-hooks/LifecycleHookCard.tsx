@@ -67,12 +67,10 @@ export function LifecycleHookCard({
                 }
             }}
             className={cn(
-                'group flex w-full cursor-pointer flex-col rounded-xl border p-4 text-left transition-all sm:p-5',
-                'bg-card/40 hover:bg-card/60 backdrop-blur-sm',
+                'group flex w-full cursor-pointer flex-col rounded-lg border p-4 text-left transition-colors',
+                'fp-surface hover:bg-foreground/[0.02]',
                 'focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-                isSelected
-                    ? 'border-primary/50 ring-primary/30 shadow-primary/5 shadow-lg ring-1'
-                    : 'border-border/30 hover:border-primary/25',
+                isSelected ? 'border-primary/50 ring-primary/30 ring-1' : 'hover:border-foreground/20',
             )}
         >
             <div className='flex items-start gap-3 sm:gap-4'>

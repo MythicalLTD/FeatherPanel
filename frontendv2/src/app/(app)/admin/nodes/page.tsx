@@ -114,7 +114,7 @@ function NodeHealth({ node, health, daemon }: { node: Node; health: string; daem
             <StatusDot tone={tone}>{t(`admin.node.health.${health}`)}</StatusDot>
             {daemon ? <DaemonHealthBadge status={daemon.status} failingChecks={daemon.failing_checks} /> : null}
             {node.maintenance_mode ? (
-                <span className='rounded-md border border-yellow-500/25 bg-yellow-500/10 px-1.5 py-0.5 text-[11px] font-medium text-yellow-600 dark:text-yellow-400'>
+                <span className='text-foreground rounded-md border border-yellow-500/25 bg-yellow-500/[0.04] px-1.5 py-0.5 text-[11px] font-medium [&_svg]:text-yellow-500'>
                     {t('ui.admin.nodes.maintenance')}
                 </span>
             ) : null}

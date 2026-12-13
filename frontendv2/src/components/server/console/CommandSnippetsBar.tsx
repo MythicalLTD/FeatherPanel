@@ -157,7 +157,7 @@ export function CommandSnippetsBar({ spellUuid, canRun, onRun }: CommandSnippets
 
     return (
         <div
-            className='fp-surface-inset flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2'
+            className='fp-surface-inset flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2'
             data-testid='command-snippets-bar'
         >
             <span className='text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs font-semibold'>

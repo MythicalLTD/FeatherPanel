@@ -277,7 +277,7 @@ export default function TicketCategoriesPage() {
                                                 unoptimized
                                             />
                                         ) : (
-                                            <div className='bg-primary/10 text-primary flex h-8 w-8 items-center justify-center rounded-lg'>
+                                            <div className='fp-icon-tile flex h-8 w-8 items-center justify-center rounded-lg'>
                                                 <TicketIcon className='h-4 w-4' />
                                             </div>
                                         )}

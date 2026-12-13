@@ -324,7 +324,7 @@ export function DashboardCustomizeSheet({
 
                     {inactive.length > 0 && (
                         <div className='space-y-1.5 pt-2'>
-                            <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('dashboard.customize.add_widgets')}
                             </p>
                             <ul className='space-y-1.5'>

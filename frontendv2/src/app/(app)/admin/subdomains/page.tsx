@@ -445,7 +445,7 @@ export default function AdminSubdomainsPage() {
     };
 
     return (
-        <div className='animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-500'>
+        <div className='space-y-6 duration-500'>
             <WidgetRenderer widgets={getWidgets('admin-subdomains', 'top-of-page')} />
             <PageHeader
                 title={t('admin.subdomains.title')}
@@ -460,7 +460,7 @@ export default function AdminSubdomainsPage() {
             />
 
             {!userSubdomainsEnabled && (
-                <Alert className='border-destructive/35 bg-destructive/[0.07] dark:bg-destructive/10 rounded-xl shadow-md'>
+                <Alert variant='warning'>
                     <AlertCircle className='text-destructive h-5 w-5 shrink-0' />
                     <AlertTitle className='text-foreground text-base font-bold tracking-tight'>
                         {t('admin.subdomains.featureDisabledAlertTitle')}
@@ -557,7 +557,7 @@ export default function AdminSubdomainsPage() {
                 </Alert>
             )}
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row'>
+            <div className='fp-surface flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -774,7 +774,7 @@ export default function AdminSubdomainsPage() {
                             </ol>
                             <Alert className='bg-primary/5 border-primary/10'>
                                 <AlertCircle className='h-4 w-4' />
-                                <AlertTitle className='text-xs font-bold tracking-wider uppercase'>
+                                <AlertTitle className='text-xs font-medium'>
                                     {t('admin.subdomains.tutorialProTip')}
                                 </AlertTitle>
                                 <AlertDescription className='text-xs'>
@@ -790,19 +790,19 @@ export default function AdminSubdomainsPage() {
                         <div className='text-muted-foreground space-y-4 text-sm leading-relaxed'>
                             <div className='flex gap-3'>
                                 <div className='bg-primary/10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full'>
-                                    <span className='text-primary text-[10px] font-bold'>1</span>
+                                    <span className='text-primary text-[10px] font-medium'>1</span>
                                 </div>
                                 <p>{t('admin.subdomains.dialogHelpSteps.domain')}</p>
                             </div>
                             <div className='flex gap-3'>
                                 <div className='bg-primary/10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full'>
-                                    <span className='text-primary text-[10px] font-bold'>2</span>
+                                    <span className='text-primary text-[10px] font-medium'>2</span>
                                 </div>
                                 <p>{t('admin.subdomains.dialogHelpSteps.spell')}</p>
                             </div>
                             <div className='flex gap-3'>
                                 <div className='bg-primary/10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full'>
-                                    <span className='text-primary text-[10px] font-bold'>3</span>
+                                    <span className='text-primary text-[10px] font-medium'>3</span>
                                 </div>
                                 <p>{t('admin.subdomains.dialogHelpSteps.protocol')}</p>
                             </div>
@@ -875,7 +875,7 @@ export default function AdminSubdomainsPage() {
 
                             <div className='bg-border/50 h-px' />
 
-                            <div className='fp-surface space-y-4 rounded-xl border border-[var(--fp-surface-border)] p-6'>
+                            <div className='fp-surface space-y-4 rounded-lg border border-[var(--fp-surface-border)] p-6'>
                                 <div className='flex items-center justify-between'>
                                     <Label className='text-foreground/80 flex items-center gap-2 font-semibold'>
                                         <Cloud className='text-primary h-4 w-4' />
@@ -884,7 +884,7 @@ export default function AdminSubdomainsPage() {
                                     <Switch checked={zoneOverrideEnabled} onCheckedChange={setZoneOverrideEnabled} />
                                 </div>
                                 {zoneOverrideEnabled && (
-                                    <div className='animate-in fade-in slide-in-from-top-2 space-y-2 duration-300'>
+                                    <div className='space-y-2 duration-300'>
                                         <Input
                                             value={domainForm.cloudflare_zone_id}
                                             onChange={(e) =>
@@ -901,7 +901,7 @@ export default function AdminSubdomainsPage() {
                             <div className='space-y-6'>
                                 <div className='flex items-center justify-between px-1'>
                                     <div className='space-y-0.5'>
-                                        <Label className='text-primary flex items-center gap-2 text-xs font-bold tracking-wider uppercase'>
+                                        <Label className='text-muted-foreground flex items-center gap-2 text-xs font-medium'>
                                             <Zap className='h-3 w-3' />
                                             {t('admin.subdomains.mappingsTitle')}
                                         </Label>
@@ -925,7 +925,7 @@ export default function AdminSubdomainsPage() {
                                     {domainForm.spells.map((mapping, idx) => (
                                         <div
                                             key={idx}
-                                            className='group/mapping rounded-xl border border-[var(--fp-surface-border)] bg-white/2 p-6 transition-all hover:border-[var(--fp-surface-border)] hover:bg-white/4'
+                                            className='group/mapping rounded-lg border border-[var(--fp-surface-border)] bg-white/2 p-6 transition-all hover:border-[var(--fp-surface-border)] hover:bg-white/4'
                                         >
                                             <div className='mb-6 flex items-start justify-between gap-4'>
                                                 <div className='flex-1'>
@@ -1013,7 +1013,7 @@ export default function AdminSubdomainsPage() {
                                         </div>
                                     ))}
                                     {domainForm.spells.length === 0 && (
-                                        <div className='rounded-xl border border-dashed border-[var(--fp-surface-border)] bg-white/1 py-12 text-center'>
+                                        <div className='rounded-lg border border-dashed border-[var(--fp-surface-border)] bg-white/1 py-12 text-center'>
                                             <Zap className='text-muted-foreground/20 mx-auto mb-3 h-8 w-8' />
                                             <p className='text-muted-foreground/40 text-sm'>
                                                 {t('admin.subdomains.spellRequired')}

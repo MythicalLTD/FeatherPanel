@@ -301,8 +301,8 @@ export default function WebSpaceActivitiesPage() {
                                 }
                                 actions={
                                     <DropdownMenu>
-                                        <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                            <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
+                                        <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg transition-colors outline-none'>
+                                            <MoreVertical className='text-muted-foreground group-hover:text-primary h-5 w-5 transition-colors' />
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent
                                             align='end'
@@ -328,7 +328,7 @@ export default function WebSpaceActivitiesPage() {
 
                 {pagination.last_page > 1 && (
                     <div className='border-border/40 flex items-center justify-between border-t px-6 py-8'>
-                        <p className='text-sm font-bold tracking-widest uppercase opacity-40'>
+                        <p className='text-sm font-medium opacity-40'>
                             {t('serverActivities.pagination.showing', {
                                 from: String(pagination.from || (page - 1) * pagination.per_page + 1),
                                 to: String(pagination.to || Math.min(page * pagination.per_page, pagination.total)),

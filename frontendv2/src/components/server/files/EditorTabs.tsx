@@ -143,7 +143,7 @@ export function EditorTabs({
 
     return (
         <div
-            className='fp-surface no-scrollbar flex items-stretch gap-1 overflow-x-auto rounded-xl border p-1'
+            className='fp-surface no-scrollbar flex items-stretch gap-1 overflow-x-auto rounded-lg border p-1'
             role='tablist'
         >
             {tabs.map((tab) => {

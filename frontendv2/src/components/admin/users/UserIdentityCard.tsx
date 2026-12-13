@@ -57,7 +57,7 @@ export function UserIdentityCard({
     const pendingDeletion = Boolean(user.deletion_scheduled_at || user.deletion_requested_at);
 
     return (
-        <div className='fp-surface space-y-3 rounded-xl border p-3 sm:p-4'>
+        <div className='fp-surface space-y-3 rounded-lg border p-3 sm:p-4'>
             <div className='flex flex-wrap items-start gap-x-4 gap-y-3'>
                 <Avatar className='ring-background h-14 w-14 shrink-0 shadow-md ring-2'>
                     <AvatarImage src={user.avatar} alt={user.username} />

@@ -182,7 +182,7 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
             <DialogContent className='sm:max-w-md'>
                 <DialogHeader>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
+                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-xl border'>
                             <Share2 className='h-5 w-5' />
                         </div>
                         <div>
@@ -197,7 +197,7 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
                 {!result ? (
                     <div className='flex flex-col gap-4 py-4'>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
+                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
                                 {t('files.dialogs.share.ttl_label')}
                             </label>
                             <Select
@@ -211,7 +211,7 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
                             </Select>
                         </div>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
+                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
                                 {t('files.dialogs.share.password_label')}
                             </label>
                             <Input
@@ -224,7 +224,7 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
                             />
                         </div>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
+                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
                                 {t('files.dialogs.share.delete_key_label')}
                             </label>
                             <Input
@@ -240,7 +240,7 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
                     <div className='flex flex-col gap-4 py-4'>
                         <p className='text-muted-foreground text-sm'>{t('files.dialogs.share.result_hint')}</p>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
+                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
                                 {t('files.dialogs.share.url_label')}
                             </label>
                             <div className='flex gap-2'>
@@ -261,7 +261,7 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
+                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
                                 {t('files.dialogs.share.delete_key_result_label')}
                             </label>
                             <div className='flex gap-2'>

@@ -430,7 +430,7 @@ export function StarRatingInput({
                         aria-label={starLabel ? starLabel(n) : `${n} star${n === 1 ? '' : 's'}`}
                         disabled={disabled}
                         className={cn(
-                            'rounded-md p-0.5 transition-transform hover:scale-110 disabled:opacity-50',
+                            'rounded-md p-0.5 transition-transform disabled:opacity-50',
                             'focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none',
                         )}
                         onMouseEnter={() => setHover(n)}

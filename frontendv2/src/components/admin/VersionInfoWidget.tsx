@@ -265,7 +265,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
 
                 {version?.current_listed_on_update_server === false && Boolean(current?.version) ? (
                     <div
-                        className='flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 text-amber-600 md:rounded-xl md:p-4 dark:text-amber-400'
+                        className='text-foreground flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 md:rounded-xl md:p-4 [&_svg]:text-amber-500'
                         role='status'
                     >
                         <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0' aria-hidden />
@@ -284,20 +284,20 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                             {loading ? t('common.loading') : t('admin.system_health.status.unavailable')}
                         </p>
                     ) : !showUpdateSection ? (
-                        <div className='flex items-center justify-between gap-3 rounded-lg bg-emerald-500/5 p-3 text-emerald-700 dark:text-emerald-400'>
-                            <div className='flex items-center gap-3'>
-                                <CheckCircle2 className='h-5 w-5' />
-                                <p className='text-sm font-bold'>{t('admin.version.up_to_date')}</p>
+                        <div className='flex items-center justify-between gap-3 rounded-lg border px-3 py-2'>
+                            <div className='flex items-center gap-2'>
+                                <CheckCircle2 className='h-4 w-4 text-emerald-500' />
+                                <p className='text-sm'>{t('admin.version.up_to_date')}</p>
                             </div>
                             <Button variant='ghost' size='sm' asChild>
                                 <Link href='/admin/updates'>{t('common.view')}</Link>
                             </Button>
                         </div>
                     ) : (
-                        <div className='flex flex-col gap-4 rounded-lg bg-amber-500/10 p-4 text-amber-800 dark:text-amber-400'>
+                        <div className='flex flex-col gap-3 rounded-lg border border-amber-500/30 p-3'>
                             <div className='flex items-center justify-between gap-3'>
                                 <div className='flex items-center gap-3'>
-                                    <Download className='h-5 w-5 shrink-0' />
+                                    <Download className='h-4 w-4 shrink-0 text-amber-500' />
                                     <div className='space-y-0.5'>
                                         <p className='text-sm font-medium'>
                                             {useManualPullMessaging
@@ -310,7 +310,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                                         </p>
                                     </div>
                                 </div>
-                                <Button size='sm' className='bg-amber-500 text-amber-950 hover:bg-amber-400' asChild>
+                                <Button size='sm' variant='outline' asChild>
                                     <Link href='/admin/updates'>{t('admin_updates.title')}</Link>
                                 </Button>
                             </div>
@@ -329,10 +329,10 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                     )}
 
                     {(current?.php_version || version?.project?.min_supported_php || version?.runtime_php) && (
-                        <div className='bg-primary/5 border-primary/10 flex flex-col gap-1.5 rounded-xl border p-3 md:rounded-xl md:p-4'>
+                        <div className='flex flex-col gap-1.5 rounded-lg border p-3'>
                             <div className='flex items-center gap-2 md:gap-3'>
-                                <Cpu className='text-primary h-4 w-4 shrink-0' />
-                                <p className='text-muted-foreground text-[10px] font-bold wrap-break-word md:text-xs'>
+                                <Cpu className='text-muted-foreground h-4 w-4 shrink-0' />
+                                <p className='text-muted-foreground text-[10px] font-medium wrap-break-word md:text-xs'>
                                     {t('admin.version.recommended_php')}{' '}
                                     <span className='text-foreground'>
                                         {current?.php_version ||
@@ -344,7 +344,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                                 </p>
                             </div>
                             {version?.runtime_php ? (
-                                <p className='text-muted-foreground pl-6 text-[10px] font-bold md:text-xs'>
+                                <p className='text-muted-foreground pl-6 text-[10px] font-medium md:text-xs'>
                                     {t('admin.version.running_php')}{' '}
                                     <span className='text-foreground'>{version.runtime_php}</span>
                                 </p>
@@ -365,21 +365,21 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                         defaultOpen={Boolean(version?.update_available)}
                     />
 
-                    <div className='mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3'>
+                    <div className='mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2'>
                         <Link
                             href='/admin/updates'
-                            className='bg-muted/20 border-border/50 hover:bg-muted/30 group flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-medium transition-all md:p-3'
+                            className='border-border hover:bg-foreground/[0.04] flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors'
                         >
-                            <RefreshCcw className='text-primary h-3.5 w-3.5 shrink-0 transition-transform duration-500 group-hover:rotate-180 md:h-4 md:w-4' />
+                            <RefreshCcw className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                             <span className='truncate'>{t('admin_updates.title')}</span>
                         </Link>
                         <Button
                             type='button'
                             variant='outline'
-                            className='bg-muted/20 border-border/50 hover:bg-muted/30 group h-auto justify-center gap-2 rounded-xl p-2.5 text-xs font-medium md:p-3'
+                            className='h-8 justify-center gap-2 text-xs'
                             onClick={() => setIntegrityOpen(true)}
                         >
-                            <ShieldCheck className='text-primary h-3.5 w-3.5 shrink-0 md:h-4 md:w-4' />
+                            <ShieldCheck className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                             <span className='truncate'>{t('admin.version.verify_integrity')}</span>
                         </Button>
                         {(latest?.github_html_url || current?.github_html_url || version?.project?.github_url) && (
@@ -391,9 +391,9 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                                 }
                                 target='_blank'
                                 rel='noopener noreferrer'
-                                className='bg-muted/20 border-border/50 hover:bg-muted/30 group flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-medium transition-all md:p-3'
+                                className='border-border hover:bg-foreground/[0.04] flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors'
                             >
-                                <ExternalLink className='text-primary h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-110 md:h-4 md:w-4' />
+                                <ExternalLink className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                                 <span className='truncate'>{t('admin.version.view_on_github')}</span>
                             </a>
                         )}
@@ -401,9 +401,9 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                             href='https://featherpanel.com'
                             target='_blank'
                             rel='noopener noreferrer'
-                            className='bg-muted/20 border-border/50 hover:bg-muted/30 group flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-medium transition-all md:p-3'
+                            className='border-border hover:bg-foreground/[0.04] flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors'
                         >
-                            <ExternalLink className='text-primary h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-110 md:h-4 md:w-4' />
+                            <ExternalLink className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                             <span className='truncate'>{t('admin.version.official_site')}</span>
                         </a>
                     </div>

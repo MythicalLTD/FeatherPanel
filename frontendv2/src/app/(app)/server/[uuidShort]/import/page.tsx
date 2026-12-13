@@ -206,7 +206,7 @@ export default function ServerImportPage() {
                                 title={item.host}
                                 description={
                                     <div className='flex flex-col gap-1'>
-                                        <span className='text-muted-foreground text-xs font-medium tracking-wider uppercase opacity-60'>
+                                        <span className='text-muted-foreground text-xs font-medium opacity-60'>
                                             {item.user} @ {item.type.toUpperCase()} ({item.port})
                                         </span>
                                         {item.error && (

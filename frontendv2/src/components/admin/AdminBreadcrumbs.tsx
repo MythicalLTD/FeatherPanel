@@ -59,7 +59,7 @@ export function AdminBreadcrumbs({ className }: { className?: string }) {
                             {crumb.href && !last ? (
                                 <Link
                                     href={crumb.href}
-                                    className='hover:text-primary focus-visible:ring-ring max-w-48 truncate rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none'
+                                    className='hover:text-foreground focus-visible:ring-ring max-w-48 truncate rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none'
                                 >
                                     {crumb.label}
                                 </Link>

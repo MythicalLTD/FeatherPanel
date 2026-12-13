@@ -70,7 +70,7 @@ export function DataTable<T>({
     const focusRing = 'focus-visible:ring-ring/60 outline-none focus-visible:ring-2 focus-visible:ring-inset';
     return (
         <div className={className}>
-            <div className='fp-surface-solid animate-in fade-in hidden overflow-x-auto rounded-xl border duration-300 motion-reduce:animate-none lg:block'>
+            <div className='fp-surface-solid animate-in fade-in hidden overflow-x-auto rounded-lg border duration-300 motion-reduce:animate-none lg:block'>
                 <table className='w-full text-sm'>
                     <thead>
                         <tr className='border-b border-[var(--fp-surface-border)]'>
@@ -127,31 +127,31 @@ export function DataTable<T>({
                 </table>
             </div>
             <ul className='space-y-2 lg:hidden'>
-                {rows.map((row, i) => (
+                {rows.map((row) => (
                     <li
                         key={rowKey(row)}
                         className={cn(
-                            'fp-surface-solid animate-in fade-in slide-in-from-bottom-1 fill-mode-both rounded-xl border p-3.5 duration-300 motion-reduce:animate-none',
-                            onRowClick &&
-                                cn(
-                                    'hover:border-primary/30 cursor-pointer transition-colors active:scale-[0.99] motion-reduce:active:scale-100',
-                                    focusRing,
-                                ),
+                            'fp-surface-solid rounded-lg border p-3.5 duration-300',
+                            onRowClick && cn('hover:border-foreground/20 cursor-pointer transition-colors', focusRing),
                         )}
-                        style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
                         onClick={onRowClick ? () => onRowClick(row) : undefined}
                         onKeyDown={onRowClick ? rowKeyDown(row) : undefined}
                         tabIndex={onRowClick ? 0 : undefined}
                     >
-                        {mobileCard(row)}
                         {actions ? (
-                            <div
-                                className='mt-3 flex items-center justify-end gap-1 border-t border-[var(--fp-surface-border)] pt-2.5'
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                {actions(row)}
+                            // Actions sit in the top right corner, so a card is only as tall as its content.
+                            <div className='flex items-start gap-2'>
+                                <div className='min-w-0 flex-1'>{mobileCard(row)}</div>
+                                <div
+                                    className='-mt-1 -mr-1.5 flex shrink-0 items-center gap-0.5'
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    {actions(row)}
+                                </div>
                             </div>
-                        ) : null}
+                        ) : (
+                            mobileCard(row)
+                        )}
                     </li>
                 ))}
             </ul>
@@ -197,7 +197,7 @@ export function RowActionsMenu({ items }: { items: RowAction[] }) {
                 aria-label={t('common.more_actions')}
                 title={t('common.more_actions')}
                 onClick={(e: MouseEvent) => e.stopPropagation()}
-                className='text-muted-foreground hover:text-foreground hover:bg-primary/10 focus-visible:ring-ring inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none lg:h-8 lg:w-8'
+                className='text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] focus-visible:ring-ring inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none lg:h-8 lg:w-8'
             >
                 <MoreHorizontal className='h-4 w-4' />
             </DropdownMenuTrigger>
@@ -264,7 +264,7 @@ export function TableIdentity({
                 ) : Icon ? (
                     <Icon className='text-primary h-4 w-4' />
                 ) : (
-                    <span className='text-primary text-xs font-semibold uppercase'>{fallback?.slice(0, 2)}</span>
+                    <span className='text-primary text-xs font-medium'>{fallback?.slice(0, 2)}</span>
                 )}
             </div>
             <div className='min-w-0'>

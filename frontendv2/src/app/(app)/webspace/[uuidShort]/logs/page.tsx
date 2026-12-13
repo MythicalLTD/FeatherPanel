@@ -257,7 +257,7 @@ export default function WebSpaceLogsPage() {
                                 {t('common.refresh')}
                             </Button>
                             <Button
-                                variant={autoRefresh && !liveTail ? 'default' : 'outline'}
+                                variant={autoRefresh && !liveTail ? 'selected' : 'outline'}
                                 size='sm'
                                 onClick={() => setAutoRefresh((v) => !v)}
                                 disabled={liveTail}
@@ -266,7 +266,7 @@ export default function WebSpaceLogsPage() {
                             </Button>
                             {tab === 'runtime' && (
                                 <Button
-                                    variant={liveTail ? 'default' : 'outline'}
+                                    variant={liveTail ? 'selected' : 'outline'}
                                     size='sm'
                                     onClick={() => {
                                         setLiveTail((v) => !v);
@@ -296,7 +296,7 @@ export default function WebSpaceLogsPage() {
                     }
                 />
 
-                <div className='fp-surface flex flex-wrap gap-2 rounded-xl border p-2'>
+                <div className='fp-surface flex flex-wrap gap-2 rounded-lg border p-2'>
                     {tabs.map((item) => (
                         <button
                             key={item.id}
@@ -308,7 +308,7 @@ export default function WebSpaceLogsPage() {
                             className={cn(
                                 'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                                 tab === item.id
-                                    ? 'bg-primary text-primary-foreground'
+                                    ? 'bg-foreground/[0.08] text-foreground'
                                     : 'text-muted-foreground hover:bg-muted',
                             )}
                         >
@@ -382,7 +382,7 @@ export default function WebSpaceLogsPage() {
                     )}
                 </div>
 
-                <div className='fp-surface rounded-xl border'>
+                <div className='fp-surface rounded-lg border'>
                     <div className='border-border/50 flex items-center justify-between border-b px-4 py-2'>
                         <p className='text-muted-foreground text-xs font-medium uppercase'>
                             {tabs.find((x) => x.id === tab)?.label}

@@ -256,29 +256,25 @@ export default function CreateTicketPage() {
     ];
 
     return (
-        <div className='mx-auto w-full max-w-4xl min-w-0 pb-12'>
+        <div className='w-full max-w-4xl min-w-0 pb-12'>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets-create', 'top-of-page')} />
             <div className='mb-6 flex items-start gap-3 sm:mb-8 sm:gap-4'>
                 <Link href='/dashboard/tickets'>
-                    <Button
-                        variant='ghost'
-                        size='icon'
-                        className='border-border/50 hover:bg-card hover:text-foreground h-10 w-10 rounded-full border'
-                    >
+                    <Button variant='ghost' size='icon' className='h-8 w-8'>
                         <ChevronLeft className='h-5 w-5' />
                     </Button>
                 </Link>
                 <div className='min-w-0'>
-                    <h1 className='text-foreground mb-2 text-2xl font-bold tracking-tight sm:text-3xl'>
+                    <h1 className='text-foreground mb-1 text-xl font-semibold tracking-tight sm:text-[1.375rem] sm:leading-8'>
                         {t('tickets.createTicket')}
                     </h1>
-                    <p className='text-muted-foreground text-sm sm:text-lg'>{t('tickets.createTicketDescription')}</p>
+                    <p className='text-muted-foreground text-sm'>{t('tickets.createTicketDescription')}</p>
                 </div>
             </div>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets-create', 'after-header')} />
 
-            <div className='fp-surface overflow-hidden rounded-xl border'>
-                <form onSubmit={handleSubmit} className='space-y-6 p-4 sm:space-y-8 sm:p-8' data-fp-save-shortcut>
+            <div className='fp-surface overflow-hidden rounded-lg border'>
+                <form onSubmit={handleSubmit} className='space-y-6 p-4 sm:p-6' data-fp-save-shortcut>
                     <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                         <div className='md:col-span-2'>
                             <Input

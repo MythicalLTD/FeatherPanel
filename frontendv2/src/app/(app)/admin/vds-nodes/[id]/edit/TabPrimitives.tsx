@@ -85,7 +85,7 @@ export function TabBlankState({ title, description, icon: Icon = SearchX, action
                 className,
             )}
         >
-            <div className='border-primary/20 bg-primary/10 mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border'>
+            <div className='border-primary/20 bg-primary/10 mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg border'>
                 <Icon className='text-primary h-5 w-5' />
             </div>
             <h3 className='text-sm font-semibold tracking-tight'>{title}</h3>

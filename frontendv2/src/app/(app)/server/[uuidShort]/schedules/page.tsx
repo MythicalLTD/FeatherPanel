@@ -287,7 +287,7 @@ export default function ServerSchedulesPage() {
 
     if (!isEnabledUnlessExplicitlyFalse(settings?.server_allow_schedules)) {
         return (
-            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
+            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-lg border py-24 text-center'>
                 <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
                     <Lock className='h-16 w-16 text-red-500' />
                 </div>
@@ -300,7 +300,7 @@ export default function ServerSchedulesPage() {
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-xl px-10'
+                    className='mt-8 h-9 rounded-md px-4'
                     onClick={() => router.push(`/server/${uuidShort}`)}
                 >
                     {t('common.goBack')}
@@ -420,7 +420,7 @@ export default function ServerSchedulesPage() {
                                 header: t('serverSchedules.name'),
                                 cell: (schedule) => (
                                     <div className='flex min-w-0 items-center gap-3'>
-                                        <span className='fp-icon-tile text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                                        <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                                             <Calendar className='h-4 w-4' />
                                         </span>
                                         <p className='truncate font-medium'>{schedule.name}</p>

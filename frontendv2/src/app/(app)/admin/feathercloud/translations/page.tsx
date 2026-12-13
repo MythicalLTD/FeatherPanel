@@ -328,19 +328,19 @@ export default function MythicTranslationsPage() {
             />
 
             <div className='grid gap-3 sm:grid-cols-3'>
-                <div className='fp-surface rounded-xl border px-4 py-3'>
+                <div className='fp-surface rounded-lg border px-4 py-3'>
                     <p className='text-muted-foreground text-xs'>
                         {t('admin.feathercloud.translations.stats.locales')}
                     </p>
                     <p className='mt-1 text-sm font-medium'>{stats.total}</p>
                 </div>
-                <div className='fp-surface rounded-xl border px-4 py-3'>
+                <div className='fp-surface rounded-lg border px-4 py-3'>
                     <p className='text-muted-foreground text-xs'>
                         {t('admin.feathercloud.translations.stats.complete')}
                     </p>
                     <p className='mt-1 text-sm font-medium'>{stats.complete}</p>
                 </div>
-                <div className='fp-surface rounded-xl border px-4 py-3'>
+                <div className='fp-surface rounded-lg border px-4 py-3'>
                     <p className='text-muted-foreground text-xs'>
                         {t('admin.feathercloud.translations.stats.installed')}
                     </p>
@@ -349,7 +349,7 @@ export default function MythicTranslationsPage() {
             </div>
 
             {projectInfo ? (
-                <div className='fp-surface flex flex-wrap items-center gap-4 rounded-xl border px-4 py-3'>
+                <div className='fp-surface flex flex-wrap items-center gap-4 rounded-lg border px-4 py-3'>
                     {projectInfo.iconUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={projectInfo.iconUrl} alt='' className='h-10 w-10 rounded-xl object-cover' />
@@ -411,7 +411,7 @@ export default function MythicTranslationsPage() {
                         <Button
                             key={item.key}
                             size='sm'
-                            variant={filter === item.key ? 'default' : 'outline'}
+                            variant={filter === item.key ? 'selected' : 'outline'}
                             onClick={() => setFilter(item.key)}
                             className='h-11'
                         >
@@ -467,7 +467,7 @@ export default function MythicTranslationsPage() {
                             <article
                                 key={code}
                                 className={cn(
-                                    'fp-surface flex flex-col overflow-hidden rounded-xl border ring-1 transition-colors',
+                                    'fp-surface flex flex-col overflow-hidden rounded-lg border ring-1 transition-colors',
                                     'hover:border-primary/30',
                                     checked ? 'ring-primary/50' : 'ring-transparent',
                                 )}

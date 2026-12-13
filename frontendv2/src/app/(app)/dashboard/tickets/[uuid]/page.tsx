@@ -287,7 +287,7 @@ export default function TicketViewPage() {
         <div className='flex h-[calc(100vh-6rem)] w-full flex-col pt-2 pb-6'>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets-view', 'top-of-page')} />
 
-            <div className='fp-surface mb-4 flex shrink-0 items-center justify-between rounded-xl border p-3 px-1 sm:p-4'>
+            <div className='fp-surface mb-4 flex shrink-0 items-center justify-between rounded-lg border p-3 px-1 sm:p-4'>
                 <div className='flex min-w-0 items-center gap-3'>
                     <Link href='/dashboard/tickets'>
                         <Button variant='ghost' size='icon' className='h-9 w-9 rounded-full'>
@@ -320,7 +320,7 @@ export default function TicketViewPage() {
             <WidgetRenderer widgets={getWidgets('dashboard-tickets-view', 'after-header')} />
 
             <div className='grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-12 xl:gap-6'>
-                <div className='fp-surface flex h-full flex-col overflow-hidden rounded-xl border xl:col-span-9 2xl:col-span-10'>
+                <div className='fp-surface flex h-full flex-col overflow-hidden rounded-lg border xl:col-span-9 2xl:col-span-10'>
                     <div className='custom-scrollbar flex-1 space-y-8 overflow-y-auto p-4 sm:p-6 lg:p-8'>
                         <div className='group flex gap-4'>
                             <Avatar className='ring-border/50 bg-primary/10 text-primary mt-1 h-10 w-10 ring-2'>
@@ -393,7 +393,7 @@ export default function TicketViewPage() {
                                             )}
                                         >
                                             {isInternal && (
-                                                <div className='mb-2 flex items-center gap-1.5 border-b border-yellow-500/20 pb-2 text-xs font-bold tracking-wider uppercase opacity-80'>
+                                                <div className='mb-2 flex items-center gap-1.5 border-b border-yellow-500/20 pb-2 text-xs font-medium opacity-80'>
                                                     <AlertCircle className='h-3 w-3' />
                                                     {t('tickets.internalNote')}
                                                 </div>
@@ -601,9 +601,9 @@ export default function TicketViewPage() {
                 <div className='custom-scrollbar h-full space-y-4 overflow-y-auto pb-6 xl:col-span-3 2xl:col-span-2'>
                     <WidgetRenderer widgets={getWidgets('dashboard-tickets-view', 'sidebar-top')} />
 
-                    <Card className='border-border/50 bg-card/65 sticky top-2 shadow-[0_12px_36px_-24px_rgba(0,0,0,0.75)] backdrop-blur-xl'>
+                    <Card className='sticky top-2'>
                         <CardHeader className='pb-2'>
-                            <CardTitle className='text-muted-foreground text-sm font-medium tracking-wider uppercase'>
+                            <CardTitle className='text-muted-foreground text-sm font-medium'>
                                 {t('tickets.details')}
                             </CardTitle>
                         </CardHeader>
@@ -652,9 +652,9 @@ export default function TicketViewPage() {
                     </Card>
 
                     {ticket.server && (
-                        <Card className='border-border/50 bg-card/65 backdrop-blur-xl'>
+                        <Card>
                             <CardHeader className='pb-2'>
-                                <CardTitle className='text-muted-foreground text-sm font-medium tracking-wider uppercase'>
+                                <CardTitle className='text-muted-foreground text-sm font-medium'>
                                     {t('tickets.server')}
                                 </CardTitle>
                             </CardHeader>

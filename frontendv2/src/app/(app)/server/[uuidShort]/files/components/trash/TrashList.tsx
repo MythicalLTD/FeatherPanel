@@ -81,11 +81,7 @@ function TrashRow({
             )}
         >
             <div className='pointer-events-auto shrink-0' onClick={(e: MouseEvent) => e.stopPropagation()}>
-                <Checkbox
-                    checked={selected}
-                    onCheckedChange={() => onToggle(entry.id)}
-                    className='border-primary/50 data-[state=checked]:bg-primary data-[state=checked]:border-primary'
-                />
+                <Checkbox checked={selected} onCheckedChange={() => onToggle(entry.id)} />
             </div>
 
             <div
@@ -183,11 +179,7 @@ export function TrashList({ entries, loading, selectedIds, onToggle, onToggleAll
                 style={{ color: 'hsl(var(--foreground))', opacity: 0.6 }}
             >
                 <div className='flex shrink-0 items-center'>
-                    <Checkbox
-                        checked={allSelected}
-                        onCheckedChange={onToggleAll}
-                        className='border-primary/50 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-colors'
-                    />
+                    <Checkbox checked={allSelected} onCheckedChange={onToggleAll} />
                 </div>
                 <div className='w-9 shrink-0' aria-hidden />
                 <div className='min-w-0 flex-1 truncate'>{t('files.trash.list.header_name')}</div>

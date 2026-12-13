@@ -186,37 +186,35 @@ function StatCard({
     className,
 }: StatCardProps) {
     return (
-        <div className={cn('fp-surface relative flex min-w-0 flex-col overflow-hidden rounded-xl border', className)}>
-            <div className='flex items-start justify-between gap-2 p-3 pb-0 sm:p-4 sm:pb-0'>
-                <div className='flex min-w-0 items-center gap-2'>
-                    <span className='bg-muted/60 text-muted-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded-lg'>
-                        <Icon className='h-3.5 w-3.5' />
-                    </span>
-                    <span className='truncate text-sm font-medium'>{label}</span>
+        <div className={cn('fp-surface relative flex min-w-0 flex-col overflow-hidden rounded-lg border', className)}>
+            <div className='flex items-center justify-between gap-3 p-3 pb-0'>
+                <div className='min-w-0'>
+                    <div className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-[13px]'>
+                        <Icon className='h-3.5 w-3.5 shrink-0' />
+                        <span className='truncate'>{label}</span>
+                    </div>
+                    {ready ? (
+                        <p
+                            className={cn(
+                                'mt-0.5 truncate text-lg font-semibold tabular-nums',
+                                warn && 'text-destructive',
+                            )}
+                        >
+                            {value}
+                        </p>
+                    ) : unavailable ? (
+                        <p className='mt-0.5 truncate text-lg font-semibold tabular-nums'>{unavailable}</p>
+                    ) : (
+                        <span
+                            className='bg-muted/40 my-1.5 inline-block h-5 w-16 animate-pulse rounded-md'
+                            aria-busy='true'
+                        />
+                    )}
+                    <div className='text-muted-foreground truncate text-[11px]'>{sub}</div>
                 </div>
                 <UsageRing percent={ready ? percent : null} warn={warn} />
             </div>
-            <div className='min-w-0 px-3 pt-1 sm:px-4'>
-                {ready ? (
-                    <p
-                        className={cn(
-                            'truncate text-lg font-semibold tabular-nums sm:text-xl',
-                            warn && 'text-destructive',
-                        )}
-                    >
-                        {value}
-                    </p>
-                ) : unavailable ? (
-                    <p className='truncate text-lg font-semibold tabular-nums sm:text-xl'>{unavailable}</p>
-                ) : (
-                    <span
-                        className='bg-muted/40 my-1.5 inline-block h-5 w-16 animate-pulse rounded-md'
-                        aria-busy='true'
-                    />
-                )}
-                <div className='text-muted-foreground truncate text-[11px]'>{sub}</div>
-            </div>
-            <Sparkline data={ready ? data : []} max={max} className='text-primary mt-auto h-8 w-full pt-1' />
+            <Sparkline data={ready ? data : []} max={max} className='text-primary mt-auto h-6 w-full pt-1' />
         </div>
     );
 }

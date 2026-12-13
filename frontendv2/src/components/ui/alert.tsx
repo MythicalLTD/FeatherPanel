@@ -24,7 +24,7 @@ const Alert = React.forwardRef<
         ref={ref}
         role='alert'
         className={cn(
-            'relative w-full rounded-xl border p-4 [&>svg]:absolute [&>svg]:top-4 [&>svg]:left-4 [&>svg+div]:translate-y-[-3px] [&>svg~*]:pl-7',
+            'relative w-full rounded-lg border p-4 [&>svg]:absolute [&>svg]:top-4 [&>svg]:left-4 [&>svg+div]:translate-y-[-3px] [&>svg~*]:pl-7',
             variant === 'default' && 'fp-surface text-foreground [&>svg]:text-primary',
             variant === 'destructive' &&
                 'text-foreground border-red-500/25 bg-red-500/[0.06] [&_h5]:text-red-500 [&>svg]:text-red-500',

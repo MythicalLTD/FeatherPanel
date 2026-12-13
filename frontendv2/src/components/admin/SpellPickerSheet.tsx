@@ -311,11 +311,11 @@ export function SpellPickerSheet({
                                 return (
                                     <article
                                         key={spell.identifier}
-                                        className='fp-surface ring-border/40 flex flex-col overflow-hidden rounded-xl border ring-1'
+                                        className='fp-surface ring-border/40 flex flex-col overflow-hidden rounded-lg border ring-1'
                                     >
                                         <div className='flex flex-1 flex-col gap-3 p-4'>
                                             <div className='flex items-start gap-3'>
-                                                <div className='bg-muted relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl'>
+                                                <div className='bg-muted relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
                                                     {spell.icon ? (
                                                         <Image
                                                             src={spell.icon}
@@ -449,7 +449,7 @@ export function SpellPickerSheet({
                         key={spell.id}
                         type='button'
                         onClick={() => onSelectSpell(spell)}
-                        className='fp-surface fp-surface-interactive w-full cursor-pointer rounded-xl border p-4 text-left transition'
+                        className='fp-surface fp-surface-interactive w-full cursor-pointer rounded-lg border p-4 text-left transition'
                     >
                         <div className='flex items-start gap-3'>
                             <div className='bg-muted flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>

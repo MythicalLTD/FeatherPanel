@@ -137,7 +137,7 @@ export function getDesktopSidebarPanelClass(options: {
 
     return cn(
         'pointer-events-auto flex h-full min-h-0 flex-col overflow-hidden transition-[width] duration-300 ease-out',
-        'rounded-2xl border',
+        'rounded-xl border',
         glassPanel,
         collapsed ? 'w-14' : 'w-56',
     );

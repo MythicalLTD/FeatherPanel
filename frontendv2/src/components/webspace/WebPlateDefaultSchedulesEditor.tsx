@@ -115,7 +115,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
                         </div>
 
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                            <Label className='text-muted-foreground text-xs font-medium'>
                                 {t('serverSchedules.name')}
                             </Label>
                             <Input
@@ -146,7 +146,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
 
                         <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs font-medium'>
                                     {t('serverSchedules.timezone')}
                                 </Label>
                                 <HeadlessSelect
@@ -157,7 +157,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs font-medium'>
                                     {t('serverSchedules.scheduleEnabled')}
                                 </Label>
                                 <HeadlessSelect
@@ -171,7 +171,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs font-medium'>
                                     {t('admin.webPlates.form.schedule_lock')}
                                 </Label>
                                 <HeadlessSelect

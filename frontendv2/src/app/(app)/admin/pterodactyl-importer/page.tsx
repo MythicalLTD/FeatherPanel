@@ -316,7 +316,7 @@ export default function PterodactylImporterPage() {
             />
 
             {visibility === 'hidden' ? (
-                <div className='fp-surface flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='fp-surface flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='flex items-start gap-3'>
                         <Info className='text-primary mt-0.5 h-5 w-5 shrink-0' />
                         <div className='space-y-0.5'>
@@ -340,7 +340,7 @@ export default function PterodactylImporterPage() {
                     </Button>
                 </div>
             ) : visibility === 'auto' && prerequisites && !prerequisites.panel_clean ? (
-                <div className='fp-surface flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='fp-surface flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='flex items-start gap-3'>
                         <Info className='text-primary mt-0.5 h-5 w-5 shrink-0' />
                         <div className='space-y-0.5'>
@@ -532,7 +532,7 @@ export default function PterodactylImporterPage() {
                         <div className='space-y-6'>
                             <div className='flex items-center gap-2'>
                                 <div className='bg-border/50 h-px flex-1' />
-                                <span className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
+                                <span className='text-muted-foreground text-xs font-medium'>
                                     {t('admin.pterodactyl_importer.cli.overview')}
                                 </span>
                                 <div className='bg-border/50 h-px flex-1' />
@@ -592,14 +592,14 @@ export default function PterodactylImporterPage() {
                             </PageCard>
 
                             {selectedApiKey && (
-                                <div className='animate-in fade-in slide-in-from-bottom-2'>
+                                <div className=''>
                                     <PageCard
                                         title={t('admin.pterodactyl_importer.cli.step3.title')}
                                         description={t('admin.pterodactyl_importer.cli.step3.description')}
                                         className='border-primary/20'
                                     >
                                         <div className='space-y-6'>
-                                            <div className='fp-surface-inset rounded-xl border p-4'>
+                                            <div className='fp-surface-inset rounded-lg border p-4'>
                                                 <code className='font-mono text-sm text-green-400'>
                                                     feathercli config setup
                                                 </code>
@@ -629,7 +629,7 @@ export default function PterodactylImporterPage() {
                                                 <p className='text-muted-foreground text-sm'>
                                                     {t('admin.pterodactyl_importer.cli.step4.description')}
                                                 </p>
-                                                <div className='fp-surface-inset rounded-xl border p-4'>
+                                                <div className='fp-surface-inset rounded-lg border p-4'>
                                                     <code className='font-mono text-sm text-green-400'>
                                                         feathercli migrate
                                                     </code>

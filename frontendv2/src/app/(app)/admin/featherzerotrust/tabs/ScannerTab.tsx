@@ -177,7 +177,7 @@ const ScannerTab = () => {
                                         setSelectedServers([]);
                                     }}
                                     className={cn(
-                                        'fp-surface-solid rounded-xl border p-4 text-left transition-colors',
+                                        'fp-surface-solid rounded-lg border p-4 text-left transition-colors',
                                         scanMode === mode.id
                                             ? 'border-primary/50 bg-primary/5'
                                             : 'hover:border-primary/30',
@@ -267,7 +267,7 @@ const ScannerTab = () => {
                                 selectedServers.map((s) => (
                                     <div
                                         key={s.uuid}
-                                        className='fp-surface-solid flex items-center justify-between gap-2 rounded-xl border px-3 py-2'
+                                        className='fp-surface-solid flex items-center justify-between gap-2 rounded-lg border px-3 py-2'
                                     >
                                         <div className='min-w-0'>
                                             <div className='truncate text-sm font-medium'>{s.name}</div>
@@ -301,7 +301,7 @@ const ScannerTab = () => {
                     {scanResults && (
                         <div className='space-y-4'>
                             <div className='grid grid-cols-2 gap-3 lg:grid-cols-3'>
-                                <div className='fp-surface-solid rounded-xl border px-4 py-3'>
+                                <div className='fp-surface-solid rounded-lg border px-4 py-3'>
                                     <p className='text-muted-foreground text-xs'>
                                         {t('admin.featherzerotrust.scanner.filesScanned')}
                                     </p>
@@ -309,7 +309,7 @@ const ScannerTab = () => {
                                         {scanResults.files_scanned.toLocaleString()}
                                     </p>
                                 </div>
-                                <div className='fp-surface-solid rounded-xl border px-4 py-3'>
+                                <div className='fp-surface-solid rounded-lg border px-4 py-3'>
                                     <p className='text-muted-foreground text-xs'>
                                         {t('admin.featherzerotrust.scanner.detections')}
                                     </p>
@@ -322,7 +322,7 @@ const ScannerTab = () => {
                                         {scanResults.detections_count}
                                     </p>
                                 </div>
-                                <div className='fp-surface-solid rounded-xl border px-4 py-3'>
+                                <div className='fp-surface-solid rounded-lg border px-4 py-3'>
                                     <p className='text-muted-foreground text-xs'>
                                         {t('admin.featherzerotrust.scanner.duration')}
                                     </p>
@@ -346,7 +346,7 @@ const ScannerTab = () => {
                                             return (
                                                 <div
                                                     key={i}
-                                                    className='fp-surface-solid border-destructive/20 flex items-start gap-3 rounded-xl border p-3'
+                                                    className='fp-surface-solid border-destructive/20 flex items-start gap-3 rounded-lg border p-3'
                                                 >
                                                     <AlertTriangle className='text-destructive mt-0.5 h-4 w-4 shrink-0' />
                                                     <div className='min-w-0'>

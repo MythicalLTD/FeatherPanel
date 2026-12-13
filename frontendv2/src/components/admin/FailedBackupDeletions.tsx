@@ -160,7 +160,7 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
 
     return (
         <div className='space-y-4' data-testid='failed-deletions'>
-            <div className='fp-surface flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='fp-surface flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'>
                 <div className='flex items-start gap-3'>
                     <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0 text-amber-500' />
                     <div>
@@ -187,7 +187,7 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
             </div>
 
             {batch && (
-                <div className='fp-surface space-y-3 rounded-xl border p-4' data-testid='failed-deletions-batch'>
+                <div className='fp-surface space-y-3 rounded-lg border p-4' data-testid='failed-deletions-batch'>
                     <div className='flex flex-wrap items-center justify-between gap-2'>
                         <p className='text-sm font-semibold'>{t('admin.serverBackups.failed.batchTitle')}</p>
                         <Button size='sm' variant='ghost' onClick={() => setBatch(null)}>

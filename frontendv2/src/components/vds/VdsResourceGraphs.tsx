@@ -276,7 +276,7 @@ function GraphCard({
     );
 
     return (
-        <div className='fp-surface-solid hover:border-primary/25 min-w-0 rounded-xl border p-4 transition-colors sm:p-5'>
+        <div className='fp-surface-solid hover:border-primary/25 min-w-0 rounded-lg border p-4 transition-colors sm:p-5'>
             <div className='mb-3 flex items-center justify-between gap-2'>
                 <h3 className='flex min-w-0 items-center gap-2 text-sm font-medium'>
                     <Icon className='text-muted-foreground h-4 w-4 shrink-0' />

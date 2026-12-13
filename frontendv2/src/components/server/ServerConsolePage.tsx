@@ -20,16 +20,13 @@ import { useParams, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useWingsWebSocket, type CommandSuggestResponse } from '@/hooks/useWingsWebSocket';
 import ServerHeader from '@/components/server/ServerHeader';
-import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import ServerConsoleStats from '@/components/server/ServerConsoleStats';
-import ServerAddressChip from '@/components/server/ServerAddressChip';
 import ServerTerminal, { ServerTerminalRef, ConsoleFilterRule } from '@/components/server/ServerTerminal';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
-import { AlertTriangle, Wifi, WifiOff, Loader2, Copy, TerminalSquare } from 'lucide-react';
+import { AlertTriangle, Wifi, WifiOff, Loader2, Copy } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSession } from '@/contexts/SessionContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -713,7 +710,7 @@ export default function ServerConsolePage() {
             <div className='flex min-h-screen items-center justify-center'>
                 <div className='text-center'>
                     <AlertTriangle className='text-destructive mx-auto mb-4 h-12 w-12' />
-                    <h2 className='mb-2 text-2xl font-bold'>{t('servers.console.not_found.title')}</h2>
+                    <h2 className='mb-2 text-lg font-semibold'>{t('servers.console.not_found.title')}</h2>
                     <p className='text-muted-foreground'>{t('servers.console.not_found.message')}</p>
                 </div>
             </div>
@@ -746,20 +743,13 @@ export default function ServerConsolePage() {
                             onUploadLogs={canConnect && hasPermission('activity.read') ? handleUploadLogs : undefined}
                         />
                     ) : (
-                        <Card className='mt-24 w-full max-w-lg self-center border-2 border-yellow-500/20 bg-yellow-500/10'>
-                            <CardContent className='p-4'>
-                                <div className='flex items-center gap-4'>
-                                    <div className='flex h-12 w-12 items-center justify-center rounded-lg border-yellow-500/20 bg-yellow-500/10'>
-                                        <AlertTriangle className='h-6 w-6 text-yellow-600 dark:text-yellow-400' />
-                                    </div>
-                                    <div className='flex-1'>
-                                        <p className='font-semibold text-yellow-600 dark:text-yellow-400'>
-                                            {t('serverConsole.subuserNoAccess')}
-                                        </p>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
+                        <div
+                            role='status'
+                            className='mt-24 flex w-full max-w-lg items-center gap-2.5 self-center rounded-lg border border-amber-500/30 px-3 py-2 text-sm'
+                        >
+                            <AlertTriangle className='h-4 w-4 shrink-0 text-amber-500' />
+                            <span className='font-medium'>{t('serverConsole.subuserNoAccess')}</span>
+                        </div>
                     )}
                 </div>
             </div>
@@ -769,21 +759,6 @@ export default function ServerConsolePage() {
     return (
         <div className='space-y-6 pb-12'>
             <WidgetRenderer widgets={getWidgets('server-console', 'top-of-page')} />
-
-            <ServerPageHeader
-                title={t('servers.console.terminal.title')}
-                description={t('servers.console.page_description')}
-                icon={TerminalSquare}
-                actions={
-                    serverHost ? (
-                        <ServerAddressChip
-                            host={serverHost}
-                            port={server.allocation?.port || null}
-                            showVisibilityToggle
-                        />
-                    ) : undefined
-                }
-            />
 
             <ServerHeader
                 serverName={server.name}
@@ -830,66 +805,45 @@ export default function ServerConsolePage() {
                 <div className='flex min-w-0 flex-col gap-4'>
                     {/* Disconnected/error cable message lives in ServerNodeConnectionBanner (layout). */}
                     {shouldConnectToWings && connectionStatus === 'connecting' && (
-                        <Card className={`border-2 ${connectionInfo.bgColor}`}>
-                            <CardContent className='p-4'>
-                                <div className='flex items-center gap-4'>
-                                    <div
-                                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${connectionInfo.bgColor}`}
-                                    >
-                                        <connectionInfo.icon
-                                            className={`h-6 w-6 ${connectionInfo.color} ${connectionInfo.iconClass}`}
-                                        />
-                                    </div>
-                                    <div className='min-w-0 flex-1'>
-                                        <p className={`font-semibold ${connectionInfo.color}`}>
-                                            {connectionInfo.message}
-                                        </p>
-                                        <p className='text-muted-foreground mt-1 text-sm'>{connectionInfo.hint}</p>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
+                        <div
+                            role='status'
+                            className='border-border flex min-w-0 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm'
+                        >
+                            <connectionInfo.icon
+                                className={`h-4 w-4 shrink-0 ${connectionInfo.color} ${connectionInfo.iconClass}`}
+                            />
+                            <span className='text-foreground font-medium'>{connectionInfo.message}</span>
+                            <span className='text-muted-foreground hidden truncate sm:inline'>
+                                {connectionInfo.hint}
+                            </span>
+                        </div>
                     )}
 
                     <WidgetRenderer widgets={getWidgets('server-console', 'after-wings-status')} />
 
                     {!canConnect && (
-                        <Card className='border-2 border-yellow-500/20 bg-yellow-500/10'>
-                            <CardContent className='p-4'>
-                                <div className='flex items-center gap-4'>
-                                    <div className='flex h-12 w-12 items-center justify-center rounded-lg border-yellow-500/20 bg-yellow-500/10'>
-                                        <AlertTriangle className='h-6 w-6 text-yellow-600 dark:text-yellow-400' />
-                                    </div>
-                                    <div className='flex-1'>
-                                        <p className='font-semibold text-yellow-600 dark:text-yellow-400'>
-                                            {t('serverConsole.subuserNoAccess')}
-                                        </p>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
+                        <div
+                            role='status'
+                            className='flex items-center gap-2.5 rounded-lg border border-amber-500/30 px-3 py-2 text-sm'
+                        >
+                            <AlertTriangle className='h-4 w-4 shrink-0 text-amber-500' />
+                            <span className='font-medium'>{t('serverConsole.subuserNoAccess')}</span>
+                        </div>
                     )}
 
                     <WidgetRenderer widgets={getWidgets('server-console', 'before-terminal')} />
 
                     {canConnect && isServerSuspended && (
-                        <Card className='border-2 border-yellow-500/20 bg-yellow-500/10'>
-                            <CardContent className='p-4'>
-                                <div className='flex items-center gap-4'>
-                                    <div className='flex h-12 w-12 items-center justify-center rounded-lg border-yellow-500/20 bg-yellow-500/10'>
-                                        <AlertTriangle className='h-6 w-6 text-yellow-600 dark:text-yellow-400' />
-                                    </div>
-                                    <div className='flex-1'>
-                                        <p className='font-semibold text-yellow-600 dark:text-yellow-400'>
-                                            {t('servers.status.suspended')}
-                                        </p>
-                                        <p className='text-muted-foreground text-sm'>
-                                            {t('servers.console.connection.disconnected')}
-                                        </p>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
+                        <div
+                            role='status'
+                            className='flex items-center gap-2.5 rounded-lg border border-amber-500/30 px-3 py-2 text-sm'
+                        >
+                            <AlertTriangle className='h-4 w-4 shrink-0 text-amber-500' />
+                            <span className='font-medium'>{t('servers.status.suspended')}</span>
+                            <span className='text-muted-foreground truncate'>
+                                {t('servers.console.connection.disconnected')}
+                            </span>
+                        </div>
                     )}
 
                     {hasPermission('settings.reinstall') &&

@@ -274,27 +274,27 @@ export default function WebSpaceSettingsPage() {
                                     </p>
                                 )}
                                 <div className='space-y-2'>
-                                    <Label className='text-muted-foreground ml-1 text-xs font-bold tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground ml-1 text-xs font-medium'>
                                         {t('webSpaces.settings.name')}
                                     </Label>
                                     <Input
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                        className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl text-base font-medium'
+                                        className='bg-secondary/50 border-border/10 focus:border-primary/50 h-9 rounded-md text-sm font-medium'
                                     />
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-muted-foreground ml-1 text-xs font-bold tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground ml-1 text-xs font-medium'>
                                         {t('webSpaces.settings.descriptionLabel')}
                                     </Label>
                                     <Input
                                         value={form.description}
                                         onChange={(e) => setForm({ ...form, description: e.target.value })}
-                                        className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl text-base font-medium'
+                                        className='bg-secondary/50 border-border/10 focus:border-primary/50 h-9 rounded-md text-sm font-medium'
                                     />
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-muted-foreground ml-1 text-xs font-bold tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground ml-1 text-xs font-medium'>
                                         {t('webSpaces.settings.bandwidthLimit')}
                                     </Label>
                                     <WebSpaceUsageBar
@@ -319,7 +319,7 @@ export default function WebSpaceSettingsPage() {
                                 </div>
                                 <div className='grid gap-4 sm:grid-cols-2'>
                                     <div className='space-y-1'>
-                                        <Label className='text-muted-foreground ml-1 text-xs font-bold tracking-wider uppercase'>
+                                        <Label className='text-muted-foreground ml-1 text-xs font-medium'>
                                             {t('webSpaces.settings.cpuLimit')}
                                         </Label>
                                         <p className='text-sm font-medium'>
@@ -329,7 +329,7 @@ export default function WebSpaceSettingsPage() {
                                         </p>
                                     </div>
                                     <div className='space-y-1'>
-                                        <Label className='text-muted-foreground ml-1 text-xs font-bold tracking-wider uppercase'>
+                                        <Label className='text-muted-foreground ml-1 text-xs font-medium'>
                                             {t('webSpaces.settings.memoryLimit')}
                                         </Label>
                                         <p className='text-sm font-medium'>
@@ -359,7 +359,7 @@ export default function WebSpaceSettingsPage() {
                                 <div className='space-y-4'>
                                     <p className='text-muted-foreground text-sm'>{t('webSpaces.settings.phpHelp')}</p>
                                     <div className='space-y-2'>
-                                        <Label className='text-muted-foreground ml-1 text-xs font-bold tracking-wider uppercase'>
+                                        <Label className='text-muted-foreground ml-1 text-xs font-medium'>
                                             {t('webSpaces.settings.phpVersion')}
                                         </Label>
                                         <Select
@@ -374,7 +374,7 @@ export default function WebSpaceSettingsPage() {
                                         </Select>
                                     </div>
                                     <div className='space-y-2'>
-                                        <Label className='text-muted-foreground ml-1 text-xs font-bold tracking-wider uppercase'>
+                                        <Label className='text-muted-foreground ml-1 text-xs font-medium'>
                                             php.ini
                                         </Label>
                                         <textarea
@@ -387,7 +387,7 @@ export default function WebSpaceSettingsPage() {
                                     </div>
                                     {phpExtCatalog.length > 0 && (
                                         <div className='space-y-2'>
-                                            <Label className='text-muted-foreground ml-1 text-xs font-bold tracking-wider uppercase'>
+                                            <Label className='text-muted-foreground ml-1 text-xs font-medium'>
                                                 {t('webSpaces.settings.phpExtensions')}
                                             </Label>
                                             <p className='text-muted-foreground text-xs'>

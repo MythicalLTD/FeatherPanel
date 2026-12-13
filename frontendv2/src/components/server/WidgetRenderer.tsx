@@ -437,7 +437,7 @@ export function WidgetRenderer({
                                             ? t('dashboard.layout.show_plugin_widget')
                                             : t('dashboard.layout.hide_plugin_widget')
                                     }
-                                    className='bg-background border-border text-muted-foreground absolute -top-2 -right-2 z-20 rounded-full border p-2 shadow-sm transition-transform hover:scale-105'
+                                    className='bg-background border-border text-muted-foreground absolute -top-2 -right-2 z-20 rounded-full border p-2 shadow-sm transition-transform'
                                 >
                                     {isHidden ? (
                                         <Eye className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
@@ -460,8 +460,8 @@ export function WidgetRenderer({
                                             <CardHeader className={cn('space-y-1 pb-4', widget.classes?.header)}>
                                                 <div className='flex items-center gap-3'>
                                                     {getCardIcon(widget) && (
-                                                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                                                            <span className='text-sm font-bold tracking-wider uppercase'>
+                                                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-xl border'>
+                                                            <span className='text-sm font-medium'>
                                                                 {getCardIcon(widget)}
                                                             </span>
                                                         </div>
@@ -501,8 +501,8 @@ export function WidgetRenderer({
                                                 {errorStates[widget.id] && (
                                                     <div className='bg-background/60 animate-fade-in absolute inset-0 z-20 flex items-center justify-center p-6 backdrop-blur-md'>
                                                         <div className='max-w-[80%] text-center'>
-                                                            <div className='bg-destructive/10 text-destructive mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl'>
-                                                                <AlertTriangle className='h-6 w-6' />
+                                                            <div className='bg-destructive/10 text-destructive mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg'>
+                                                                <AlertTriangle className='h-5 w-5' />
                                                             </div>
                                                             <p className='text-foreground/80 mb-6 text-sm font-medium'>
                                                                 {errorStates[widget.id] ||

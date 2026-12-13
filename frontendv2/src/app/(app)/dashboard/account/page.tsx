@@ -36,6 +36,7 @@ import NotificationsTab from '@/components/account/NotificationsTab';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Sensitive } from '@/components/common/Sensitive';
+import { NavigationHubTabs } from '@/components/layout/NavigationHubTabs';
 
 export default function AccountPage() {
     const { t } = useTranslation();
@@ -91,38 +92,40 @@ export default function AccountPage() {
         <div className='space-y-6'>
             <WidgetRenderer widgets={getWidgets('dashboard-account', 'top-of-page')} />
 
-            <div className='fp-surface rounded-xl border p-5 sm:p-8'>
+            <div>
                 {showProfileSkeleton ? (
-                    <div className='flex flex-col items-center gap-4 sm:flex-row sm:gap-6'>
-                        <div className='bg-muted/50 border-border/60 mx-auto h-20 w-20 animate-pulse rounded-full border-2 sm:mx-0 sm:h-24 sm:w-24' />
-                        <div className='flex w-full flex-col items-center space-y-2 sm:items-start'>
-                            <div className='bg-muted/50 h-7 w-40 animate-pulse rounded-md sm:h-8 sm:w-48' />
-                            <div className='bg-muted/40 h-4 w-52 animate-pulse rounded-md sm:h-5 sm:w-64' />
-                            <div className='bg-muted/30 h-3.5 w-36 animate-pulse rounded-md sm:h-4 sm:w-44' />
+                    <div className='flex items-center gap-4'>
+                        <div className='bg-muted/50 h-12 w-12 shrink-0 animate-pulse rounded-full' />
+                        <div className='flex w-full flex-col space-y-1.5'>
+                            <div className='bg-muted/50 h-6 w-40 animate-pulse rounded-md' />
+                            <div className='bg-muted/40 h-4 w-56 animate-pulse rounded-md' />
                         </div>
                     </div>
                 ) : (
-                    <div className='flex flex-col items-center gap-4 sm:flex-row sm:gap-6'>
+                    <div className='flex items-center gap-4'>
                         {user?.avatar ? (
                             <NextImage
                                 src={user.avatar}
                                 alt={user.username || 'User avatar'}
-                                width={96}
-                                height={96}
+                                width={48}
+                                height={48}
                                 unoptimized
-                                className='border-primary/20 h-20 w-20 rounded-full border-2 object-cover sm:h-24 sm:w-24'
+                                className='h-12 w-12 shrink-0 rounded-full object-cover'
                             />
                         ) : (
-                            <div className='bg-muted border-border flex h-20 w-20 items-center justify-center rounded-full border-2 sm:h-24 sm:w-24'>
-                                <span className='text-primary text-2xl font-semibold'>{getUserInitials()}</span>
+                            <div className='bg-muted flex h-12 w-12 shrink-0 items-center justify-center rounded-full'>
+                                <span className='text-foreground/80 text-sm font-semibold'>{getUserInitials()}</span>
                             </div>
                         )}
-                        <div className='min-w-0 space-y-1.5 text-center sm:space-y-2 sm:text-left'>
-                            <h2 className='text-foreground text-xl font-bold sm:text-2xl'>{user?.username}</h2>
-                            <p className='text-muted-foreground text-sm [overflow-wrap:anywhere] sm:text-base'>
+                        <div className='min-w-0'>
+                            <h1 className='text-foreground text-xl font-semibold tracking-tight sm:text-[1.375rem]'>
+                                {user?.username}
+                            </h1>
+                            <p className='text-muted-foreground text-sm [overflow-wrap:anywhere]'>
                                 <Sensitive>{user?.email}</Sensitive>
-                            </p>
-                            <p className='text-muted-foreground text-xs sm:text-sm'>
+                                <span className='mx-1.5' aria-hidden>
+                                    ·
+                                </span>
                                 {t('account.memberSince')}{' '}
                                 {user?.first_seen ? (
                                     formatDate(user.first_seen)
@@ -135,16 +138,17 @@ export default function AccountPage() {
                         </div>
                     </div>
                 )}
+                <NavigationHubTabs className='mt-4' />
             </div>
             <WidgetRenderer widgets={getWidgets('dashboard-account', 'after-profile-card')} />
 
-            <div className='fp-surface overflow-hidden rounded-xl border'>
-                <Tab.Group selectedIndex={selectedIndex} onChange={handleTabChange}>
-                    <div className='border-border block border-b p-3 sm:hidden'>
+            <Tab.Group selectedIndex={selectedIndex} onChange={handleTabChange}>
+                <div className='grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8'>
+                    <div className='lg:hidden'>
                         <select
                             value={selectedIndex}
                             onChange={(e) => handleTabChange(Number(e.target.value))}
-                            className='border-border bg-background focus:ring-primary h-11 w-full rounded-xl border px-3 text-sm font-medium focus:ring-2 focus:outline-none'
+                            className='border-border bg-background focus:ring-primary/20 h-9 w-full rounded-md border px-3 text-sm focus:ring-2 focus:outline-none'
                         >
                             {tabs.map((tab, index) => (
                                 <option key={tab.id} value={index}>
@@ -154,35 +158,33 @@ export default function AccountPage() {
                         </select>
                     </div>
 
-                    <div className='border-border/60 hidden border-b p-3 sm:block'>
-                        <Tab.List className='custom-scrollbar flex gap-2 overflow-x-auto'>
-                            {tabs.map((tab) => (
-                                <Tab
-                                    key={tab.id}
-                                    className={({ selected }) =>
-                                        cn(
-                                            'rounded-xl px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-all focus:outline-none',
-                                            selected
-                                                ? 'bg-primary/10 text-primary border-primary/20 border'
-                                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60 border border-transparent',
-                                        )
-                                    }
-                                >
-                                    {tab.name}
-                                </Tab>
-                            ))}
-                        </Tab.List>
-                    </div>
+                    <Tab.List className='hidden flex-col gap-0.5 self-start lg:sticky lg:top-20 lg:flex'>
+                        {tabs.map((tab) => (
+                            <Tab
+                                key={tab.id}
+                                className={({ selected }) =>
+                                    cn(
+                                        'h-8 rounded-md px-3 text-left text-[13px] font-medium whitespace-nowrap transition-colors focus:outline-none',
+                                        selected
+                                            ? 'bg-foreground/[0.07] text-foreground'
+                                            : 'text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]',
+                                    )
+                                }
+                            >
+                                {tab.name}
+                            </Tab>
+                        ))}
+                    </Tab.List>
 
-                    <Tab.Panels className='p-4 sm:p-6'>
+                    <Tab.Panels className='min-w-0'>
                         {tabs.map((tab) => (
                             <Tab.Panel key={tab.id} className='focus:outline-none'>
                                 <tab.component />
                             </Tab.Panel>
                         ))}
                     </Tab.Panels>
-                </Tab.Group>
-            </div>
+                </div>
+            </Tab.Group>
             <WidgetRenderer widgets={getWidgets('dashboard-account', 'after-tabs')} />
             <WidgetRenderer widgets={getWidgets('dashboard-account', 'bottom-of-page')} />
         </div>

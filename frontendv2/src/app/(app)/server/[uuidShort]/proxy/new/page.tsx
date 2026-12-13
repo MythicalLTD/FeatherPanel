@@ -272,7 +272,7 @@ export default function CreateProxyPage() {
                                     }}
                                     placeholder='play.example.com'
                                     disabled={saving}
-                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl text-sm font-semibold transition-all'
+                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-9 rounded-md text-sm font-medium transition-all'
                                 />
                                 <p className='text-muted-foreground ml-1 text-xs'>
                                     {t('serverProxy.domainDescription')}
@@ -305,7 +305,7 @@ export default function CreateProxyPage() {
                                         <Info className='text-primary h-4 w-4' />
                                     </div>
                                     <div className='space-y-1'>
-                                        <h4 className='text-primary text-sm font-bold tracking-wide uppercase'>
+                                        <h4 className='text-muted-foreground text-sm font-medium'>
                                             {t('serverProxy.verifyDns')}
                                         </h4>
                                         <p className='text-muted-foreground text-xs leading-relaxed'>
@@ -332,7 +332,7 @@ export default function CreateProxyPage() {
                                         }
                                         size='sm'
                                         className={cn(
-                                            'h-10 w-full rounded-xl text-[10px] font-bold tracking-wide uppercase transition-all',
+                                            'h-10 w-full rounded-xl text-[10px] font-medium transition-all',
                                             dnsVerified
                                                 ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                                                 : 'bg-primary hover:bg-primary/90',
@@ -354,7 +354,7 @@ export default function CreateProxyPage() {
                                     </Button>
 
                                     {dnsError && (
-                                        <div className='animate-in slide-in-from-top-2 flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-red-400'>
+                                        <div className='flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-red-400'>
                                             <XCircle className='h-4 w-4 shrink-0' />
                                             <p className='text-xs font-bold'>{dnsError}</p>
                                         </div>
@@ -392,13 +392,13 @@ export default function CreateProxyPage() {
                         </div>
 
                         {formData.ssl && (
-                            <div className='animate-in fade-in slide-in-from-top-4 space-y-6 duration-500'>
+                            <div className='space-y-6 duration-500'>
                                 <div className='bg-secondary/30 border-border/20 flex items-center justify-between rounded-xl border p-4'>
                                     <div className='space-y-0.5'>
                                         <h4 className='text-foreground text-sm font-bold'>
                                             {t('serverProxy.letsEncrypt')}
                                         </h4>
-                                        <p className='text-muted-foreground text-[10px] font-medium tracking-wide uppercase'>
+                                        <p className='text-muted-foreground text-[10px] font-medium'>
                                             {t('serverProxy.autoGenerate')}
                                         </p>
                                     </div>
@@ -474,17 +474,13 @@ export default function CreateProxyPage() {
                 </div>
 
                 <div className='space-y-8 lg:col-span-4'>
-                    <FormSection className='group relative space-y-4 overflow-hidden border-blue-500/10 bg-blue-500/5'>
-                        <div className='relative z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10'>
-                            <Info className='h-5 w-5 text-blue-500' />
-                        </div>
-                        <div className='relative z-10 space-y-2'>
-                            <h3 className='text-lg leading-none font-semibold tracking-tight text-blue-500'>
+                    <FormSection className='space-y-2 border-blue-500/30'>
+                        <div className='space-y-1'>
+                            <h3 className='text-foreground flex items-center gap-2 text-sm font-medium'>
+                                <Info className='h-4 w-4 text-blue-500' />
                                 {t('serverProxy.infoTitle')}
                             </h3>
-                            <p className='text-[11px] leading-relaxed font-bold text-blue-500/70'>
-                                {t('serverProxy.infoDescription')}
-                            </p>
+                            <p className='text-muted-foreground text-sm'>{t('serverProxy.infoDescription')}</p>
                         </div>
                     </FormSection>
 

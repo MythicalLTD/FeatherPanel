@@ -254,7 +254,7 @@ export default function EditPluginPage() {
 
     if (isDeveloperModeEnabled === false) {
         return (
-            <div className='mx-auto max-w-4xl px-4 py-8'>
+            <div className='max-w-4xl pb-20'>
                 <EmptyState
                     title={t('admin.dev.developerModeRequired')}
                     description={t('admin.dev.developerModeDescription')}
@@ -280,7 +280,7 @@ export default function EditPluginPage() {
     return (
         <>
             <WidgetRenderer widgets={getWidgets('admin-dev-plugins-edit', 'top-of-page')} />
-            <div className='mx-auto max-w-4xl px-4 py-8'>
+            <div className='max-w-4xl pb-20'>
                 <PageHeader
                     title={t('admin.dev.plugins.edit.title')}
                     description={t('admin.dev.plugins.edit.description')}

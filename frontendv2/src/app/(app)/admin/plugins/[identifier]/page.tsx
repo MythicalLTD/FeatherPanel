@@ -1030,9 +1030,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                                 spellsByRealm.map(([realm, realmSpells]) => (
                                     <div key={realm} className='bg-background/20'>
                                         <div className='border-border/30 bg-muted/20 flex items-center justify-between border-b px-3 py-2'>
-                                            <span className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
-                                                {realm}
-                                            </span>
+                                            <span className='text-muted-foreground text-xs font-medium'>{realm}</span>
                                             <Badge
                                                 variant='outline'
                                                 className='border-border/40 bg-background/40 text-[10px]'

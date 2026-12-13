@@ -37,16 +37,16 @@ export function EmailProviderHint({
             <div className='flex flex-wrap items-center gap-2'>
                 <span className='text-foreground font-medium'>{preset.label}</span>
                 {preset.freeTier ? (
-                    <span className='bg-primary/10 text-primary rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase'>
+                    <span className='bg-primary/10 text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-medium'>
                         {t('admin.settings.mail_providers.free_tier')}
                     </span>
                 ) : null}
                 {preset.mode === 'api' ? (
-                    <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase'>
+                    <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-medium'>
                         {t('admin.settings.mail_providers.api_mode')}
                     </span>
                 ) : (
-                    <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase'>
+                    <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-medium'>
                         {t('admin.settings.mail_providers.smtp_mode')}
                     </span>
                 )}

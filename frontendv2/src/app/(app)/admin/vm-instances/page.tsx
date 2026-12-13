@@ -373,7 +373,7 @@ export default function VmInstancesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-vm-instances', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-xl border p-4'>
+            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-lg border p-4'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -386,7 +386,7 @@ export default function VmInstancesPage() {
                 <div className='flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center'>
                     <div className='flex flex-wrap items-center gap-2'>
                         <Button
-                            variant={filterOwner ? 'default' : 'outline'}
+                            variant={filterOwner ? 'selected' : 'outline'}
                             size='sm'
                             className='h-9 text-xs'
                             onClick={() => {
@@ -402,7 +402,7 @@ export default function VmInstancesPage() {
                                 : t('admin.vmInstances.filters.user')}
                         </Button>
                         <Button
-                            variant={filterNode ? 'default' : 'outline'}
+                            variant={filterNode ? 'selected' : 'outline'}
                             size='sm'
                             className='h-9 text-xs'
                             onClick={() => {
@@ -440,7 +440,7 @@ export default function VmInstancesPage() {
                                     page: 1,
                                 });
                             }}
-                            className='bg-background/50 border-border/50 h-11 w-44 rounded-xl text-sm'
+                            className='bg-background/50 border-border/50 h-9 w-44 rounded-md text-sm'
                         >
                             <option value='all'>{t('admin.system_resources.filter_all')}</option>
                             <option value='user'>{t('admin.system_resources.filter_user')}</option>
@@ -455,7 +455,7 @@ export default function VmInstancesPage() {
                                 ];
                                 patchFilters({ sortBy: field, sortOrder: order, page: 1 });
                             }}
-                            className='bg-background/50 border-border/50 h-11 w-55 rounded-xl text-sm'
+                            className='bg-background/50 border-border/50 h-9 w-55 rounded-md text-sm'
                         >
                             <option value='id-DESC'>{t('admin.vmInstances.sort.newest')}</option>
                             <option value='id-ASC'>{t('admin.vmInstances.sort.oldest')}</option>

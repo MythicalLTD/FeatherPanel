@@ -22,7 +22,6 @@ import {
     LayoutGrid,
     List,
     RefreshCw,
-    TriangleAlert,
     Filter,
     Check,
     ChevronsUpDown,
@@ -48,6 +47,7 @@ import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { WebSpaceCard, type DashboardWebSpace } from '@/components/webspace/WebSpaceCard';
 import { WebSpaceEmptyState } from '@/components/webspace/WebSpaceEmptyState';
 import { cn } from '@/lib/utils';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { getWebSpaceRouteId } from '@/lib/webspace-switch';
 import { displayWebSpaceStatus } from '@/lib/webspace-utils';
 
@@ -190,7 +190,7 @@ export default function WebSpacesDashboardPage() {
 
             <WidgetRenderer widgets={getWidgets('dashboard-webspaces', 'after-header')} />
 
-            <div className='fp-surface flex flex-col gap-3 rounded-xl border p-3'>
+            <div className='fp-surface flex flex-col gap-3 rounded-lg border p-3'>
                 <div className='flex flex-wrap items-center gap-2'>
                     <input
                         type='text'
@@ -270,7 +270,7 @@ export default function WebSpacesDashboardPage() {
                                         cn(
                                             'flex cursor-pointer items-center justify-center rounded-lg px-2.5 py-1 transition-all',
                                             checked
-                                                ? 'bg-primary text-primary-foreground'
+                                                ? 'bg-foreground/[0.08] text-foreground'
                                                 : 'text-muted-foreground hover:text-foreground hover:bg-muted',
                                         )
                                     }
@@ -315,7 +315,7 @@ export default function WebSpacesDashboardPage() {
                 </div>
 
                 {filteredSpaces.length > 0 && (
-                    <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3'>
+                    <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3'>
                         <div className='flex flex-wrap items-center gap-2 text-sm'>
                             <button type='button' onClick={selectAllVisible} className='text-primary hover:underline'>
                                 {t('servers.bulk.selectAllPage')}
@@ -377,35 +377,26 @@ export default function WebSpacesDashboardPage() {
             )}
 
             {error && !loading && (
-                <div className='flex items-center justify-center py-24'>
-                    <div className='max-w-md text-center'>
-                        <TriangleAlert className='text-destructive mx-auto mb-4 h-16 w-16' />
-                        <h3 className='mb-2 text-xl font-semibold'>{t('webSpaces.errorTitle')}</h3>
-                        <p className='text-muted-foreground mb-6'>{error}</p>
-                        <button
-                            onClick={() => void fetchSpaces()}
-                            className='bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl px-6 py-3 font-semibold transition-colors'
-                        >
-                            {t('webSpaces.retry')}
-                        </button>
-                    </div>
-                </div>
+                <ErrorState
+                    title={t('webSpaces.errorTitle')}
+                    message={error}
+                    onRetry={() => void fetchSpaces()}
+                    retryLabel={t('webSpaces.retry')}
+                />
             )}
 
             {!loading && !error && (
                 <>
-                    <div className='fp-surface inline-flex gap-1 rounded-xl border p-1'>
-                        <span className='bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-semibold'>
-                            {t('webSpaces.allWebSpaces')} ({filteredSpaces.length})
-                        </span>
-                    </div>
+                    <p className='text-muted-foreground text-sm'>
+                        {t('webSpaces.allWebSpaces')} ({filteredSpaces.length})
+                    </p>
 
                     {filteredSpaces.length === 0 ? (
                         <WebSpaceEmptyState searchQuery={searchQuery} t={t} />
                     ) : (
                         <>
                             {totalPages > 1 && (
-                                <div className='fp-surface-solid mb-4 flex items-center justify-between gap-4 rounded-xl border px-4 py-3'>
+                                <div className='fp-surface-solid mb-4 flex items-center justify-between gap-4 rounded-lg border px-4 py-3'>
                                     <button
                                         onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                                         disabled={currentPage <= 1}

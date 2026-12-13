@@ -140,7 +140,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                             error={!!errors.daemonBase}
                         />
                         {errors.daemonBase && (
-                            <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.daemonBase}</p>
+                            <p className='text-[10px] font-medium text-red-500 uppercase'>{errors.daemonBase}</p>
                         )}
                         <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.daemon_base_help')}</p>
                     </div>

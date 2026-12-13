@@ -139,15 +139,11 @@ export default function KeyboardShortcuts() {
             </DialogHeader>
             <div className='mt-4 grid gap-6 sm:grid-cols-2'>
                 <section>
-                    <h3 className='text-muted-foreground mb-1 text-xs font-semibold tracking-wide uppercase'>
-                        {t('shortcuts.general')}
-                    </h3>
+                    <h3 className='text-muted-foreground mb-1 text-xs font-medium'>{t('shortcuts.general')}</h3>
                     <ul>{general.map((s, i) => renderRow(s.keys, t(s.labelKey), `g-${i}`))}</ul>
                 </section>
                 <section>
-                    <h3 className='text-muted-foreground mb-1 text-xs font-semibold tracking-wide uppercase'>
-                        {t('shortcuts.navigation')}
-                    </h3>
+                    <h3 className='text-muted-foreground mb-1 text-xs font-medium'>{t('shortcuts.navigation')}</h3>
                     <ul>{goTo.map((item) => renderRow(['G', item.key.toUpperCase()], t(item.labelKey), item.key))}</ul>
                 </section>
             </div>

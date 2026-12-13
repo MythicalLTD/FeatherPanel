@@ -126,9 +126,9 @@ export function AttentionWidget({
     };
 
     return (
-        <section className='fp-surface min-w-0 rounded-xl border p-4 sm:p-5'>
+        <section className='fp-surface min-w-0 rounded-lg border p-4 sm:p-5'>
             <header className='flex items-center gap-3'>
-                <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                     <BellRing className='h-4 w-4' aria-hidden />
                 </span>
                 <div className='min-w-0 flex-1'>

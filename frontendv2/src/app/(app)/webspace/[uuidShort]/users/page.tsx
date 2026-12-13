@@ -209,12 +209,8 @@ export default function WebSpaceUsersPage() {
                         icon={Users}
                         action={
                             canCreate ? (
-                                <Button
-                                    size='default'
-                                    onClick={() => setIsAddOpen(true)}
-                                    className='h-14 px-10 text-lg'
-                                >
-                                    <Plus className='mr-2 h-6 w-6' />
+                                <Button size='default' onClick={() => setIsAddOpen(true)}>
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.users.add')}
                                 </Button>
                             ) : undefined

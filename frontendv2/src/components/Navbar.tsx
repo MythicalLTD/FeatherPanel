@@ -62,6 +62,12 @@ export default function Navbar({ onMenuClick }: NavbarProps) {
     // Only the static config is used here; permissions do not matter for a label lookup.
     const sectionTitle = useMemo(() => {
         if (!pathname || isKnowledgeBaseSection) return null;
+        const hubMatch = /^\/admin\/section\/([^/]+)$/.exec(pathname);
+        if (hubMatch) {
+            const key = `navigation.hubs.${hubMatch[1]}`;
+            const label = t(key);
+            return label === key ? null : label;
+        }
         if (isOnAdminPage) return resolveNavigationTitle(pathname, getAdminNavigationItems(t, settings, true));
         if (pathname.startsWith('/dashboard'))
             return resolveNavigationTitle(

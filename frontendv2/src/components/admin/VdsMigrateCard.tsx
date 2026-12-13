@@ -101,7 +101,7 @@ export function VdsMigrateCard({
     };
 
     return (
-        <div className='fp-surface mt-6 space-y-3 rounded-xl border p-4'>
+        <div className='fp-surface mt-6 space-y-3 rounded-lg border p-4'>
             <p className='flex items-center gap-2 font-semibold'>
                 <ArrowRightLeft className='text-primary h-4 w-4' />
                 {t('admin.vdsMigrate.title')}

@@ -76,7 +76,7 @@ export function CreateServerAction({ compact = false }: { compact?: boolean }) {
                 enableSaveShortcut={false}
             >
                 <DialogHeader>
-                    <DialogTitle className='text-2xl font-bold tracking-tight'>
+                    <DialogTitle className='text-lg font-semibold tracking-tight'>
                         {t('admin.dashboard.create_server.title')}
                     </DialogTitle>
                     <DialogDescription>{t('admin.dashboard.create_server.description')}</DialogDescription>

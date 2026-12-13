@@ -71,9 +71,6 @@ function StatusDot({ status }: { status?: string | boolean }) {
     const warn = status === 'warn';
     return (
         <span className='relative flex h-2.5 w-2.5'>
-            {ok ? (
-                <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/50 [animation-iteration-count:3] motion-reduce:hidden' />
-            ) : null}
             <span
                 className={cn(
                     'relative inline-flex h-2.5 w-2.5 rounded-full',
@@ -100,13 +97,10 @@ function Card({
     return (
         <section
             style={delay ? { animationDelay: `${delay}ms` } : undefined}
-            className={cn(
-                'border-border/60 bg-card animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-xl border p-4 duration-500 motion-reduce:animate-none',
-                className,
-            )}
+            className={cn('border-border/60 bg-card rounded-xl border p-4 duration-500', className)}
         >
             <div className='mb-3 flex items-center gap-2'>
-                <span className='bg-primary/10 text-primary flex h-7 w-7 items-center justify-center rounded-lg'>
+                <span className='fp-icon-tile flex h-7 w-7 items-center justify-center rounded-lg'>
                     <Icon className='h-3.5 w-3.5' />
                 </span>
                 <h3 className='text-sm font-semibold'>{title}</h3>

@@ -85,7 +85,7 @@ export function DetailsTab({
                             }
                             error={!!errors.name}
                         />
-                        {errors.name && <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.name}</p>}
+                        {errors.name && <p className='text-[10px] font-medium text-red-500 uppercase'>{errors.name}</p>}
                     </div>
                     <div className='space-y-2 md:col-span-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.description')}</Label>
@@ -113,7 +113,7 @@ export function DetailsTab({
                             <div
                                 role='button'
                                 tabIndex={0}
-                                className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                 onClick={openLocationModal}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter' || e.key === ' ') {
@@ -133,12 +133,12 @@ export function DetailsTab({
                                     </span>
                                 )}
                             </div>
-                            <Button type='button' size='icon' onClick={openLocationModal}>
+                            <Button variant='outline' type='button' size='icon' onClick={openLocationModal}>
                                 <Search className='h-4 w-4' />
                             </Button>
                         </div>
                         {errors.location_id && (
-                            <p className='mt-1 text-[10px] font-bold text-red-500 uppercase'>{errors.location_id}</p>
+                            <p className='mt-1 text-[10px] font-medium text-red-500 uppercase'>{errors.location_id}</p>
                         )}
                     </div>
                     <div className='space-y-2'>

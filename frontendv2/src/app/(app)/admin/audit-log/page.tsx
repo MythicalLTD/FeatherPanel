@@ -160,7 +160,7 @@ export default function AuditLogPage() {
                 }
             />
 
-            <div className='fp-surface grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-6'>
+            <div className='fp-surface grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-6'>
                 <div className='group relative sm:col-span-2 lg:col-span-3'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input
@@ -182,7 +182,7 @@ export default function AuditLogPage() {
                     <Select
                         value={filters.action}
                         onChange={(e) => patchFilters({ action: e.target.value, page: 1 })}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full rounded-md'
                         aria-label={t('admin.audit_log.action')}
                     >
                         <option value=''>{t('admin.audit_log.all_actions')}</option>
@@ -197,7 +197,7 @@ export default function AuditLogPage() {
                     <Select
                         value={filters.target}
                         onChange={(e) => patchFilters({ target: e.target.value, page: 1 })}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full rounded-md'
                         aria-label={t('admin.audit_log.target')}
                     >
                         <option value=''>{t('admin.audit_log.all_targets')}</option>
@@ -355,12 +355,12 @@ export default function AuditLogPage() {
                                     [t('admin.audit_log.ip'), <Sensitive key='i'>{selected.ip_address}</Sensitive>],
                                     [t('admin.audit_log.event_id'), `#${selected.id}`],
                                 ].map(([label, value]) => (
-                                    <div key={String(label)} className='fp-surface-inset rounded-xl border p-3'>
+                                    <div key={String(label)} className='fp-surface-inset rounded-lg border p-3'>
                                         <dt className='text-muted-foreground text-xs'>{label}</dt>
                                         <dd className='mt-1 font-mono text-xs break-all'>{value || '-'}</dd>
                                     </div>
                                 ))}
-                                <div className='fp-surface-inset rounded-xl border p-3'>
+                                <div className='fp-surface-inset rounded-lg border p-3'>
                                     <dt className='text-muted-foreground text-xs'>{t('admin.audit_log.context')}</dt>
                                     <dd className='mt-1 text-sm break-words whitespace-pre-wrap'>
                                         {formatActivityContext(selected.context) || '-'}

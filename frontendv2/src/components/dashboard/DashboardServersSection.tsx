@@ -21,7 +21,6 @@ import {
     AlignJustify,
     ArrowDownUp,
     ArrowRight,
-    Check,
     CheckSquare,
     Folder,
     LayoutGrid,
@@ -142,17 +141,16 @@ function Chip({
             className={cn(
                 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors',
                 active
-                    ? 'border-primary/50 bg-primary/15 text-primary'
+                    ? 'border-foreground/20 bg-foreground/[0.06] text-foreground'
                     : 'border-border/70 bg-background/40 text-muted-foreground hover:text-foreground hover:border-border',
             )}
         >
-            {active && <Check className='h-3.5 w-3.5' aria-hidden />}
             {children}
             {typeof count === 'number' && (
                 <span
                     className={cn(
-                        'rounded-full px-1.5 text-[10px] font-semibold tabular-nums',
-                        active ? 'bg-primary/20' : 'bg-muted',
+                        'rounded-full px-1.5 text-[10px] font-medium tabular-nums',
+                        active ? 'bg-foreground/10' : 'bg-muted',
                     )}
                 >
                     {count}
@@ -181,7 +179,7 @@ function ToolbarButton({
             className={cn(
                 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors',
                 active
-                    ? 'border-primary/50 bg-primary/15 text-primary'
+                    ? 'border-foreground/20 bg-foreground/[0.06] text-foreground'
                     : 'border-border/70 bg-background/40 text-muted-foreground hover:text-foreground',
             )}
         >
@@ -411,13 +409,11 @@ export function DashboardServersSection({
         <section className='min-w-0 space-y-3'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
                 <div className='flex min-w-0 items-center gap-2'>
-                    <h2 className='truncate text-lg font-semibold tracking-tight'>{title}</h2>
-                    <span className='bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums'>
-                        {poolTotal}
-                    </span>
+                    <h2 className='truncate text-sm font-semibold'>{title}</h2>
+                    <span className='text-muted-foreground text-xs tabular-nums'>{poolTotal}</span>
                     <Link
                         href='/dashboard/servers'
-                        className='text-primary hover:text-primary/80 ml-1 hidden items-center gap-1 text-xs font-medium sm:inline-flex'
+                        className='text-muted-foreground hover:text-foreground ml-1 hidden items-center gap-1 text-xs font-medium sm:inline-flex'
                     >
                         {t('dashboard.resources.view_all')}
                         <ArrowRight className='h-3 w-3' aria-hidden />
@@ -457,7 +453,7 @@ export function DashboardServersSection({
                                     className={cn(
                                         'rounded-md px-2.5 text-xs font-medium transition-colors',
                                         scope === value
-                                            ? 'bg-primary text-primary-foreground'
+                                            ? 'bg-foreground/[0.08] text-foreground'
                                             : 'text-muted-foreground hover:text-foreground',
                                     )}
                                 >
@@ -471,7 +467,7 @@ export function DashboardServersSection({
                     <div
                         role='radiogroup'
                         aria-label={t('dashboard.servers_section.view')}
-                        className='border-border/70 bg-background/40 inline-flex h-8 rounded-lg border p-0.5'
+                        className='border-border/70 bg-background/40 hidden h-8 rounded-lg border p-0.5 sm:inline-flex'
                     >
                         {VIEW_OPTIONS.map(({ view: value, icon: Icon, labelKey }) => (
                             <button
@@ -485,7 +481,7 @@ export function DashboardServersSection({
                                 className={cn(
                                     'flex w-8 items-center justify-center rounded-md transition-colors',
                                     view === value
-                                        ? 'bg-primary text-primary-foreground'
+                                        ? 'bg-foreground/[0.08] text-foreground'
                                         : 'text-muted-foreground hover:text-foreground',
                                 )}
                             >
@@ -497,7 +493,7 @@ export function DashboardServersSection({
             </div>
 
             <div className='flex flex-wrap items-center gap-2'>
-                <label className='border-border/70 bg-background/40 focus-within:border-primary/50 relative flex h-8 min-w-48 flex-1 items-center rounded-lg border sm:max-w-sm'>
+                <label className='border-border/70 bg-background/40 focus-within:border-primary/50 relative flex h-9 w-full basis-full items-center rounded-lg border sm:h-8 sm:w-auto sm:max-w-sm sm:min-w-48 sm:flex-1 sm:basis-auto'>
                     <Search
                         className='text-muted-foreground pointer-events-none absolute left-2.5 h-3.5 w-3.5'
                         aria-hidden
@@ -520,7 +516,7 @@ export function DashboardServersSection({
                         </button>
                     )}
                 </label>
-                <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
+                <div className='flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] sm:flex-none sm:flex-wrap sm:overflow-visible'>
                     {(['all', 'online', 'offline', 'favorites'] as const).map((value) => (
                         <Chip
                             key={value}
@@ -533,7 +529,7 @@ export function DashboardServersSection({
                         </Chip>
                     ))}
                 </div>
-                <div className='ml-auto'>
+                <div className='ml-auto shrink-0'>
                     <DashboardMenu
                         label={t('dashboard.servers_section.sort')}
                         trigger={
@@ -575,11 +571,11 @@ export function DashboardServersSection({
             {scope === 'others' && others === null ? (
                 <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3' aria-busy='true'>
                     {[0, 1, 2].map((i) => (
-                        <div key={i} className='fp-surface h-64 animate-pulse rounded-xl border' />
+                        <div key={i} className='fp-surface h-64 animate-pulse rounded-lg border' />
                     ))}
                 </div>
             ) : shown.length === 0 ? (
-                <div className='fp-surface rounded-xl border px-4 py-8 text-center'>
+                <div className='fp-surface rounded-lg border px-4 py-8 text-center'>
                     <p className='text-sm font-medium'>
                         {pool.length === 0
                             ? t('dashboard.servers_section.none_others')
@@ -602,11 +598,7 @@ export function DashboardServersSection({
                 <div className='space-y-4'>
                     {groups.map((g) => (
                         <div key={g.key} className='space-y-2'>
-                            {g.label && (
-                                <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
-                                    {g.label}
-                                </p>
-                            )}
+                            {g.label && <p className='text-muted-foreground text-[11px] font-medium'>{g.label}</p>}
                             {view === 'grid' ? (
                                 <div
                                     className={cn(
@@ -618,7 +610,7 @@ export function DashboardServersSection({
                                     {g.servers.map(card)}
                                 </div>
                             ) : (
-                                <div className='fp-surface divide-border/50 divide-y overflow-hidden rounded-xl border'>
+                                <div className='fp-surface divide-border divide-y overflow-hidden rounded-lg border'>
                                     {g.servers.map(row)}
                                 </div>
                             )}

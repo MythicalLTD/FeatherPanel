@@ -778,7 +778,7 @@ export default function VmInstancesCreatePage() {
     };
 
     return (
-        <div className='mx-auto max-w-5xl pb-20'>
+        <div className='max-w-5xl pb-20'>
             <WidgetRenderer widgets={getWidgets('admin-vm-instances-create', 'top-of-page')} />
 
             <PageHeader
@@ -796,10 +796,10 @@ export default function VmInstancesCreatePage() {
             <WidgetRenderer widgets={getWidgets('admin-vm-instances-create', 'after-header')} />
 
             {infraGate.status === 'blocked' && (
-                <div className='fp-surface mt-6 rounded-xl border'>
+                <div className='fp-surface mt-6 rounded-lg border'>
                     <div className='flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
                         <div className='flex min-w-0 flex-1 gap-3'>
-                            <div className='bg-primary/12 text-primary ring-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1'>
+                            <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
                                 <AlertTriangle className='h-5 w-5' aria-hidden />
                             </div>
                             <div className='min-w-0 space-y-1'>
@@ -853,7 +853,7 @@ export default function VmInstancesCreatePage() {
                 </div>
             )}
 
-            <div className='fp-surface mt-8 mb-12 rounded-xl border p-6'>
+            <div className='fp-surface mt-6 mb-6 rounded-lg border px-4 py-3.5'>
                 <StepIndicator steps={wizardSteps} currentStep={currentStep} onStepClick={setCurrentStep} />
                 {loadingPlans && (
                     <p className='text-muted-foreground mt-4 flex items-center gap-2 text-sm'>
@@ -927,7 +927,7 @@ export default function VmInstancesCreatePage() {
                                                             setTemplatePickerOpen(true);
                                                         }
                                                     }}
-                                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                                 >
                                                     {selectedTemplate ? (
                                                         <div className='min-w-0'>
@@ -1132,7 +1132,7 @@ export default function VmInstancesCreatePage() {
                                                             openIpPickerForRow(row.key, 'browse');
                                                         }
                                                     }}
-                                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                                 >
                                                     {row.vm_ip_id != null ? (
                                                         <div className='min-w-0'>
@@ -1453,7 +1453,7 @@ export default function VmInstancesCreatePage() {
                     </p>
                 )}
 
-                <div className='fp-surface mt-8 flex items-center justify-between rounded-xl border p-6'>
+                <div className='fp-surface mt-8 flex items-center justify-between rounded-lg border p-6'>
                     <Button
                         type='button'
                         variant='outline'

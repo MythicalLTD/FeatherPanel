@@ -51,6 +51,8 @@ export interface NavigationItem {
     hub?: string;
     /** Set on the merged sidebar entry of a hub: the pages it stands for, in sidebar order. */
     hubItems?: NavigationItem[];
+    /** Set on the merged entry of a hub that has an overview page (admin sections). */
+    hubOverviewUrl?: string;
     /** Premium custom / external link */
     openInNewTab?: boolean;
     isCustom?: boolean;

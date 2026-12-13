@@ -396,7 +396,7 @@ const HashesTab = () => {
                     </Button>
                 </div>
                 <div className='flex flex-wrap items-center gap-3'>
-                    <label className='fp-surface-solid flex h-11 cursor-pointer items-center gap-2 rounded-xl border px-3'>
+                    <label className='fp-surface-solid flex h-11 cursor-pointer items-center gap-2 rounded-lg border px-3'>
                         <Switch checked={confirmedOnly} onCheckedChange={setConfirmedOnly} />
                         <span className='text-sm font-medium'>{t('admin.featherzerotrust.hashes.confirmedOnly')}</span>
                     </label>
@@ -415,7 +415,7 @@ const HashesTab = () => {
 
             <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
                 {statItems.map((stat) => (
-                    <div key={stat.label} className='fp-surface-solid rounded-xl border px-4 py-3'>
+                    <div key={stat.label} className='fp-surface-solid rounded-lg border px-4 py-3'>
                         <p className='text-muted-foreground text-xs'>{stat.label}</p>
                         <p className='mt-1 text-sm font-medium'>{stat.value.toLocaleString()}</p>
                     </div>
@@ -434,7 +434,7 @@ const HashesTab = () => {
                     />
                 </div>
                 {selectedHashes.size > 0 && (
-                    <div className='fp-surface-solid flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2'>
+                    <div className='fp-surface-solid flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2'>
                         <Button
                             size='sm'
                             variant='outline'
@@ -612,7 +612,7 @@ const HashesTab = () => {
                             <div className='space-y-2'>
                                 <Label>{t('admin.featherzerotrust.hashes.detectionType')}</Label>
                                 <select
-                                    className='border-border bg-background flex h-11 w-full rounded-xl border px-3 text-sm'
+                                    className='border-border bg-background flex h-9 w-full rounded-md border px-3 text-sm'
                                     value={newHash.detection_type}
                                     onChange={(e) => setNewHash({ ...newHash, detection_type: e.target.value })}
                                 >
@@ -639,7 +639,7 @@ const HashesTab = () => {
                                 />
                             </div>
                         </div>
-                        <label className='fp-surface-solid flex cursor-pointer items-center gap-3 rounded-xl border p-4'>
+                        <label className='fp-surface-solid flex cursor-pointer items-center gap-3 rounded-lg border p-4'>
                             <Switch
                                 checked={newHash.confirmed_malicious}
                                 onCheckedChange={(v) => setNewHash({ ...newHash, confirmed_malicious: v })}
@@ -677,7 +677,7 @@ const HashesTab = () => {
                             <textarea
                                 value={hashCheckInput}
                                 onChange={(e) => setHashCheckInput(e.target.value)}
-                                className='border-border focus:border-primary/60 focus:ring-primary/10 min-h-[150px] w-full rounded-xl border bg-[hsl(var(--fp-surface-tint)/0.92)] p-3 font-mono text-xs outline-none focus:ring-4'
+                                className='border-border focus:border-primary/60 focus:ring-primary/10 min-h-[150px] w-full rounded-lg border bg-[hsl(var(--fp-surface-tint)/0.92)] p-3 font-mono text-xs outline-none focus:ring-4'
                                 placeholder='...'
                             />
                         </div>
@@ -696,7 +696,7 @@ const HashesTab = () => {
                                     <div
                                         key={i}
                                         className={cn(
-                                            'fp-surface-solid flex items-center justify-between rounded-xl border p-3 text-xs',
+                                            'fp-surface-solid flex items-center justify-between rounded-lg border p-3 text-xs',
                                             r.found && 'border-destructive/30',
                                         )}
                                     >

@@ -55,11 +55,11 @@ export function TrashActionToolbar({
 
     return (
         <div className='sticky top-0 z-20 pb-4'>
-            <div className='fp-surface flex flex-col gap-4 rounded-xl border p-2 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='fp-surface flex flex-col gap-4 rounded-lg border p-2 sm:flex-row sm:items-center sm:justify-between'>
                 {hasSelection ? (
                     <>
                         <div className='flex items-center gap-3 px-2'>
-                            <div className='bg-primary/10 text-primary animate-in zoom-in-50 flex h-8 w-8 items-center justify-center rounded-lg duration-300'>
+                            <div className='fp-icon-tile animate-in zoom-in-50 flex h-8 w-8 items-center justify-center rounded-lg duration-300'>
                                 <span className='text-xs font-bold'>{selectedCount}</span>
                             </div>
                             <span className='text-muted-foreground xs:inline hidden text-sm font-medium'>
@@ -70,7 +70,7 @@ export function TrashActionToolbar({
                                 variant='ghost'
                                 size='sm'
                                 onClick={onClearSelection}
-                                className='text-muted-foreground hover:text-foreground h-8 px-3 text-xs font-bold tracking-wider uppercase'
+                                className='text-muted-foreground hover:text-foreground h-8 px-3 text-xs font-medium'
                             >
                                 {t('files.toolbar.cancel')}
                             </Button>

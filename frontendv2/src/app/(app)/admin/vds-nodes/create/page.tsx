@@ -281,7 +281,7 @@ export default function CreateVdsNodePage() {
     };
 
     return (
-        <div className='mx-auto max-w-5xl px-4 py-8'>
+        <div className='max-w-5xl pb-20'>
             <WidgetRenderer widgets={getWidgets('admin-vds-nodes-create', 'top-of-page')} />
 
             <PageHeader
@@ -334,7 +334,7 @@ export default function CreateVdsNodePage() {
                                             type='button'
                                             onClick={openLocationPicker}
                                             aria-label={t('admin.vdsNodes.form.select_location')}
-                                            className='bg-muted/30 border-border/50 hover:bg-muted/45 hover:border-border flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-left text-sm transition-colors'
+                                            className='bg-muted/30 border-border/50 hover:bg-muted/45 hover:border-border flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-left text-sm transition-colors'
                                         >
                                             {form.location_id && selectedLocationName ? (
                                                 <div className='flex items-center gap-2'>
@@ -362,7 +362,7 @@ export default function CreateVdsNodePage() {
 
                         <PageCard title={t('admin.vdsNodes.form.proxmox')} icon={Server}>
                             <div className='space-y-6'>
-                                <div className='fp-surface rounded-xl border p-4 text-sm'>
+                                <div className='fp-surface rounded-lg border p-4 text-sm'>
                                     {t('ui.admin.vdsNodes.create.afterCreateOpenFeatherTail')}
                                 </div>
                                 <div className='space-y-2'>
@@ -378,7 +378,7 @@ export default function CreateVdsNodePage() {
                                     )}
                                 </div>
                                 <div className='space-y-2'>
-                                    <div className='fp-surface rounded-xl border p-4 text-sm'>
+                                    <div className='fp-surface rounded-lg border p-4 text-sm'>
                                         {t('ui.admin.vdsNodes.create.whenCreatingTheAPITokenMake')}{' '}
                                         <span className='font-semibold'>root</span> with{' '}
                                         <span className='font-semibold'>no privilege separation</span>.

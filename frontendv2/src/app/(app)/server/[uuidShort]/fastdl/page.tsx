@@ -190,9 +190,6 @@ export default function ServerFastDlPage() {
         return (
             <div className='flex flex-col items-center justify-center py-24'>
                 <div className='relative'>
-                    <div className='absolute inset-0 animate-ping opacity-20'>
-                        <div className='bg-primary/20 h-16 w-16 rounded-full' />
-                    </div>
                     <div className='bg-primary/10 relative rounded-full p-4'>
                         <Loader2 className='text-primary h-8 w-8 animate-spin' />
                     </div>
@@ -238,9 +235,6 @@ export default function ServerFastDlPage() {
         return (
             <div className='flex flex-col items-center justify-center py-24'>
                 <div className='relative'>
-                    <div className='absolute inset-0 animate-ping opacity-20'>
-                        <div className='bg-primary/20 h-16 w-16 rounded-full' />
-                    </div>
                     <div className='bg-primary/10 relative rounded-full p-4'>
                         <Loader2 className='text-primary h-8 w-8 animate-spin' />
                     </div>
@@ -289,7 +283,7 @@ export default function ServerFastDlPage() {
                         {config?.enabled && (
                             <div className='mt-6 space-y-4'>
                                 <div>
-                                    <Label className='text-muted-foreground mb-2 block text-xs font-bold tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground mb-2 block text-xs font-medium'>
                                         {t('serverFastDl.directory')}
                                     </Label>
                                     <div className='text-foreground bg-secondary/50 border-border/50 rounded-lg border p-3 font-mono text-sm'>
@@ -299,7 +293,7 @@ export default function ServerFastDlPage() {
 
                                 {config.url && (
                                     <div>
-                                        <Label className='text-muted-foreground mb-2 block text-xs font-bold tracking-wider uppercase'>
+                                        <Label className='text-muted-foreground mb-2 block text-xs font-medium'>
                                             {t('serverFastDl.fastDlUrl')}
                                         </Label>
                                         <div className='text-foreground bg-secondary/50 border-border/50 rounded-lg border p-3 text-sm break-all'>
@@ -310,7 +304,7 @@ export default function ServerFastDlPage() {
 
                                 {config.command && (
                                     <div>
-                                        <Label className='text-muted-foreground mb-2 block text-xs font-bold tracking-wider uppercase'>
+                                        <Label className='text-muted-foreground mb-2 block text-xs font-medium'>
                                             {t('serverFastDl.gameServerCommand')}
                                         </Label>
                                         <div className='flex items-center gap-2'>
@@ -344,7 +338,7 @@ export default function ServerFastDlPage() {
                     {!config?.enabled ? (
                         <div className='border-border/50 space-y-4 border-t pt-4'>
                             <div>
-                                <Label className='text-muted-foreground mb-2 block text-xs font-bold tracking-wider uppercase'>
+                                <Label className='text-muted-foreground mb-2 block text-xs font-medium'>
                                     {t('serverFastDl.directory')} ({t('common.optional')})
                                 </Label>
                                 <Input
@@ -353,7 +347,7 @@ export default function ServerFastDlPage() {
                                     onChange={(e) => setCustomDirectory(e.target.value)}
                                     placeholder='fastdl'
                                     disabled={saving}
-                                    className='bg-secondary/50 border-border/50 focus:border-primary/50 h-12 rounded-xl text-base font-medium'
+                                    className='bg-secondary/50 border-border/50 focus:border-primary/50 h-9 rounded-md text-sm font-medium'
                                 />
                                 <p className='text-muted-foreground mt-2 text-xs'>{t('serverFastDl.directoryHelp')}</p>
                             </div>
@@ -394,9 +388,7 @@ export default function ServerFastDlPage() {
                         <div className='flex items-start gap-3'>
                             <Info className='mt-0.5 h-5 w-5 shrink-0 text-blue-500' />
                             <div className='space-y-2'>
-                                <h4 className='text-sm font-semibold tracking-wide text-blue-500 uppercase'>
-                                    {t('serverFastDl.howItWorks')}
-                                </h4>
+                                <h4 className='text-sm font-medium text-blue-500'>{t('serverFastDl.howItWorks')}</h4>
                                 <ul className='text-muted-foreground list-inside list-disc space-y-1 text-xs'>
                                     <li>{t('serverFastDl.step1')}</li>
                                     <li>{t('serverFastDl.step2')}</li>

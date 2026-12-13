@@ -473,16 +473,16 @@ function FileEditor({
                     <div className='bg-muted/40 h-4 w-96 rounded-lg' />
                 </div>
 
-                <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-xl border p-1'>
+                <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-lg border p-1'>
                     <div className='relative z-10 flex flex-col items-center gap-6'>
                         <div className='bg-primary/10 border-primary/20 flex h-20 w-20 items-center justify-center rounded-xl border'>
                             <Loader2 className='text-primary h-10 w-10 animate-spin' />
                         </div>
                         <div className='space-y-2 text-center'>
-                            <h3 className='text-foreground text-lg font-bold tracking-tight'>
+                            <h3 className='text-foreground text-lg font-semibold tracking-tight'>
                                 {t('files.editor.loading_title')}
                             </h3>
-                            <p className='text-muted-foreground animate-pulse text-xs font-medium tracking-[0.3em] uppercase'>
+                            <p className='text-muted-foreground animate-pulse text-xs font-medium tracking-wide uppercase'>
                                 {t('files.editor.loading_description')}
                             </p>
                         </div>
@@ -572,7 +572,7 @@ function FileEditor({
                     onSwitchToRaw={handleSwitchToRawEditor}
                 />
             ) : (
-                <div className='fp-surface group hover:border-border/80 relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border p-1 transition-all'>
+                <div className='fp-surface group hover:border-border/80 relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border p-1 transition-all'>
                     <div className='border-border/40 bg-muted/30 flex shrink-0 flex-col gap-3 border-b p-3 sm:flex-row sm:items-center sm:justify-between'>
                         <EditorFileInfo
                             fileName={fileName}
@@ -585,7 +585,7 @@ function FileEditor({
                             {collabSupported && (
                                 <Button
                                     size='sm'
-                                    variant={collabEnabled ? 'default' : 'outline'}
+                                    variant={collabEnabled ? 'selected' : 'outline'}
                                     className='gap-2'
                                     onClick={toggleCollab}
                                     aria-pressed={collabEnabled}
@@ -643,7 +643,7 @@ function FileEditor({
                                 </Button>
                             )}
                             {!canEdit && (
-                                <div className='flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 px-3 py-1 text-xs font-bold tracking-wider text-yellow-600 uppercase dark:text-yellow-400'>
+                                <div className='text-foreground flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/[0.04] px-3 py-1 text-xs font-medium [&_svg]:text-yellow-500'>
                                     <Lock className='h-3 w-3' />
                                     {t('files.editor.read_only')}
                                 </div>

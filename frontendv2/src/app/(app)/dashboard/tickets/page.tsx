@@ -38,6 +38,7 @@ import Permissions from '@/lib/permissions';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { EmptyState } from '@/components/featherui/EmptyState';
 
 interface Category {
     id: number;
@@ -283,7 +284,7 @@ export default function TicketsPage() {
                     <>
                         <p>{isAdminView ? t('tickets.adminViewAndManage') : t('tickets.viewAndManage')}</p>
                         {isAdminView && openTicketsCount > 0 && (
-                            <div className='mt-2 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300'>
+                            <div className='text-foreground mt-2 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/[0.04] px-3 py-1 text-xs font-medium [&_svg]:text-amber-500'>
                                 <span className='h-2 w-2 animate-pulse rounded-full bg-amber-500' />
                                 {t('tickets.adminOpenTicketsInline').replace('{count}', String(openTicketsCount))}
                             </div>
@@ -321,7 +322,7 @@ export default function TicketsPage() {
                             key={scope}
                             type='button'
                             size='sm'
-                            variant={ticketScope === scope ? 'default' : 'ghost'}
+                            variant={ticketScope === scope ? 'selected' : 'ghost'}
                             onClick={() => {
                                 setTicketScope(scope);
                                 setPagination((prev) => ({ ...prev, page: 1 }));
@@ -333,7 +334,7 @@ export default function TicketsPage() {
                 </div>
             )}
 
-            <div className='fp-surface rounded-xl border p-1'>
+            <div className='fp-surface rounded-lg border p-1'>
                 <div className='flex flex-col gap-4 p-4 md:flex-row'>
                     <div className='flex w-full flex-1 flex-col gap-4 md:flex-row'>
                         <div className='z-20 w-full md:w-56'>
@@ -381,25 +382,25 @@ export default function TicketsPage() {
             {loading ? (
                 <div className='space-y-4'>
                     {[1, 2, 3].map((i) => (
-                        <div key={i} className='bg-card/20 border-border/50 h-24 animate-pulse rounded-xl border' />
+                        <div key={i} className='bg-card/20 border-border/50 h-20 animate-pulse rounded-lg border' />
                     ))}
                 </div>
             ) : tickets.length === 0 ? (
-                <div className='border-border/50 bg-card/10 rounded-xl border border-dashed py-24 text-center'>
-                    <div className='bg-primary/10 mb-6 inline-flex h-16 w-16 items-center justify-center rounded-full'>
-                        <TicketIcon className='text-primary h-8 w-8' />
-                    </div>
-                    <h3 className='mb-2 text-xl font-medium'>{t('tickets.noTicketsFound')}</h3>
-                    <p className='text-muted-foreground mx-auto mb-6 max-w-sm'>{t('tickets.createFirstTicket')}</p>
-                    <Link href='/dashboard/tickets/create'>
-                        <Button variant='default'>
-                            <Plus className='mr-2 h-4 w-4' />
-                            {t('tickets.createTicket')}
-                        </Button>
-                    </Link>
-                </div>
+                <EmptyState
+                    icon={TicketIcon}
+                    title={t('tickets.noTicketsFound')}
+                    description={t('tickets.createFirstTicket')}
+                    action={
+                        <Link href='/dashboard/tickets/create'>
+                            <Button variant='default' size='sm'>
+                                <Plus className='mr-2 h-4 w-4' />
+                                {t('tickets.createTicket')}
+                            </Button>
+                        </Link>
+                    }
+                />
             ) : (
-                <div className='fp-surface overflow-hidden rounded-xl border'>
+                <div className='fp-surface overflow-hidden rounded-lg border'>
                     <div className='divide-border/50 divide-y'>
                         {tickets.map((ticket) => (
                             <div

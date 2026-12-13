@@ -280,7 +280,7 @@ export default function WebSpaceDomainsPage() {
                         </label>
                         <p className='text-muted-foreground text-xs'>{t('webSpaces.settings.forceHttpsHelp')}</p>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-xs font-bold tracking-wider uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-medium'>
                                 {t('webSpaces.settings.wwwPreference')}
                             </Label>
                             <Select

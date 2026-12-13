@@ -1094,7 +1094,7 @@ export default function CreateServerPage() {
     const navDisabled = wizardBlockedByInfra || wizardNavWaitingInfra;
 
     return (
-        <div className='mx-auto max-w-5xl pb-20'>
+        <div className='max-w-5xl pb-20'>
             <WidgetRenderer widgets={getWidgets('admin-servers-create', 'top-of-page')} />
 
             <PageHeader
@@ -1112,7 +1112,7 @@ export default function CreateServerPage() {
             <WidgetRenderer widgets={getWidgets('admin-servers-create', 'after-header')} />
 
             {(fromBackup || fromBackupLoading) && (
-                <div className='fp-surface mt-6 rounded-xl border p-4'>
+                <div className='fp-surface mt-6 rounded-lg border p-4'>
                     {fromBackupLoading || !fromBackup ? (
                         <div className='text-muted-foreground flex items-center gap-2 text-sm'>
                             <Loader2 className='h-4 w-4 animate-spin' />
@@ -1120,7 +1120,7 @@ export default function CreateServerPage() {
                         </div>
                     ) : (
                         <div className='flex gap-3'>
-                            <div className='bg-primary/12 text-primary ring-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1'>
+                            <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
                                 <ArchiveRestore className='h-5 w-5' aria-hidden />
                             </div>
                             <div className='min-w-0 flex-1 space-y-2'>
@@ -1173,10 +1173,10 @@ export default function CreateServerPage() {
             )}
 
             {infraGate.status === 'blocked' && (
-                <div className='fp-surface mt-6 rounded-xl border'>
+                <div className='fp-surface mt-6 rounded-lg border'>
                     <div className='flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
                         <div className='flex min-w-0 flex-1 gap-3'>
-                            <div className='bg-primary/12 text-primary ring-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1'>
+                            <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
                                 <AlertTriangle className='h-5 w-5' aria-hidden />
                             </div>
                             <div className='min-w-0 space-y-1'>
@@ -1230,7 +1230,7 @@ export default function CreateServerPage() {
                 </div>
             )}
 
-            <div className='bg-card border-border mt-6 mb-8 rounded-xl border p-4 sm:p-6'>
+            <div className='fp-surface mt-6 mb-6 rounded-lg border px-4 py-3.5'>
                 <StepIndicator steps={wizardSteps} currentStep={currentStep} onStepClick={setCurrentStep} />
             </div>
 

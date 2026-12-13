@@ -192,7 +192,7 @@ export default function VdsSnapshotsPage() {
             />
 
             {limitReached && limit > 0 && (
-                <div className='rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-700 dark:text-yellow-300'>
+                <div className='text-foreground rounded-xl border border-yellow-500/20 bg-yellow-500/[0.04] px-4 py-3 text-sm [&_svg]:text-yellow-500'>
                     {t('vds.snapshots.limit_reached', { limit: String(limit) })}
                 </div>
             )}

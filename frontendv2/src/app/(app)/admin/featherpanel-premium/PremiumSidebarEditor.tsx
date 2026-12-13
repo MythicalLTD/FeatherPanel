@@ -212,7 +212,7 @@ export function PremiumSidebarEditor({ config, onConfigChange }: Props) {
                     <Button
                         key={key}
                         size='sm'
-                        variant={scope === key ? 'default' : 'outline'}
+                        variant={scope === key ? 'selected' : 'outline'}
                         onClick={() => setScope(key)}
                     >
                         {t(`admin.featherpanel_premium.sidebar.scopes.${key}`)}

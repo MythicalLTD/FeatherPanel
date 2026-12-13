@@ -343,15 +343,15 @@ export function BuilderWorkspace({
 
     if (isDeveloperModeEnabled === false) {
         return (
-            <div className='space-y-6'>
-                <PageHeader
-                    title={t('admin.dev.developerModeRequired')}
-                    description={t('admin.dev.developerModeDescription')}
-                    icon={LayoutTemplate}
-                    actions={
-                        <Button onClick={() => router.push('/admin/settings')}>{t('admin.dev.goToSettings')}</Button>
-                    }
-                />
+            <div className='flex min-h-[60svh] items-center justify-center p-6'>
+                <div className='max-w-sm text-center'>
+                    <LayoutTemplate className='text-muted-foreground mx-auto mb-3 h-5 w-5' aria-hidden />
+                    <h1 className='text-foreground text-base font-semibold'>{t('admin.dev.developerModeRequired')}</h1>
+                    <p className='text-muted-foreground mt-1 text-sm'>{t('admin.dev.developerModeDescription')}</p>
+                    <Button variant='outline' size='sm' className='mt-4' onClick={() => router.push('/admin/settings')}>
+                        {t('admin.dev.goToSettings')}
+                    </Button>
+                </div>
             </div>
         );
     }

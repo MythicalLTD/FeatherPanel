@@ -114,10 +114,7 @@ export function CompressDialog({
 
                 <div className='space-y-4 py-4'>
                     <div className='space-y-2'>
-                        <Label
-                            htmlFor='archive-type'
-                            className='text-muted-foreground text-xs font-bold tracking-widest uppercase'
-                        >
+                        <Label htmlFor='archive-type' className='text-muted-foreground text-xs font-medium'>
                             {t('files.dialogs.compress.type_label')}
                         </Label>
                         <HeadlessSelect
@@ -130,10 +127,7 @@ export function CompressDialog({
                     </div>
 
                     <div className='space-y-2'>
-                        <Label
-                            htmlFor='archive-name'
-                            className='text-muted-foreground text-xs font-bold tracking-widest uppercase'
-                        >
+                        <Label htmlFor='archive-name' className='text-muted-foreground text-xs font-medium'>
                             {t('files.dialogs.compress.name_label')}
                         </Label>
                         <Input
@@ -142,7 +136,7 @@ export function CompressDialog({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             disabled={compressing}
-                            className='focus:border-primary/50 border-border/60 bg-muted/40 h-11 rounded-xl'
+                            className='focus:border-primary/50 border-border/60 bg-muted/40 h-9 rounded-md'
                         />
                         <p className='text-muted-foreground text-[10px]'>{t('files.dialogs.compress.name_help')}</p>
                     </div>

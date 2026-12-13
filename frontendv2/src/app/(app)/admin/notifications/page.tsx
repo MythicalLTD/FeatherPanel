@@ -902,7 +902,7 @@ export default function NotificationsPage() {
                     {selectedNotification && (
                         <div className='space-y-6'>
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs'>
                                     {t('admin.notifications.form.title')}
                                 </Label>
                                 <div className='text-lg font-medium'>{selectedNotification.title}</div>
@@ -910,7 +910,7 @@ export default function NotificationsPage() {
 
                             <div className='grid grid-cols-2 gap-4'>
                                 <div className='space-y-1'>
-                                    <Label className='text-muted-foreground text-xs tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground text-xs'>
                                         {t('admin.notifications.type')}
                                     </Label>
                                     <div>
@@ -920,7 +920,7 @@ export default function NotificationsPage() {
                                     </div>
                                 </div>
                                 <div className='space-y-1'>
-                                    <Label className='text-muted-foreground text-xs tracking-wider uppercase'>
+                                    <Label className='text-muted-foreground text-xs'>
                                         {t('admin.notifications.created_at')}
                                     </Label>
                                     <div className='text-sm'>
@@ -930,7 +930,7 @@ export default function NotificationsPage() {
                             </div>
 
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs tracking-wider uppercase'>
+                                <Label className='text-muted-foreground text-xs'>
                                     {t('admin.notifications.message')}
                                 </Label>
                                 <div className='bg-muted prose prose-sm dark:prose-invert max-w-none rounded-lg border p-4 text-sm'>

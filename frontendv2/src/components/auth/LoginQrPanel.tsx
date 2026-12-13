@@ -302,12 +302,12 @@ export default function LoginQrPanel({ className, compact = false }: { className
                     )}
                 >
                     {challenge?.verificationUriComplete ? (
-                        <div className='rounded-xl bg-white p-2.5 shadow-md'>
+                        <div className='rounded-lg bg-white p-2.5'>
                             <QRCode value={challenge.verificationUriComplete} size={qrSize} level='M' />
                         </div>
                     ) : (
                         <div
-                            className='bg-muted flex items-center justify-center rounded-xl'
+                            className='bg-muted flex items-center justify-center rounded-lg'
                             style={{ width: frame, height: frame }}
                         >
                             <Loader2 className='text-muted-foreground h-5 w-5 animate-spin' />
@@ -372,9 +372,7 @@ export default function LoginQrPanel({ className, compact = false }: { className
                         {challenge?.userCode ? (
                             <div className='mt-3 space-y-1'>
                                 <p className='text-muted-foreground text-xs font-medium'>{t('auth.qr.userCode')}</p>
-                                <p className='text-foreground font-mono text-lg tracking-[0.22em]'>
-                                    {challenge.userCode}
-                                </p>
+                                <p className='text-foreground font-mono text-lg tracking-wide'>{challenge.userCode}</p>
                             </div>
                         ) : null}
 

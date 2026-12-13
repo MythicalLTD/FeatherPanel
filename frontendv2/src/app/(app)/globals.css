@@ -24,7 +24,8 @@
 .light,
 [data-fp-theme='light'],
 [data-fos-theme='light'] {
-    --background: 0 0% 100%;
+    /* Off-white page, white cards: surfaces separate by a hairline, not by shadow or blur. */
+    --background: 0 0% 98%;
     --foreground: 0 0% 9%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 9%;
@@ -37,20 +38,23 @@
     --secondary-foreground: 0 0% 9%;
     --muted: 0 0% 96%;
     --muted-foreground: 0 0% 40%; /* 5.7:1 on white, 5.2:1 on muted */
-    --accent: 0 0% 96%;
+    --accent: 0 0% 95%;
     --accent-foreground: 0 0% 9%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 90%;
-    /* Glass surfaces (cards): light needs more body so text stays crisp over the backdrop. */
-    --fp-surface-alpha: 0.72;
-    --fp-surface-highlight: 0 0% 100% / 0.6;
-    /* Tint under the glass, its edge and how much the backdrop colour is boosted. */
+    /* Surfaces are flat by default: opaque card, hairline edge, no blur. The glass variables are
+       switched on by html[data-fp-glass] when the user picks an image or animated background. */
+    --fp-surface-alpha: 1;
+    --fp-surface-highlight: 0 0% 100% / 0;
     --fp-surface-tint: var(--card);
-    --fp-surface-border: hsl(var(--border) / 0.8);
-    --fp-surface-saturate: 1.35;
-    --fp-chrome-alpha: 0.62;
-    --input: 0 0% 90%;
+    --fp-surface-border: hsl(var(--border));
+    --fp-surface-saturate: 1;
+    --fp-surface-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03);
+    --fp-surface-backdrop: none;
+    --fp-chrome-alpha: 1;
+    --fp-chrome-backdrop: none;
+    --input: 0 0% 88%;
     --ring: var(--primary);
     --radius: 0.5rem;
     /* Default UI font (can be overridden via theme). --font-inter comes from next/font/local. */
@@ -77,6 +81,10 @@
     --color-border: hsl(var(--border));
     --color-input: hsl(var(--input));
     --color-ring: hsl(var(--ring));
+    /* Tighter radius scale: large radii read as soft and bubbly; keep corners crisp. */
+    --radius-xl: 0.625rem;
+    --radius-2xl: 0.75rem;
+    --radius-3xl: 1rem;
     /* Tie Tailwind's font-sans to the app font variable. */
     --font-sans: var(--app-font-family);
     /* System mono stack (Geist mono was never loaded via next/font). */
@@ -85,39 +93,66 @@
 
 .dark,
 [data-fp-theme='dark'] {
-    --background: 220 15% 6%;
-    --foreground: 210 20% 98%;
-    --card: 220 15% 9%;
-    --card-foreground: 210 20% 98%;
-    --popover: 220 15% 9%;
-    --popover-foreground: 210 20% 98%;
+    /* Neutral near-black with a faint cool cast; cards sit one step above the page. */
+    --background: 240 6% 4%;
+    --foreground: 0 0% 96%;
+    --card: 240 5% 6.5%;
+    --card-foreground: 0 0% 96%;
+    --popover: 240 5% 8%;
+    --popover-foreground: 0 0% 96%;
     --primary: 262 83% 58%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 15%;
+    --secondary: 240 4% 12%;
     --secondary-foreground: 0 0% 93%;
-    --muted: 0 0% 15%;
-    --muted-foreground: 220 10% 66%;
-    --accent: 0 0% 15%;
+    --muted: 240 4% 12%;
+    --muted-foreground: 240 5% 64%;
+    --accent: 240 4% 12%;
     --accent-foreground: 0 0% 93%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
     /* Visible but quiet: cards and inputs need an edge against --card (9%) to read as surfaces. */
-    --border: 220 13% 17%;
-    /* Dark glass: a near black tint so bright backgrounds read through darkened, never washed
-       out, with a quiet dark hairline. */
+    --border: 240 4% 14%;
+    /* Flat by default (see the light block); html[data-fp-glass] brings the glass back. */
+    --fp-surface-alpha: 1;
+    --fp-surface-highlight: 0 0% 100% / 0;
+    --fp-surface-tint: var(--card);
+    --fp-surface-border: hsl(var(--border));
+    --fp-surface-saturate: 1;
+    --fp-surface-shadow: none;
+    --fp-surface-backdrop: none;
+    --fp-chrome-alpha: 1;
+    --fp-chrome-backdrop: none;
+    /* Panels nested in a card: a slightly lighter wash, not a grey slab. */
+    --fp-inset-bg: rgb(255 255 255 / 0.025);
+    --fp-inset-border: hsl(0 0% 100% / 0.06);
+    --input: 240 4% 16%;
+    --ring: var(--primary);
+}
+
+/* Glass: only when the page background is an image, animation or gradient (BackgroundWrapper sets
+   data-fp-glass on <html>). Over a uniform colour, translucency and blur look identical to a flat
+   card while costing a compositing pass per surface, so the flat look is the default. */
+html[data-fp-glass] {
+    --fp-surface-alpha: 0.72;
+    --fp-surface-highlight: 0 0% 100% / 0.6;
+    --fp-surface-tint: var(--card);
+    --fp-surface-border: hsl(var(--border) / 0.8);
+    --fp-surface-saturate: 1.35;
+    --fp-surface-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06), 0 8px 24px -12px rgb(0 0 0 / 0.25);
+    --fp-surface-backdrop: blur(14px) saturate(var(--fp-surface-saturate));
+    --fp-chrome-alpha: 0.62;
+    --fp-solid-alpha: 0.92;
+    --fp-chrome-backdrop: blur(24px) saturate(var(--fp-surface-saturate));
+}
+html.dark[data-fp-glass],
+html[data-fp-theme='dark'][data-fp-glass] {
     --fp-surface-alpha: 0.74;
     --fp-surface-highlight: 0 0% 100% / 0.04;
     --fp-surface-tint: 0 0% 3%;
-    /* Solid, not translucent: a see-through edge lets bright backdrops (and the blur halo some
-       GPUs draw at the edge) shine through as a light outline. */
+    /* Solid, not translucent: a see-through edge lets bright backdrops shine through as a light outline. */
     --fp-surface-border: hsl(0 0% 13%);
     --fp-surface-saturate: 1;
     --fp-chrome-alpha: 0.76;
-    /* Panels nested in a card: a slightly lighter wash, not a grey slab. */
-    --fp-inset-bg: rgb(255 255 255 / 0.035);
-    --fp-inset-border: hsl(0 0% 100% / 0.06);
-    --input: 220 13% 19%;
-    --ring: var(--primary);
 }
 
 body {
@@ -526,7 +561,7 @@ html[data-fp-plugin-fullbleed='1'] body [data-fp-plugin-main-inner] {
     transition: transform 0.2s ease;
 }
 .hover-lift:hover {
-    transform: translateY(-1px);
+    transform: none;
 }
 
 .hover-glow:hover {
@@ -644,14 +679,29 @@ html[data-fp-plugin-fullbleed='1'] body [data-fp-plugin-main-inner] {
     box-shadow: 0 18px 50px -28px hsl(var(--foreground) / 0.55);
 }
 
-/* Toasts: rounder, glassy, with a soft elevation that matches the panel cards. */
+/* Toasts: opaque, hairline edge and one soft shadow so they lift off the page without glow. */
 [data-sonner-toast].fp-toast {
-    border-radius: 14px;
-    box-shadow:
-        0 1px 0 hsl(var(--foreground) / 0.04) inset,
-        0 18px 40px -20px hsl(var(--foreground) / 0.45);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2);
-    backdrop-filter: blur(12px) saturate(1.2);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px -16px rgb(0 0 0 / 0.45);
+    /* Same surface as menus in both modes; only the icon carries the status colour. */
+    background: hsl(var(--popover)) !important;
+    color: hsl(var(--popover-foreground)) !important;
+    border: 1px solid hsl(var(--border)) !important;
+}
+[data-sonner-toast].fp-toast [data-description] {
+    color: hsl(var(--muted-foreground)) !important;
+}
+[data-sonner-toast].fp-toast[data-type='success'] [data-icon] {
+    color: rgb(16 185 129);
+}
+[data-sonner-toast].fp-toast[data-type='error'] [data-icon] {
+    color: rgb(239 68 68);
+}
+[data-sonner-toast].fp-toast[data-type='warning'] [data-icon] {
+    color: rgb(245 158 11);
+}
+[data-sonner-toast].fp-toast[data-type='info'] [data-icon] {
+    color: rgb(56 189 248);
 }
 
 /* Menus: fade and scale from the anchor; Headless UI sets data-closed/enter/leave while animating. */
@@ -903,28 +953,14 @@ html[data-ui-scale='xl'] {
     font-size: 112.5%;
 }
 
-/* Page header actions: full-width, evenly sized buttons on phones instead of a ragged wrap. */
+/* Page header actions on phones: one compact row that wraps, buttons keep their natural width. */
 @media (max-width: 639.98px) {
     .fp-page-header-actions {
         width: 100%;
     }
 
-    .fp-page-header-actions > div {
-        width: 100%;
-    }
-
-    .fp-page-header-actions > :is(button, a),
-    .fp-page-header-actions > div > :is(button, a) {
-        flex: 1 1 auto;
-        justify-content: center;
-    }
-
-    /* Icon-only buttons (refresh, more) keep their square size next to the stretched ones. */
-    .fp-page-header-actions > :is(button, a)[aria-label]:not(:has(> span:not(.hidden, .sr-only), > p)),
-    .fp-page-header-actions > div > :is(button, a)[aria-label]:not(:has(> span:not(.hidden, .sr-only), > p)) {
-        flex: 0 0 auto;
-        min-width: 2.75rem;
-        min-height: 2.75rem;
+    .fp-page-header-actions :is(button, a):not([role='menuitem']) {
+        min-height: 2.5rem;
     }
 }
 
@@ -967,20 +1003,18 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
     border-color: var(--fp-surface-border);
     box-shadow:
         inset 0 1px 0 0 hsl(var(--fp-surface-highlight)),
-        0 1px 2px 0 rgb(0 0 0 / 0.06),
-        0 8px 24px -12px rgb(0 0 0 / 0.25);
-    -webkit-backdrop-filter: blur(14px) saturate(var(--fp-surface-saturate));
-    backdrop-filter: blur(14px) saturate(var(--fp-surface-saturate));
+        var(--fp-surface-shadow);
+    -webkit-backdrop-filter: var(--fp-surface-backdrop);
+    backdrop-filter: var(--fp-surface-backdrop);
 }
 
 /* Same chrome as fp-surface, but opaque - sibling cards/bars match regardless of backdrop. */
 @utility fp-surface-solid {
-    background-color: hsl(var(--fp-surface-tint) / 0.92);
+    background-color: hsl(var(--fp-surface-tint) / var(--fp-solid-alpha, 1));
     border-color: var(--fp-surface-border);
     box-shadow:
         inset 0 1px 0 0 hsl(var(--fp-surface-highlight)),
-        0 1px 2px 0 rgb(0 0 0 / 0.06),
-        0 8px 24px -12px rgb(0 0 0 / 0.25);
+        var(--fp-surface-shadow);
 }
 
 @utility fp-surface-inset {
@@ -991,7 +1025,7 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
 /* Form field that sits directly on the page (list search bars): opaque card fill so it matches
    fp-surface-solid cards instead of blending into the page background. */
 @utility fp-surface-field {
-    background-color: hsl(var(--fp-surface-tint) / 0.92);
+    background-color: hsl(var(--fp-surface-tint) / var(--fp-solid-alpha, 1));
     border-color: var(--fp-surface-border);
     &:hover {
         border-color: hsl(var(--border));
@@ -1002,8 +1036,8 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
 @utility fp-chrome-surface {
     background-color: hsl(var(--fp-surface-tint) / var(--fp-chrome-alpha));
     border-color: var(--fp-surface-border);
-    -webkit-backdrop-filter: blur(24px) saturate(var(--fp-surface-saturate));
-    backdrop-filter: blur(24px) saturate(var(--fp-surface-saturate));
+    -webkit-backdrop-filter: var(--fp-chrome-backdrop);
+    backdrop-filter: var(--fp-chrome-backdrop);
 }
 
 @utility fp-surface-interactive {
@@ -1011,8 +1045,8 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
         border-color 150ms ease,
         background-color 150ms ease;
     &:hover {
-        border-color: hsl(var(--primary) / 0.45);
-        background-color: hsl(var(--fp-surface-tint) / calc(var(--fp-surface-alpha) + 0.12));
+        border-color: hsl(var(--foreground) / 0.2);
+        background-color: color-mix(in oklab, hsl(var(--fp-surface-tint)) 96%, hsl(var(--foreground)));
     }
     &:focus-visible {
         outline: 2px solid hsl(var(--ring));
@@ -1020,13 +1054,12 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
     }
 }
 
-/* Icon tile used in card and page headers: soft accent gradient with an inner ring. */
+/* Icon tile used in card and page headers: a quiet neutral square. Colour is kept for state
+   (status, danger) and the primary action, not for decoration. */
 @utility fp-icon-tile {
-    /* Accent wash over the glass tint, so the icon stays visible on bright backgrounds. */
-    background-color: hsl(var(--fp-surface-tint) / 0.6);
-    background-image: linear-gradient(135deg, hsl(var(--primary) / 0.22), hsl(var(--primary) / 0.06));
-    box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.22);
-    color: hsl(var(--primary));
+    background-color: hsl(var(--muted) / 0.7);
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
+    color: hsl(var(--foreground) / 0.8);
 }
 
 /* A surface inside another surface already sits on blurred glass: a second backdrop blur costs a
@@ -1045,7 +1078,7 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-    :root {
+    html[data-fp-glass] {
         --fp-surface-alpha: 0.97;
     }
     .fp-surface {
@@ -1192,13 +1225,11 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
         box-shadow 200ms ease,
         border-color 200ms ease;
 }
+/* Hover shows through the border, not by moving the card. */
 @media (hover: hover) {
     .fp-lift:hover {
-        transform: translateY(-2px);
+        border-color: hsl(var(--foreground) / 0.18);
     }
-}
-.fp-lift:active {
-    transform: translateY(0) scale(0.995);
 }
 @media (prefers-reduced-motion: reduce) {
     .fp-lift,
@@ -1222,11 +1253,7 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
 .fp-live-dot {
     color: rgb(34 197 94 / 0.55);
 }
-@media (prefers-reduced-motion: no-preference) {
-    .fp-live-dot {
-        animation: fp-ping-soft 1.8s ease-out infinite;
-    }
-}
+/* Static: a status dot does not need to breathe to be read as "live". */
 
 /* Numbers that update live (stats, timers) don't jitter as digits change. */
 .fp-num {
@@ -1245,9 +1272,6 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
     }
     .fp-empty > *:nth-child(3) {
         animation-delay: 120ms;
-    }
-    .fp-empty-icon {
-        animation: float 5s ease-in-out infinite;
     }
 }
 
@@ -1276,4 +1300,36 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
 }
 .fp-logic-flow .react-flow__attribution {
     display: none;
+}
+
+/* ---- Minimal redesign: list toolbars ----
+   Filter rows sit directly on the page. Pages still pass their old tall control sizes (h-11/h-12,
+   rounded-xl), so the toolbar evens them out to the 36px field height used everywhere else. */
+.fp-list-toolbar :where(input:not([type='checkbox'], [type='radio']), select, button[id^='headlessui-listbox-button']) {
+    height: 2.25rem;
+    border-radius: calc(var(--radius) - 2px);
+    font-weight: 400;
+}
+.fp-list-toolbar :where(button[id^='headlessui-listbox-button']) {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+}
+.fp-list-toolbar :where(button[id^='headlessui-listbox-button']) span {
+    font-weight: 400;
+}
+
+/* Auth forms sit straight on the page in the flat look; over glass or image backgrounds they get a card back for contrast. */
+.fp-auth-card {
+    width: 100%;
+}
+html[data-fp-glass] .fp-auth-card {
+    border: 1px solid var(--fp-surface-border);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    background-color: hsl(var(--fp-surface-tint) / var(--fp-surface-alpha));
+    box-shadow:
+        inset 0 1px 0 0 hsl(var(--fp-surface-highlight)),
+        var(--fp-surface-shadow);
+    -webkit-backdrop-filter: var(--fp-surface-backdrop);
+    backdrop-filter: var(--fp-surface-backdrop);
 }

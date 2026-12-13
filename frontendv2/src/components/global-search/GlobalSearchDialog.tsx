@@ -108,17 +108,17 @@ export function GlobalSearchTrigger({
             className={cn(
                 'group text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background @container flex min-w-0 items-center gap-2 transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
                 isModern
-                    ? 'bg-muted/15 hover:bg-muted/25 border-border/35 hover:border-primary/30 w-full rounded-xl border px-3 py-2 shadow-sm'
-                    : 'hover:bg-accent/50 border-border/35 bg-muted/10 hidden w-full rounded-xl border px-3 py-2 md:flex',
+                    ? 'bg-foreground/[0.03] hover:bg-foreground/[0.05] border-border w-full rounded-lg border px-2.5 py-1.5'
+                    : 'hover:bg-accent/50 border-border bg-muted/10 hidden w-full rounded-lg border px-3 py-2 md:flex',
                 className,
             )}
             aria-label={t('globalSearch.open')}
         >
             <Search className='h-4 w-4 shrink-0 opacity-70' aria-hidden />
-            <span className='truncate text-left text-sm'>{t('globalSearch.placeholder')}</span>
+            <span className='truncate text-left text-[13px]'>{t('globalSearch.placeholder')}</span>
             <kbd
                 className={cn(
-                    'border-border/60 bg-background/80 ml-auto hidden shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-medium tracking-wide uppercase opacity-70 @[18rem]:inline',
+                    'border-border ml-auto hidden shrink-0 rounded border px-1.5 py-px font-mono text-[10px] opacity-70 @[18rem]:inline',
                 )}
             >
                 {t('globalSearch.shortcut')}
@@ -287,12 +287,12 @@ export default function GlobalSearchDialog() {
                     <Loader2 className='text-muted-foreground h-4 w-4 animate-spin' aria-hidden />
                 ) : null}
                 {parsedQuery.scopeExplicit && !isDebugMode ? (
-                    <span className='bg-primary/10 text-primary hidden shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold tracking-wide uppercase sm:inline'>
+                    <span className='bg-primary/10 text-muted-foreground hidden shrink-0 rounded-md px-2 py-1 text-[10px] font-medium sm:inline'>
                         {parsedQuery.scopeLabel ?? parsedQuery.scope}
                     </span>
                 ) : null}
                 {isDebugMode ? (
-                    <span className='bg-muted text-muted-foreground hidden shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold tracking-wide uppercase sm:inline'>
+                    <span className='bg-muted text-muted-foreground hidden shrink-0 rounded-md px-2 py-1 text-[10px] font-medium sm:inline'>
                         debug
                     </span>
                 ) : null}
@@ -303,8 +303,8 @@ export default function GlobalSearchDialog() {
 
             {isDebugMode ? (
                 <div className='flex flex-col items-center gap-5 px-6 py-12 text-center'>
-                    <div className='border-border/60 bg-muted/30 flex h-14 w-14 items-center justify-center rounded-xl border'>
-                        <Terminal className='text-foreground h-6 w-6' />
+                    <div className='border-border/60 bg-muted/30 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                        <Terminal className='text-foreground h-5 w-5' />
                     </div>
                     <div className='max-w-sm space-y-2'>
                         <p className='text-foreground text-base font-semibold'>
@@ -344,7 +344,7 @@ export default function GlobalSearchDialog() {
                         </div>
                     ) : flatResults.length === 0 ? (
                         <div className='animate-in fade-in-0 flex flex-col items-center justify-center gap-2 px-6 py-12 text-center duration-300'>
-                            <div className='bg-muted/40 flex h-12 w-12 items-center justify-center rounded-xl'>
+                            <div className='bg-muted/40 flex h-10 w-10 items-center justify-center rounded-lg'>
                                 {parsedQuery.scope === 'files' ? (
                                     <FolderSearch className='text-muted-foreground h-5 w-5' aria-hidden />
                                 ) : (

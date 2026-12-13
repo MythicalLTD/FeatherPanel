@@ -264,7 +264,7 @@ export default function ImagesPage() {
     };
 
     return (
-        <div className='animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-500'>
+        <div className='space-y-6 duration-500'>
             <WidgetRenderer widgets={getWidgets('admin-images', 'top-of-page')} />
             <PageHeader
                 title={t('admin.images.title')}
@@ -280,7 +280,7 @@ export default function ImagesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-images', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row'>
+            <div className='fp-surface flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -443,7 +443,7 @@ export default function ImagesPage() {
                             {filePreview && (
                                 <div className='space-y-2'>
                                     <Label>{t('admin.images.form.preview')}</Label>
-                                    <div className='fp-surface h-48 w-full overflow-hidden rounded-xl border'>
+                                    <div className='fp-surface h-48 w-full overflow-hidden rounded-lg border'>
                                         <img
                                             src={filePreview}
                                             alt={t('common.preview')}
@@ -517,13 +517,11 @@ export default function ImagesPage() {
 
                         <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                             <div className='space-y-1.5'>
-                                <Label className='text-xs font-semibold tracking-wider uppercase opacity-50'>
-                                    {t('admin.images.form.name')}
-                                </Label>
+                                <Label className='text-xs font-medium opacity-50'>{t('admin.images.form.name')}</Label>
                                 <p className='font-medium'>{selectedImage?.name}</p>
                             </div>
                             <div className='space-y-1.5'>
-                                <Label className='text-xs font-semibold tracking-wider uppercase opacity-50'>
+                                <Label className='text-xs font-medium opacity-50'>
                                     {t('admin.images.form.createdAt')}
                                 </Label>
                                 <p className='font-medium'>
@@ -531,11 +529,9 @@ export default function ImagesPage() {
                                 </p>
                             </div>
                             <div className='col-span-full space-y-1.5'>
-                                <Label className='text-xs font-semibold tracking-wider uppercase opacity-50'>
-                                    {t('admin.images.form.url')}
-                                </Label>
+                                <Label className='text-xs font-medium opacity-50'>{t('admin.images.form.url')}</Label>
                                 <div className='flex items-center gap-2'>
-                                    <div className='fp-surface flex-1 truncate rounded-xl border border-[var(--fp-surface-border)] p-3 font-mono text-sm'>
+                                    <div className='fp-surface flex-1 truncate rounded-lg border border-[var(--fp-surface-border)] p-3 font-mono text-sm'>
                                         {selectedImage?.url}
                                     </div>
                                     <Button

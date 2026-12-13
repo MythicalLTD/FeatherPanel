@@ -35,10 +35,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             <textarea
                 id={fieldId}
                 className={cn(
-                    'bg-muted/30 placeholder:text-muted-foreground/60 text-foreground custom-scrollbar flex min-h-[96px] w-full rounded-lg border px-3 py-2 text-sm transition-colors duration-150 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+                    'bg-foreground/[0.02] placeholder:text-muted-foreground/60 text-foreground custom-scrollbar flex min-h-[96px] w-full rounded-md border px-3 py-2 text-sm transition-colors duration-150 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
                     hasError
                         ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
-                        : 'border-border/50 focus:border-primary focus:ring-primary/20 hover:border-border',
+                        : 'border-border focus:border-primary/60 focus:ring-primary/15 hover:border-foreground/20',
                     className,
                 )}
                 ref={ref}

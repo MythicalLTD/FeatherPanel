@@ -255,16 +255,14 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
 
     return (
         <div className='space-y-6'>
-            <div className='relative overflow-hidden rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-5 backdrop-blur-xl'>
-                <div className='flex items-start gap-4'>
-                    <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/20'>
-                        <Info className='h-5 w-5 text-emerald-600 dark:text-emerald-400' />
+            <div className='rounded-lg border border-emerald-500/30 px-3.5 py-3 text-sm'>
+                <div className='flex items-start gap-3'>
+                    <div className='mt-0.5 shrink-0'>
+                        <Info className='h-4 w-4 text-emerald-500' />
                     </div>
                     <div className='min-w-0 space-y-1'>
-                        <h3 className='text-base font-bold text-emerald-700 dark:text-emerald-400'>
-                            {t('serverBackups.dumpsInfoTitle')}
-                        </h3>
-                        <p className='text-sm leading-relaxed text-emerald-700/85 dark:text-emerald-400/85'>
+                        <h3 className='text-foreground font-medium'>{t('serverBackups.dumpsInfoTitle')}</h3>
+                        <p className='text-muted-foreground'>
                             {t('serverBackups.dumpsInfoDescription', { directory })}
                         </p>
                     </div>
@@ -310,7 +308,7 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
             </div>
 
             {(canDelete || canDownload) && filtered.length > 0 && (
-                <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3'>
+                <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3'>
                     <div className='flex items-center gap-3'>
                         <Checkbox
                             checked={allSelected}
@@ -359,8 +357,8 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                     icon={Database}
                     action={
                         canCreate ? (
-                            <Button size='default' onClick={onCreate} className='h-14 px-10 text-lg'>
-                                <Plus className='mr-2 h-6 w-6' />
+                            <Button size='default' onClick={onCreate}>
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverBackups.createBackup')}
                             </Button>
                         ) : undefined
@@ -423,13 +421,10 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                                     actions={
                                         (canDownload || canDelete) && (
                                             <DropdownMenu>
-                                                <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                                    <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
+                                                <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg transition-colors outline-none'>
+                                                    <MoreVertical className='text-muted-foreground group-hover:text-primary h-5 w-5 transition-colors' />
                                                 </DropdownMenuTrigger>
-                                                <DropdownMenuContent
-                                                    align='end'
-                                                    className='bg-card/90 border-border/40 w-56 rounded-xl p-2 backdrop-blur-xl'
-                                                >
+                                                <DropdownMenuContent align='end' className='w-56 rounded-lg p-1'>
                                                     {canDownload && (
                                                         <DropdownMenuItem
                                                             onClick={() => handleDownload(file)}

@@ -62,7 +62,7 @@ import { TEAM_PERMISSIONS, teamCan, type TeamDetail } from '@/lib/teams';
 
 function StatTile({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: string }) {
     return (
-        <div className='fp-surface flex items-center gap-3 rounded-xl border p-4'>
+        <div className='fp-surface flex items-center gap-3 rounded-lg border p-4'>
             <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                 <Icon className='h-4 w-4' />
             </div>

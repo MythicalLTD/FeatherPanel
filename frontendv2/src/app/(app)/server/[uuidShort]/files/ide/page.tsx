@@ -368,7 +368,7 @@ export default function ServerFilesIDEPage({
 
     return (
         <div className='bg-background flex h-full min-h-0 flex-col gap-3 p-4'>
-            <div className='fp-surface flex items-center justify-between rounded-xl border px-4 py-2'>
+            <div className='fp-surface flex items-center justify-between rounded-lg border px-4 py-2'>
                 <div className='flex items-center gap-3'>
                     <div className='bg-primary/20 border-primary/40 flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border'>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -399,13 +399,11 @@ export default function ServerFilesIDEPage({
 
             <div className='flex min-h-0 flex-1 gap-4'>
                 {/* Sidebar file tree */}
-                <aside className='fp-surface flex w-64 shrink-0 flex-col overflow-hidden rounded-xl border'>
+                <aside className='fp-surface flex w-64 shrink-0 flex-col overflow-hidden rounded-lg border'>
                     <div className='border-border/50 flex items-center justify-between border-b px-3 py-2'>
                         <div className='flex items-center gap-2'>
                             <Folder className='text-primary h-4 w-4' />
-                            <span className='text-xs font-semibold tracking-widest uppercase'>
-                                {t('files.breadcrumbs.home')}
-                            </span>
+                            <span className='text-xs font-medium'>{t('files.breadcrumbs.home')}</span>
                         </div>
                         <Button
                             size='icon'
@@ -987,14 +985,14 @@ export default function ServerFilesIDEPage({
                 </aside>
 
                 {/* Editor area */}
-                <section className='fp-surface flex flex-1 flex-col overflow-hidden rounded-xl border'>
+                <section className='fp-surface flex flex-1 flex-col overflow-hidden rounded-lg border'>
                     <div className='border-border/40 bg-muted/30 flex items-center justify-between border-b px-4 py-3'>
                         <div className='flex items-center gap-3'>
-                            <div className='bg-primary/10 text-primary border-primary/20 flex h-9 w-9 items-center justify-center rounded-xl border'>
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-xl border'>
                                 <FileText className='h-5 w-5' />
                             </div>
                             <div className='flex flex-col'>
-                                <span className='text-foreground/80 text-xs font-bold tracking-widest uppercase'>
+                                <span className='text-foreground/80 text-xs font-medium'>
                                     {currentFileName || t('files.list.empty_title')}
                                 </span>
                                 {hasUnsavedChanges && currentFileName && (
@@ -1006,7 +1004,7 @@ export default function ServerFilesIDEPage({
                         </div>
                         <div className='flex items-center gap-2'>
                             {!canEdit && (
-                                <div className='flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 px-3 py-1 text-xs font-bold tracking-wider text-yellow-600 uppercase dark:text-yellow-400'>
+                                <div className='text-foreground flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/[0.04] px-3 py-1 text-xs font-medium [&_svg]:text-yellow-500'>
                                     <Lock className='h-3 w-3' />
                                     {t('files.editor.read_only')}
                                 </div>

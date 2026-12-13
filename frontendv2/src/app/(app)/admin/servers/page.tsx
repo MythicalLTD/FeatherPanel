@@ -556,7 +556,7 @@ export default function ServersPage() {
                 <div className='flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center'>
                     <div className='grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center'>
                         <Button
-                            variant={filterOwner ? 'default' : 'outline'}
+                            variant={filterOwner ? 'selected' : 'outline'}
                             size='sm'
                             className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
                             onClick={() => {
@@ -572,7 +572,7 @@ export default function ServersPage() {
                                 : t('admin.servers.filters.user')}
                         </Button>
                         <Button
-                            variant={filterNode ? 'default' : 'outline'}
+                            variant={filterNode ? 'selected' : 'outline'}
                             size='sm'
                             className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
                             onClick={() => {
@@ -586,7 +586,7 @@ export default function ServersPage() {
                                 : t('admin.servers.filters.node')}
                         </Button>
                         <Button
-                            variant={filterRealm ? 'default' : 'outline'}
+                            variant={filterRealm ? 'selected' : 'outline'}
                             size='sm'
                             className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
                             onClick={() => {
@@ -599,7 +599,7 @@ export default function ServersPage() {
                                 : t('admin.servers.filters.realm')}
                         </Button>
                         <Button
-                            variant={filterSpell ? 'default' : 'outline'}
+                            variant={filterSpell ? 'selected' : 'outline'}
                             size='sm'
                             className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
                             onClick={() => {
@@ -621,7 +621,7 @@ export default function ServersPage() {
                                 : t('admin.servers.filters.spell')}
                         </Button>
                         <Button
-                            variant={filterLocation ? 'default' : 'outline'}
+                            variant={filterLocation ? 'selected' : 'outline'}
                             size='sm'
                             className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
                             onClick={() => {
@@ -658,7 +658,7 @@ export default function ServersPage() {
                             onChange={(e) => {
                                 patchFilters({ statusFilter: e.target.value as ServerStatusFilter, page: 1 });
                             }}
-                            className='bg-background/50 border-border/50 h-11 w-full rounded-xl text-sm sm:w-56'
+                            className='bg-background/50 border-border/50 h-9 w-full rounded-md text-sm sm:w-56'
                         >
                             {SERVER_STATUS_FILTERS.map((status) => {
                                 const label = t(SERVER_STATUS_FILTER_LABELS[status]);
@@ -685,7 +685,7 @@ export default function ServersPage() {
                                     page: 1,
                                 });
                             }}
-                            className='bg-background/50 border-border/50 h-11 w-full rounded-xl text-sm sm:w-44'
+                            className='bg-background/50 border-border/50 h-9 w-full rounded-md text-sm sm:w-44'
                         >
                             <option value='all'>{t('admin.system_resources.filter_all')}</option>
                             <option value='user'>{t('admin.system_resources.filter_user')}</option>
@@ -700,7 +700,7 @@ export default function ServersPage() {
                                 ];
                                 patchFilters({ sortBy: field, sortOrder: order, page: 1 });
                             }}
-                            className='bg-background/50 border-border/50 h-11 w-full rounded-xl text-sm sm:w-55'
+                            className='bg-background/50 border-border/50 h-9 w-full rounded-md text-sm sm:w-55'
                         >
                             <option value='id-DESC'>{t('admin.servers.sort.newest')}</option>
                             <option value='id-ASC'>{t('admin.servers.sort.oldest')}</option>
@@ -961,22 +961,13 @@ export default function ServersPage() {
                             <div className='mt-8 space-y-8'>
                                 <Tabs defaultValue='details' className='w-full'>
                                     <TabsList className='bg-muted/50 grid w-full grid-cols-3 rounded-xl p-1'>
-                                        <TabsTrigger
-                                            value='details'
-                                            className='rounded-lg text-xs font-bold tracking-widest uppercase'
-                                        >
+                                        <TabsTrigger value='details' className='rounded-lg text-xs font-medium'>
                                             {t('admin.servers.details.tabs.details')}
                                         </TabsTrigger>
-                                        <TabsTrigger
-                                            value='resources'
-                                            className='rounded-lg text-xs font-bold tracking-widest uppercase'
-                                        >
+                                        <TabsTrigger value='resources' className='rounded-lg text-xs font-medium'>
                                             {t('admin.servers.details.tabs.resources')}
                                         </TabsTrigger>
-                                        <TabsTrigger
-                                            value='relationships'
-                                            className='rounded-lg text-xs font-bold tracking-widest uppercase'
-                                        >
+                                        <TabsTrigger value='relationships' className='rounded-lg text-xs font-medium'>
                                             {t('admin.servers.details.tabs.relationships')}
                                         </TabsTrigger>
                                     </TabsList>
@@ -984,7 +975,7 @@ export default function ServersPage() {
                                     <TabsContent value='details' className='mt-6 space-y-6'>
                                         <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                                             <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
-                                                <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
+                                                <h4 className='text-muted-foreground mb-4 text-xs font-medium'>
                                                     {t('admin.servers.details.basic_info')}
                                                 </h4>
                                                 <div className='space-y-4'>
@@ -1042,7 +1033,7 @@ export default function ServersPage() {
                                             </div>
 
                                             <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
-                                                <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
+                                                <h4 className='text-muted-foreground mb-4 text-xs font-medium'>
                                                     {t('admin.servers.details.configuration')}
                                                 </h4>
                                                 <div className='space-y-4'>
@@ -1081,7 +1072,7 @@ export default function ServersPage() {
                                     <TabsContent value='resources' className='mt-6 space-y-6'>
                                         <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                                             <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
-                                                <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
+                                                <h4 className='text-muted-foreground mb-4 text-xs font-medium'>
                                                     {t('admin.servers.details.resource_limits')}
                                                 </h4>
                                                 <div className='space-y-4'>
@@ -1109,7 +1100,7 @@ export default function ServersPage() {
                                             </div>
 
                                             <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
-                                                <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
+                                                <h4 className='text-muted-foreground mb-4 text-xs font-medium'>
                                                     {t('admin.servers.details.system_quotas')}
                                                 </h4>
                                                 <div className='space-y-4'>
