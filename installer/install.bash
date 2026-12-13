@@ -24,7 +24,7 @@ REFRESH_DOCKER_UPDATER_ONLY=false
 INSTALL_PANEL_COMMAND_ONLY=false
 USE_CLI_INSTALLER=false
 SYSTEM_CLEANUP=false
-SCRIPT_VERSION="2.1.16-dev"
+SCRIPT_VERSION="2.1.17-dev"
 
 while [[ $# -gt 0 ]]; do
 	case $1 in
@@ -7418,10 +7418,23 @@ if [ "$INSTALL_PANEL_COMMAND_ONLY" = true ]; then
 	exit 0
 fi
 
+# First FeatherCLI binary that has the `install` command. The nightly package installs it as feathercli-dev.
+feathercli_installer_bin() {
+	local name bin
+	local order="feathercli feathercli-dev"
+	[ "$(printf '%s' "${FP_CLI_CHANNEL:-}" | tr '[:upper:]' '[:lower:]')" = "nightly" ] && order="feathercli-dev feathercli"
+	for name in $order; do
+		bin="$(command -v "$name" 2>/dev/null || echo "/usr/local/bin/${name}")"
+		if [ -x "$bin" ] && "$bin" install --help >/dev/null 2>&1; then
+			echo "$bin"
+			return 0
+		fi
+	done
+	return 1
+}
+
 feathercli_has_installer() {
-	local bin
-	bin="$(command -v feathercli 2>/dev/null || echo /usr/local/bin/feathercli)"
-	[ -x "$bin" ] && "$bin" install --help >/dev/null 2>&1
+	feathercli_installer_bin >/dev/null
 }
 
 # Installs (or upgrades) FeatherCLI without questions: APT when available, GitHub binary otherwise.
@@ -7449,7 +7462,6 @@ ensure_feathercli_installer() {
 
 	if [ "$FP_CLI_METHOD" = "apt" ] && mythicalsystems_apt_supported; then
 		log_warn "This FeatherCLI build has no 'install' command yet; switching to the nightly package (feathercli-dev)."
-		apt-get remove -y feathercli >>"$LOG_FILE" 2>&1 || true
 		if DAEMON_APT_CHANNEL=nightly install_feathercli_apt && feathercli_has_installer; then
 			return 0
 		fi
@@ -7461,7 +7473,7 @@ ensure_feathercli_installer() {
 if [ "$USE_CLI_INSTALLER" = true ]; then
 	log_warn "The FeatherCLI installer is experimental. This bash installer stays the supported path."
 	if ensure_feathercli_installer; then
-		FEATHERCLI_BIN="$(command -v feathercli 2>/dev/null || echo /usr/local/bin/feathercli)"
+		FEATHERCLI_BIN="$(feathercli_installer_bin)"
 		log_info "Starting: feathercli install ${CLI_SUBCOMMAND[*]} ${CLI_FORWARD_ARGS[*]}"
 		# curl | bash leaves stdin on the pipe; give the interactive UI the real terminal.
 		if [ ! -t 0 ] && [ -r /dev/tty ]; then
