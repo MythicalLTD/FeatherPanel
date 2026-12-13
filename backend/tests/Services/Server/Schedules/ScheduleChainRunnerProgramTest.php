@@ -177,7 +177,16 @@ final class ScheduleChainRunnerProgramTest extends TestCase
 
     public function testWeeklyCronIncludesSundayAsSevenOrName(): void
     {
-        // 2026-12-13 is a Sunday.
+        // Next-run times never fall in the past, so use a Saturday that is still ahead
+        // of the real clock instead of fixed dates that go stale once they pass.
+        $utc = new \DateTimeZone('UTC');
+        $saturday = (new \DateTimeImmutable('now', $utc))->modify('+7 days')->modify('next saturday')->setTime(12, 0);
+        $reference = $saturday->format('Y-m-d H:i:s');
+        $sunday = $saturday->modify('+1 day')->setTime(3, 0)->format('Y-m-d H:i:s');
+        $monday = $saturday->modify('+2 days')->setTime(3, 0)->format('Y-m-d H:i:s');
+        $mondayVienna = (new \DateTimeImmutable($saturday->modify('+2 days')->format('Y-m-d') . ' 03:00:00', new \DateTimeZone('Europe/Vienna')))
+            ->setTimezone($utc)->format('Y-m-d H:i:s');
+
         $this->assertSame('0', ServerSchedule::normalizeDayOfWeek('7'));
         $this->assertSame('0', ServerSchedule::normalizeDayOfWeek('sun'));
         $this->assertSame('1-5', ServerSchedule::normalizeDayOfWeek('MON-FRI'));
@@ -186,10 +195,10 @@ final class ScheduleChainRunnerProgramTest extends TestCase
         $this->assertSame('*', ServerSchedule::normalizeDayOfWeek('*'));
         foreach (['7', 'SUN', '0', '5-7', 'sat,sun'] as $dow) {
             $this->assertTrue(ServerSchedule::validateCronExpression($dow, '*', '*', '3', '0'), $dow);
-            $this->assertSame('2026-12-13 03:00:00', ServerSchedule::calculateNextRunTime($dow, '*', '*', '3', '0', '2026-12-12 12:00:00', 'UTC'), $dow);
+            $this->assertSame($sunday, ServerSchedule::calculateNextRunTime($dow, '*', '*', '3', '0', $reference, 'UTC'), $dow);
         }
-        $this->assertSame('2026-12-14 03:00:00', ServerSchedule::calculateNextRunTime('MON', '*', '*', '3', '0', '2026-12-12 12:00:00', 'UTC'));
-        $this->assertSame('2026-12-14 02:00:00', ServerSchedule::calculateNextRunTime('1', '*', '*', '3', '0', '2026-12-12 12:00:00', 'Europe/Vienna'), 'weekly schedules honour the schedule timezone');
+        $this->assertSame($monday, ServerSchedule::calculateNextRunTime('MON', '*', '*', '3', '0', $reference, 'UTC'));
+        $this->assertSame($mondayVienna, ServerSchedule::calculateNextRunTime('1', '*', '*', '3', '0', $reference, 'Europe/Vienna'), 'weekly schedules honour the schedule timezone');
         $this->assertFalse(ServerSchedule::validateCronExpression('8', '*', '*', '3', '0'));
         $this->assertFalse(ServerSchedule::validateCronExpression('funday', '*', '*', '3', '0'));
     }
