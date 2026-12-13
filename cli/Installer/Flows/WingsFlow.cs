@@ -62,11 +62,7 @@ public static class WingsFlow
 
     public static async Task<bool> InstallAsync(SystemInfo sys, InstallerOptions o, bool configure)
     {
-        if (sys.IsIncompatibleVirtualization && !o.SkipVirtCheck)
-        {
-            AnsiConsole.MarkupLine($"[red]✗ Wings runs game servers in Docker, which doesn't work under {Markup.Escape(sys.Virtualization)}.[/]");
-            return false;
-        }
+        if (!SystemFlow.VirtualizationOk(sys, o, "Wings")) return false;
 
         var methodEnv = (InstallerOptions.Env("FP_WINGS_METHOD") ?? InstallerOptions.Env("FP_DAEMON_METHOD"))?.ToLowerInvariant();
         var method = methodEnv switch

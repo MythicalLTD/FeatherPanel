@@ -95,6 +95,13 @@ Put the variable on the `bash` side of the pipe (or `export` it first); `VAR=1 c
 Flags such as `--skip-os-check`, `--dev-branch` and `--wings-install-only` are passed through. If the stable FeatherCLI package predates `feathercli install`, the nightly package is used. If FeatherCLI cannot be installed, the bash installer carries on as usual.
 installs FeatherCLI and starts `feathercli install`.
 
+### Daemons, terms and mouse
+
+- `feathercli install quilld | proxy | nest | tail` install FeatherQuilld, FeatherProxy (WireGuard network between Wings nodes), FeatherNest (an isolated database container per server) and FeatherTail from the MythicalSystems apt repository. `--only` skips the setup step. Unattended: `FP_PROXY_CONFIG=/path/config.yml`, `FP_NEST_PUBLIC_HOST=db.example.com`, `FP_<NAME>_CHANNEL=stable|nightly`.
+- Before the first install the installer asks you to accept the [Terms of Service](https://www.mythicalsystems.org/terms), [Privacy Policy](https://www.mythicalsystems.org/privacy), [EULA](https://www.mythicalsystems.org/eula) and the [FeatherPanel license (AGPL-3.0)](https://github.com/MythicalLTD/FeatherPanel/blob/main/LICENSE), once per server. Without a terminal set `FP_ACCEPT_TERMS=yes` (answers file: `accept_terms: yes`).
+- The control center and the prompts take mouse clicks: sections, list rows, actions and buttons; the wheel scrolls. Hold Shift to select text, or set `FEATHERCLI_NO_MOUSE=1`.
+- On LXC (and OpenVZ) the installer explains what Docker needs (Proxmox: nesting + keyctl) and asks with Continue anyway / Cancel instead of refusing.
+
 ### macOS and Windows (Docker Desktop)
 
 `feathercli install` also runs the panel on a Mac or a Windows PC, for local use and testing. It uses the same Docker Compose stack as a server, in `~/FeatherPanel` (`%USERPROFILE%\FeatherPanel` on Windows; set `FEATHERPANEL_HOME` to move it). No root or admin rights needed.

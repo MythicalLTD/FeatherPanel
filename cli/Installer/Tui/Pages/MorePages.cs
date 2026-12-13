@@ -147,12 +147,25 @@ public sealed class BackupsPage(AppState app) : TuiPage(app)
     private string? _next;
     private OffsiteService.Target? _remote;
     private readonly HashSet<string> _reading = new();
+    private int _first;
 
     public override Badge Badge => _all.Count == 0 && !DockerPanelService.IsInstalled ? Badge.None
         : _all.FirstOrDefault(p => ArchiveInspector.IsPanel(p) && p.Kind == ArchiveKind.Backup) is { } b && DateTime.Now - b.Created < TimeSpan.FromDays(7) ? Badge.Good : Badge.Warn;
 
     public override int ItemCount => _all.Count;
     private ArchiveFile? Current => Selected >= 0 && Selected < _all.Count ? _all[Selected] : null;
+
+    /// <summary>Rows follow the list's top border ("╭─ archives 3/12"), one archive per line.</summary>
+    public override int? ItemAt(IReadOnlyList<string> lines, int y)
+    {
+        for (var top = y - 1; top >= 0 && top >= y - 14; top--)
+        {
+            if (!lines[top].Contains(" archives ") || !lines[top].Contains('╭')) continue;
+            var index = _first + (y - top - 1);
+            return index >= 0 && index < _all.Count ? index : null;
+        }
+        return null;
+    }
 
     protected override async Task LoadAsync()
     {
@@ -217,7 +230,7 @@ public sealed class BackupsPage(AppState app) : TuiPage(app)
             return new Panel(new Markup("[grey]No backups yet. Press [bold]b[/] to back up the panel, [bold]s[/] to schedule backups.[/]"))
                 .Border(BoxBorder.Rounded).BorderStyle(new Style(Theme.Muted)).Expand();
 
-        var first = Math.Clamp(Selected - rows / 2, 0, Math.Max(0, _all.Count - rows));
+        var first = _first = Math.Clamp(Selected - rows / 2, 0, Math.Max(0, _all.Count - rows));
         var nameWidth = Math.Max(14, ctx.Width - 40);
         var t = new Table().Border(TableBorder.None).Expand().HideHeaders()
             .AddColumn(new TableColumn("").Width(3).NoWrap())

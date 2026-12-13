@@ -28,10 +28,15 @@ internal static class Widgets
             Padding = new Padding(1, 0, 1, 0),
         };
 
-    /// <summary>Runs a key loop inside a Live region; <paramref name="onKey"/> returns true when done.</summary>
-    private static void Loop(Func<IRenderable> render, Func<ConsoleKeyInfo, bool> onKey)
+    /// <summary>
+    /// Runs a key loop inside a Live region; <paramref name="onKey"/> returns true when done.
+    /// <paramref name="onMouse"/> gets clicks and wheel turns with the text of the widget line under the
+    /// pointer (null when outside the widget) and that line's cells, so it can tell which button was hit.
+    /// </summary>
+    private static void Loop(Func<IRenderable> render, Func<ConsoleKeyInfo, bool> onKey, Func<MouseEvent, string?, bool>? onMouse = null)
     {
         Console.Write("\u001b[?25l");
+        if (onMouse != null) TermInput.EnableMouse();
         try
         {
             AnsiConsole.Live(render()).AutoClear(true).Overflow(VerticalOverflow.Visible).Start(ctx =>
@@ -39,10 +44,20 @@ internal static class Widgets
                 ctx.Refresh(); // draw before blocking on the first key
                 while (true)
                 {
-                    var key = Console.ReadKey(intercept: true);
-                    if (key.Key == ConsoleKey.Escape) throw new PromptCancelledException();
-                    if (key.Key == ConsoleKey.C && key.Modifiers.HasFlag(ConsoleModifiers.Control)) throw new PromptCancelledException();
-                    var done = onKey(key);
+                    var input = TermInput.Read();
+                    bool done;
+                    if (input is MouseEvent mouse)
+                    {
+                        if (onMouse == null || (!mouse.LeftClick && mouse.Wheel == 0)) continue;
+                        done = onMouse(mouse, LineAt(render(), mouse.Y));
+                    }
+                    else
+                    {
+                        var key = (ConsoleKeyInfo)input;
+                        if (key.Key == ConsoleKey.Escape) throw new PromptCancelledException();
+                        if (key.Key == ConsoleKey.C && key.Modifiers.HasFlag(ConsoleModifiers.Control)) throw new PromptCancelledException();
+                        done = onKey(key);
+                    }
                     ctx.UpdateTarget(render());
                     if (done) return;
                 }
@@ -50,8 +65,50 @@ internal static class Widgets
         }
         finally
         {
+            TermInput.DisableMouse();
             Console.Write("\u001b[?25h");
         }
+    }
+
+    /// <summary>Plain text of the widget line at screen row <paramref name="screenY"/>, or null if the row is outside it.</summary>
+    private static string? LineAt(IRenderable widget, int screenY)
+    {
+        var lines = TextLines(widget, AnsiConsole.Profile.Width);
+        int cursorRow;
+        try
+        {
+            // Live leaves the cursor on the widget's last line.
+            cursorRow = Console.GetCursorPosition().Top;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        var row = screenY - (cursorRow - (lines.Count - 1));
+        return row >= 0 && row < lines.Count ? lines[row] : null;
+    }
+
+    /// <summary>Renders to plain text lines, the way they appear on screen.</summary>
+    internal static List<string> TextLines(IRenderable renderable, int width)
+    {
+        var options = RenderOptions.Create(AnsiConsole.Console, AnsiConsole.Console.Profile.Capabilities);
+        return Segment.SplitLines(renderable.Render(options, width), width)
+            .Select(line => string.Concat(line.Where(seg => !seg.IsControlCode).Select(seg => seg.Text)))
+            .ToList();
+    }
+
+    /// <summary>Screen column where <paramref name="text"/> starts in <paramref name="line"/> (wide glyphs counted as two cells).</summary>
+    internal static int Column(string line, int index) => new Segment(line[..index]).CellCount();
+
+    /// <summary>True when <paramref name="x"/> falls on <paramref name="needle"/> in the line.</summary>
+    internal static bool Hit(string line, string needle, int x)
+    {
+        for (var i = line.IndexOf(needle, StringComparison.Ordinal); i >= 0; i = line.IndexOf(needle, i + 1, StringComparison.Ordinal))
+        {
+            var start = Column(line, i);
+            if (x >= start && x < start + new Segment(needle).CellCount()) return true;
+        }
+        return false;
     }
 
     private static void Answer(string title, string value) =>
@@ -89,7 +146,7 @@ internal static class Widgets
                     : $"  {Markup.Escape(c.Label)}{hint}").Overflow(Overflow.Ellipsis));
             }
             if (visible.Count > top + MaxVisible) rows.Add(new Markup($"[grey]  ↓ {visible.Count - top - MaxVisible} more[/]"));
-            return Box($"[bold]{Markup.Escape(title)}[/]", new Rows(rows), "↑↓ move · ⏎ choose · type to filter · esc cancel", Theme.Accent);
+            return Box($"[bold]{Markup.Escape(title)}[/]", new Rows(rows), (Environment.GetEnvironmentVariable("FEATHERCLI_NO_MOUSE") != "1" ? "click or " : "") + "↑↓ move · ⏎ choose · type to filter · esc cancel", Theme.Accent);
         }
 
         Loop(Render, key =>
@@ -128,6 +185,28 @@ internal static class Widgets
             var now = Visible();
             if (now.Count > 0 && !now.Contains(cursor)) cursor = now[0];
             top = 0;
+            return false;
+        }, (mouse, line) =>
+        {
+            var visible = Visible();
+            if (visible.Count == 0) return false;
+            if (mouse.Wheel != 0)
+            {
+                var pos = Math.Max(0, visible.IndexOf(cursor));
+                cursor = visible[Math.Clamp(pos + mouse.Wheel, 0, visible.Count - 1)];
+                return false;
+            }
+            if (line == null) return false;
+            // A row reads "▸ Label hint" or "  Label hint"; the label decides which choice was clicked.
+            foreach (var i in visible.Skip(top).Take(MaxVisible))
+            {
+                var label = choices[i].Label;
+                if (line.Contains($"▸ {label}") || line.Contains($"  {label}"))
+                {
+                    cursor = i;
+                    return true;
+                }
+            }
             return false;
         });
         Answer(title, choices[cursor].Label);
@@ -212,16 +291,18 @@ internal static class Widgets
 
     // ---- confirm ------------------------------------------------------------------------------
 
-    public static bool Confirm(string title, bool fallback)
+    public static bool Confirm(string title, bool fallback, string yesLabel = "Yes", string noLabel = "No", bool danger = false)
     {
         var yes = fallback;
+        var accent = danger ? Theme.Bad : Theme.Accent;
+        string Plain(string label) => $" {label} ";
         IRenderable Render()
         {
-            string Button(string label, bool on) => on
-                ? $"[black on {Theme.Hex(Theme.Accent)}] {label} [/]"
-                : $"[grey] {label} [/]";
-            return Box($"[bold]{Markup.Escape(title)}[/]", new Markup($"{Button("Yes", yes)}  {Button("No", !yes)}"),
-                "←→ choose · y/n · ⏎ confirm · esc cancel", Theme.Accent);
+            string Button(string label, bool on, bool isYes) => on
+                ? $"[black on {Theme.Hex(isYes ? accent : Theme.Muted)}]{Markup.Escape(Plain(label))}[/]"
+                : $"[grey on grey19]{Markup.Escape(Plain(label))}[/]";
+            return Box($"[bold]{Markup.Escape(title)}[/]", new Markup($"{Button(yesLabel, yes, true)}   {Button(noLabel, !yes, false)}"),
+                $"click a button · ←→ choose · y/n · ⏎ confirm · esc cancel", accent);
         }
         Loop(Render, key =>
         {
@@ -240,16 +321,40 @@ internal static class Widgets
                     return true;
             }
             return false;
+        }, (mouse, line) =>
+        {
+            if (line == null || !mouse.LeftClick) return false;
+            if (Hit(line, Plain(yesLabel), mouse.X)) { yes = true; return true; }
+            if (Hit(line, Plain(noLabel), mouse.X)) { yes = false; return true; }
+            return false;
         });
-        Answer(title, yes ? "yes" : "no");
+        Answer(title, yes ? yesLabel.ToLowerInvariant() : noLabel.ToLowerInvariant());
         return yes;
     }
 
     public static void Pause(string message)
     {
         AnsiConsole.Markup($"[grey]{Markup.Escape(message)} …[/]");
-        var key = Console.ReadKey(intercept: true);
-        AnsiConsole.WriteLine();
-        if (key.Key == ConsoleKey.C && key.Modifiers.HasFlag(ConsoleModifiers.Control)) throw new PromptCancelledException();
+        TermInput.EnableMouse();
+        try
+        {
+            while (true)
+            {
+                var input = TermInput.Read();
+                if (input is MouseEvent m)
+                {
+                    if (m.LeftClick) break;
+                    continue;
+                }
+                var key = (ConsoleKeyInfo)input;
+                if (key.Key == ConsoleKey.C && key.Modifiers.HasFlag(ConsoleModifiers.Control)) throw new PromptCancelledException();
+                break;
+            }
+        }
+        finally
+        {
+            TermInput.DisableMouse();
+            AnsiConsole.WriteLine();
+        }
     }
 }

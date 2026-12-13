@@ -131,14 +131,7 @@ public static class PanelFlow
 
     public static async Task<bool> InstallAsync(SystemInfo sys, InstallerOptions o, InstallerConfig config, PanelPlan? plan)
     {
-        if (sys.IsIncompatibleVirtualization && !o.SkipVirtCheck)
-        {
-            AnsiConsole.Write(new Panel(new Markup(
-                    $"This server runs under [bold]{Markup.Escape(sys.Virtualization)}[/], where Docker usually can't run containers.\n" +
-                    "Use a KVM/VMware/Hyper-V VPS or a dedicated server. [grey](--skip-virt-check to override)[/]"))
-                .Header("[red] incompatible virtualization [/]").BorderColor(Theme.Bad));
-            return false;
-        }
+        if (!SystemFlow.VirtualizationOk(sys, o, "FeatherPanel")) return false;
         if (DockerPanelService.IsInstalled && !o.SkipInstallCheck && plan == null)
         {
             AnsiConsole.Write(new Panel(new Markup(

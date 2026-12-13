@@ -29,6 +29,11 @@ public static class AnswersFile
         ["tail_token"] = "FP_TAIL_TOKEN",
         ["tail_bind"] = "FP_TAIL_BIND",
         ["panel_url"] = "FP_PANEL_URL",
+        ["proxy_channel"] = "FP_PROXY_CHANNEL",
+        ["proxy_config"] = "FP_PROXY_CONFIG",
+        ["accept_terms"] = "FP_ACCEPT_TERMS",
+        ["nest_channel"] = "FP_NEST_CHANNEL",
+        ["nest_public_host"] = "FP_NEST_PUBLIC_HOST",
     };
 
     /// <summary>install.bash menu numbers for FP_ACCESS_METHOD.</summary>

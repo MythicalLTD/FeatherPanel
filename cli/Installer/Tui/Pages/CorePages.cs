@@ -285,10 +285,13 @@ public sealed class DaemonsPage(AppState app) : TuiPage(app)
 {
     public override string Title => "Daemons";
     public override string Icon => "⬡";
-    public override string Subtitle => "Quilld · Tail · CLI";
+    public override string Subtitle => "Quilld · Proxy · Nest · Tail · CLI";
 
     private readonly Dictionary<Daemon, DaemonStatus> _status = new();
-    private Daemon _selected = Daemon.Quilld;
+    private bool _proxyConfigured;
+
+    public override int ItemCount => Daemon.All.Length;
+    private Daemon Current => Daemon.All[Math.Clamp(Selected, 0, Daemon.All.Length - 1)];
 
     public override Badge Badge => _status.Values.Any(s => s.Installed && !s.Active && s.AptPackage != "feathercli" && s.AptPackage != "feathercli-dev") ? Badge.Warn
         : _status.Values.Any(s => s.Installed) ? Badge.Good : Badge.None;
@@ -296,43 +299,70 @@ public sealed class DaemonsPage(AppState app) : TuiPage(app)
     protected override async Task LoadAsync()
     {
         foreach (var d in Daemon.All) _status[d] = await DaemonService.StatusAsync(d);
+        _proxyConfigured = DaemonService.ProxyConfigured();
     }
+
+    /// <summary>Each daemon takes two lines (name, description): either one selects it.</summary>
+    public override int? ItemAt(IReadOnlyList<string> lines, int y)
+    {
+        for (var i = 0; i < Daemon.All.Length; i++)
+            if (lines[y].Contains(Daemon.All[i].Title) || lines[y].Contains(Daemon.All[i].Description)) return i;
+        return null;
+    }
+
+    private string State(Daemon d, DaemonStatus? s) => s is not { Installed: true } ? "[grey]○ not installed[/]"
+        : d.Unit == null ? "[green]● installed[/]"
+        : s.Active ? "[green]● running[/]"
+        : d == Daemon.Proxy && !_proxyConfigured ? "[yellow]● needs node config[/]"
+        : d == Daemon.Nest && !DaemonService.NestConfigured() ? "[yellow]● not configured[/]"
+        : "[red]● stopped[/]";
 
     public override IRenderable Render(RenderContext ctx)
     {
-        var table = new Table().Border(TableBorder.Rounded).BorderColor(Theme.Muted).Expand()
-            .AddColumn("").AddColumn("[grey]component[/]").AddColumn("[grey]status[/]").AddColumn("[grey]package[/]");
-        foreach (var d in Daemon.All)
+        var accent = Theme.Hex(Theme.Accent);
+        var table = new Table().Border(TableBorder.Rounded).BorderColor(ItemsFocused ? Theme.Accent : Theme.Muted).Expand()
+            .AddColumn(new TableColumn("").Width(2)).AddColumn("[grey]component[/]").AddColumn("[grey]status[/]");
+        if (ctx.Width >= 90) table.AddColumn("[grey]package[/]");
+        for (var i = 0; i < Daemon.All.Length; i++)
         {
+            var d = Daemon.All[i];
             var s = _status.GetValueOrDefault(d);
-            var selected = d == _selected;
-            var state = s is not { Installed: true } ? "[grey]not installed[/]"
-                : d.Unit == null ? "[green]installed[/]"
-                : s.Active ? "[green]running[/]" : "[red]stopped[/]";
-            table.AddRow(selected ? $"[{Theme.Hex(Theme.At(ctx.Frame / 30.0))}]▶[/]" : " ",
-                $"[bold]{d.Title}[/]\n[grey]{d.Description}[/]", state,
-                $"[grey]{Markup.Escape(s?.AptPackage ?? "—")} {Markup.Escape(s?.Version ?? "")}[/]");
+            var sel = i == Selected;
+            var name = sel ? $"[bold {accent}]{d.Title}[/]" : $"[bold]{d.Title}[/]";
+            var cells = new List<string>
+            {
+                sel ? $"[{Theme.Hex(Theme.At(ctx.Frame / 30.0))}]▶[/]" : " ",
+                $"{name}\n[grey]{d.Description}[/]",
+                State(d, s),
+            };
+            if (ctx.Width >= 90) cells.Add($"[grey]{Markup.Escape(s?.AptPackage ?? "—")}\n{Markup.Escape(s?.Version ?? "")}[/]");
+            table.AddRow(cells.ToArray());
         }
-        var note = _selected == Daemon.Tail && !DaemonService.IsProxmoxHost()
-            ? "[yellow]FeatherTail only installs on a Proxmox VE host.[/]"
-            : _selected == Daemon.Cli ? "[grey]FeatherCLI can also update itself with 'feathercli update'.[/]" : "";
-        return new Rows(table, new Markup($"[grey]selected:[/] [bold]{_selected.Title}[/]  [grey](n to switch)[/]"), new Markup(note));
+
+        var c = Current;
+        var info = c switch
+        {
+            _ when c == Daemon.Quilld => "Hosts websites (PHP, Node, static) on this node for FeatherPanel's web hosting. Needs Docker; the setup wizard links it to the panel.",
+            _ when c == Daemon.Proxy => $"Encrypted WireGuard mesh between Wings nodes, so game servers on different machines reach each other by private IP or name. Needs the node config from Admin → Private networks; nodes talk over UDP {DaemonService.ProxyWireGuardPort}.",
+            _ when c == Daemon.Nest => "A dedicated, resource-limited database container per FeatherPanel server (MariaDB, MySQL, Postgres, Redis, MongoDB), each with its own port, credentials, disk quota and backups. Needs Docker.",
+            _ when c == Daemon.Tail => DaemonService.IsProxmoxHost()
+                ? "DHCP leases, VM/LXC helpers and noVNC for FeatherPanel's VDS module, on this Proxmox VE host."
+                : "[yellow]Installs on a Proxmox VE host only.[/] [grey]It manages DHCP and VMs/containers for FeatherPanel's VDS module.[/]",
+            _ => "This tool. 'feathercli update' updates it in place; the nightly build is the feathercli-dev package.",
+        };
+        var card = new Panel(new Markup(info)).Header($" [bold]{c.Title}[/] ").Border(BoxBorder.Rounded)
+            .BorderStyle(new Style(Theme.Muted)).Padding(1, 0).Expand();
+        return new Rows(table, card,
+            new Markup(ItemsFocused ? "[grey]actions below apply to the highlighted component[/]" : "[grey]click a component or press ⏎ to pick one with ↑↓[/]"));
     }
 
     public override IReadOnlyList<TuiAction> Actions
     {
         get
         {
-            var d = _selected;
+            var d = Current;
             var s = _status.GetValueOrDefault(d);
-            var list = new List<TuiAction>
-            {
-                new('n', "Next component", () =>
-                {
-                    _selected = Daemon.All[(Array.IndexOf(Daemon.All, d) + 1) % Daemon.All.Length];
-                    return Task.CompletedTask;
-                }) { Quick = true },
-            };
+            var list = new List<TuiAction>();
             if (s is not { Installed: true })
             {
                 list.Add(new('i', $"Install {d.Title}", () => Ops.DaemonInstallAsync(d)));
@@ -340,6 +370,8 @@ public sealed class DaemonsPage(AppState app) : TuiPage(app)
             }
             list.Add(new('u', $"Update {d.Title}", () => new StepRunner($"Updating {d.Title}", new[] { new InstallStep("apt upgrade", c => DaemonService.UpdateAsync(d, c.Log)) }).RunAsync()));
             if (d == Daemon.Quilld) list.Add(new('c', "Setup wizard", () => Ops.DaemonConfigureAsync(d)));
+            if (d == Daemon.Proxy) list.Add(new('c', "Set up node", Ops.ProxyConfigureAsync, "key, config, start"));
+            if (d == Daemon.Nest) list.Add(new('c', "Configure", Ops.NestConfigureAsync, "public host, API token"));
             if (d == Daemon.Tail) list.Add(new('t', "Set panel token", Ops.TailTokenAsync));
             if (d.Unit != null)
             {

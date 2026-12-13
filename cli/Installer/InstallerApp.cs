@@ -7,7 +7,7 @@ using Spectre.Console;
 
 namespace FeatherCli.Installer;
 
-public enum InstallTarget { Menu, Panel, Wings, Certificates, Doctor, Update, Quilld, Tail, Backup, Support }
+public enum InstallTarget { Menu, Panel, Wings, Certificates, Doctor, Update, Quilld, Tail, Backup, Support, Proxy, Nest }
 
 /// <summary>Entry point for `feathercli install`: banner, system scan, OS gate, then the chosen flow.</summary>
 public static class InstallerApp
@@ -51,6 +51,9 @@ public static class InstallerApp
                 return 0;
             }
 
+            // Timer-driven updates run on servers that are already installed; everything else asks once.
+            if (!(target == InstallTarget.Update && options.Unattended) && !TermsService.Ensure(config, options.Unattended)) return 1;
+
             if (target == InstallTarget.Update) return await UpdateAsync(sys, options, config);
 
             AnsiConsole.Write(SystemFlow.Card(sys, config));
@@ -66,6 +69,10 @@ public static class InstallerApp
                     return await Tui.Ops.DaemonInstallAsync(Daemon.Quilld, configure: !options.Only) ? 0 : 1;
                 case InstallTarget.Tail:
                     return await Tui.Ops.DaemonInstallAsync(Daemon.Tail, configure: !options.Only) ? 0 : 1;
+                case InstallTarget.Proxy:
+                    return await Tui.Ops.DaemonInstallAsync(Daemon.Proxy, configure: !options.Only) ? 0 : 1;
+                case InstallTarget.Nest:
+                    return await Tui.Ops.DaemonInstallAsync(Daemon.Nest, configure: !options.Only) ? 0 : 1;
                 case InstallTarget.Certificates:
                     await CertificateFlow.MenuAsync();
                     return 0;
@@ -134,6 +141,8 @@ public static class InstallerApp
                 AnsiConsole.MarkupLine($"[yellow]Experimental:[/] [grey]FeatherPanel on Docker Desktop, for local use and testing. Production panels belong on a Linux server.[/]");
                 AnsiConsole.WriteLine();
             }
+            if (target != InstallTarget.Doctor && !(target == InstallTarget.Update && options.Unattended)
+                && !TermsService.Ensure(InstallerConfig.Load(), options.Unattended)) return 1;
             return await DesktopFlow.RunAsync(target, options);
         }
         catch (PromptCancelledException)

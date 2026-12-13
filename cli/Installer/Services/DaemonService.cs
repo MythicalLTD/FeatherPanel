@@ -23,10 +23,18 @@ public sealed record Daemon(
         "feathertail", "feathertail", new[] { "feathertail" },
         new[] { "/etc/feathertail" }, new[] { "/var/lib/feathertail" }, null);
 
-    public static readonly Daemon Cli = new("cli", "FeatherCLI", "this command-line tool",
-        "feathercli", null, new[] { "feathercli" }, Array.Empty<string>(), Array.Empty<string>(), null);
+    public static readonly Daemon Proxy = new("proxy", "FeatherProxy", "private WireGuard network between Wings nodes",
+        "featherproxy", "featherproxy", new[] { "featherproxy" },
+        new[] { "/etc/featherproxy" }, Array.Empty<string>(), null);
 
-    public static readonly Daemon[] All = { Quilld, Tail, Cli };
+    public static readonly Daemon Nest = new("nest", "FeatherNest", "isolated database instance per server",
+        "feathernest", "feathernest", new[] { "feathernest" },
+        new[] { "/etc/feathernest" }, new[] { "/var/lib/feathernest" }, null);
+
+    public static readonly Daemon Cli = new("cli", "FeatherCLI", "this command-line tool",
+        "feathercli", null, new[] { "feathercli", "feathercli-dev" }, Array.Empty<string>(), Array.Empty<string>(), null);
+
+    public static readonly Daemon[] All = { Quilld, Proxy, Nest, Tail, Cli };
 }
 
 public sealed record DaemonStatus(bool Installed, string? AptPackage, bool Active, string? Version);
@@ -77,6 +85,9 @@ public static class DaemonService
             foreach (var sub in new[] { "volumes", "websites", "archives", "backups", "proxy" })
                 Directory.CreateDirectory($"/var/lib/featherquilld/{sub}");
 
+        // FeatherNest's loop-mounted disk quotas need mkfs.ext4, losetup and resize2fs.
+        if (d == Daemon.Nest) await Apt.EnsureAsync(new[] { "e2fsprogs", "util-linux" }, log);
+
         var pkg = nightly ? d.Package + "-dev" : d.Package;
         // Switching channel: the two packages conflict, remove the other one first.
         var other = nightly ? d.Package : d.Package + "-dev";
@@ -88,6 +99,7 @@ public static class DaemonService
                 d == Daemon.Tail ? "FeatherTail depends on pve-manager; make sure the Proxmox APT repositories are enabled." : null);
 
         if (d == Daemon.Tail) ConfigureTailFromEnv(log);
+        if (d == Daemon.Proxy) PrepareProxyConfig(log);
         if (d.Unit != null)
         {
             await Shell.RunAsync("systemctl", new[] { "enable", d.Unit }, log);
@@ -127,6 +139,38 @@ public static class DaemonService
         if (removeConfig) foreach (var dir in d.ConfigDirs.Where(Directory.Exists)) Directory.Delete(dir, true);
         if (removeData) foreach (var dir in d.DataDirs.Where(Directory.Exists)) Directory.Delete(dir, true);
     }
+
+    public const string NestConfig = "/etc/feathernest/config.yml";
+
+    public static bool NestConfigured() => File.Exists(NestConfig);
+
+    public const string ProxyConfig = "/etc/featherproxy/config.yml";
+    public const int ProxyWireGuardPort = 51830;
+
+    /// <summary>
+    /// FeatherProxy needs the node's config from the panel (Admin → Private networks → Mesh nodes) before it can
+    /// start. FP_PROXY_CONFIG (a path) installs it directly; otherwise the packaged example is put in place.
+    /// </summary>
+    public static void PrepareProxyConfig(Action<string> log)
+    {
+        Directory.CreateDirectory("/etc/featherproxy");
+        var from = InstallerOptions.Env("FP_PROXY_CONFIG");
+        if (from != null && File.Exists(from))
+        {
+            File.Copy(from, ProxyConfig, overwrite: true);
+            log($"Installed node config from {from}");
+        }
+        else if (!File.Exists(ProxyConfig) && File.Exists("/usr/share/doc/featherproxy/config.example.yml"))
+        {
+            File.Copy("/usr/share/doc/featherproxy/config.example.yml", ProxyConfig);
+            log("Placed the example config; replace it with the node config from the panel");
+        }
+        if (File.Exists(ProxyConfig)) Unix.Chmod(ProxyConfig, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+
+    /// <summary>True once config.yml carries a node_id (the example ships without one).</summary>
+    public static bool ProxyConfigured() =>
+        File.Exists(ProxyConfig) && System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(ProxyConfig), @"(?m)^\s*node_id:\s*['""]?[\w-]+");
 
     /// <summary>Writes the panel-issued API token (FP_TAIL_TOKEN / FP_TAIL_BIND) into feathertail.toml.</summary>
     public static void ConfigureTailFromEnv(Action<string> log, string? token = null, string? bind = null)

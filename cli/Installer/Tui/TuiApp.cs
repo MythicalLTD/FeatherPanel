@@ -31,6 +31,9 @@ public sealed class TuiApp
     private DateTime _toastUntil;
     private bool _help;
     private string? _publicIp;
+    /// <summary>Last frame drawn and the sidebar width, for turning a click position into a target.</summary>
+    private IRenderable? _lastFrame;
+    private int _navWidth = 30;
 
     public TuiApp(AppState app)
     {
@@ -77,10 +80,12 @@ public sealed class TuiApp
         TuiAction? chosen = null;
         var quit = false;
         Console.Write("\u001b[?1049h\u001b[?25l\u001b[H\u001b[2J");
+        TermInput.EnableMouse();
         try
         {
             foreach (var p in _pages) p.Refresh(force: p == Current);
-            await AnsiConsole.Live(Frame())
+            _lastFrame = Frame();
+            await AnsiConsole.Live(_lastFrame)
                 .AutoClear(true)
                 .Overflow(VerticalOverflow.Crop)
                 .Cropping(VerticalOverflowCropping.Bottom)
@@ -89,8 +94,12 @@ public sealed class TuiApp
                     var lastSize = (Console.WindowWidth, Console.WindowHeight);
                     while (chosen == null && !quit)
                     {
-                        while (Console.KeyAvailable && chosen == null && !quit)
-                            (chosen, quit) = HandleKey(Console.ReadKey(intercept: true));
+                        while (TermInput.Available && chosen == null && !quit)
+                        {
+                            var input = TermInput.Read();
+                            if (input is MouseEvent mouse) chosen = HandleMouse(mouse);
+                            else (chosen, quit) = HandleKey((ConsoleKeyInfo)input);
+                        }
 
                         var size = (Console.WindowWidth, Console.WindowHeight);
                         if (size != lastSize)
@@ -101,7 +110,8 @@ public sealed class TuiApp
 
                         Current.Refresh();
                         if (_frame % 50 == 0) _pages[0].Refresh(); // keeps nav badges fresh
-                        ctx.UpdateTarget(Frame());
+                        _lastFrame = Frame();
+                        ctx.UpdateTarget(_lastFrame);
                         _frame++;
                         await Task.Delay(60);
                     }
@@ -109,6 +119,7 @@ public sealed class TuiApp
         }
         finally
         {
+            TermInput.DisableMouse();
             Console.Write("\u001b[?25h\u001b[?1049l");
         }
         return chosen;
@@ -202,6 +213,77 @@ public sealed class TuiApp
         return shortcut != null ? (shortcut, false) : (null, false);
     }
 
+    /// <summary>
+    /// Clicks: a section in the sidebar opens it, an action runs it, a row in a list selects it.
+    /// The click position is matched against the text of the last frame, so layout changes need no bookkeeping.
+    /// </summary>
+    private TuiAction? HandleMouse(MouseEvent m)
+    {
+        if (_help)
+        {
+            if (m.LeftClick) _help = false;
+            return null;
+        }
+        var inNav = m.X < _navWidth;
+        if (m.Wheel != 0)
+        {
+            if (inNav) SelectPage(Math.Clamp(_page + m.Wheel, 0, _pages.Count - 1));
+            else if (Current.ItemCount > 0)
+            {
+                Current.Selected = Math.Clamp(Current.Selected + m.Wheel, 0, Current.ItemCount - 1);
+                _focus = Focus.Items;
+            }
+            else _scroll = Math.Clamp((_drawn?.Offset ?? _scroll) + 3 * m.Wheel, 0, Math.Max(0, (_drawn?.Total ?? 0) - (_drawn?.Viewport ?? 0)));
+            return null;
+        }
+        if (!m.LeftClick || _lastFrame == null) return null;
+
+        var lines = Widgets.TextLines(_lastFrame, Console.WindowWidth);
+        if (m.Y < 0 || m.Y >= lines.Count) return null;
+        var line = lines[m.Y];
+
+        if (inNav)
+        {
+            for (var i = 0; i < _pages.Count; i++)
+            {
+                if (!line.Contains($"{_pages[i].Icon}  {_pages[i].Title}")) continue;
+                if (i == _page && _focus == Focus.Nav) _focus = NextFocus() == Focus.Nav ? Focus.Nav : NextFocus();
+                else
+                {
+                    SelectPage(i);
+                    _focus = Focus.Nav;
+                }
+                return null;
+            }
+            return null;
+        }
+
+        var actionsRow = lines.FindIndex(l => l.Contains("── actions ─"));
+        var actions = Current.Actions;
+        if (actionsRow >= 0 && m.Y > actionsRow)
+        {
+            for (var i = 0; i < actions.Count; i++)
+            {
+                var a = actions[i];
+                var label = a.Label.Length > 10 ? a.Label[..10] : a.Label;
+                var k = char.ToLowerInvariant(a.Key);
+                // Drawn as a key cap plus label (" i  Install …"), or filled when selected (" i Install …").
+                if (!Widgets.Hit(line, $" {k}  {label}", m.X) && !Widgets.Hit(line, $" {k} {label}", m.X)) continue;
+                _focus = Focus.Actions;
+                _action = i;
+                return a;
+            }
+            return null;
+        }
+
+        if (Current.ItemCount > 0 && Current.ItemAt(lines, m.Y) is { } item)
+        {
+            Current.Selected = Math.Clamp(item, 0, Current.ItemCount - 1);
+            _focus = Focus.Items;
+        }
+        return null;
+    }
+
     private Scrollable NextContent(IRenderable content)
     {
         if (_content is { Total: > 0 }) _drawn = _content;
@@ -291,6 +373,7 @@ public sealed class TuiApp
             return new FixedHeight(new Markup($"[yellow]Make the terminal at least 70×21 (now {width}×{height + 1}).[/]\n[grey]q to quit[/]"), height);
 
         var navWidth = width >= 100 ? 30 : 24;
+        _navWidth = navWidth;
         _compact = width < 100;
         var ctx = new RenderContext(_frame, width - navWidth - 2, height - 5, _app);
         var layout = new Layout("root").SplitRows(
@@ -335,7 +418,9 @@ public sealed class TuiApp
             if (selected)
             {
                 var bar = _focus == Focus.Nav ? $"[{Theme.Hex(Theme.At(_frame / 30.0))}]▌[/]" : "[grey]▌[/]";
-                rows.Add(new Markup($"{bar}[bold {Theme.Hex(Theme.Accent)}] {p.Icon}  {title}[/] {Draw.Dot(badge, _frame)}"));
+                var fill = _focus == Focus.Nav ? "grey23" : "grey15";
+                var pad = new string(' ', Math.Max(1, _navWidth - 13 - title.Length));
+                rows.Add(new Markup($"{bar}[bold {Theme.Hex(Theme.Accent)} on {fill}] {p.Icon}  {title}{pad}[/]{Draw.Dot(badge, _frame)}"));
             }
             else
             {
@@ -394,16 +479,18 @@ public sealed class TuiApp
             .Expand();
     }
 
+    /// <summary>An action as a small button: a key cap, then the label. Selected actions fill with the accent.</summary>
     private string ActionCell(IReadOnlyList<TuiAction> actions, int i)
     {
         var a = actions[i];
         var selected = _focus == Focus.Actions && i == _action;
-        var key = $"[{(a.Danger ? "red" : Theme.Hex(Theme.Accent))}]{char.ToLowerInvariant(a.Key)}[/]";
+        var keyChar = char.ToLowerInvariant(a.Key);
         var label = Markup.Escape(a.Label);
         var hint = a.Hint != null && !_compact ? $" [grey]{Markup.Escape(a.Hint)}[/]" : "";
+        var cap = a.Danger ? Theme.Hex(Theme.Bad) : Theme.Hex(Theme.Accent);
         if (selected)
-            return $"[black on {Theme.Hex(Theme.At(_frame / 40.0))}] {char.ToLowerInvariant(a.Key)} {label} [/]{hint}   ";
-        return $" {key} {(a.Danger ? $"[red]{label}[/]" : label)}{hint}   ";
+            return $"[black on {Theme.Hex(Theme.At(_frame / 40.0))}] {keyChar} {label} [/]{hint}  ";
+        return $"[black on {cap}] {keyChar} [/][{(a.Danger ? "red" : "default")} on grey15] {label} [/]{hint}  ";
     }
 
     private IRenderable Footer()
@@ -423,6 +510,7 @@ public sealed class TuiApp
             var below = c.Total - c.Viewport - c.Offset;
             toast = below > 0 ? $"[{Theme.Hex(Theme.Accent)}]↓ {below} more[/] [grey]PgDn[/] " : "[grey]PgUp ↑[/] ";
         }
+        if (TermInput.MouseEnabled) keys += _compact ? "  [grey]🖱[/] click" : "  [grey]🖱[/] click anything";
         var grid = new Grid().AddColumn().AddColumn(new GridColumn().RightAligned().NoWrap());
         grid.AddRow(new Markup(" " + keys), new Markup(toast));
         return grid;
@@ -441,6 +529,7 @@ public sealed class TuiApp
                      ("R  F5", "refresh the current section"),
                      ("PgUp PgDn", "scroll long sections (health, certificates, logs)"),
                      ("Ctrl+C", "stops a running log follow, not the installer"),
+                     ("mouse", "click a section, a list row or an action; wheel scrolls (FEATHERCLI_NO_MOUSE=1 turns it off)"),
                      ("q", "quit"),
                  })
             t.AddRow($"[bold]{Markup.Escape(k)}[/]", v);

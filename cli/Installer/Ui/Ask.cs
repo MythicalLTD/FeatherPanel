@@ -82,10 +82,13 @@ public static class Ask
         return AnsiConsole.Prompt(new TextPrompt<string>($"[bold]{Markup.Escape(title)}[/]").Secret('•')).Trim();
     }
 
-    public static bool Confirm(string title, bool fallback)
+    public static bool Confirm(string title, bool fallback) => Confirm(title, fallback, "Yes", "No");
+
+    /// <summary>Two buttons with custom labels, e.g. "I agree" / "Decline". <paramref name="danger"/> draws the yes button red.</summary>
+    public static bool Confirm(string title, bool fallback, string yesLabel, string noLabel, bool danger = false)
     {
         if (!Theme.Interactive) return fallback;
-        if (Rich) return Widgets.Confirm(title, fallback);
+        if (Rich) return Widgets.Confirm(title, fallback, yesLabel, noLabel, danger);
         return AnsiConsole.Prompt(new ConfirmationPrompt($"[bold]{Markup.Escape(title)}[/]") { DefaultValue = fallback });
     }
 

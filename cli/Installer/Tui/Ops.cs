@@ -434,7 +434,7 @@ public static class Ops
             new(true, "Nightly", "(latest builds; may break)"),
         }));
         var steps = new List<InstallStep>();
-        if (d == Daemon.Quilld) steps.Add(new InstallStep("Install Docker engine", ctx => DockerPanelService.InstallDockerEngineAsync(ctx.Log)));
+        if (d == Daemon.Quilld || d == Daemon.Nest) steps.Add(new InstallStep("Install Docker engine", ctx => DockerPanelService.InstallDockerEngineAsync(ctx.Log)));
         steps.Add(new InstallStep($"Install {d.Title}", ctx => DaemonService.InstallAsync(d, nightly, ctx.Log)));
         if (!await new StepRunner($"Installing {d.Title}", steps).RunAsync()) return false;
         if (!configure) return true;
@@ -443,6 +443,14 @@ public static class Ops
             await DaemonConfigureAsync(d);
         if (d == Daemon.Tail && InstallerOptions.Env("FP_TAIL_TOKEN") == null && Theme.Interactive)
             await TailTokenAsync();
+        if (d == Daemon.Nest && !DaemonService.NestConfigured()
+            && (InstallerOptions.Env("FP_NEST_PUBLIC_HOST") != null || (Theme.Interactive && Ask.Confirm("Configure FeatherNest now?", true))))
+            await NestConfigureAsync();
+        if (d == Daemon.Proxy)
+        {
+            if (DaemonService.ProxyConfigured()) await Shell.RunAsync("systemctl", new[] { "enable", "--now", "featherproxy" });
+            else if (Theme.Interactive && Ask.Confirm("Set up this node for FeatherProxy now?", true)) await ProxyConfigureAsync();
+        }
         return true;
     }
 
@@ -463,6 +471,80 @@ public static class Ops
         DaemonService.ConfigureTailFromEnv(m => AnsiConsole.MarkupLine($"[grey]{Markup.Escape(m)}[/]"), token, bind);
         await Shell.RunAsync("systemctl", new[] { "restart", "feathertail" });
         AnsiConsole.MarkupLine("[green]✓[/] FeatherTail restarted with the new token.");
+    }
+
+    /// <summary>
+    /// `feathernest configure --public-host H` writes config.yml with a fresh API token; then the agent starts.
+    /// The host is what game servers and users connect to (FP_NEST_PUBLIC_HOST for unattended installs).
+    /// </summary>
+    public static async Task NestConfigureAsync()
+    {
+        var host = InstallerOptions.Env("FP_NEST_PUBLIC_HOST");
+        if (host == null)
+        {
+            var guess = (await SystemInfo.DetectPublicIpsAsync()).V4 ?? Environment.MachineName;
+            AnsiConsole.MarkupLine("[grey]Public host: the address clients use to reach the databases (a hostname like db.example.com, or this server's IP).[/]");
+            host = Ask.Text("Public host", guess, v => v.Length > 0 && !v.Contains(' ') ? null : "Enter a hostname or IP");
+        }
+        if (DaemonService.NestConfigured() && !Ask.Confirm($"{DaemonService.NestConfig} exists. Write a new one (new API token)?", false))
+        {
+            await Shell.RunAsync("systemctl", new[] { "enable", "--now", "feathernest" });
+            return;
+        }
+        var ok = await Run("Configuring FeatherNest",
+            new InstallStep($"feathernest configure --public-host {host}", async ctx =>
+            {
+                var r = await Shell.RunAsync("feathernest", new[] { "configure", "--public-host", host }, ctx.Log);
+                if (!r.Ok) throw new InstallerException("feathernest configure failed.", r.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault());
+            }),
+            new InstallStep("Enable and start feathernest", async ctx =>
+            {
+                await Shell.RunAsync("systemctl", new[] { "enable", "feathernest" }, ctx.Log);
+                await Shell.RunAsync("systemctl", new[] { "restart", "feathernest" }, ctx.Log);
+                if (!await Shell.ServiceActiveAsync("feathernest"))
+                    throw new InstallerException("feathernest did not start.", "Check 'journalctl -u feathernest -n 50'.");
+            }));
+        if (ok)
+            AnsiConsole.MarkupLine($"[green]✓[/] FeatherNest runs. Add this node in FeatherPanel with the API token from [bold]{DaemonService.NestConfig}[/] [grey](api section)[/].");
+    }
+
+    /// <summary>Shows the node's WireGuard key, opens config.yml in an editor, opens UDP 51830 and starts the agent.</summary>
+    public static async Task ProxyConfigureAsync()
+    {
+        var key = (await Shell.RunAsync("featherproxy", new[] { "key" })).Output.Trim().Split('\n').LastOrDefault() ?? "";
+        AnsiConsole.Write(new Panel(new Markup(
+                "1. In FeatherPanel open [bold]Admin → Private networks → Mesh nodes[/] and add this node.\n" +
+                (key.Length > 0 ? $"2. Paste this node's WireGuard public key there:\n   [bold]{Markup.Escape(key)}[/]\n" : "2. Run [bold]featherproxy key[/] and paste the key into the panel.\n") +
+                $"3. Copy the config the panel shows into [bold]{DaemonService.ProxyConfig}[/] (the editor opens next).\n" +
+                $"[grey]Nodes talk over UDP {DaemonService.ProxyWireGuardPort}; the agent API stays on 127.0.0.1:8443 unless you change api.host.[/]"))
+            .Header(" FeatherProxy node setup ").BorderColor(Theme.Accent).Padding(1, 0));
+
+        DaemonService.PrepareProxyConfig(_ => { });
+        if (Ask.Confirm($"Open {DaemonService.ProxyConfig} in an editor now?", true))
+        {
+            var editor = Environment.GetEnvironmentVariable("EDITOR") is { Length: > 0 } e ? e
+                : Shell.CommandExists("nano") ? "nano" : "vi";
+            await Shell.RunInteractiveAsync(editor, new[] { DaemonService.ProxyConfig });
+        }
+        if (!DaemonService.ProxyConfigured())
+        {
+            AnsiConsole.MarkupLine("[yellow]config.yml has no node_id yet.[/] Paste the panel's node config, then use Daemons → FeatherProxy → Set up node.");
+            return;
+        }
+        await Run("Starting FeatherProxy",
+            new InstallStep($"Allow UDP {DaemonService.ProxyWireGuardPort} (WireGuard)", async ctx =>
+            {
+                if (!Shell.CommandExists("ufw") || !(await Shell.RunAsync("ufw", new[] { "status" })).Output.Contains("Status: active"))
+                    StepContext.Skip("no active ufw; open the port at your provider if it filters traffic");
+                await Shell.RunAsync("ufw", new[] { "allow", $"{DaemonService.ProxyWireGuardPort}/udp" }, ctx.Log);
+            }) { Optional = true },
+            new InstallStep("Enable and start featherproxy", async ctx =>
+            {
+                await Shell.RunAsync("systemctl", new[] { "enable", "featherproxy" }, ctx.Log);
+                var r = await Shell.RunAsync("systemctl", new[] { "restart", "featherproxy" }, ctx.Log);
+                if (!r.Ok || !await Shell.ServiceActiveAsync("featherproxy"))
+                    throw new InstallerException("featherproxy did not start.", "Check 'journalctl -u featherproxy -n 50' for the config error.");
+            }));
     }
 
     public static async Task DaemonUninstallAsync(Daemon d)

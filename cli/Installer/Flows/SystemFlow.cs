@@ -91,6 +91,32 @@ public static class SystemFlow
         return true;
     }
 
+    /// <summary>
+    /// OpenVZ/Virtuozzo and LXC usually can't run Docker. Instead of a hard stop: explain, then two buttons.
+    /// A Proxmox LXC container works once nesting (and keyctl for unprivileged containers) is on.
+    /// </summary>
+    public static bool VirtualizationOk(SystemInfo s, InstallerOptions o, string component)
+    {
+        if (!s.IsIncompatibleVirtualization || o.SkipVirtCheck) return true;
+        var lxc = s.Virtualization.StartsWith("lxc", StringComparison.OrdinalIgnoreCase);
+        var body = lxc
+            ? $"This server is an [bold]LXC container[/]. {Markup.Escape(component)} runs in Docker, which works in LXC only when the host allows nesting.\n\n" +
+              "[bold]Proxmox:[/] CT → Options → Features → turn on [bold]nesting[/] (and [bold]keyctl[/] for unprivileged containers), then restart the CT.\n" +
+              "[grey]Other hosts: ask your provider whether Docker is supported in their containers.[/]"
+            : $"This server runs under [bold]{Markup.Escape(s.Virtualization)}[/], where Docker usually cannot run containers.\n" +
+              "[grey]Use a KVM, VMware, Xen or Hyper-V VPS, or a dedicated server.[/]";
+        AnsiConsole.Write(new Panel(new Markup(body + "\n\n[grey]Installs on unsupported virtualization get no support.[/]"))
+            .Header($"[yellow] {(lxc ? "LXC container" : "incompatible virtualization")} [/]").BorderColor(Theme.Warn).Padding(1, 0));
+        if (!Theme.Interactive || o.Unattended)
+        {
+            AnsiConsole.MarkupLine("[grey]Re-run with --skip-virt-check to install anyway.[/]");
+            return false;
+        }
+        var go = Ask.Confirm(lxc ? "Nesting is enabled; continue?" : $"Install on {s.Virtualization} anyway?", false, "Continue anyway", "Cancel", danger: true);
+        if (go) InstallLog.Warn($"User continued on {s.Virtualization}");
+        return go;
+    }
+
     public static async Task DoctorAsync(SystemInfo s, InstallerConfig config)
     {
         AnsiConsole.Write(Card(s, config));

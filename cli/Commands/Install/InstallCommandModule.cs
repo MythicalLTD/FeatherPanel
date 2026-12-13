@@ -47,6 +47,8 @@ public class InstallCommandModule : ICommandModule
         command.AddCommand(Sub("update", "Update the panel (backup, pull, recreate; rolls back if it fails)", InstallTarget.Update));
         command.AddCommand(Sub("quilld", "Install FeatherQuilld (web hosting daemon)", InstallTarget.Quilld));
         command.AddCommand(Sub("tail", "Install FeatherTail on this Proxmox VE node", InstallTarget.Tail));
+        command.AddCommand(Sub("nest", "Install FeatherNest (isolated database instances per server)", InstallTarget.Nest));
+        command.AddCommand(Sub("proxy", "Install FeatherProxy (private network between Wings nodes)", InstallTarget.Proxy));
         command.AddCommand(Sub("backup", "Create a panel backup (and apply the retention policy)", InstallTarget.Backup));
         command.AddCommand(UpdaterCommand());
         command.AddCommand(Sub("support", "Upload the install log (secrets removed) and show support options", InstallTarget.Support));

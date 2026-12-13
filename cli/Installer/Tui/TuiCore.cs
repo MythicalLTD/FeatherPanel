@@ -52,6 +52,9 @@ public abstract class TuiPage(AppState app)
     /// <summary>True while the list has keyboard focus, so the page can draw the selection brighter.</summary>
     public bool ItemsFocused { get; set; }
 
+    /// <summary>Which list item a click on screen row <paramref name="y"/> hit, given the plain text of the frame.</summary>
+    public virtual int? ItemAt(IReadOnlyList<string> lines, int y) => null;
+
     public void Refresh(bool force = false)
     {
         if (IsLoading) return;
