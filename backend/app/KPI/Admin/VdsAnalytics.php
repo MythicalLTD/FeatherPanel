@@ -117,7 +117,7 @@ class VdsAnalytics
             $stmt = $pdo->query('
                 SELECT COUNT(*)
                 FROM featherpanel_tickets
-                WHERE DATE(created_at) = CURDATE()
+                WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY
             ');
             $today = (int) $stmt->fetchColumn();
         }

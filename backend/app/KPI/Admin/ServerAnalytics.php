@@ -576,7 +576,7 @@ class ServerAnalytics
         $stmt = $pdo->query('
             SELECT COUNT(*) 
             FROM featherpanel_server_activities 
-            WHERE DATE(created_at) = CURDATE()
+            WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY
         ');
         $today = (int) $stmt->fetchColumn();
 
@@ -890,17 +890,18 @@ class ServerAnalytics
     {
         $pdo = Database::getPdoConnection();
 
-        // Total installed servers
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE installed_at IS NOT NULL');
-        $installed = (int) $stmt->fetchColumn();
-
-        // Not yet installed
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE installed_at IS NULL');
-        $notInstalled = (int) $stmt->fetchColumn();
-
-        // Servers with errors
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE last_error IS NOT NULL');
-        $withErrors = (int) $stmt->fetchColumn();
+        // Installed, not installed and failed counts in one pass over the table.
+        $stmt = $pdo->query('
+            SELECT
+                COALESCE(SUM(installed_at IS NOT NULL), 0) AS installed,
+                COALESCE(SUM(installed_at IS NULL), 0) AS not_installed,
+                COALESCE(SUM(last_error IS NOT NULL), 0) AS with_errors
+            FROM featherpanel_servers
+        ');
+        $counts = $stmt->fetch(\PDO::FETCH_ASSOC) ?: [];
+        $installed = (int) ($counts['installed'] ?? 0);
+        $notInstalled = (int) ($counts['not_installed'] ?? 0);
+        $withErrors = (int) ($counts['with_errors'] ?? 0);
 
         // Average installation time (from created_at to installed_at), excluding invalid and anomalous records.
         // We only include successful/non-failure statuses, non-negative durations, and durations <= 6 hours.
@@ -938,25 +939,22 @@ class ServerAnalytics
     {
         $pdo = Database::getPdoConnection();
 
-        // Servers with skip_scripts enabled
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE skip_scripts = 1');
-        $skipScripts = (int) $stmt->fetchColumn();
-
-        // Servers with OOM disabled
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE oom_disabled = 1');
-        $oomDisabled = (int) $stmt->fetchColumn();
-
-        // Servers with suspended flag
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE suspended = 1');
-        $suspended = (int) $stmt->fetchColumn();
-
-        // Servers with swap enabled
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE swap > 0');
-        $withSwap = (int) $stmt->fetchColumn();
-
-        // Servers with thread limit
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE threads IS NOT NULL');
-        $withThreadLimit = (int) $stmt->fetchColumn();
+        // All flags in one pass over the table instead of one scan per flag.
+        $stmt = $pdo->query('
+            SELECT
+                COALESCE(SUM(skip_scripts = 1), 0) AS skip_scripts,
+                COALESCE(SUM(oom_disabled = 1), 0) AS oom_disabled,
+                COALESCE(SUM(suspended = 1), 0) AS suspended,
+                COALESCE(SUM(swap > 0), 0) AS with_swap,
+                COALESCE(SUM(threads IS NOT NULL), 0) AS with_thread_limit
+            FROM featherpanel_servers
+        ');
+        $counts = $stmt->fetch(\PDO::FETCH_ASSOC) ?: [];
+        $skipScripts = (int) ($counts['skip_scripts'] ?? 0);
+        $oomDisabled = (int) ($counts['oom_disabled'] ?? 0);
+        $suspended = (int) ($counts['suspended'] ?? 0);
+        $withSwap = (int) ($counts['with_swap'] ?? 0);
+        $withThreadLimit = (int) ($counts['with_thread_limit'] ?? 0);
 
         return [
             'skip_scripts_enabled' => $skipScripts,

@@ -21,7 +21,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ApiResponse
 {
-    public const PRETTYPRINT = true;
+    /**
+     * Compact JSON: pretty printing roughly doubled every response body (whitespace
+     * on each nested level), which costs encode time on the panel, transfer time on
+     * installs without compression, and parse time in the browser.
+     */
+    public const PRETTYPRINT = false;
 
     private const SECURITY_HEADERS = [
         'X-Content-Type-Options' => 'nosniff',

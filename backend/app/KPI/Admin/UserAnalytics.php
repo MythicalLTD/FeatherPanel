@@ -570,7 +570,7 @@ class UserAnalytics
         $stmt = $pdo->query('
             SELECT COUNT(*) 
             FROM featherpanel_activity 
-            WHERE DATE(created_at) = CURDATE()
+            WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY
         ');
         $today = (int) $stmt->fetchColumn();
 
@@ -594,7 +594,7 @@ class UserAnalytics
         $stmt = $pdo->query('
             SELECT COUNT(DISTINCT user_uuid) 
             FROM featherpanel_activity 
-            WHERE DATE(created_at) = CURDATE()
+            WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY
         ');
         $activeUsersToday = (int) $stmt->fetchColumn();
 

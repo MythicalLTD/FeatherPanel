@@ -72,7 +72,7 @@ class SystemAnalytics
         $stmt = $pdo->query("
             SELECT COUNT(*) 
             FROM featherpanel_mail_queue 
-            WHERE DATE(created_at) = CURDATE() AND deleted = 'false'
+            WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY AND deleted = 'false'
         ");
         $today = (int) $stmt->fetchColumn();
 
