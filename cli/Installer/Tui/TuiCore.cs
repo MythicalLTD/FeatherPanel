@@ -40,6 +40,9 @@ public abstract class TuiPage(AppState app)
     private Task? _loading;
     public bool IsLoading => _loading is { IsCompleted: false };
 
+    /// <summary>Called before a forced reload (after an action ran, F5): drop throttles so the page reads everything again.</summary>
+    protected virtual void OnForcedRefresh() { }
+
     /// <summary>Fetch whatever the page shows. Runs in the background; must not touch the console.</summary>
     protected abstract Task LoadAsync();
 
@@ -59,6 +62,7 @@ public abstract class TuiPage(AppState app)
     {
         if (IsLoading) return;
         if (!force && DateTime.UtcNow - LastLoaded < RefreshEvery) return;
+        if (force) OnForcedRefresh();
         LastLoaded = DateTime.UtcNow;
         _loading = Task.Run(async () =>
         {

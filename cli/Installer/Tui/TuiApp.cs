@@ -61,6 +61,7 @@ public sealed class TuiApp
     private string? _toast;
     private ToastKind _toastKind;
     private DateTime _toastUntil;
+    private DateTime _escAt = DateTime.MinValue;
     private string? _publicIp;
 
     private string _query = "";
@@ -196,6 +197,7 @@ public sealed class TuiApp
 
     private (TuiAction?, bool) HandleKey(ConsoleKeyInfo key)
     {
+        if (TermInput.IsIgnored(key)) return (null, false); // media keys and other sequences that mean nothing here
         var ctrl = (key.Modifiers & ConsoleModifiers.Control) != 0;
         if (_overlay == Overlay.Palette) return PaletteKey(key);
         if (_overlay == Overlay.Alerts) return AlertsKey(key);
@@ -214,8 +216,13 @@ public sealed class TuiApp
         switch (key.Key)
         {
             case ConsoleKey.Q when _focus == Focus.Nav:
-            case ConsoleKey.Escape when _focus == Focus.Nav:
                 return (null, true);
+            case ConsoleKey.Escape when _focus == Focus.Nav:
+                // A stray Esc (some terminals send one for keys the CLI doesn't know) must not close everything.
+                if (DateTime.UtcNow - _escAt < TimeSpan.FromSeconds(2)) return (null, true);
+                _escAt = DateTime.UtcNow;
+                Toast("Press Esc again to quit (or q / F10)");
+                return (null, false);
             case ConsoleKey.Escape:
             case ConsoleKey.LeftArrow:
                 _focus = _focus == Focus.Actions && Current.ItemCount > 0 ? Focus.Items : Focus.Nav;
@@ -1242,7 +1249,7 @@ public sealed class TuiApp
         ("⏎  →  tab", "go into a section: its list, then its actions"),
         ("letters", "run an action directly (the key cap left of each action)"),
         ("1 … 9, 0", "jump to a section"),
-        ("esc  ←", "back out; esc on the sections quits"),
+        ("esc  ←", "back out; esc twice on the sections quits"),
         ("?  F1", "help for the section you are in, and this list of keys"),
         ("F2  /  :  Ctrl+K", "search every section and action, then ⏎ to run it"),
         ("F3", "activity: what ran, the result and how long it took"),

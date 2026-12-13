@@ -62,6 +62,7 @@ public static class Pager
                     continue;
                 }
                 var key = (ConsoleKeyInfo)input;
+                if (TermInput.IsIgnored(key)) continue;
                 switch (key.Key)
                 {
                     case ConsoleKey.UpArrow or ConsoleKey.K: offsets[current]--; break;

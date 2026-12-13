@@ -67,6 +67,7 @@ internal static class Widgets
                     else
                     {
                         var key = (ConsoleKeyInfo)input;
+                        if (TermInput.IsIgnored(key)) continue;
                         if (key.Key == ConsoleKey.Escape) throw new PromptCancelledException();
                         if (key.Key == ConsoleKey.C && key.Modifiers.HasFlag(ConsoleModifiers.Control)) throw new PromptCancelledException();
                         done = onKey(key);
@@ -461,6 +462,7 @@ internal static class Widgets
                     continue;
                 }
                 var key = (ConsoleKeyInfo)input;
+                if (TermInput.IsIgnored(key)) continue;
                 if (key.Key == ConsoleKey.C && key.Modifiers.HasFlag(ConsoleModifiers.Control)) throw new PromptCancelledException();
                 break;
             }

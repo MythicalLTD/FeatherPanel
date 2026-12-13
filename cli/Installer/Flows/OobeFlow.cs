@@ -80,6 +80,17 @@ public static class OobeFlow
         return await RunAsync(config, url);
     }
 
+    /// <summary>
+    /// For the control center: a setup that stops without creating anything (the API didn't answer, the account was
+    /// rejected) is reported as a failure there, not as done.
+    /// </summary>
+    public static async Task RunFromDashboardAsync(InstallerConfig config)
+    {
+        if (await RunAsync(config, null) == null)
+            throw new InstallerException("First-run setup did not finish, so nothing was saved.",
+                $"The reason is shown above and in {InstallLog.Path}. Press g on the Overview to try again.");
+    }
+
     public static async Task<OobeAnswers?> RunAsync(InstallerConfig config, string? url)
     {
         await IntroAsync();
@@ -170,7 +181,9 @@ public static class OobeFlow
 
         Rail(3);
         AnsiConsole.Write(Review(a));
-        return Ask.Confirm("Apply this setup?", true, "Apply", "Cancel");
+        // Cancel here is a cancel, not a failure: callers report it as such.
+        if (!Ask.Confirm("Apply this setup?", true, "Apply", "Cancel")) throw new PromptCancelledException();
+        return true;
     }
 
     private static bool FromEnvironment(OobeAnswers a, string password)

@@ -554,7 +554,8 @@ public sealed class LogsPage(AppState app) : TuiPage(app)
         await using var fs = new FileStream(InstallLog.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         fs.Seek(Math.Max(0, fs.Length - 64 * 1024), SeekOrigin.Begin);
         using var reader = new StreamReader(fs);
-        _tail = (await reader.ReadToEndAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        // Command output in the log carries tabs, \r and colour codes; drawn raw they tear the frame apart.
+        _tail = (await reader.ReadToEndAsync()).Split('\n').Select(TerminalText.Plain).Where(l => l.Length > 0).ToArray();
     }
 
     public override IRenderable Render(RenderContext ctx)

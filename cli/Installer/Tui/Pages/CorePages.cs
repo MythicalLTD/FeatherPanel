@@ -65,6 +65,10 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
         if (_nextCert != null) yield return ("tls", _nextCert.DaysLeft > 14 ? Badge.Good : _nextCert.DaysLeft > 0 ? Badge.Warn : Badge.Bad);
     }
 
+    // After an action (first-run setup, backup, renewal) the slow parts must not wait out their 15 s / 60 s throttle,
+    // or the checklist and the panel card keep showing the old state.
+    protected override void OnForcedRefresh() => _slowRefresh = _panelRefresh = DateTime.MinValue;
+
     protected override async Task LoadAsync()
     {
         _host = LiveStats.Host();
@@ -197,7 +201,7 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
     {
         new("Install the panel", PanelInstalled, "docker or from source", () => Ops.InstallPanelAsync(App)),
         new("Create the admin account", !PanelInstalled ? false : _counts == null || _counts.Users > 0, "name, admin, features",
-            async () => await OobeFlow.RunAsync(App.Config, null)),
+            () => OobeFlow.RunFromDashboardAsync(App.Config)),
         new("Give it a domain", _domain != null || _tunnel, "nginx, apache or a tunnel", () => InstallerApp.WebServerMenuAsync(App.Config), Optional: true),
         new("Turn on HTTPS", _tunnel || _domainHasCert, "free Let's Encrypt", async () => await CertificateFlow.IssueAsync(dns: false, domain: _domain), Optional: true),
         new("Add a Wings node", _wings && _wingsConfigured, "runs the game servers", () => _wings
@@ -536,7 +540,7 @@ public sealed class PanelPage(AppState app) : TuiPage(app)
                 list.Add(new('t', "Stop", () => Ops.ComposeAsync("stop")) { Quick = true });
                 list.Add(new('l', "Follow logs", () => Ops.FollowAsync("docker", "compose", "-f", InstallerPaths.ComposeFile, "logs", "-f", "--tail", "200"), "Ctrl+C to return") { Quick = true });
                 list.Add(new('n', "What's new", () => ChangelogFlow.ShowAsync(App.Config), "changelog since your version") { Quick = true });
-                list.Add(new('o', "First-run setup", async () => await OobeFlow.RunAsync(App.Config, null), "admin, name, features"));
+                list.Add(new('o', "First-run setup", () => OobeFlow.RunFromDashboardAsync(App.Config), "admin, name, features"));
                 list.Add(new('c', "Repair / reinstall", () => PanelFlow.InstallAsync(App.System, App.Options, App.Config, null)));
                 list.Add(new('h', "Host updater + command", () => new StepRunner("Host integration", new[]
                 {

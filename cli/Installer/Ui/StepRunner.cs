@@ -91,11 +91,9 @@ public sealed class StepRunner
 
     internal void PushOutput(string line)
     {
-        line = line.Replace("\t", "  ").TrimEnd();
+        // Tabs, \r progress redraws and colour codes would move the cursor inside the live frame.
+        line = TerminalText.Plain(line);
         if (line.Length == 0) return;
-        // apt/docker redraw progress with \r; keep the newest segment only.
-        var cr = line.LastIndexOf('\r');
-        if (cr >= 0) line = line[(cr + 1)..];
         lock (_gate)
         {
             _tail.Enqueue(line);
