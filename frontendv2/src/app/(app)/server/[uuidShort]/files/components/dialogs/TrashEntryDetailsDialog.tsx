@@ -209,7 +209,7 @@ export function TrashEntryDetailsDialog({
                                     {t('files.trash.entry.no_restorations')}
                                 </p>
                             ) : (
-                                <ul className='border-border/60 divide-border/60 divide-y rounded-xl border'>
+                                <ul className='border-border/60 divide-border/60 divide-y rounded-lg border'>
                                     {restorations.map((r) => (
                                         <li key={r.id} className='flex items-center gap-3 px-3 py-2 text-xs'>
                                             {canRestore && (
@@ -241,7 +241,7 @@ export function TrashEntryDetailsDialog({
                     </div>
                 )}
 
-                <DialogFooter className='mt-6 gap-2'>
+                <DialogFooter className='gap-2'>
                     {canRestore && restorations.length > 0 && (
                         <Button
                             variant='outline'

@@ -137,7 +137,7 @@ function SiblingFolders({
             <MenuItems
                 transition
                 anchor='bottom start'
-                className='fp-menu-surface fp-menu-anim z-50 mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border p-1 shadow-sm focus:outline-none'
+                className='fp-menu-surface fp-menu-anim z-50 mt-1 max-h-72 w-56 overflow-y-auto rounded-lg border p-1 shadow-sm focus:outline-none'
             >
                 {folders === null ? (
                     <div className='text-muted-foreground px-3 py-2 text-xs'>{t('common.loading')}</div>
@@ -249,7 +249,7 @@ export function FileBreadcrumbs({
             <Button
                 variant='ghost'
                 size='sm'
-                className='hidden h-8 shrink-0 rounded-lg px-2 md:inline-flex'
+                className='hidden h-8 shrink-0 px-2 md:inline-flex'
                 title={t('files.breadcrumbs.copy_path')}
                 aria-label={t('files.breadcrumbs.copy_path')}
                 onClick={() => {
@@ -273,7 +273,7 @@ export function FileBreadcrumbs({
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
                         placeholder={t('files.breadcrumbs.search_placeholder')}
-                        className='focus:border-primary/50 focus:ring-primary/15 border-border h-8 rounded-md bg-transparent pr-8 pl-9 text-sm transition-colors focus:ring-2'
+                        className='focus:ring-primary/15 border-border h-8 bg-transparent pr-8 pl-9 text-sm transition-colors focus:ring-2'
                     />
                     {searchQuery && (
                         <button
@@ -294,7 +294,7 @@ export function FileBreadcrumbs({
                     >
                         <Settings2 className='h-4 w-4' />
                         {activeFiltersCount > 0 && (
-                            <span className='bg-foreground/10 ml-1.5 rounded-full px-1.5 text-[11px] font-medium'>
+                            <span className='bg-foreground/10 ml-1.5 rounded-full px-1.5 text-xs font-medium'>
                                 {activeFiltersCount}
                             </span>
                         )}

@@ -227,8 +227,8 @@ export default function AdminMailHostsPage() {
                 <TableSkeleton count={3} />
             ) : (
                 <>
-                    <Alert className='border-primary/20 bg-primary/5'>
-                        <CheckCircle2 className='text-primary h-4 w-4' />
+                    <Alert>
+                        <CheckCircle2 className='text-primary' />
                         <AlertTitle>{t('admin.mailHosts.autoTitle')}</AlertTitle>
                         <AlertDescription>{t('admin.mailHosts.autoHint')}</AlertDescription>
                     </Alert>

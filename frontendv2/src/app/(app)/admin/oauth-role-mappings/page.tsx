@@ -254,7 +254,7 @@ export default function OAuthRoleMappingsPage() {
                         if (mapping.sync_on_login) {
                             badges.push({
                                 label: t('admin.oauthRoleMappings.syncBadge'),
-                                className: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+                                className: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
                             });
                         }
                         if (!mapping.enabled) {
@@ -374,7 +374,7 @@ export default function OAuthRoleMappingsPage() {
                             onChange={(e) => setForm((prev) => ({ ...prev, priority: e.target.value }))}
                             data-testid='oauth-mapping-priority'
                         />
-                        <div className='border-border/60 flex items-start justify-between gap-4 rounded-xl border p-3'>
+                        <div className='border-border/60 flex items-start justify-between gap-4 rounded-lg border p-3'>
                             <div>
                                 <p className='text-sm font-medium'>{t('admin.oauthRoleMappings.syncOnLogin')}</p>
                                 <p className='text-muted-foreground text-xs'>
@@ -387,7 +387,7 @@ export default function OAuthRoleMappingsPage() {
                                 aria-label={t('admin.oauthRoleMappings.syncOnLogin')}
                             />
                         </div>
-                        <div className='border-border/60 flex items-start justify-between gap-4 rounded-xl border p-3'>
+                        <div className='border-border/60 flex items-start justify-between gap-4 rounded-lg border p-3'>
                             <div>
                                 <p className='text-sm font-medium'>{t('admin.oauthRoleMappings.enabled')}</p>
                                 <p className='text-muted-foreground text-xs'>

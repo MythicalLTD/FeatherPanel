@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
@@ -34,7 +35,6 @@ import {
 import { WebSpaceTerminalPanel } from '@/components/webspace/WebSpaceTerminalPanel';
 import { WebSpaceHealthBanners } from '@/components/webspace/WebSpaceSetupChecklist';
 import ServerPerformance from '@/components/server/ServerPerformanceLazy';
-import { Card, CardContent } from '@/components/ui/card';
 import type { QuilldStats } from '@/hooks/useQuilldWebSocket';
 import type { WebSpaceAccessUrls } from '@/lib/webspace-urls';
 import { displayWebSpaceStatus } from '@/lib/webspace-utils';
@@ -303,13 +303,12 @@ export default function WebSpaceConsolePage() {
 
     if (!space) {
         return (
-            <div className='flex min-h-[50vh] items-center justify-center'>
-                <div className='text-center'>
-                    <AlertTriangle className='text-destructive mx-auto mb-4 h-12 w-12' />
-                    <h2 className='mb-2 text-lg font-semibold'>{t('webSpaces.console.not_found.title')}</h2>
-                    <p className='text-muted-foreground'>{t('webSpaces.console.not_found.message')}</p>
-                </div>
-            </div>
+            <ErrorState
+                className='min-h-[50vh]'
+                title={t('webSpaces.console.not_found.title')}
+                message={t('webSpaces.console.not_found.message')}
+                onRetry={() => void load()}
+            />
         );
     }
 
@@ -367,8 +366,8 @@ export default function WebSpaceConsolePage() {
             )}
 
             {transfer?.phase === 'failed' && (
-                <div className='border-destructive/40 bg-destructive/5 rounded-xl border px-4 py-3 text-sm'>
-                    <p className='font-medium'>{t('webSpaces.overview.transferFailed')}</p>
+                <div role='alert' className='border-destructive/40 rounded-lg border px-4 py-3 text-sm'>
+                    <p className='text-destructive font-medium'>{t('webSpaces.overview.transferFailed')}</p>
                     <p className='text-muted-foreground mt-1'>
                         {transfer.message || t('webSpaces.overview.transferFailedHelp')}
                     </p>
@@ -378,20 +377,16 @@ export default function WebSpaceConsolePage() {
             <div className='grid grid-cols-1 items-start gap-4 xl:grid-cols-12 xl:gap-5 2xl:gap-6'>
                 <div className='flex min-h-[calc(100dvh-12rem)] min-w-0 flex-col gap-4 xl:col-span-9'>
                     {!canConsole && (
-                        <Card className='border-2 border-yellow-500/20 bg-yellow-500/10'>
-                            <CardContent className='p-4'>
-                                <div className='flex items-center gap-4'>
-                                    <div className='flex h-12 w-12 items-center justify-center rounded-lg border-yellow-500/20 bg-yellow-500/10'>
-                                        <AlertTriangle className='h-6 w-6 text-yellow-500' />
-                                    </div>
-                                    <div className='flex-1'>
-                                        <p className='font-semibold text-yellow-500'>
-                                            {t('webSpaces.console.wsRequired')}
-                                        </p>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
+                        <div
+                            role='status'
+                            className='flex items-center gap-2.5 rounded-lg border border-amber-500/25 px-3 py-2.5 text-sm'
+                        >
+                            <AlertTriangle
+                                className='h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400'
+                                aria-hidden
+                            />
+                            <p className='font-medium'>{t('webSpaces.console.wsRequired')}</p>
+                        </div>
                     )}
 
                     {canConsole ? (

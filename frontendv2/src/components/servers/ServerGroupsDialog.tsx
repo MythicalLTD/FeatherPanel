@@ -219,23 +219,19 @@ export function ServerGroupsDialog({ open, onClose, groups, onGroupsChange, t }:
             <div className='space-y-5 p-2' data-testid='server-groups-dialog'>
                 <DialogHeader>
                     <div className='flex items-center gap-4'>
-                        <div className='border-primary/20 bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg border'>
-                            <Layers className='text-primary h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <Layers className='h-4 w-4' />
                         </div>
                         <div className='space-y-0.5'>
-                            <DialogTitle className='text-xl leading-none font-bold'>
-                                {t('servers.groups.manageTitle')}
-                            </DialogTitle>
-                            <DialogDescription className='text-sm opacity-70'>
-                                {t('servers.groups.manageDescription')}
-                            </DialogDescription>
+                            <DialogTitle>{t('servers.groups.manageTitle')}</DialogTitle>
+                            <DialogDescription>{t('servers.groups.manageDescription')}</DialogDescription>
                         </div>
                     </div>
                 </DialogHeader>
 
                 <div className='grid gap-4 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]'>
                     <div className='space-y-3'>
-                        <div className='border-border/60 space-y-3 rounded-xl border p-3'>
+                        <div className='border-border/60 space-y-3 rounded-lg border p-3'>
                             <Input
                                 value={newName}
                                 onChange={(e) => setNewName(e.target.value)}
@@ -271,7 +267,7 @@ export function ServerGroupsDialog({ open, onClose, groups, onGroupsChange, t }:
                             )}
                             {groups.map((group) =>
                                 editingId === group.id ? (
-                                    <div key={group.id} className='border-primary/40 space-y-2 rounded-xl border p-2'>
+                                    <div key={group.id} className='border-primary/40 space-y-2 rounded-lg border p-2'>
                                         <Input
                                             value={editName}
                                             onChange={(e) => setEditName(e.target.value)}
@@ -307,7 +303,7 @@ export function ServerGroupsDialog({ open, onClose, groups, onGroupsChange, t }:
                                     <div
                                         key={group.id}
                                         className={cn(
-                                            'flex items-center gap-2 rounded-xl border px-2 py-1.5 transition-colors',
+                                            'flex items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors',
                                             selectedId === group.id
                                                 ? 'border-primary/40 bg-primary/5'
                                                 : 'hover:bg-muted border-transparent',
@@ -354,7 +350,7 @@ export function ServerGroupsDialog({ open, onClose, groups, onGroupsChange, t }:
                         </div>
                     </div>
 
-                    <div className='border-border/60 flex min-h-[20rem] flex-col rounded-xl border'>
+                    <div className='border-border/60 flex min-h-[20rem] flex-col rounded-lg border'>
                         {selected ? (
                             <>
                                 <div className='border-border/60 space-y-3 border-b p-3'>

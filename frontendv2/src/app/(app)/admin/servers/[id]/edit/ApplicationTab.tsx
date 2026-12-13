@@ -67,13 +67,13 @@ export function ApplicationTab({
                         <div className='space-y-3'>
                             <Label className='flex items-center gap-1.5'>
                                 {t('admin.servers.form.realm')}
-                                <span className='font-bold text-red-500'>*</span>
+                                <span className='font-semibold text-red-500'>*</span>
                             </Label>
                             <div className='flex gap-2'>
                                 <div
                                     role='button'
                                     tabIndex={0}
-                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                    className='fp-surface-inset focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                     onClick={openRealmModal}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
@@ -105,13 +105,13 @@ export function ApplicationTab({
                         <div className='space-y-3'>
                             <Label className='flex items-center gap-1.5'>
                                 {t('admin.servers.form.spell')}
-                                <span className='font-bold text-red-500'>*</span>
+                                <span className='font-semibold text-red-500'>*</span>
                             </Label>
                             <div className='flex gap-2'>
                                 <div
                                     role='button'
                                     tabIndex={form.realms_id ? 0 : -1}
-                                    className={`bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${form.realms_id ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
+                                    className={`bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 items-center rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${form.realms_id ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
                                     onClick={openSpellModal}
                                     onKeyDown={(e) => {
                                         if (!form.realms_id) return;
@@ -156,17 +156,14 @@ export function ApplicationTab({
                     description={t('admin.servers.edit.application.variables_description')}
                 >
                     <div className='space-y-6'>
-                        <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
+                        <div className='grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3'>
                             {spellVariables.map((v) => (
-                                <div
-                                    key={v.id}
-                                    className='border-border/50 bg-muted/10 space-y-4 rounded-xl border p-4'
-                                >
+                                <div key={v.id} className='fp-surface-inset space-y-4 rounded-lg border p-4'>
                                     <div className='space-y-3'>
                                         <Label className='flex items-center gap-1.5 text-base font-semibold'>
                                             {v.name}
                                             {v.rules.includes('required') && (
-                                                <span className='font-bold text-red-500'>*</span>
+                                                <span className='font-semibold text-red-500'>*</span>
                                             )}
                                         </Label>
                                         <Input

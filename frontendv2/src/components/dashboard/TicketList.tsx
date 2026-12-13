@@ -127,7 +127,7 @@ export function TicketList({ t, tickets, loading }: TicketListProps) {
                             </span>
                         </span>
                         {unread && (
-                            <span className='bg-primary text-primary-foreground mt-1 shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold'>
+                            <span className='bg-primary text-primary-foreground mt-1 shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold'>
                                 {t('dashboard.home.support.new_replies', {
                                     count: String(ticket.unread_count || 1),
                                 })}

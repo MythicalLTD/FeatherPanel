@@ -986,7 +986,7 @@ export default function LoginForm() {
             return null;
         }
         return (
-            <div className='border-border/50 bg-muted/10 w-full rounded-lg border px-3 py-2'>
+            <div className='fp-surface-inset w-full rounded-lg border px-3 py-2'>
                 <Captcha
                     layout='auth'
                     refreshKey={turnstileKey}
@@ -1224,7 +1224,7 @@ export default function LoginForm() {
                             key={key}
                             type='button'
                             variant='outline'
-                            className='group h-10 w-full justify-between px-3 text-left'
+                            className='group w-full justify-between px-3 text-left'
                             disabled={loading}
                             onClick={() => handleSsoProviderLogin(key)}
                         >
@@ -1243,7 +1243,7 @@ export default function LoginForm() {
                         <Button
                             key={provider.uuid}
                             type='button'
-                            className='group h-10 w-full justify-between px-3 text-left'
+                            className='group w-full justify-between px-3 text-left'
                             disabled={loading}
                             onClick={() => handleOidcLogin(provider.uuid)}
                         >
@@ -1283,7 +1283,7 @@ export default function LoginForm() {
 
                 <Button
                     type='button'
-                    className='group h-10 w-full justify-between bg-[#5865F2] px-3 text-white hover:bg-[#4752C4]'
+                    className='group w-full justify-between bg-[#5865F2] px-3 text-white hover:bg-[#4752C4]'
                     disabled={loading}
                     onClick={handleDiscordLogin}
                 >
@@ -1611,7 +1611,7 @@ export default function LoginForm() {
                                         <div className='border-border rounded-lg border p-4'>
                                             <div className='flex items-start gap-3'>
                                                 <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
-                                                    <Network className='h-5 w-5' />
+                                                    <Network className='h-4 w-4' />
                                                 </div>
                                                 <div className='min-w-0 flex-1'>
                                                     <h3 className='text-foreground text-sm font-semibold'>
@@ -1856,7 +1856,7 @@ export default function LoginForm() {
                                         <div className='flex flex-col items-center gap-2.5 pt-1 text-center'>
                                             <AuthLegalNotice
                                                 variant='login'
-                                                className='max-w-[20rem] text-[11px] sm:text-xs'
+                                                className='max-w-[20rem] text-xs sm:text-xs'
                                             />
                                             {!isLoginMethodStep ? (
                                                 <AuthFooterPrompt

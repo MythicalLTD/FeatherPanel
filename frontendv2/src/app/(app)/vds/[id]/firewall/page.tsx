@@ -86,7 +86,7 @@ const EMPTY_RULE: {
 const ACTION_STYLE: Record<string, string> = {
     ACCEPT: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     DROP: 'bg-red-500/10 text-red-700 dark:text-red-400',
-    REJECT: 'bg-amber-500/10 text-amber-800 dark:text-amber-400',
+    REJECT: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
 };
 
 function Segmented<T extends string>({

@@ -284,6 +284,8 @@ export function useNavigation() {
                         !pathname.startsWith('/admin/tickets/priorities') &&
                         !pathname.startsWith('/admin/tickets/statuses');
                 }
+                // A parent of sub-pages (ticket settings) is active on any of them.
+                if (!active && item.children?.some((child) => checkActive(child.url))) active = true;
                 return { ...item, isActive: active };
             });
 

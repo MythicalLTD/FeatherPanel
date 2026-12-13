@@ -280,17 +280,17 @@ export function TemplatesTab({ nodeId }: TemplatesTabProps) {
             </PageCard>
 
             <Tabs defaultValue='qemu'>
-                <TabsList className='fp-surface mb-6 grid h-auto w-full grid-cols-2 gap-2 rounded-lg border p-2'>
+                <TabsList className='mb-6 grid w-full grid-cols-2'>
                     <TabsTrigger
                         value='qemu'
-                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 flex items-center gap-2 rounded-xl border border-transparent py-3'
+                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 flex items-center gap-2 rounded-lg border border-transparent py-3'
                     >
                         <Monitor className='h-4 w-4' />
                         {t('ui.admin.vdsNodes.edit.templatesTab.qEMUKVMTutorial')}
                     </TabsTrigger>
                     <TabsTrigger
                         value='lxc'
-                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 flex items-center gap-2 rounded-xl border border-transparent py-3'
+                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 flex items-center gap-2 rounded-lg border border-transparent py-3'
                     >
                         <Cpu className='h-4 w-4' />
                         {t('ui.admin.vdsNodes.edit.templatesTab.lXCTutorial')}

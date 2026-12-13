@@ -99,7 +99,7 @@ export function FeatherNestHostFields({ value, onChange }: Props) {
     };
 
     return (
-        <div className='border-primary/20 bg-primary/5 space-y-4 rounded-xl border p-4'>
+        <div className='border-primary/20 bg-primary/5 space-y-4 rounded-lg border p-4'>
             <p className='text-muted-foreground text-xs'>{t('admin.node_databases.feathernest.intro')}</p>
 
             <div className='space-y-2'>

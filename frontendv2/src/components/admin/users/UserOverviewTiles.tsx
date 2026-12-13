@@ -150,7 +150,7 @@ export function UserOverviewTiles({ overview, onOpenTab }: UserOverviewTilesProp
                                         {tile.value}
                                     </span>
                                     {tile.shared ? (
-                                        <span className='text-muted-foreground text-[11px] leading-none'>
+                                        <span className='text-muted-foreground text-xs leading-none'>
                                             {t('admin.users.edit.overview.shared', { count: String(tile.shared) })}
                                         </span>
                                     ) : null}

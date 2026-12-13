@@ -41,7 +41,7 @@ export function DashboardMenu({
             <DropdownMenuTrigger
                 aria-label={label}
                 title={label}
-                className='border-border/70 bg-background/40 text-foreground hover:border-border inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors'
+                className='fp-surface-inset text-foreground hover:border-border inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors'
             >
                 {trigger}
                 <ChevronDown className='text-muted-foreground h-3.5 w-3.5' aria-hidden />

@@ -324,7 +324,7 @@ function LoginDeviceContent() {
 
             <form
                 data-fp-save-shortcut
-                className='border-border bg-card space-y-4 rounded-xl border p-5 shadow-sm'
+                className='fp-surface space-y-4 rounded-lg border p-5 shadow-sm'
                 onSubmit={(e) => {
                     e.preventDefault();
                     void claimCode(userCode);
@@ -345,7 +345,7 @@ function LoginDeviceContent() {
                         {error}
                     </p>
                 ) : null}
-                <Button type='submit' className='h-10 w-full' loading={claiming}>
+                <Button type='submit' className='w-full' loading={claiming}>
                     {t('account.loginDevice.continue')}
                 </Button>
             </form>

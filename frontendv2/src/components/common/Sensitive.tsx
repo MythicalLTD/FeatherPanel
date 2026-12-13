@@ -130,7 +130,7 @@ export function SensitiveBlock({ children, className }: { children: ReactNode; c
     return (
         <div
             className={cn(
-                'border-border/60 bg-muted/20 flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-8 text-center',
+                'border-border/60 bg-muted/20 flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-8 text-center',
                 className,
             )}
         >

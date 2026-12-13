@@ -27,7 +27,7 @@ export function VdsUsagePill({ used, max, className }: { used: number; max: numb
     return (
         <span
             className={cn(
-                'bg-primary/5 text-primary border-primary/20 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap tabular-nums',
+                'bg-primary/5 text-primary border-primary/20 inline-flex h-6 items-center gap-2 rounded-md border px-2 text-xs font-medium whitespace-nowrap tabular-nums',
                 className,
             )}
             title={`${used} / ${max}`}

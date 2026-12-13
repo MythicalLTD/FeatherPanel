@@ -182,7 +182,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                     <div
                         data-testid='plugin-builder-rendered-page'
                         className={cn(
-                            'bg-background text-foreground h-[720px] w-full overflow-auto rounded-xl border p-4',
+                            'bg-background text-foreground h-[720px] w-full overflow-auto rounded-lg border p-4',
                             device === 'tablet' && 'max-w-[768px]',
                             device === 'mobile' && 'max-w-[390px]',
                         )}
@@ -207,7 +207,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
                         sandbox='allow-scripts allow-same-origin'
                         srcDoc={html || `<p>${t('admin.dev.plugin_builder.preview.empty')}</p>`}
                         className={cn(
-                            'bg-background h-[720px] w-full rounded-xl border',
+                            'bg-background h-[720px] w-full rounded-lg border',
                             device === 'tablet' && 'max-w-[768px]',
                             device === 'mobile' && 'max-w-[390px]',
                         )}

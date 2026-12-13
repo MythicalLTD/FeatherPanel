@@ -553,12 +553,12 @@ export default function ServersPage() {
                 searchValue={searchQuery}
                 onSearchChange={(value) => patchFilters({ searchQuery: value })}
             >
-                <div className='flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center'>
+                <div className='flex flex-col items-stretch gap-2 xl:flex-row xl:items-center'>
                     <div className='grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center'>
                         <Button
                             variant={filterOwner ? 'selected' : 'outline'}
                             size='sm'
-                            className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
+                            className='min-w-0 justify-start overflow-hidden sm:h-9 sm:justify-center'
                             onClick={() => {
                                 setIsOwnerFilterModalOpen(true);
                                 if (!ownerFilterResults.length) {
@@ -574,7 +574,7 @@ export default function ServersPage() {
                         <Button
                             variant={filterNode ? 'selected' : 'outline'}
                             size='sm'
-                            className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
+                            className='min-w-0 justify-start overflow-hidden sm:h-9 sm:justify-center'
                             onClick={() => {
                                 fetchNodes();
                                 setIsNodeFilterModalOpen(true);
@@ -588,7 +588,7 @@ export default function ServersPage() {
                         <Button
                             variant={filterRealm ? 'selected' : 'outline'}
                             size='sm'
-                            className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
+                            className='min-w-0 justify-start overflow-hidden sm:h-9 sm:justify-center'
                             onClick={() => {
                                 setIsRealmFilterModalOpen(true);
                             }}
@@ -601,7 +601,7 @@ export default function ServersPage() {
                         <Button
                             variant={filterSpell ? 'selected' : 'outline'}
                             size='sm'
-                            className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
+                            className='min-w-0 justify-start overflow-hidden sm:h-9 sm:justify-center'
                             onClick={() => {
                                 setIsSpellFilterModalOpen(true);
                                 if (!spellsList.length) {
@@ -623,7 +623,7 @@ export default function ServersPage() {
                         <Button
                             variant={filterLocation ? 'selected' : 'outline'}
                             size='sm'
-                            className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
+                            className='min-w-0 justify-start overflow-hidden sm:h-9 sm:justify-center'
                             onClick={() => {
                                 setIsLocationFilterModalOpen(true);
                                 if (!locationsList.length) {
@@ -644,13 +644,13 @@ export default function ServersPage() {
                         <Button
                             variant='ghost'
                             size='sm'
-                            className='h-10 min-w-0 justify-start overflow-hidden text-xs sm:h-9 sm:justify-center'
+                            className='min-w-0 justify-start overflow-hidden sm:h-9 sm:justify-center'
                             onClick={() => patchFilters({ showAdvancedFilters: !showAdvancedFilters })}
                         >
                             {t('admin.servers.filters.advanced')}
                         </Button>
                     </div>
-                    <div className='grid gap-2 sm:flex sm:items-center'>
+                    <div className='grid gap-2 sm:flex sm:items-center xl:ml-auto'>
                         <Select
                             aria-label={t('admin.servers.status_filter.label')}
                             title={t('admin.servers.status_filter.hint')}
@@ -658,7 +658,7 @@ export default function ServersPage() {
                             onChange={(e) => {
                                 patchFilters({ statusFilter: e.target.value as ServerStatusFilter, page: 1 });
                             }}
-                            className='bg-background/50 border-border/50 h-9 w-full rounded-md text-sm sm:w-56'
+                            className='w-full sm:w-48'
                         >
                             {SERVER_STATUS_FILTERS.map((status) => {
                                 const label = t(SERVER_STATUS_FILTER_LABELS[status]);
@@ -685,7 +685,7 @@ export default function ServersPage() {
                                     page: 1,
                                 });
                             }}
-                            className='bg-background/50 border-border/50 h-9 w-full rounded-md text-sm sm:w-44'
+                            className='w-full sm:w-36'
                         >
                             <option value='all'>{t('admin.system_resources.filter_all')}</option>
                             <option value='user'>{t('admin.system_resources.filter_user')}</option>
@@ -700,7 +700,7 @@ export default function ServersPage() {
                                 ];
                                 patchFilters({ sortBy: field, sortOrder: order, page: 1 });
                             }}
-                            className='bg-background/50 border-border/50 h-9 w-full rounded-md text-sm sm:w-55'
+                            className='w-full sm:w-44'
                         >
                             <option value='id-DESC'>{t('admin.servers.sort.newest')}</option>
                             <option value='id-ASC'>{t('admin.servers.sort.oldest')}</option>
@@ -950,7 +950,7 @@ export default function ServersPage() {
                                         variant='outline'
                                         size='sm'
                                         onClick={() => router.push(`/server/${selectedServer?.uuidShort}`)}
-                                        className='rounded-xl border-dashed'
+                                        className='rounded-lg border-dashed'
                                     >
                                         <Eye className='mr-2 h-4 w-4' />
                                         {t('admin.servers.details.view_console')}
@@ -960,7 +960,7 @@ export default function ServersPage() {
 
                             <div className='mt-8 space-y-8'>
                                 <Tabs defaultValue='details' className='w-full'>
-                                    <TabsList className='bg-muted/50 grid w-full grid-cols-3 rounded-xl p-1'>
+                                    <TabsList className='grid w-full grid-cols-3'>
                                         <TabsTrigger value='details' className='rounded-lg text-xs font-medium'>
                                             {t('admin.servers.details.tabs.details')}
                                         </TabsTrigger>
@@ -974,7 +974,7 @@ export default function ServersPage() {
 
                                     <TabsContent value='details' className='mt-6 space-y-6'>
                                         <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                                            <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                            <div className='fp-surface-inset rounded-lg border p-5'>
                                                 <h4 className='text-muted-foreground mb-4 text-xs font-medium'>
                                                     {t('admin.servers.details.basic_info')}
                                                 </h4>
@@ -1032,7 +1032,7 @@ export default function ServersPage() {
                                                 </div>
                                             </div>
 
-                                            <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                            <div className='fp-surface-inset rounded-lg border p-5'>
                                                 <h4 className='text-muted-foreground mb-4 text-xs font-medium'>
                                                     {t('admin.servers.details.configuration')}
                                                 </h4>
@@ -1071,7 +1071,7 @@ export default function ServersPage() {
 
                                     <TabsContent value='resources' className='mt-6 space-y-6'>
                                         <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                                            <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                            <div className='fp-surface-inset rounded-lg border p-5'>
                                                 <h4 className='text-muted-foreground mb-4 text-xs font-medium'>
                                                     {t('admin.servers.details.resource_limits')}
                                                 </h4>
@@ -1099,7 +1099,7 @@ export default function ServersPage() {
                                                 </div>
                                             </div>
 
-                                            <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                            <div className='fp-surface-inset rounded-lg border p-5'>
                                                 <h4 className='text-muted-foreground mb-4 text-xs font-medium'>
                                                     {t('admin.servers.details.system_quotas')}
                                                 </h4>
@@ -1177,7 +1177,7 @@ export default function ServersPage() {
                                 <Button
                                     variant='outline'
                                     onClick={() => setIsViewDrawerOpen(false)}
-                                    className='w-full rounded-xl sm:w-auto'
+                                    className='w-full rounded-lg sm:w-auto'
                                 >
                                     {t('common.close')}
                                 </Button>
@@ -1208,7 +1208,7 @@ export default function ServersPage() {
                         <AlertDialogDescription className='space-y-4 pt-4'>
                             {isHardDelete ? (
                                 <>
-                                    <p className='text-foreground font-bold'>
+                                    <p className='text-foreground font-semibold'>
                                         {t('admin.servers.messages.hard_delete_warning_p1')}
                                     </p>
                                     <ul className='list-inside list-disc space-y-1 text-sm'>
@@ -1216,7 +1216,7 @@ export default function ServersPage() {
                                         <li>{t('admin.servers.messages.hard_delete_item2')}</li>
                                         <li>{t('admin.servers.messages.hard_delete_item3')}</li>
                                     </ul>
-                                    <div className='bg-destructive/10 border-destructive/20 text-destructive rounded-xl border p-4 text-sm font-bold'>
+                                    <div className='bg-destructive/10 border-destructive/20 text-destructive rounded-lg border p-4 text-sm font-semibold'>
                                         {t('admin.servers.messages.hard_delete_caution')}
                                     </div>
                                     <p className='text-xs italic'>{t('admin.servers.messages.hard_delete_p2')}</p>
@@ -1228,7 +1228,7 @@ export default function ServersPage() {
                     </AlertDialogHeader>
                     {!isHardDelete && (
                         <CheckboxField
-                            className='border-border/60 bg-muted/30 rounded-xl border p-3'
+                            className='fp-surface-inset rounded-lg border p-3'
                             checked={keepRequested}
                             onCheckedChange={setKeepBackups}
                             disabled={deleting || nothingToKeep(keepInfo)}
@@ -1293,7 +1293,7 @@ export default function ServersPage() {
                                 setOwnerFilterSearch(value);
                                 fetchOwnerFilterUsers(value);
                             }}
-                            className='h-11 pl-10'
+                            className='pl-9'
                         />
                     </div>
                     <div className='custom-scrollbar max-h-87.5 space-y-2 overflow-y-auto pr-1'>
@@ -1317,7 +1317,7 @@ export default function ServersPage() {
                                         });
                                         setIsOwnerFilterModalOpen(false);
                                     }}
-                                    className={`w-full rounded-xl border p-4 text-left transition-all ${
+                                    className={`w-full rounded-lg border p-4 text-left transition-all ${
                                         filterOwner?.id === user.id
                                             ? 'border-primary bg-primary/5'
                                             : 'border-border/50 hover:bg-muted/50'
@@ -1325,7 +1325,7 @@ export default function ServersPage() {
                                 >
                                     <div className='flex items-center justify-between'>
                                         <div>
-                                            <p className='text-sm font-bold'>{user.username}</p>
+                                            <p className='text-sm font-semibold'>{user.username}</p>
                                             <p className='text-muted-foreground text-xs'>
                                                 <Sensitive>{user.email}</Sensitive>
                                             </p>
@@ -1375,7 +1375,7 @@ export default function ServersPage() {
                                 setNodeSearch(e.target.value);
                                 fetchNodes(e.target.value);
                             }}
-                            className='h-11 pl-10'
+                            className='pl-9'
                         />
                     </div>
                     <div className='custom-scrollbar max-h-87.5 space-y-2 overflow-y-auto pr-1'>
@@ -1399,7 +1399,7 @@ export default function ServersPage() {
                                         });
                                         setIsNodeFilterModalOpen(false);
                                     }}
-                                    className={`w-full rounded-xl border p-4 text-left transition-all ${
+                                    className={`w-full rounded-lg border p-4 text-left transition-all ${
                                         filterNode?.id === node.id
                                             ? 'border-primary bg-primary/5'
                                             : 'border-border/50 hover:bg-muted/50'
@@ -1407,7 +1407,7 @@ export default function ServersPage() {
                                 >
                                     <div className='flex items-center justify-between'>
                                         <div>
-                                            <p className='text-sm font-bold'>{node.name}</p>
+                                            <p className='text-sm font-semibold'>{node.name}</p>
                                             <p className='text-muted-foreground text-xs'>
                                                 <Sensitive>{node.fqdn}</Sensitive>
                                             </p>
@@ -1463,7 +1463,7 @@ export default function ServersPage() {
                                     setRealmsList([]);
                                 }
                             }}
-                            className='h-11 pl-10'
+                            className='pl-9'
                         />
                     </div>
                     <div className='custom-scrollbar max-h-87.5 space-y-2 overflow-y-auto pr-1'>
@@ -1483,7 +1483,7 @@ export default function ServersPage() {
                                         });
                                         setIsRealmFilterModalOpen(false);
                                     }}
-                                    className={`w-full rounded-xl border p-4 text-left transition-all ${
+                                    className={`w-full rounded-lg border p-4 text-left transition-all ${
                                         filterRealm?.id === realm.id
                                             ? 'border-primary bg-primary/5'
                                             : 'border-border/50 hover:bg-muted/50'
@@ -1491,7 +1491,7 @@ export default function ServersPage() {
                                 >
                                     <div className='flex items-center justify-between'>
                                         <div>
-                                            <p className='text-sm font-bold'>{realm.name}</p>
+                                            <p className='text-sm font-semibold'>{realm.name}</p>
                                             {realm.description && (
                                                 <p className='text-muted-foreground line-clamp-2 text-xs'>
                                                     {realm.description}
@@ -1556,7 +1556,7 @@ export default function ServersPage() {
                                     setSpellsList([]);
                                 }
                             }}
-                            className='h-11 pl-10'
+                            className='pl-9'
                         />
                     </div>
                     <div className='custom-scrollbar max-h-87.5 space-y-2 overflow-y-auto pr-1'>
@@ -1576,7 +1576,7 @@ export default function ServersPage() {
                                         });
                                         setIsSpellFilterModalOpen(false);
                                     }}
-                                    className={`w-full rounded-xl border p-4 text-left transition-all ${
+                                    className={`w-full rounded-lg border p-4 text-left transition-all ${
                                         filterSpell?.id === spell.id
                                             ? 'border-primary bg-primary/5'
                                             : 'border-border/50 hover:bg-muted/50'
@@ -1584,7 +1584,7 @@ export default function ServersPage() {
                                 >
                                     <div className='flex items-center justify-between'>
                                         <div>
-                                            <p className='text-sm font-bold'>{spell.name}</p>
+                                            <p className='text-sm font-semibold'>{spell.name}</p>
                                             {spell.description && (
                                                 <p className='text-muted-foreground line-clamp-2 text-xs'>
                                                     {spell.description}
@@ -1649,7 +1649,7 @@ export default function ServersPage() {
                                     setLocationsList([]);
                                 }
                             }}
-                            className='h-11 pl-10'
+                            className='pl-9'
                         />
                     </div>
                     <div className='custom-scrollbar max-h-87.5 space-y-2 overflow-y-auto pr-1'>
@@ -1669,7 +1669,7 @@ export default function ServersPage() {
                                         });
                                         setIsLocationFilterModalOpen(false);
                                     }}
-                                    className={`w-full rounded-xl border p-4 text-left transition-all ${
+                                    className={`w-full rounded-lg border p-4 text-left transition-all ${
                                         filterLocation?.id === location.id
                                             ? 'border-primary bg-primary/5'
                                             : 'border-border/50 hover:bg-muted/50'
@@ -1677,7 +1677,7 @@ export default function ServersPage() {
                                 >
                                     <div className='flex items-center justify-between'>
                                         <div>
-                                            <p className='text-sm font-bold'>{location.name}</p>
+                                            <p className='text-sm font-semibold'>{location.name}</p>
                                             {location.description && (
                                                 <p className='text-muted-foreground line-clamp-2 text-xs'>
                                                     {location.description}
@@ -1730,7 +1730,7 @@ function DetailItem({
 }) {
     return (
         <div className='flex flex-col gap-1'>
-            <span className='text-muted-foreground/50 text-xs font-semibold'>{label}</span>
+            <span className='text-muted-foreground text-xs font-semibold'>{label}</span>
             <div className={`text-sm font-medium ${isMono ? 'font-mono text-xs' : ''} ${truncate ? 'truncate' : ''}`}>
                 {value}
             </div>
@@ -1761,21 +1761,21 @@ function RelationCard({
         nameHref && name ? (
             <Link
                 href={nameHref}
-                className='text-primary hover:text-primary/80 truncate text-sm font-bold underline-offset-4 transition-colors hover:underline'
+                className='text-primary hover:text-primary/80 truncate text-sm font-semibold underline-offset-4 transition-colors hover:underline'
             >
                 {name}
             </Link>
         ) : (
-            <p className='truncate text-sm font-bold'>{name || 'N/A'}</p>
+            <p className='truncate text-sm font-semibold'>{name || 'N/A'}</p>
         );
 
     return (
-        <div className='bg-muted/30 border-border/50 group hover:border-primary/30 rounded-xl border p-4 transition-all'>
+        <div className='fp-surface-inset group hover:border-primary/30 rounded-lg border p-4 transition-all'>
             <div className='mb-2 flex items-center gap-3'>
                 <div className='bg-primary/10 text-primary group-hover:bg-primary rounded-lg p-2 transition-all group-hover:text-white'>
                     {Icon && typeof Icon === 'function' ? <Icon className='h-3.5 w-3.5' /> : null}
                 </div>
-                <span className='text-muted-foreground/50 text-xs font-semibold'>{title}</span>
+                <span className='text-muted-foreground text-xs font-semibold'>{title}</span>
             </div>
             {avatarUrl ? (
                 <div className='flex min-w-0 items-center gap-2.5'>

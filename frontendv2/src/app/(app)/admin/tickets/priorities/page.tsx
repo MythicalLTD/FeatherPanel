@@ -23,6 +23,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { Flag, Plus, Pencil, Trash2, Zap, Palette, AlertTriangle, ChevronUp, ChevronDown } from 'lucide-react';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { TicketSettingsTabs } from '@/components/admin/TicketSettingsTabs';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
@@ -236,7 +237,7 @@ export default function TicketPrioritiesPage() {
                         id={`${idPrefix}-color`}
                         value={form.color}
                         onChange={(e) => setForm({ ...form, color: e.target.value })}
-                        className='h-11 w-12 p-1'
+                        className='w-12 p-1'
                     />
                     <Input
                         value={form.color}
@@ -268,9 +269,10 @@ export default function TicketPrioritiesPage() {
                         </Button>
                     }
                 />
+                <TicketSettingsTabs />
 
                 <AdminListToolbar
-                    searchPlaceholder={t('admin.tickets.search_placeholder')}
+                    searchPlaceholder={t('admin.tickets.priorities.search_placeholder')}
                     searchValue={searchQuery}
                     onSearchChange={(value) => setSearchQuery(value)}
                 />

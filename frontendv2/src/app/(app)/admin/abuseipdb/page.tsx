@@ -335,7 +335,7 @@ export default function AbuseIPDBPage() {
                                         >
                                             <span className='font-medium'>{user.username}</span>
                                             {user.banned === 'true' && (
-                                                <Badge variant='destructive' className='text-[10px]'>
+                                                <Badge variant='destructive' className='text-xs'>
                                                     {t('admin.users.badges.banned')}
                                                 </Badge>
                                             )}
@@ -366,7 +366,7 @@ export default function AbuseIPDBPage() {
                     </Button>
                 </div>
                 {singleResult && (
-                    <pre className='bg-muted/40 overflow-x-auto rounded-md p-3 text-xs'>
+                    <pre className='bg-muted/40 rounded-md p-3 text-xs break-words whitespace-pre-wrap'>
                         {JSON.stringify(singleResult, null, 2)}
                     </pre>
                 )}

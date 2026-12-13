@@ -211,10 +211,10 @@ export default function WebSpaceSchedulesPage() {
                                         icon={Calendar}
                                         iconWrapperClassName={
                                             processing
-                                                ? 'bg-blue-500/10 border-blue-500/20 text-blue-500'
+                                                ? 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
                                                 : active
-                                                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
-                                                  : 'bg-gray-500/10 border-gray-500/20 text-gray-500'
+                                                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+                                                  : 'bg-zinc-500/10 border-zinc-500/20 text-zinc-500'
                                         }
                                         title={schedule.name}
                                         description={
@@ -267,9 +267,9 @@ export default function WebSpaceSchedulesPage() {
                                                       ? t('serverSchedules.statusActive')
                                                       : t('serverSchedules.statusInactive'),
                                                 className: active
-                                                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
                                                     : processing
-                                                      ? 'bg-blue-500/10 text-blue-500 border-blue-500/20'
+                                                      ? 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
                                                       : 'bg-destructive/10 text-destructive border-destructive/20',
                                             },
                                             ...(locked
@@ -277,7 +277,7 @@ export default function WebSpaceSchedulesPage() {
                                                       {
                                                           label: t('webSpaces.schedules.locked'),
                                                           className:
-                                                              'bg-amber-500/10 text-amber-500 border-amber-500/20',
+                                                              'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                                       },
                                                   ]
                                                 : []),

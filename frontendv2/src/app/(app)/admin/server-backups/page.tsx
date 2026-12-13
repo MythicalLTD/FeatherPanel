@@ -177,13 +177,13 @@ export default function AdminServerBackupsPage() {
                         setPage(1);
                     }}
                 >
-                    <TabsList className='fp-surface flex h-auto w-full flex-wrap justify-start gap-1 rounded-lg border p-1 sm:w-auto'>
+                    <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1 sm:w-auto [&>button]:h-8'>
                         <TabsTrigger value='kept'>{t('admin.serverBackups.tabKept')}</TabsTrigger>
                         <TabsTrigger value='all'>{t('admin.serverBackups.tabAll')}</TabsTrigger>
                         <TabsTrigger value='failed' data-testid='tab-failed-deletions'>
                             {t('admin.serverBackups.tabFailed')}
                             {failedTotal !== null && failedTotal > 0 && (
-                                <span className='bg-destructive/15 text-destructive ml-1.5 rounded-md px-1.5 text-[11px] font-semibold tabular-nums'>
+                                <span className='bg-destructive/15 text-destructive ml-1.5 rounded-md px-1.5 text-xs font-semibold tabular-nums'>
                                     {failedTotal}
                                 </span>
                             )}
@@ -230,11 +230,11 @@ export default function AdminServerBackupsPage() {
                                 backup.kept
                                     ? {
                                           label: t('admin.serverBackups.badgeKept'),
-                                          className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                                          className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                                       }
                                     : {
                                           label: t('admin.serverBackups.badgeLive'),
-                                          className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+                                          className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
                                       },
                             ];
                             if (!backup.is_successful) {

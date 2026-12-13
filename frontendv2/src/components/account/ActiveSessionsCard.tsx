@@ -120,8 +120,8 @@ export function ActiveSessionsCard() {
         <div className='fp-surface-inset space-y-4 rounded-lg border p-4 sm:p-6'>
             <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='flex min-w-0 items-start gap-4'>
-                    <div className='bg-primary/10 flex h-12 w-12 shrink-0 items-center justify-center rounded-lg'>
-                        <MonitorSmartphone className='text-primary h-6 w-6' />
+                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                        <MonitorSmartphone className='h-4 w-4' />
                     </div>
                     <div className='min-w-0'>
                         <h4 className='text-foreground text-sm font-medium'>{t('account.sessions.title')}</h4>

@@ -492,20 +492,13 @@ export default function VdsConsolePage() {
             {statusError && (
                 <div
                     role='status'
-                    className='flex items-start gap-3 rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-4 py-3 text-sm'
+                    className='flex items-start gap-2.5 rounded-lg border border-amber-500/25 px-3 py-2.5 text-sm'
                 >
-                    <AlertTriangle
-                        className='mt-0.5 h-4 w-4 shrink-0 text-yellow-600 dark:text-yellow-400'
-                        aria-hidden
-                    />
-                    <div className='min-w-0'>
-                        <p className='font-medium text-yellow-700 dark:text-yellow-300'>
-                            {t('vds.console.stats_unavailable_title')}
-                        </p>
-                        <p className='text-muted-foreground text-xs'>
-                            {t('vds.console.stats_unavailable_description')}
-                        </p>
-                    </div>
+                    <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' aria-hidden />
+                    <p className='min-w-0'>
+                        <span className='font-medium'>{t('vds.console.stats_unavailable_title')}</span>{' '}
+                        <span className='text-muted-foreground'>{t('vds.console.stats_unavailable_description')}</span>
+                    </p>
                 </div>
             )}
 
@@ -605,7 +598,7 @@ export default function VdsConsolePage() {
                         ))}
                     </dl>
                     {instance.expires_at ? (
-                        <div className='border-border/40 bg-muted/30 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2'>
+                        <div className='border-border/60 flex flex-wrap items-center justify-between gap-2 border-t pt-3'>
                             <span className='text-muted-foreground text-xs font-medium'>
                                 {t('service_expiry.label')}
                             </span>
@@ -627,7 +620,7 @@ export default function VdsConsolePage() {
                         variant='warning'
                     >
                         <div className='flex items-center gap-2'>
-                            <div className='border-border/50 bg-muted/20 flex h-10 min-w-0 flex-1 items-center rounded-lg border px-3'>
+                            <div className='fp-surface-field flex h-10 min-w-0 flex-1 items-center rounded-lg border px-3'>
                                 <span
                                     className={cn(
                                         'truncate font-mono text-sm font-medium tracking-wide transition-all duration-200',
@@ -640,7 +633,7 @@ export default function VdsConsolePage() {
                             <Button
                                 variant='outline'
                                 size='icon'
-                                className='h-10 w-10 shrink-0'
+                                className='h-9 w-9 shrink-0'
                                 onClick={() => setShowAccessPassword((value) => !value)}
                                 aria-label={showAccessPassword ? t('common.hide') : t('common.show')}
                                 title={showAccessPassword ? t('common.hide') : t('common.show')}
@@ -650,7 +643,7 @@ export default function VdsConsolePage() {
                             <Button
                                 variant='outline'
                                 size='icon'
-                                className='h-10 w-10 shrink-0'
+                                className='h-9 w-9 shrink-0'
                                 onClick={copyPassword}
                                 aria-label={t('common.copy')}
                                 title={t('common.copy')}

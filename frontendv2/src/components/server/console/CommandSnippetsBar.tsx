@@ -257,14 +257,14 @@ export function CommandSnippetsBar({ spellUuid, canRun, onRun }: CommandSnippets
                             managed.map((snippet) => (
                                 <li
                                     key={snippet.uuid}
-                                    className='border-border/60 bg-muted/20 flex items-start gap-3 rounded-xl border p-3'
+                                    className='fp-surface-inset flex items-start gap-3 rounded-lg border p-3'
                                     data-testid='command-snippet-row'
                                 >
                                     <div className='min-w-0 flex-1'>
                                         <div className='flex items-center gap-2'>
                                             <span className='truncate text-sm font-semibold'>{snippet.name}</span>
                                             {snippet.eggs.length > 0 && (
-                                                <span className='text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-[10px]'>
+                                                <span className='text-muted-foreground bg-muted rounded px-1.5 py-0.5 text-xs'>
                                                     {t('servers.console.snippets.spell_limited')}
                                                 </span>
                                             )}

@@ -55,9 +55,12 @@ interface HealthData {
 }
 
 const STATUS_STYLE: Record<Status, { icon: typeof CheckCircle2; className: string }> = {
-    ok: { icon: CheckCircle2, className: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/30' },
-    warn: { icon: AlertTriangle, className: 'text-amber-500 bg-amber-500/10 border-amber-500/30' },
-    down: { icon: XCircle, className: 'text-red-500 bg-red-500/10 border-red-500/30' },
+    ok: {
+        icon: CheckCircle2,
+        className: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
+    },
+    warn: { icon: AlertTriangle, className: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400' },
+    down: { icon: XCircle, className: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400' },
 };
 
 function StatusPill({ status, label }: { status: Status; label: string }) {
@@ -128,7 +131,7 @@ export default function AdminHealthPage() {
                 {check?.message && <p className='mb-2 text-sm break-words text-red-500'>{check.message}</p>}
                 {check?.details && body(check.details)}
                 {check && (
-                    <p className='text-muted-foreground mt-2 text-[11px]'>
+                    <p className='text-muted-foreground mt-2 text-xs'>
                         {t('adminHealth.took', { ms: String(check.took_ms) })}
                     </p>
                 )}
@@ -155,12 +158,14 @@ export default function AdminHealthPage() {
             {data && (
                 <div
                     className={cn(
-                        'flex flex-wrap items-center justify-between gap-3 rounded-xl border px-5 py-4',
+                        'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-5 py-4',
                         STATUS_STYLE[data.status].className,
                     )}
                 >
                     <p className='font-semibold'>{t(`adminHealth.overall.${data.status}`)}</p>
-                    <p className='text-xs opacity-80'>{t('adminHealth.checkedAt', { time: time(data.checked_at) })}</p>
+                    <p className='text-muted-foreground text-xs'>
+                        {t('adminHealth.checkedAt', { time: time(data.checked_at) })}
+                    </p>
                 </div>
             )}
 

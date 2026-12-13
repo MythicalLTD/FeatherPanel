@@ -65,7 +65,7 @@ export function WebSpaceSslDnsGuide({
 
     return (
         <div className={cn('space-y-4', className)}>
-            <div className='border-border/50 bg-muted/20 rounded-xl border p-4'>
+            <div className='fp-surface-inset rounded-lg border p-4'>
                 <h4 className='mb-2 flex items-center gap-2 text-sm font-semibold'>
                     <Globe className='text-primary h-4 w-4' />
                     {t('webSpaces.guide.dnsTitle')}
@@ -118,7 +118,7 @@ export function WebSpaceSslDnsGuide({
                 )}
             </div>
 
-            <div className='border-border/50 bg-muted/20 rounded-xl border p-4'>
+            <div className='fp-surface-inset rounded-lg border p-4'>
                 <h4 className='mb-2 flex items-center gap-2 text-sm font-semibold'>
                     <ShieldCheck className='text-primary h-4 w-4' />
                     {t('webSpaces.guide.sslTitle')}
@@ -146,7 +146,7 @@ export function WebSpaceSslDnsGuide({
                 </ul>
             </div>
 
-            <div className='border-border/50 bg-muted/20 rounded-xl border p-4'>
+            <div className='fp-surface-inset rounded-lg border p-4'>
                 <h4 className='mb-2 flex items-center gap-2 text-sm font-semibold'>
                     <Server className='text-primary h-4 w-4' />
                     {t('webSpaces.guide.backendTitle')}

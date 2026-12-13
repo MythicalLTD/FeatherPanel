@@ -474,17 +474,11 @@ function FileEditor({
                 </div>
 
                 <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-lg border p-1'>
-                    <div className='relative z-10 flex flex-col items-center gap-6'>
-                        <div className='bg-primary/10 border-primary/20 flex h-20 w-20 items-center justify-center rounded-xl border'>
-                            <Loader2 className='text-primary h-10 w-10 animate-spin' />
-                        </div>
+                    <div className='relative z-10 flex flex-col items-center gap-3' role='status' aria-busy='true'>
+                        <Loader2 className='text-muted-foreground h-5 w-5 animate-spin' aria-hidden />
                         <div className='space-y-2 text-center'>
-                            <h3 className='text-foreground text-lg font-semibold tracking-tight'>
-                                {t('files.editor.loading_title')}
-                            </h3>
-                            <p className='text-muted-foreground animate-pulse text-xs font-medium tracking-wide uppercase'>
-                                {t('files.editor.loading_description')}
-                            </p>
+                            <h3 className='text-foreground text-sm font-semibold'>{t('files.editor.loading_title')}</h3>
+                            <p className='text-muted-foreground text-sm'>{t('files.editor.loading_description')}</p>
                         </div>
                     </div>
                 </div>
@@ -643,7 +637,7 @@ function FileEditor({
                                 </Button>
                             )}
                             {!canEdit && (
-                                <div className='text-foreground flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/[0.04] px-3 py-1 text-xs font-medium [&_svg]:text-yellow-500'>
+                                <div className='text-foreground flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.04] px-3 py-1 text-xs font-medium [&_svg]:text-amber-500'>
                                     <Lock className='h-3 w-3' />
                                     {t('files.editor.read_only')}
                                 </div>
@@ -723,7 +717,7 @@ function FileEditor({
                                     <>
                                         <Save className='mr-2 h-4 w-4' />
                                         {t('files.editor.save_changes')}
-                                        <kbd className='ml-2 hidden rounded border border-current/25 px-1 font-mono text-[10px] leading-4 opacity-75 sm:inline'>
+                                        <kbd className='ml-2 hidden rounded border border-current/25 px-1 font-mono text-xs leading-4 opacity-75 sm:inline'>
                                             {getSaveShortcutLabel()}
                                         </kbd>
                                     </>

@@ -138,7 +138,7 @@ export function DashboardHero({ panelName, name, subtitle, subtitleTone = 'neutr
                         >
                             <Search className='text-muted-foreground h-3.5 w-3.5' aria-hidden />
                             {t('dashboard.hero.jump')}
-                            <kbd className='border-border text-muted-foreground hidden rounded border px-1 font-mono text-[10px] sm:inline'>
+                            <kbd className='border-border text-muted-foreground hidden rounded border px-1 font-mono text-xs sm:inline'>
                                 {t('dashboard.hero.jump_shortcut')}
                             </kbd>
                         </button>

@@ -135,9 +135,10 @@ export function QrResultScreen({
                 <div
                     className={cn(
                         'animate-qr-pop mx-auto flex h-16 w-16 items-center justify-center rounded-full',
-                        variant === 'approved' && 'bg-emerald-500/15 text-emerald-500',
+                        variant === 'approved' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
                         variant === 'denied' && 'bg-destructive/15 text-destructive',
-                        (variant === 'expired' || variant === 'error') && 'bg-amber-500/15 text-amber-500',
+                        (variant === 'expired' || variant === 'error') &&
+                            'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                     )}
                 >
                     {icon}
@@ -147,14 +148,14 @@ export function QrResultScreen({
                     <p className='text-muted-foreground text-sm leading-relaxed'>{description}</p>
                 </div>
                 <div className='space-y-2.5 pt-1'>
-                    <Button type='button' className='h-10 w-full' onClick={onPrimary}>
+                    <Button type='button' className='w-full' onClick={onPrimary}>
                         {primaryLabel}
                     </Button>
                     {secondaryLabel && onSecondary ? (
                         <Button
                             type='button'
                             variant='outline'
-                            className='h-11 w-full tracking-normal normal-case'
+                            className='w-full tracking-normal normal-case'
                             onClick={onSecondary}
                         >
                             {secondaryLabel}
@@ -281,7 +282,7 @@ export function QrApprovePrompt({
             <div className='mt-6 space-y-2.5'>
                 <Button
                     type='button'
-                    className='h-10 w-full'
+                    className='w-full'
                     disabled={submitting || expired}
                     loading={submitting}
                     onClick={onApprove}
@@ -291,7 +292,7 @@ export function QrApprovePrompt({
                 <Button
                     type='button'
                     variant='outline'
-                    className='h-11 w-full tracking-normal normal-case'
+                    className='w-full tracking-normal normal-case'
                     disabled={submitting || expired}
                     onClick={onDeny}
                 >

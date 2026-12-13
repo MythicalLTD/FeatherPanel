@@ -669,8 +669,8 @@ export default function ServerConsolePage() {
                     icon: Wifi,
                     message: t('servers.console.connection.connected'),
                     hint: t('servers.console.connection.info'),
-                    color: 'text-green-500',
-                    bgColor: 'bg-green-500/10 border-green-500/20',
+                    color: 'text-emerald-500',
+                    bgColor: 'bg-emerald-500/10 border-emerald-500/20',
                     iconClass: '',
                 };
             case 'error':

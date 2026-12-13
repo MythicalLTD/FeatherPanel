@@ -221,35 +221,36 @@ export function MeshNodesTab() {
                             if (!mesh.public_key) {
                                 badges.push({
                                     label: t('admin.privateNetworks.nodes.waitingForKey'),
-                                    className: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+                                    className: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                 });
                             } else if (mesh.last_error) {
                                 badges.push({
                                     label: t('admin.privateNetworks.nodes.error'),
-                                    className: 'bg-red-500/10 text-red-600 border-red-500/20',
+                                    className: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
                                 });
                             } else if (mesh.applied_revision >= revision && revision > 0) {
                                 badges.push({
                                     label: t('admin.privateNetworks.nodes.inSync'),
-                                    className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+                                    className:
+                                        'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                                 });
                             } else {
                                 badges.push({
                                     label: t('admin.privateNetworks.nodes.behind'),
-                                    className: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+                                    className: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                 });
                             }
                             if (mesh.relay) {
                                 badges.push({
                                     label: t('admin.privateNetworks.nodes.relayBadge'),
-                                    className: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
+                                    className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                 });
                             }
                             if (mesh.via_node_id) {
                                 const via = nodes.find((x) => x.id === mesh.via_node_id);
                                 badges.push({
                                     label: t('admin.privateNetworks.nodes.viaBadge', { name: via?.name ?? '?' }),
-                                    className: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
+                                    className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                 });
                             }
                             if (mesh.agent_version) {
@@ -267,7 +268,7 @@ export function MeshNodesTab() {
                         if (n.wings_supported === false) {
                             badges.push({
                                 label: t('admin.privateNetworks.nodes.wingsOutdated'),
-                                className: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+                                className: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                             });
                         }
                         return (
@@ -399,7 +400,7 @@ export function MeshNodesTab() {
                             <Input
                                 id='mesh-key'
                                 value={form.public_key}
-                                className='font-mono text-xs'
+                                className='font-mono text-sm'
                                 onChange={(e) => setForm((f) => ({ ...f, public_key: e.target.value }))}
                             />
                             <p className='text-muted-foreground text-xs'>
@@ -437,7 +438,7 @@ export function MeshNodesTab() {
                                     </Button>
                                 </div>
                                 <SensitiveBlock>
-                                    <pre className='bg-muted overflow-x-auto rounded-lg p-3 font-mono text-xs'>
+                                    <pre className='bg-muted rounded-lg p-3 font-mono text-xs break-words whitespace-pre-wrap'>
                                         {config.config_yaml}
                                     </pre>
                                 </SensitiveBlock>
@@ -450,7 +451,7 @@ export function MeshNodesTab() {
                                         {t('common.copy')}
                                     </Button>
                                 </div>
-                                <pre className='bg-muted overflow-x-auto rounded-lg p-3 font-mono text-xs'>
+                                <pre className='bg-muted rounded-lg p-3 font-mono text-xs break-words whitespace-pre-wrap'>
                                     {config.wings_snippet}
                                 </pre>
                             </div>

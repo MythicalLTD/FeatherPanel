@@ -230,14 +230,14 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                     <div className='space-y-3'>
                         <Label className='flex items-center gap-1.5'>
                             {t('adminBackupSchedules.name')}
-                            <span className='font-bold text-red-500'>*</span>
+                            <span className='font-semibold text-red-500'>*</span>
                         </Label>
                         <Input
                             value={form.name}
                             disabled={disabled}
                             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                             placeholder={t('adminBackupSchedules.namePlaceholder')}
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                     </div>
 
@@ -271,7 +271,7 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                         <div className='space-y-3'>
                             <Label className='flex items-center gap-1.5'>
                                 {t('adminBackupSchedules.node')}
-                                <span className='font-bold text-red-500'>*</span>
+                                <span className='font-semibold text-red-500'>*</span>
                             </Label>
                             <HeadlessSelect
                                 value={form.node_id != null ? String(form.node_id) : ''}
@@ -293,7 +293,7 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                             <div className='flex flex-wrap items-center justify-between gap-2'>
                                 <Label className='flex items-center gap-1.5'>
                                     {t('adminBackupSchedules.servers')}
-                                    <span className='font-bold text-red-500'>*</span>
+                                    <span className='font-semibold text-red-500'>*</span>
                                 </Label>
                                 <div className='flex gap-2 text-xs'>
                                     <button
@@ -322,10 +322,10 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                                     disabled={disabled}
                                     onChange={(e) => setServerSearch(e.target.value)}
                                     placeholder={t('adminBackupSchedules.searchServers')}
-                                    className='bg-muted/30 h-11 pl-10'
+                                    className='bg-muted/30 pl-9'
                                 />
                             </div>
-                            <div className='bg-muted/20 border-border/50 max-h-64 space-y-1 overflow-y-auto rounded-xl border p-2'>
+                            <div className='bg-muted/20 border-border/50 max-h-64 space-y-1 overflow-y-auto rounded-lg border p-2'>
                                 {servers.length === 0 ? (
                                     <p className='text-muted-foreground p-3 text-sm'>
                                         {t('adminBackupSchedules.noServers')}
@@ -395,7 +395,7 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                                     value={form[key]}
                                     disabled={disabled}
                                     onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))}
-                                    className='bg-muted/30 h-11 font-mono'
+                                    className='bg-muted/30 font-mono'
                                 />
                             </div>
                         ))}
@@ -456,12 +456,12 @@ export function BackupScheduleFormFields({ form, setForm, disabled = false }: Pr
                                     concurrency: Math.min(5, Math.max(1, Number(e.target.value) || 1)),
                                 }))
                             }
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                         <p className='text-muted-foreground text-xs'>{t('adminBackupSchedules.concurrencyHelp')}</p>
                     </div>
 
-                    <div className='divide-border/50 border-border/50 space-y-0 divide-y rounded-xl border'>
+                    <div className='divide-border/50 border-border/50 space-y-0 divide-y rounded-lg border'>
                         {(
                             [
                                 ['is_active', 'active', 'activeHelp'],

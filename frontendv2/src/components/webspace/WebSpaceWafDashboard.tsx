@@ -917,18 +917,18 @@ export function WebSpaceWafDashboard({
             <style>{WAF_CSS}</style>
 
             {overview.daemon_unreachable ? (
-                <p className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-300'>
+                <p className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
                     {t('webSpaces.wafDashboard.nodeUnreachable')}
                 </p>
             ) : !overview.engine_available ? (
-                <p className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-300'>
+                <p className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
                     {t('webSpaces.wafDashboard.engineMissing')}
                 </p>
             ) : null}
 
             <div className='flex flex-col gap-4 lg:flex-row lg:items-start'>
                 <aside className='waf-rise fp-surface rounded-lg border p-2 lg:sticky lg:top-4 lg:w-60 lg:shrink-0'>
-                    <nav className='custom-scrollbar flex gap-1 overflow-x-auto lg:block lg:space-y-4 lg:overflow-visible lg:py-1'>
+                    <nav className='flex flex-wrap gap-1 lg:block lg:space-y-4 lg:py-1'>
                         {menu.map((g) => {
                             const isOpen = !closed.has(g.id);
                             return (
@@ -963,7 +963,7 @@ export function WebSpaceWafDashboard({
                                                     title={c.hint}
                                                     aria-current={active ? 'page' : undefined}
                                                     className={cn(
-                                                        'group relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-[background-color,color] duration-200',
+                                                        'group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-[background-color,color] duration-200',
                                                         active
                                                             ? 'bg-primary/10 text-primary before:bg-primary before:absolute before:top-1/2 before:left-1.5 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full'
                                                             : 'text-muted-foreground hover:bg-muted/55 hover:text-foreground dark:hover:bg-muted/20',
@@ -972,7 +972,7 @@ export function WebSpaceWafDashboard({
                                                     <Icon className='h-4 w-4 shrink-0' />
                                                     <span className='min-w-0'>
                                                         <span className='block truncate'>{c.label}</span>
-                                                        <span className='text-muted-foreground/80 hidden truncate text-[11px] font-normal lg:block'>
+                                                        <span className='text-muted-foreground/80 hidden truncate text-xs font-normal lg:block'>
                                                             {c.hint}
                                                         </span>
                                                     </span>
@@ -1355,7 +1355,7 @@ export function WebSpaceWafDashboard({
                                     <div className='overflow-x-auto'>
                                         <table className='w-full text-left text-sm'>
                                             <thead>
-                                                <tr className='text-muted-foreground border-border/40 border-b text-xs uppercase'>
+                                                <tr className='text-muted-foreground border-border/40 border-b text-xs'>
                                                     <th className='py-2 pr-3'>{t('webSpaces.wafDashboard.colTime')}</th>
                                                     <th className='py-2 pr-3'>{t('webSpaces.wafDashboard.colIp')}</th>
                                                     <th className='py-2 pr-3'>
@@ -1382,7 +1382,7 @@ export function WebSpaceWafDashboard({
                                                         </td>
                                                         <td className='py-2 pr-3'>
                                                             <div className='text-xs'>{e.rule_msg || e.category}</div>
-                                                            <div className='text-muted-foreground font-mono text-[11px]'>
+                                                            <div className='text-muted-foreground font-mono text-xs'>
                                                                 {e.rule_id}
                                                             </div>
                                                         </td>
@@ -1391,8 +1391,8 @@ export function WebSpaceWafDashboard({
                                                                 className={cn(
                                                                     'rounded-full px-2 py-0.5 text-xs',
                                                                     e.action === 'blocked'
-                                                                        ? 'bg-red-500/15 text-red-300'
-                                                                        : 'bg-amber-500/15 text-amber-300',
+                                                                        ? 'bg-red-500/10 text-red-700 dark:text-red-400'
+                                                                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                                                                 )}
                                                             >
                                                                 {t(`webSpaces.wafDashboard.action_${e.action}`)}

@@ -423,40 +423,40 @@ export default function ConsolePage() {
 
                         <div
                             ref={terminalRef}
-                            className='border-border/50 h-96 overflow-auto rounded-xl border bg-black p-4 font-mono text-sm text-green-400'
+                            className='border-border/50 h-96 overflow-auto rounded-lg border bg-black p-4 font-mono text-sm text-emerald-400'
                             style={{ fontFamily: APP_MONO_FONT_STACK }}
                         >
                             {terminalLines.map((line) => (
                                 <div key={line.id} className='mb-1'>
                                     {line.type === 'command' && (
-                                        <span className='font-medium text-green-400'>{line.content}</span>
+                                        <span className='font-medium text-emerald-400'>{line.content}</span>
                                     )}
                                     {line.type === 'error' && <span className='text-red-400'>{line.content}</span>}
                                     {line.type === 'info' && (
-                                        <span className='text-blue-400'>
+                                        <span className='text-sky-400'>
                                             [{line.timestamp}] {line.content}
                                         </span>
                                     )}
-                                    {line.type === 'output' && <span className='text-gray-300'>{line.content}</span>}
+                                    {line.type === 'output' && <span className='text-zinc-300'>{line.content}</span>}
                                 </div>
                             ))}
 
                             {isLoading && (
-                                <div className='flex items-center gap-2 text-yellow-400'>
+                                <div className='flex items-center gap-2 text-amber-400'>
                                     <div className='animate-pulse'>●</div>
                                     <span>{t('admin.dev.console.executing')}</span>
                                 </div>
                             )}
                         </div>
 
-                        <div className='border-border/50 bg-muted/30 rounded-xl border p-4'>
+                        <div className='fp-surface-inset rounded-lg border p-4'>
                             <div className='flex items-center gap-2'>
-                                <span className='shrink-0 font-mono text-sm text-green-400'>{getPrompt()}</span>
+                                <span className='shrink-0 font-mono text-sm text-emerald-400'>{getPrompt()}</span>
                                 <Input
                                     ref={inputRef}
                                     value={commandInput}
                                     onChange={(e) => setCommandInput(e.target.value)}
-                                    className='flex-1 border-none bg-transparent font-mono text-sm text-green-400 focus:border-none focus:ring-0'
+                                    className='flex-1 border-none bg-transparent font-mono text-sm text-emerald-400 focus:border-none focus:ring-0'
                                     placeholder={t('admin.dev.console.enter_command')}
                                     disabled={isLoading}
                                     autoComplete='off'

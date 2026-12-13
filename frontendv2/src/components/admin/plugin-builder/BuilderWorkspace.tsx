@@ -451,7 +451,7 @@ export function BuilderWorkspace({
                 </div>
             ) : (
                 <div className='space-y-4'>
-                    <div className='bg-card/40 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-inset flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4'>
                         <div>
                             <p className='text-sm font-semibold'>{t('admin.builder.ship.title')}</p>
                             <p className='text-muted-foreground text-sm'>{t('admin.builder.ship.description')}</p>
@@ -603,7 +603,7 @@ export function BuilderWorkspace({
 
             {errors.length > 0 && (
                 <div
-                    className='border-destructive/30 bg-destructive/5 rounded-xl border px-4 py-3 text-sm'
+                    className='border-destructive/30 bg-destructive/5 rounded-lg border px-4 py-3 text-sm'
                     data-testid='plugin-builder-errors'
                 >
                     <ul className='list-disc space-y-1 pl-4'>

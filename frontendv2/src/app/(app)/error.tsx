@@ -95,7 +95,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
                             </p>
 
                             {!staleVersion && error.digest && (
-                                <p className='text-muted-foreground bg-muted/50 border-border/50 mb-6 rounded-lg border px-3 py-1.5 font-mono text-xs'>
+                                <p className='fp-surface-inset text-muted-foreground mb-6 rounded-lg border px-3 py-1.5 font-mono text-xs'>
                                     {t('errors.500.error_id')}: {error.digest}
                                 </p>
                             )}
@@ -125,11 +125,11 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
                                     <summary className='text-muted-foreground hover:text-foreground cursor-pointer text-xs font-medium transition-colors'>
                                         {t('errors.500.details')}
                                     </summary>
-                                    <div className='bg-muted/50 border-border/50 mt-4 max-h-48 overflow-auto rounded-xl border p-4 font-mono text-xs'>
+                                    <div className='fp-surface-inset mt-4 max-h-48 overflow-auto rounded-lg border p-4 font-mono text-xs'>
                                         <p className='text-destructive mb-2 font-semibold'>{error.name}</p>
                                         <p className='text-muted-foreground whitespace-pre-wrap'>{error.message}</p>
                                         {error.stack && (
-                                            <pre className='text-muted-foreground/70 mt-4 text-[11px] leading-relaxed'>
+                                            <pre className='text-muted-foreground/70 mt-4 text-xs leading-relaxed'>
                                                 {error.stack}
                                             </pre>
                                         )}

@@ -246,7 +246,7 @@ export function WebSpaceDnsZoneEditor({ apiBase, canRead = true, canManage = tru
             </div>
 
             {delegation && (
-                <div className='border-border bg-muted/20 space-y-1 rounded-lg border p-3 text-xs'>
+                <div className='fp-surface-inset space-y-1 rounded-lg border p-3 text-xs'>
                     <p className='font-medium'>{t('webSpaces.dns.delegationTitle')}</p>
                     <p>
                         {t('webSpaces.dns.delegationNameservers', { nameservers: delegation.nameservers.join(', ') })}

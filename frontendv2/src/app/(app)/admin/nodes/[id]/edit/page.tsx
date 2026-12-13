@@ -15,6 +15,8 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { cn } from '@/lib/utils';
+import { SIDE_TAB_TRIGGER, SIDE_TABS_LIST_MD } from '@/components/ui/side-tabs';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import axios from 'axios';
@@ -693,16 +695,12 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                     className='flex w-full flex-col gap-6 md:flex-row'
                 >
                     <aside className='w-full shrink-0 md:sticky md:top-24 md:w-64 md:self-start'>
-                        <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-lg border p-2 md:flex-col md:gap-1 md:overflow-visible'>
+                        <ScrollableTabsList className={cn(SIDE_TABS_LIST_MD)}>
                             {tabs.map((tab) => {
                                 const Icon = tab.icon;
                                 return (
-                                    <TabsTrigger
-                                        key={tab.id}
-                                        value={tab.id}
-                                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 h-auto w-auto justify-start rounded-xl border border-transparent px-4 py-3 text-sm font-normal whitespace-nowrap transition-all data-[state=active]:font-medium md:w-full md:text-base'
-                                    >
-                                        <Icon className='mr-3 h-4 w-4' />
+                                    <TabsTrigger key={tab.id} value={tab.id} className={cn(SIDE_TAB_TRIGGER)}>
+                                        <Icon className='h-4 w-4' />
                                         {tab.label}
                                     </TabsTrigger>
                                 );
@@ -898,7 +896,7 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                                 placeholder={t('admin.node.form.search_locations')}
                                 value={locationSearch}
                                 onChange={(e) => setLocationSearch(e.target.value)}
-                                className='pl-10'
+                                className='pl-9'
                             />
                         </div>
 

@@ -76,7 +76,7 @@ function KeyValueList({
                         {pairs.map((pair, index) => (
                             <div
                                 key={index}
-                                className='border-border/40 bg-background/40 grid grid-cols-1 gap-3 rounded-xl border p-3 md:grid-cols-[1fr_1fr_auto] md:items-center'
+                                className='fp-surface-inset grid grid-cols-1 gap-3 rounded-lg border p-3 md:grid-cols-[1fr_1fr_auto] md:items-center'
                             >
                                 <Input
                                     className='flex-1'
@@ -159,7 +159,7 @@ export function AdvancedTab({
                             {params.map((pair, index) => (
                                 <div
                                     key={index}
-                                    className='border-border/40 bg-background/40 grid grid-cols-1 gap-3 rounded-xl border p-3 md:grid-cols-[1fr_1fr_auto] md:items-center'
+                                    className='fp-surface-inset grid grid-cols-1 gap-3 rounded-lg border p-3 md:grid-cols-[1fr_1fr_auto] md:items-center'
                                 >
                                     <Input
                                         className='flex-1'

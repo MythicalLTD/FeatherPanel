@@ -303,7 +303,7 @@ export default function CreateUserPage() {
                     </div>
 
                     <div className='space-y-2'>
-                        <Label htmlFor={FIELD_IDS.password} className='text-sm font-semibold'>
+                        <Label htmlFor={FIELD_IDS.password} className='text-sm font-medium'>
                             {t('admin.users.create.form.password')}
                         </Label>
                         <p className='text-muted-foreground text-sm'>{t('admin.users.create.form.password_hint')}</p>
@@ -351,7 +351,7 @@ export default function CreateUserPage() {
                                     </Button>
                                 </div>
                             </div>
-                            <Button type='button' variant='outline' className='h-12' onClick={fillGeneratedPassword}>
+                            <Button type='button' variant='outline' onClick={fillGeneratedPassword}>
                                 <Wand2 className='mr-2 h-4 w-4' />
                                 {t('admin.users.create.form.generate_password')}
                             </Button>
@@ -364,7 +364,7 @@ export default function CreateUserPage() {
                     </div>
 
                     <div className='space-y-2'>
-                        <Label htmlFor={FIELD_IDS.role_id} className='text-sm font-semibold'>
+                        <Label htmlFor={FIELD_IDS.role_id} className='text-sm font-medium'>
                             {t('admin.users.create.form.role')}
                         </Label>
                         <p className='text-muted-foreground text-sm'>{t('admin.users.create.form.role_hint')}</p>

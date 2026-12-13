@@ -195,7 +195,7 @@ export default function FeatherAiAgentPage() {
                     <div className='flex flex-col items-center justify-center space-y-4 py-16 text-center'>
                         <RefreshCw className='text-primary h-12 w-12 animate-spin' />
                         <div className='space-y-1'>
-                            <h3 className='text-lg font-semibold'>
+                            <h3 className='text-base font-semibold'>
                                 {t('admin.featherai_agent.config.loading_settings')}
                             </h3>
                             <p className='text-muted-foreground text-sm'>
@@ -212,10 +212,10 @@ export default function FeatherAiAgentPage() {
                             saveSettings();
                         }}
                     >
-                        <div className='border-primary/20 bg-primary/5 rounded-xl border p-6'>
+                        <div className='border-primary/20 bg-primary/5 rounded-lg border p-6'>
                             <div className='flex items-center justify-between gap-4'>
                                 <div className='space-y-1'>
-                                    <Label className='text-foreground text-lg font-bold'>
+                                    <Label className='text-foreground text-lg font-semibold'>
                                         {t('admin.featherai_agent.config.enable')}
                                     </Label>
                                     <p className='text-muted-foreground text-sm'>
@@ -239,7 +239,7 @@ export default function FeatherAiAgentPage() {
                                 <div className='bg-primary/10 rounded-lg p-2'>
                                     <SettingsIcon className='text-primary h-5 w-5' />
                                 </div>
-                                <h3 className='text-xl font-semibold'>
+                                <h3 className='text-base font-semibold'>
                                     {t('admin.featherai_agent.config.general_settings')}
                                 </h3>
                             </div>
@@ -247,7 +247,7 @@ export default function FeatherAiAgentPage() {
                             <div className='grid gap-8 md:grid-cols-2'>
                                 <div className='space-y-4'>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>
+                                        <Label className='text-sm font-medium'>
                                             {t('admin.featherai_agent.config.ai_provider')}
                                         </Label>
                                         <p className='text-muted-foreground text-xs'>
@@ -282,7 +282,7 @@ export default function FeatherAiAgentPage() {
 
                                 <div className='space-y-4'>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>
+                                        <Label className='text-sm font-medium'>
                                             {t('admin.featherai_agent.config.temperature')}
                                         </Label>
                                         <p className='text-muted-foreground text-xs'>
@@ -294,7 +294,7 @@ export default function FeatherAiAgentPage() {
                                         min='0'
                                         max='1'
                                         step='0.1'
-                                        className='border-primary/20 bg-background/50 focus:ring-primary h-12'
+
                                         value={Number(getSettingValue('chatbot_temperature') || 0.7)}
                                         onChange={(e) =>
                                             updateSettingValue('chatbot_temperature', Number(e.target.value))
@@ -304,7 +304,7 @@ export default function FeatherAiAgentPage() {
 
                                 <div className='space-y-4'>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>
+                                        <Label className='text-sm font-medium'>
                                             {t('admin.featherai_agent.config.max_tokens')}
                                         </Label>
                                         <p className='text-muted-foreground text-xs'>
@@ -315,7 +315,7 @@ export default function FeatherAiAgentPage() {
                                         type='number'
                                         min='1'
                                         max='8192'
-                                        className='border-primary/20 bg-background/50 focus:ring-primary h-12'
+
                                         value={Number(getSettingValue('chatbot_max_tokens') || 2048)}
                                         onChange={(e) =>
                                             updateSettingValue('chatbot_max_tokens', Number(e.target.value))
@@ -325,7 +325,7 @@ export default function FeatherAiAgentPage() {
 
                                 <div className='space-y-4'>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>
+                                        <Label className='text-sm font-medium'>
                                             {t('admin.featherai_agent.config.max_history')}
                                         </Label>
                                         <p className='text-muted-foreground text-xs'>
@@ -336,7 +336,7 @@ export default function FeatherAiAgentPage() {
                                         type='number'
                                         min='1'
                                         max='50'
-                                        className='border-primary/20 bg-background/50 focus:ring-primary h-12'
+
                                         value={Number(getSettingValue('chatbot_max_history') || 10)}
                                         onChange={(e) =>
                                             updateSettingValue('chatbot_max_history', Number(e.target.value))
@@ -347,9 +347,9 @@ export default function FeatherAiAgentPage() {
                         </div>
 
                         {providerValue !== 'basic' && providerValue !== '' && (
-                            <div className='border-primary/20 bg-muted/20 animate-in slide-in-from-left-4 space-y-8 rounded-xl border p-8 duration-500'>
+                            <div className='border-primary/20 bg-muted/20 animate-in slide-in-from-left-4 space-y-8 rounded-lg border p-8 duration-500'>
                                 <div className='flex items-center gap-3'>
-                                    <Badge variant='outline' className='px-4 py-1 text-xs font-bold uppercase'>
+                                    <Badge variant='outline' className='px-4 py-1 text-xs font-semibold'>
                                         {providerValue.split('_').join(' ')}
                                     </Badge>
                                 </div>
@@ -358,13 +358,13 @@ export default function FeatherAiAgentPage() {
                                     {providerValue === 'google_gemini' && (
                                         <>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.api_key')}
                                                 </Label>
                                                 <Input
                                                     type='password'
                                                     placeholder={t('admin.featherai_agent.config.api_key_placeholder')}
-                                                    className='h-12'
+
                                                     data-fp-sensitive=''
                                                     value={String(getSettingValue('chatbot_google_ai_api_key') || '')}
                                                     onChange={(e) =>
@@ -373,12 +373,12 @@ export default function FeatherAiAgentPage() {
                                                 />
                                             </div>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.model')}
                                                 </Label>
                                                 <Input
                                                     placeholder='gemini-2.0-flash'
-                                                    className='h-12'
+
                                                     value={String(getSettingValue('chatbot_google_ai_model') || '')}
                                                     onChange={(e) =>
                                                         updateSettingValue('chatbot_google_ai_model', e.target.value)
@@ -391,13 +391,13 @@ export default function FeatherAiAgentPage() {
                                     {providerValue === 'openai' && (
                                         <>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.api_key')}
                                                 </Label>
                                                 <Input
                                                     type='password'
                                                     placeholder={t('admin.featherai_agent.config.api_key_placeholder')}
-                                                    className='h-12'
+
                                                     data-fp-sensitive=''
                                                     value={String(getSettingValue('chatbot_openai_api_key') || '')}
                                                     onChange={(e) =>
@@ -406,12 +406,12 @@ export default function FeatherAiAgentPage() {
                                                 />
                                             </div>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.model')}
                                                 </Label>
                                                 <Input
                                                     placeholder='gpt-4o-mini'
-                                                    className='h-12'
+
                                                     value={String(getSettingValue('chatbot_openai_model') || '')}
                                                     onChange={(e) =>
                                                         updateSettingValue('chatbot_openai_model', e.target.value)
@@ -419,12 +419,12 @@ export default function FeatherAiAgentPage() {
                                                 />
                                             </div>
                                             <div className='space-y-3 md:col-span-2'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.base_url')}
                                                 </Label>
                                                 <Input
                                                     placeholder='https://api.openai.com'
-                                                    className='h-12'
+
                                                     value={String(getSettingValue('chatbot_openai_base_url') || '')}
                                                     onChange={(e) =>
                                                         updateSettingValue('chatbot_openai_base_url', e.target.value)
@@ -437,13 +437,13 @@ export default function FeatherAiAgentPage() {
                                     {providerValue === 'openrouter' && (
                                         <>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.api_key')}
                                                 </Label>
                                                 <Input
                                                     type='password'
                                                     placeholder={t('admin.featherai_agent.config.api_key_placeholder')}
-                                                    className='h-12'
+
                                                     data-fp-sensitive=''
                                                     value={String(getSettingValue('chatbot_openrouter_api_key') || '')}
                                                     onChange={(e) =>
@@ -452,12 +452,12 @@ export default function FeatherAiAgentPage() {
                                                 />
                                             </div>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.model')}
                                                 </Label>
                                                 <Input
                                                     placeholder='openai/gpt-4o-mini'
-                                                    className='h-12'
+
                                                     value={String(getSettingValue('chatbot_openrouter_model') || '')}
                                                     onChange={(e) =>
                                                         updateSettingValue('chatbot_openrouter_model', e.target.value)
@@ -470,12 +470,12 @@ export default function FeatherAiAgentPage() {
                                     {providerValue === 'ollama' && (
                                         <>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.base_url')}
                                                 </Label>
                                                 <Input
                                                     placeholder='http://localhost:11434'
-                                                    className='h-12'
+
                                                     value={String(getSettingValue('chatbot_ollama_base_url') || '')}
                                                     onChange={(e) =>
                                                         updateSettingValue('chatbot_ollama_base_url', e.target.value)
@@ -483,12 +483,12 @@ export default function FeatherAiAgentPage() {
                                                 />
                                             </div>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.model')}
                                                 </Label>
                                                 <Input
                                                     placeholder='llama3.2'
-                                                    className='h-12'
+
                                                     value={String(getSettingValue('chatbot_ollama_model') || '')}
                                                     onChange={(e) =>
                                                         updateSettingValue('chatbot_ollama_model', e.target.value)
@@ -501,12 +501,12 @@ export default function FeatherAiAgentPage() {
                                     {providerValue === 'grok' && (
                                         <>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.grok_api_key')}
                                                 </Label>
                                                 <Input
                                                     type='password'
-                                                    className='h-12'
+
                                                     data-fp-sensitive=''
                                                     value={String(getSettingValue('chatbot_grok_api_key') || '')}
                                                     onChange={(e) =>
@@ -515,12 +515,12 @@ export default function FeatherAiAgentPage() {
                                                 />
                                             </div>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.grok_model')}
                                                 </Label>
                                                 <Input
                                                     placeholder='grok-2-1212'
-                                                    className='h-12'
+
                                                     value={String(getSettingValue('chatbot_grok_model') || '')}
                                                     onChange={(e) =>
                                                         updateSettingValue('chatbot_grok_model', e.target.value)
@@ -533,13 +533,13 @@ export default function FeatherAiAgentPage() {
                                     {providerValue === 'perplexity' && (
                                         <>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.api_key')}
                                                 </Label>
                                                 <Input
                                                     type='password'
                                                     placeholder={t('admin.featherai_agent.config.api_key_placeholder')}
-                                                    className='h-12'
+
                                                     data-fp-sensitive=''
                                                     value={String(getSettingValue('chatbot_perplexity_api_key') || '')}
                                                     onChange={(e) =>
@@ -548,12 +548,12 @@ export default function FeatherAiAgentPage() {
                                                 />
                                             </div>
                                             <div className='space-y-3'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.model')}
                                                 </Label>
                                                 <Input
                                                     placeholder='sonar-pro'
-                                                    className='h-12'
+
                                                     value={String(getSettingValue('chatbot_perplexity_model') || '')}
                                                     onChange={(e) =>
                                                         updateSettingValue('chatbot_perplexity_model', e.target.value)
@@ -561,12 +561,12 @@ export default function FeatherAiAgentPage() {
                                                 />
                                             </div>
                                             <div className='space-y-3 md:col-span-2'>
-                                                <Label className='text-sm font-semibold'>
+                                                <Label className='text-sm font-medium'>
                                                     {t('admin.featherai_agent.config.base_url')}
                                                 </Label>
                                                 <Input
                                                     placeholder='https://api.perplexity.ai'
-                                                    className='h-12'
+
                                                     value={String(getSettingValue('chatbot_perplexity_base_url') || '')}
                                                     onChange={(e) =>
                                                         updateSettingValue(
@@ -589,7 +589,7 @@ export default function FeatherAiAgentPage() {
                                         <div className='bg-primary/10 rounded-lg p-2'>
                                             <Zap className='text-primary h-5 w-5' />
                                         </div>
-                                        <h3 className='text-xl font-semibold'>
+                                        <h3 className='text-base font-semibold'>
                                             {t('admin.featherai_agent.config.system_prompt_core')}
                                         </h3>
                                     </div>
@@ -608,7 +608,7 @@ export default function FeatherAiAgentPage() {
 
                                 <div className='space-y-4'>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>
+                                        <Label className='text-sm font-medium'>
                                             {t('admin.featherai_agent.config.system_prompt_core_readonly')}
                                         </Label>
                                         <p className='text-muted-foreground text-xs'>
@@ -629,7 +629,7 @@ export default function FeatherAiAgentPage() {
                                     <div className='bg-primary/10 rounded-lg p-2'>
                                         <MessageSquare className='text-primary h-5 w-5' />
                                     </div>
-                                    <h3 className='text-xl font-semibold'>
+                                    <h3 className='text-base font-semibold'>
                                         {t('admin.featherai_agent.config.custom_prompts')}
                                     </h3>
                                 </div>
@@ -637,7 +637,7 @@ export default function FeatherAiAgentPage() {
                                 <div className='grid gap-8'>
                                     <div className='space-y-4'>
                                         <div className='space-y-2'>
-                                            <Label className='text-sm font-semibold'>
+                                            <Label className='text-sm font-medium'>
                                                 {t('admin.featherai_agent.config.custom_system_prompt')}
                                             </Label>
                                             <p className='text-muted-foreground text-xs'>
@@ -657,7 +657,7 @@ export default function FeatherAiAgentPage() {
 
                                     <div className='space-y-4'>
                                         <div className='space-y-2'>
-                                            <Label className='text-sm font-semibold'>
+                                            <Label className='text-sm font-medium'>
                                                 {t('admin.featherai_agent.config.custom_user_prompt')}
                                             </Label>
                                             <p className='text-muted-foreground text-xs'>

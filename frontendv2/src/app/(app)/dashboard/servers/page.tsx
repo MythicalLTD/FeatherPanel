@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { useState, useEffect, Fragment, useCallback, useRef } from 'react';
 
@@ -49,7 +50,6 @@ import {
     Trash2,
     Pencil,
     FolderPlus,
-    TriangleAlert,
     Server as ServerIcon,
     Folder,
     ChevronLeft,
@@ -552,19 +552,12 @@ export default function ServersPage() {
             )}
 
             {error && !loading && (
-                <div className='flex items-center justify-center py-24'>
-                    <div className='max-w-md text-center'>
-                        <TriangleAlert className='text-destructive mx-auto mb-3 h-8 w-8' />
-                        <h3 className='mb-1 text-base font-semibold'>{t('servers.errorTitle')}</h3>
-                        <p className='text-muted-foreground mb-5 text-sm'>{error}</p>
-                        <button
-                            onClick={() => fetchServers()}
-                            className='bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-md px-4 text-sm font-medium transition-colors'
-                        >
-                            {t('servers.retry')}
-                        </button>
-                    </div>
-                </div>
+                <ErrorState
+                    title={t('servers.errorTitle')}
+                    message={error}
+                    onRetry={() => fetchServers()}
+                    retryLabel={t('servers.retry')}
+                />
             )}
 
             {!loading && !error && (

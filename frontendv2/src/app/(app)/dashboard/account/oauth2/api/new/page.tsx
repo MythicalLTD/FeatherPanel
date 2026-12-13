@@ -231,7 +231,7 @@ export default function OAuth2ApiAuthorizePage() {
                     title={t('account.apiKeys.oauth2.noRequestTitle')}
                     body={t('account.apiKeys.oauth2.noRequestDescription')}
                 >
-                    <p className='border-border/60 bg-background/40 text-muted-foreground mb-4 rounded-xl border px-3.5 py-3 text-sm leading-relaxed'>
+                    <p className='fp-surface-inset text-muted-foreground mb-4 rounded-lg border px-3.5 py-3 text-sm leading-relaxed'>
                         <strong className='text-foreground'>{t('account.apiKeys.oauth2.noRequestWarningTitle')}</strong>
                         <br />
                         {t('account.apiKeys.oauth2.noRequestWarningBody')}

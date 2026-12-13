@@ -110,7 +110,7 @@ export function UserDiskQuotaCard({ userId }: { userId: number }) {
                         id='user-quota-mode'
                         value={mode}
                         disabled={!canEdit}
-                        className='rounded-xl'
+
                         onChange={(e) => setMode(e.target.value as Mode)}
                     >
                         <option value='default'>

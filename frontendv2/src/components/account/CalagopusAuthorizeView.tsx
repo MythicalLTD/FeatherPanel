@@ -105,7 +105,7 @@ export function CalagopusAuthorizeView({
                     </div>
 
                     {completedKey ? (
-                        <div className='border-border/60 bg-background/40 space-y-2 rounded-lg border p-3'>
+                        <div className='fp-surface-inset space-y-2 rounded-lg border p-3'>
                             <p className='text-muted-foreground text-sm'>{t('account.calagopus.apiKeyLabel')}</p>
                             <div className='flex items-start gap-2'>
                                 <code className='bg-muted/60 flex-1 rounded-md px-3 py-2 font-mono text-xs break-all'>
@@ -169,21 +169,21 @@ export function CalagopusAuthorizeView({
                 )}
 
                 <div className='grid gap-3 text-sm md:grid-cols-2'>
-                    <div className='border-border/60 bg-background/40 rounded-lg border p-3'>
+                    <div className='fp-surface-inset rounded-lg border p-3'>
                         <p className='text-muted-foreground'>{t('account.calagopus.keyName')}</p>
                         <p className='font-medium break-all'>{keyName}</p>
                     </div>
-                    <div className='border-border/60 bg-background/40 rounded-lg border p-3'>
+                    <div className='fp-surface-inset rounded-lg border p-3'>
                         <p className='text-muted-foreground'>{t('account.calagopus.client')}</p>
                         <p className='font-medium break-all'>{t('account.calagopus.clientValue')}</p>
                     </div>
                     {callbackUrl ? (
-                        <div className='border-border/60 bg-background/40 rounded-lg border p-3 md:col-span-2'>
+                        <div className='fp-surface-inset rounded-lg border p-3 md:col-span-2'>
                             <p className='text-muted-foreground'>{t('account.calagopus.returnTo')}</p>
                             <p className='font-medium break-all'>{safeHost(callbackUrl)}</p>
                         </div>
                     ) : null}
-                    <div className='border-border/60 bg-background/40 rounded-lg border p-3 md:col-span-2'>
+                    <div className='fp-surface-inset rounded-lg border p-3 md:col-span-2'>
                         <p className='text-muted-foreground'>{t('account.calagopus.accessTitle')}</p>
                         <p className='font-medium'>{accessLines.join(' · ')}</p>
                     </div>
@@ -253,7 +253,7 @@ function PermissionChips({ title, items }: { title: string; items: string[] }) {
             <p className='text-muted-foreground text-xs'>{title}</p>
             <div className='flex flex-wrap gap-1.5'>
                 {items.map((item) => (
-                    <Badge key={item} variant='secondary' className='font-mono text-[11px] font-normal'>
+                    <Badge key={item} variant='secondary' className='font-mono text-xs font-normal'>
                         {item}
                     </Badge>
                 ))}

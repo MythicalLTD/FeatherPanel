@@ -199,7 +199,7 @@ export function BulkServerActions({ selected, onClear, onFinished, className }: 
                         className,
                     )}
                 >
-                    <div className='border-border bg-card/95 mx-auto flex max-w-3xl flex-col gap-3 rounded-xl border p-3 shadow-lg backdrop-blur-md sm:flex-row sm:items-center sm:gap-4 sm:px-4'>
+                    <div className='fp-surface mx-auto flex max-w-3xl flex-col gap-3 rounded-lg border p-3 shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:px-4'>
                         <div className='flex min-w-0 flex-1 items-center gap-2' aria-live='polite'>
                             <button
                                 type='button'
@@ -226,7 +226,7 @@ export function BulkServerActions({ selected, onClear, onFinished, className }: 
                             <Button
                                 type='button'
                                 variant='glass'
-                                className='h-10 gap-2 px-3'
+                                className='gap-2 px-3'
                                 disabled={busy || overLimit}
                                 onClick={() => void run('start')}
                             >
@@ -237,7 +237,7 @@ export function BulkServerActions({ selected, onClear, onFinished, className }: 
                             <Button
                                 type='button'
                                 variant='glass'
-                                className='h-10 gap-2 px-3'
+                                className='gap-2 px-3'
                                 disabled={busy || overLimit}
                                 onClick={() => void run('restart')}
                             >
@@ -248,11 +248,11 @@ export function BulkServerActions({ selected, onClear, onFinished, className }: 
                             <Button
                                 type='button'
                                 variant='glass'
-                                className='h-10 gap-2 px-3'
+                                className='gap-2 px-3'
                                 disabled={busy || overLimit}
                                 onClick={() => void run('stop')}
                             >
-                                {iconFor('stop', Square, 'text-orange-500')}
+                                {iconFor('stop', Square, 'text-amber-500')}
                                 <span className='hidden sm:inline'>{t('servers.stop')}</span>
                                 <span className='sr-only sm:hidden'>{t('servers.stop')}</span>
                             </Button>
@@ -261,7 +261,7 @@ export function BulkServerActions({ selected, onClear, onFinished, className }: 
                                     disabled={busy || overLimit}
                                     aria-label={t('servers.bulk.more')}
                                     title={t('servers.bulk.more')}
-                                    className='border-border/70 bg-background/70 text-foreground hover:border-primary/40 hover:bg-background/90 inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium shadow-sm backdrop-blur-md transition-colors disabled:pointer-events-none disabled:opacity-50'
+                                    className='border-border/70 bg-background text-foreground hover:border-primary/40 hover:bg-background inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium shadow-sm transition-colors disabled:pointer-events-none disabled:opacity-50'
                                 >
                                     {running === 'kill' || running === 'reinstall' ? (
                                         <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
@@ -318,7 +318,7 @@ export function BulkServerActions({ selected, onClear, onFinished, className }: 
                 loading={busy}
                 onConfirm={() => (confirm ? run(confirm) : undefined)}
             >
-                <ul className='border-border/60 bg-muted/30 max-h-48 space-y-1 overflow-y-auto rounded-xl border p-3 text-sm'>
+                <ul className='fp-surface-inset max-h-48 space-y-1 overflow-y-auto rounded-lg border p-3 text-sm'>
                     {preview.map((server) => (
                         <li key={server.uuidShort} className='text-foreground truncate'>
                             {server.name}

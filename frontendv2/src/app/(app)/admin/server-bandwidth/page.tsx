@@ -65,7 +65,7 @@ const RANGES = [7, 30, 90, 365] as const;
 function StatTile({ label, traffic }: { label: string; traffic: Traffic }) {
     const { t } = useTranslation();
     return (
-        <div className='border-border/50 bg-card/40 rounded-xl border p-4'>
+        <div className='fp-surface-inset rounded-lg border p-4'>
             <p className='text-muted-foreground text-xs font-medium'>{label}</p>
             <p className='mt-1 text-2xl font-semibold'>{formatBytes(traffic.rx_bytes + traffic.tx_bytes, 2)}</p>
             <div className='text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs'>
@@ -125,7 +125,7 @@ export default function AdminServerBandwidthPage() {
                 actions={
                     <div className='flex flex-wrap items-center gap-2'>
                         <select
-                            className='border-input bg-muted/30 h-9 rounded-md border px-3 text-sm'
+                            className='fp-field'
                             value={nodeId}
                             onChange={(e) => setNodeId(e.target.value)}
                             aria-label={t('adminServerBandwidth.node_filter')}
@@ -159,14 +159,14 @@ export default function AdminServerBandwidthPage() {
             />
 
             {error && (
-                <div className='bg-destructive/10 border-destructive/20 flex items-center gap-2 rounded-xl border p-4'>
+                <div className='bg-destructive/10 border-destructive/20 flex items-center gap-2 rounded-lg border p-4'>
                     <AlertCircle className='text-destructive h-5 w-5' />
                     <p className='text-destructive text-sm font-medium'>{error}</p>
                 </div>
             )}
 
             {data && !data.settings.enabled && (
-                <div className='rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm'>
+                <div className='rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-sm'>
                     {t('adminServerBandwidth.disabled_note')}
                 </div>
             )}

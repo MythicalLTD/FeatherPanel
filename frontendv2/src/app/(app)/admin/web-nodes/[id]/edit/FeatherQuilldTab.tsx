@@ -69,7 +69,7 @@ function CommandBlock({ command, copyLabel, onCopy, preClassName }: CommandBlock
             </div>
             <pre
                 className={
-                    preClassName ?? 'overflow-x-auto p-4 font-mono text-xs break-all whitespace-pre-wrap text-zinc-300'
+                    preClassName ?? 'p-4 font-mono text-xs break-words break-all whitespace-pre-wrap text-zinc-300'
                 }
             >
                 {command}
@@ -194,7 +194,7 @@ export function FeatherQuilldTab({ nodeId, handleResetToken, resetting, configRe
                                         command={joinYaml}
                                         copyLabel={t('admin.webNodes.quilld.copy_join_config')}
                                         onCopy={() => copyToClipboard(joinYaml, t)}
-                                        preClassName='scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent overflow-x-auto p-6 font-mono text-xs whitespace-pre text-zinc-300 max-h-[24rem]'
+                                        preClassName='scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent whitespace-pre-wrap break-words p-6 font-mono text-xs text-zinc-300 max-h-[24rem]'
                                     />
                                 </div>
                             )}
@@ -222,7 +222,7 @@ export function FeatherQuilldTab({ nodeId, handleResetToken, resetting, configRe
                             command={runtimeYaml}
                             copyLabel={t('admin.webNodes.quilld.copy_runtime_config')}
                             onCopy={() => copyToClipboard(runtimeYaml, t)}
-                            preClassName='scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent overflow-x-auto p-6 font-mono text-xs whitespace-pre text-zinc-300 max-h-[32rem]'
+                            preClassName='scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent whitespace-pre-wrap break-words p-6 font-mono text-xs text-zinc-300 max-h-[32rem]'
                         />
                     ) : (
                         <p className='text-muted-foreground text-sm'>{t('admin.webNodes.quilld.config_unavailable')}</p>
@@ -231,7 +231,7 @@ export function FeatherQuilldTab({ nodeId, handleResetToken, resetting, configRe
                     <div className='space-y-4 border-t border-[var(--fp-surface-border)] pt-6'>
                         <div className='flex items-center justify-between'>
                             <div>
-                                <h4 className='text-foreground text-sm font-bold'>
+                                <h4 className='text-foreground text-sm font-semibold'>
                                     {t('admin.webNodes.daemon.reset_key')}
                                 </h4>
                                 <p className='text-muted-foreground mt-1 text-xs'>

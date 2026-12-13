@@ -15,12 +15,13 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import * as React from 'react';
 import { useParams, useRouter, usePathname } from 'next/navigation';
 import axios, { AxiosError } from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
-import { Globe, Plus, Trash2, RefreshCw, AlertTriangle, Lock, Loader2 } from 'lucide-react';
+import { Globe, Plus, Trash2, RefreshCw, AlertTriangle } from 'lucide-react';
 
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { EmptyState } from '@/components/featherui/EmptyState';
@@ -132,26 +133,17 @@ export default function ServerSubdomainsPage() {
     }
 
     if (loading && subdomains.length === 0) {
-        return (
-            <div key={pathname} className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     if (!canManage) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-                <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                title={t('common.accessDenied')}
+                description={t('common.noPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => safeBack(router)}
+            />
         );
     }
 
@@ -175,7 +167,7 @@ export default function ServerSubdomainsPage() {
                                 disabled={loading}
                                 className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverSubdomains.createButton')}
                             </Button>
                         )}
@@ -187,7 +179,7 @@ export default function ServerSubdomainsPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('common.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('common.refresh')}</span>
                         </Button>
                     </div>
@@ -196,13 +188,13 @@ export default function ServerSubdomainsPage() {
             <WidgetRenderer widgets={getWidgets('server-subdomains', 'after-header')} />
 
             {limitReached && (
-                <div className='flex items-start gap-3 rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-4 py-3'>
-                    <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-yellow-600 dark:text-yellow-400' />
+                <div className='flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3'>
+                    <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
                     <div className='space-y-0.5 text-sm'>
-                        <p className='font-medium text-yellow-700 dark:text-yellow-300'>
+                        <p className='font-medium text-amber-700 dark:text-amber-300'>
                             {t('serverSubdomains.limitReached')}
                         </p>
-                        <p className='text-yellow-700/80 dark:text-yellow-300/80'>
+                        <p className='text-amber-700/80 dark:text-amber-300/80'>
                             {t('serverSubdomains.limitReachedDescription', {
                                 limit: String(overview?.max_allowed),
                             })}
@@ -236,7 +228,7 @@ export default function ServerSubdomainsPage() {
                         <ResourceCard
                             key={sub.uuid}
                             icon={Globe}
-                            iconWrapperClassName='bg-blue-500/10 border-blue-500/20 text-blue-500'
+                            iconWrapperClassName='bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
                             title={sub.subdomain + '.' + sub.domain}
                             description={
                                 <div className='flex flex-col gap-1'>

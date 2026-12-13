@@ -100,7 +100,7 @@ export function PickerSheet({
                                     placeholder={searchPlaceholder ?? t('common.search')}
                                     value={search}
                                     onChange={(e) => onSearchChange(e.target.value)}
-                                    className='pl-10'
+                                    className='pl-9'
                                 />
                             </div>
 

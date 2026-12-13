@@ -181,11 +181,11 @@ export default function OAuth2DeviceAuthorizePage() {
             <div className='mx-auto w-full max-w-2xl space-y-5'>
                 <div className='fp-surface rounded-lg border p-6 sm:p-8'>
                     <div className='flex items-start gap-4'>
-                        <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border'>
-                            <KeyRound className='h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border'>
+                            <KeyRound className='h-4 w-4' />
                         </div>
                         <div className='min-w-0 flex-1'>
-                            <h1 className='text-foreground text-xl font-bold sm:text-2xl'>
+                            <h1 className='text-foreground text-xl font-semibold sm:text-2xl'>
                                 {t('account.apiKeys.oauth2.deviceEnterTitle')}
                             </h1>
                             <p className='text-muted-foreground mt-1 text-sm leading-6'>
@@ -210,7 +210,7 @@ export default function OAuth2DeviceAuthorizePage() {
                             value={userCode}
                             onChange={(e) => setUserCode(formatUserCodeInput(e.target.value))}
                             placeholder='ABCD-EFGH'
-                            className='font-mono text-base tracking-wide'
+                            className='font-mono tracking-wide'
                             autoComplete='one-time-code'
                             inputMode='text'
                             spellCheck={false}

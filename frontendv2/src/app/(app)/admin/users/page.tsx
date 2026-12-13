@@ -231,9 +231,7 @@ function UserStatus({ user }: { user: ApiUser }) {
                 <StatusDot tone='success'>{t('admin.users.badges.active')}</StatusDot>
             )}
             {user.email_verified === false ? (
-                <span
-                    className={cn(PILL, 'border-yellow-500/25 bg-yellow-500/10 text-yellow-600 dark:text-yellow-400')}
-                >
+                <span className={cn(PILL, 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400')}>
                     {t('admin.users.badges.email_unverified')}
                 </span>
             ) : null}
@@ -253,7 +251,7 @@ function UserAuthBadges({ user }: { user: ApiUser }) {
         <div className='flex flex-wrap items-center gap-1.5'>
             <span className={cn(PILL, 'text-muted-foreground border-[var(--fp-surface-border)]')}>{source}</span>
             {user.two_fa_enabled === 'true' ? (
-                <span className={cn(PILL, 'border-blue-500/25 bg-blue-500/10 text-blue-500')}>
+                <span className={cn(PILL, 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400')}>
                     {t('admin.users.badges.2fa')}
                 </span>
             ) : null}
@@ -579,7 +577,7 @@ export default function UsersPage() {
                 <div className='grid w-full grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5'>
                     <Input
                         placeholder={t('admin.users.filters.ip_placeholder')}
-                        className='h-9 w-full rounded-md'
+                        className='h-9 w-full'
                         value={ipFilter}
                         onChange={(e) => patchFilters({ ipFilter: e.target.value })}
                     />
@@ -727,7 +725,7 @@ export default function UsersPage() {
                                         t('common.nA')
                                     )}
                                     {user.last_ip ? (
-                                        <div className='font-mono text-[11px] opacity-70'>
+                                        <div className='font-mono text-xs opacity-70'>
                                             <Sensitive>{user.last_ip}</Sensitive>
                                         </div>
                                     ) : null}

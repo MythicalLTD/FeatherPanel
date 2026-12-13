@@ -1121,7 +1121,7 @@ export default function CreateServerPage() {
                     ) : (
                         <div className='flex gap-3'>
                             <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
-                                <ArchiveRestore className='h-5 w-5' aria-hidden />
+                                <ArchiveRestore className='h-4 w-4' aria-hidden />
                             </div>
                             <div className='min-w-0 flex-1 space-y-2'>
                                 <p className='text-sm leading-snug font-semibold'>
@@ -1177,7 +1177,7 @@ export default function CreateServerPage() {
                     <div className='flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
                         <div className='flex min-w-0 flex-1 gap-3'>
                             <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
-                                <AlertTriangle className='h-5 w-5' aria-hidden />
+                                <AlertTriangle className='h-4 w-4' aria-hidden />
                             </div>
                             <div className='min-w-0 space-y-1'>
                                 <p className='text-sm leading-snug font-semibold'>
@@ -1201,13 +1201,13 @@ export default function CreateServerPage() {
                                 type='button'
                                 variant='ghost'
                                 size='icon'
-                                className='text-muted-foreground hover:text-foreground h-10 w-10 rounded-xl'
+                                className='text-muted-foreground hover:text-foreground h-9 w-9'
                                 title={t('admin.servers.form.infra_refresh_check')}
                                 onClick={() => void refreshInfrastructureCheck()}
                             >
                                 <RefreshCw className='h-4 w-4' />
                             </Button>
-                            <Button asChild className='h-10 min-w-34 rounded-xl px-5'>
+                            <Button asChild className='min-w-34 px-5'>
                                 <Link
                                     href={infraGate.gameLocations === 0 ? '/admin/locations' : '/admin/nodes/create'}
                                     className='inline-flex items-center justify-center gap-2'
@@ -1235,7 +1235,7 @@ export default function CreateServerPage() {
             </div>
 
             {autoFilledOnStep.length > 0 ? (
-                <div className='border-primary/30 bg-primary/5 mb-6 flex items-start gap-3 rounded-xl border p-4 text-sm'>
+                <div className='border-primary/30 bg-primary/5 mb-6 flex items-start gap-3 rounded-lg border p-4 text-sm'>
                     <Sparkles className='text-primary mt-0.5 h-4 w-4 shrink-0' aria-hidden />
                     <p>
                         {t('admin.servers.form.wizard.autofill.note', {
@@ -1303,7 +1303,7 @@ export default function CreateServerPage() {
                 {currentStep === 6 && <Step6Review {...stepProps} />}
             </div>
 
-            <div className='bg-card border-border mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 sm:p-6'>
+            <div className='fp-surface mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 sm:p-6'>
                 <Button variant='outline' onClick={handlePrevious} disabled={currentStep === 1} className='gap-2'>
                     <ChevronLeft className='h-4 w-4' />
                     {t('admin.servers.form.wizard.previous')}
@@ -1506,7 +1506,7 @@ function SelectionSheet<T extends { id: number | string }>({
                             placeholder={t('common.search')}
                             value={search}
                             onChange={(e) => onSearchChange(e.target.value)}
-                            className='pl-10'
+                            className='pl-9'
                         />
                     </div>
 
@@ -1526,7 +1526,7 @@ function SelectionSheet<T extends { id: number | string }>({
                                 <button
                                     key={item.id}
                                     onClick={() => onSelect(item)}
-                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full cursor-pointer rounded-xl border p-3 text-left transition-all'
+                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full cursor-pointer rounded-lg border p-3 text-left transition-all'
                                 >
                                     {renderItem(item)}
                                 </button>

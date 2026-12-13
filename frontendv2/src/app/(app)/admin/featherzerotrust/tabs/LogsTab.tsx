@@ -324,7 +324,7 @@ const LogsTab = () => {
                                                                 {log.server_name ||
                                                                     t('admin.featherzerotrust.logs.unknownServer')}
                                                             </div>
-                                                            <div className='text-muted-foreground truncate font-mono text-[10px]'>
+                                                            <div className='text-muted-foreground truncate font-mono text-xs'>
                                                                 {log.server_uuid}
                                                             </div>
                                                         </div>
@@ -332,14 +332,14 @@ const LogsTab = () => {
                                                             variant={
                                                                 log.status === 'completed' ? 'secondary' : 'destructive'
                                                             }
-                                                            className='shrink-0 text-[10px]'
+                                                            className='shrink-0 text-xs'
                                                         >
                                                             {log.status.toUpperCase()}
                                                         </Badge>
                                                     </div>
                                                     <div className='border-border mt-3 grid grid-cols-3 gap-2 border-t pt-3'>
                                                         <div>
-                                                            <div className='text-muted-foreground text-[10px]'>
+                                                            <div className='text-muted-foreground text-xs'>
                                                                 {t(
                                                                     'ui.admin.featherzerotrust.tabs.logsTab.filesScanned',
                                                                 )}
@@ -349,7 +349,7 @@ const LogsTab = () => {
                                                             </div>
                                                         </div>
                                                         <div>
-                                                            <div className='text-muted-foreground text-[10px]'>
+                                                            <div className='text-muted-foreground text-xs'>
                                                                 {t('ui.admin.featherzerotrust.tabs.logsTab.detections')}
                                                             </div>
                                                             <div
@@ -362,7 +362,7 @@ const LogsTab = () => {
                                                             </div>
                                                         </div>
                                                         <div>
-                                                            <div className='text-muted-foreground text-[10px]'>
+                                                            <div className='text-muted-foreground text-xs'>
                                                                 {t('ui.admin.featherzerotrust.tabs.logsTab.duration')}
                                                             </div>
                                                             <div className='text-xs font-medium'>

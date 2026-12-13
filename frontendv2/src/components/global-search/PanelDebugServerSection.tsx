@@ -97,7 +97,7 @@ function Card({
     return (
         <section
             style={delay ? { animationDelay: `${delay}ms` } : undefined}
-            className={cn('border-border/60 bg-card rounded-xl border p-4 duration-500', className)}
+            className={cn('fp-surface rounded-lg border p-4 duration-500', className)}
         >
             <div className='mb-3 flex items-center gap-2'>
                 <span className='fp-icon-tile flex h-7 w-7 items-center justify-center rounded-lg'>
@@ -234,7 +234,7 @@ export function PanelDebugServerSection({ enabled }: { enabled: boolean }) {
             {loading && !runtime && !health ? (
                 <div className='grid gap-3 sm:grid-cols-2'>
                     {[0, 1, 2, 3].map((i) => (
-                        <div key={i} className='bg-muted/40 h-32 animate-pulse rounded-xl' />
+                        <div key={i} className='bg-muted/40 h-32 animate-pulse rounded-lg' />
                     ))}
                 </div>
             ) : (
@@ -244,12 +244,12 @@ export function PanelDebugServerSection({ enabled }: { enabled: boolean }) {
                             {connectivity.map(([name, status, detail]) => (
                                 <li
                                     key={name}
-                                    className='bg-muted/20 flex items-center gap-2.5 rounded-lg border px-3 py-2'
+                                    className='fp-surface-inset flex items-center gap-2.5 rounded-lg border px-3 py-2'
                                 >
                                     <StatusDot status={status} />
                                     <div className='min-w-0'>
                                         <p className='text-xs font-medium'>{name}</p>
-                                        <p className='text-muted-foreground truncate text-[11px]'>
+                                        <p className='text-muted-foreground truncate text-xs'>
                                             {detail || fmt(status)}
                                         </p>
                                     </div>
@@ -306,16 +306,16 @@ export function PanelDebugServerSection({ enabled }: { enabled: boolean }) {
                         {runtime?.nodes?.length ? (
                             <ul className='space-y-2'>
                                 {runtime.nodes.map((node) => (
-                                    <li key={node.id} className='bg-muted/20 rounded-lg border px-3 py-2'>
+                                    <li key={node.id} className='fp-surface-inset rounded-lg border px-3 py-2'>
                                         <div className='flex items-center justify-between gap-2'>
                                             <p className='text-xs font-medium'>
                                                 {node.name} <span className='text-muted-foreground'>#{node.id}</span>
                                             </p>
-                                            <span className='bg-primary/10 text-primary rounded-md px-2 py-0.5 font-mono text-[10px]'>
+                                            <span className='bg-primary/10 text-primary rounded-md px-2 py-0.5 font-mono text-xs'>
                                                 {node.daemon_type}
                                             </span>
                                         </div>
-                                        <p className='text-muted-foreground mt-1 flex flex-wrap gap-1 font-mono text-[10px]'>
+                                        <p className='text-muted-foreground mt-1 flex flex-wrap gap-1 font-mono text-xs'>
                                             {node.features.map((f) => (
                                                 <span key={f} className='bg-background rounded border px-1.5 py-0.5'>
                                                     {f}

@@ -94,7 +94,7 @@ const EMPTY_FORM: IsoForm = {
     visible: true,
     sort_order: 0,
 };
-const selectClass = 'border-input bg-muted/30 h-10 w-full rounded-xl border px-3 text-sm';
+const selectClass = 'fp-surface-inset border-input h-10 w-full rounded-lg border px-3 text-sm';
 
 export default function AdminVdsIsosPage() {
     const { t } = useTranslation();
@@ -275,7 +275,7 @@ export default function AdminVdsIsosPage() {
                     >
                         {t(`admin.vdsIsos.tabs.${k}`)}
                         {k === 'user' && pending > 0 && (
-                            <span className='rounded-full bg-amber-500 px-1.5 text-[11px] text-white'>{pending}</span>
+                            <span className='rounded-full bg-amber-500 px-1.5 text-xs text-white'>{pending}</span>
                         )}
                     </button>
                 ))}
@@ -327,7 +327,7 @@ export default function AdminVdsIsosPage() {
                         (scan.length === 0 ? (
                             <p className='text-muted-foreground text-sm'>{t('admin.vdsIsos.scan_empty')}</p>
                         ) : (
-                            <div className='grid gap-2 sm:grid-cols-2'>
+                            <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
                                 {scan
                                     .filter((f) => !f.user_file)
                                     .map((f) => (

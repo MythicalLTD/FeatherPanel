@@ -89,7 +89,7 @@ export function CollabPresenceBar({
                                     key={p.user}
                                     title={p.name}
                                     className={cn(
-                                        'border-background flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 text-[10px] font-semibold text-white',
+                                        'border-background flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border-2 text-[11px] font-semibold text-white',
                                     )}
                                     style={{ backgroundColor: collabColorFor(p.user).color }}
                                 >
@@ -102,7 +102,7 @@ export function CollabPresenceBar({
                                 </span>
                             ))}
                             {extra > 0 && (
-                                <span className='border-background bg-muted flex h-6 w-6 items-center justify-center rounded-full border-2 text-[10px] font-semibold'>
+                                <span className='border-background bg-muted flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold'>
                                     +{extra}
                                 </span>
                             )}

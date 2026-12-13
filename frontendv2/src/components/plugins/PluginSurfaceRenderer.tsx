@@ -244,7 +244,7 @@ function BlockView({
         <div
             data-testid={`plugin-builder-surface-block-${block.type}`}
             className={cn(
-                onSelect && 'cursor-pointer rounded-xl',
+                onSelect && 'cursor-pointer rounded-lg',
                 selected && onSelect && 'ring-primary/40 ring-offset-background ring-2 ring-offset-2',
             )}
             onClick={(event) => {
@@ -341,7 +341,7 @@ function BlockView({
                 <Card>
                     <CardContent className='pt-6'>
                         <div className='text-muted-foreground text-xs font-medium'>{str(p.label)}</div>
-                        <div className='mt-1 text-3xl font-semibold'>
+                        <div className='mt-1 text-2xl font-semibold tabular-nums'>
                             {state?.loading
                                 ? t('plugins.surface.loading')
                                 : asText(readPath(state?.data, str(p.field)) ?? p.value)}
@@ -368,7 +368,7 @@ function BlockView({
             const columns = (Array.isArray(p.columns) ? p.columns : []) as { key: string; label: string }[];
             const rows = asRecords(state?.data, str(p.field));
             return wrap(
-                <div className='overflow-hidden rounded-xl border'>
+                <div className='overflow-hidden rounded-lg border'>
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -496,7 +496,7 @@ function BlockView({
                           title={str(p.title) || t('plugins.surface.embed')}
                           src={str(p.url)}
                           height={Number(p.height ?? 320)}
-                          className='w-full rounded-xl border'
+                          className='w-full rounded-lg border'
                           loading='lazy'
                           referrerPolicy='no-referrer'
                           sandbox='allow-scripts allow-same-origin allow-popups allow-forms'
@@ -513,13 +513,13 @@ function BlockView({
                           alt={str(p.alt)}
                           style={{ maxHeight: Number(p.height ?? 180) }}
                           className={cn(
-                              'w-full rounded-xl border object-contain',
+                              'w-full rounded-lg border object-contain',
                               str(p.fit) === 'cover' && 'object-cover',
                           )}
                       />,
                   )
                 : wrap(
-                      <div className='text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm'>
+                      <div className='text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm'>
                           {str(p.alt) || t('plugins.surface.image_empty')}
                       </div>,
                   );
@@ -562,7 +562,7 @@ function BlockView({
             );
         case 'toggle':
             return wrap(
-                <div className='flex items-center justify-between gap-4 rounded-xl border px-4 py-3'>
+                <div className='flex items-center justify-between gap-4 rounded-lg border px-4 py-3'>
                     <div>
                         <div className='text-sm font-medium'>{str(p.label)}</div>
                         {str(p.description) && <p className='text-muted-foreground text-xs'>{str(p.description)}</p>}

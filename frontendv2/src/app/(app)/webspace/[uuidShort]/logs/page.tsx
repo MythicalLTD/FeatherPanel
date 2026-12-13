@@ -384,7 +384,7 @@ export default function WebSpaceLogsPage() {
 
                 <div className='fp-surface rounded-lg border'>
                     <div className='border-border/50 flex items-center justify-between border-b px-4 py-2'>
-                        <p className='text-muted-foreground text-xs font-medium uppercase'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {tabs.find((x) => x.id === tab)?.label}
                         </p>
                         <Button

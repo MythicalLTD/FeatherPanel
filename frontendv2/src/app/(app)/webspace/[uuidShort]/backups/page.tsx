@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
@@ -290,7 +291,7 @@ export default function WebSpaceBackupsPage() {
                             )}
                             {canCreate && backups.length > 0 && (
                                 <Button onClick={() => void createBackup()} disabled={busy === 'create'}>
-                                    <Plus className='mr-2 h-5 w-5' />
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.backups.create')}
                                 </Button>
                             )}
@@ -305,10 +306,7 @@ export default function WebSpaceBackupsPage() {
                     </p>
                 )}
                 {loading || permissionsLoading ? (
-                    <div className='flex flex-col items-center justify-center py-24'>
-                        <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                        <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-                    </div>
+                    <PageLoading />
                 ) : backups.length === 0 ? (
                     <EmptyState
                         title={t('webSpaces.backups.empty')}
@@ -379,17 +377,17 @@ export default function WebSpaceBackupsPage() {
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent
                                                 align='end'
-                                                className='bg-card/90 border-border/40 w-56 rounded-xl p-2'
+                                                className='bg-card/90 border-border/40 w-56 rounded-lg p-2'
                                             >
                                                 {canDownload &&
                                                     (!b.status || ['completed', 'successful'].includes(b.status)) && (
                                                         <DropdownMenuItem
                                                             onClick={() => download(b.uuid)}
                                                             disabled={busy === b.uuid}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                            className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                         >
                                                             <Download className='h-4 w-4 text-emerald-500' />
-                                                            <span className='font-bold'>
+                                                            <span className='font-semibold'>
                                                                 {t('webSpaces.backups.download')}
                                                             </span>
                                                         </DropdownMenuItem>
@@ -399,10 +397,10 @@ export default function WebSpaceBackupsPage() {
                                                         <DropdownMenuItem
                                                             onClick={() => void restore(b.uuid)}
                                                             disabled={busy === b.uuid}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                            className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                         >
                                                             <RotateCcw className='h-4 w-4 text-sky-500' />
-                                                            <span className='font-bold'>
+                                                            <span className='font-semibold'>
                                                                 {t('webSpaces.backups.restore')}
                                                             </span>
                                                         </DropdownMenuItem>
@@ -411,10 +409,10 @@ export default function WebSpaceBackupsPage() {
                                                     <DropdownMenuItem
                                                         onClick={() => void openSelective(b.uuid)}
                                                         disabled={busy === b.uuid}
-                                                        className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                        className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                     >
                                                         <FolderOpen className='h-4 w-4 text-sky-500' />
-                                                        <span className='font-bold'>
+                                                        <span className='font-semibold'>
                                                             {t('webSpaces.backups.restoreSelected')}
                                                         </span>
                                                     </DropdownMenuItem>
@@ -425,10 +423,10 @@ export default function WebSpaceBackupsPage() {
                                                         <DropdownMenuItem
                                                             onClick={() => void remove(b.uuid)}
                                                             disabled={busy === b.uuid}
-                                                            className='text-destructive focus:text-destructive focus:bg-destructive/10 flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                            className='text-destructive focus:text-destructive focus:bg-destructive/10 flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                         >
                                                             <Trash2 className='h-4 w-4' />
-                                                            <span className='font-bold'>{t('common.delete')}</span>
+                                                            <span className='font-semibold'>{t('common.delete')}</span>
                                                         </DropdownMenuItem>
                                                     </>
                                                 )}

@@ -72,9 +72,9 @@ interface AllocationFirewallCardProps {
 type Tone = 'ok' | 'warn' | 'muted' | 'error';
 
 const toneClass: Record<Tone, string> = {
-    ok: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-    warn: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-    error: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+    ok: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
+    warn: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
+    error: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
     muted: 'border-[var(--fp-surface-border)] bg-muted/40 text-muted-foreground',
 };
 
@@ -193,7 +193,7 @@ export function AllocationFirewallCard({ nodeId, form, setForm }: AllocationFire
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                     <div className='flex items-start justify-between gap-4 rounded-lg border border-[var(--fp-surface-border)] p-4'>
                         <div className='space-y-1'>
-                            <Label htmlFor='allocation-firewall-enabled' className='text-sm font-semibold'>
+                            <Label htmlFor='allocation-firewall-enabled' className='text-sm font-medium'>
                                 {t('admin.node.allocation_firewall.enabled')}
                             </Label>
                             <p className='text-muted-foreground text-xs'>
@@ -212,7 +212,7 @@ export function AllocationFirewallCard({ nodeId, form, setForm }: AllocationFire
                         />
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.allocation_firewall.backend')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.allocation_firewall.backend')}</Label>
                         <Select
                             value={form.allocation_firewall_backend}
                             onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -222,7 +222,7 @@ export function AllocationFirewallCard({ nodeId, form, setForm }: AllocationFire
                             <option value='auto'>{t('admin.node.allocation_firewall.backend_auto')}</option>
                             <option value='iptables'>{t('admin.node.allocation_firewall.backend_iptables')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs'>
+                        <p className='text-muted-foreground text-xs'>
                             {t('admin.node.allocation_firewall.backend_help')}
                         </p>
                     </div>

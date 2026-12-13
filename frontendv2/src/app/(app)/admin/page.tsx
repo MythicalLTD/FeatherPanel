@@ -236,7 +236,7 @@ export default function AdminDashboardPage() {
                         variant='secondary'
                         onClick={refresh}
                         loading={loading}
-                        className='rounded-lg font-medium'
+                        className='font-medium'
                     >
                         {t('common.retry')}
                     </Button>

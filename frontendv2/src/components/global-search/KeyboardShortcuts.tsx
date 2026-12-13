@@ -117,7 +117,7 @@ export default function KeyboardShortcuts() {
                 {keys.map((key) => (
                     <kbd
                         key={key}
-                        className='border-border/60 bg-muted/40 text-muted-foreground min-w-6 rounded-md border px-1.5 py-0.5 text-center font-mono text-[11px]'
+                        className='border-border/60 bg-muted/40 text-muted-foreground min-w-6 rounded-md border px-1.5 py-0.5 text-center font-mono text-xs'
                     >
                         {key}
                     </kbd>

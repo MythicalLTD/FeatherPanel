@@ -144,7 +144,7 @@ function WebSpaceFileEditorInner({
                 <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-lg border p-1'>
                     <div className='relative z-10 flex flex-col items-center gap-6'>
                         <Loader2 className='text-primary h-10 w-10 animate-spin' />
-                        <p className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('files.editor.loading_description')}
                         </p>
                     </div>
@@ -171,7 +171,7 @@ function WebSpaceFileEditorInner({
                 <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-lg border p-1'>
                     <div className='relative z-10 flex flex-col items-center gap-6'>
                         <Loader2 className='text-primary h-10 w-10 animate-spin' />
-                        <p className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('files.editor.loading_description')}
                         </p>
                     </div>
@@ -216,7 +216,7 @@ function WebSpaceFileEditorInner({
                             </span>
                         </Button>
                         {!canEdit && (
-                            <div className='text-foreground flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/[0.04] px-3 py-1 text-xs font-medium [&_svg]:text-yellow-500'>
+                            <div className='text-foreground flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.04] px-3 py-1 text-xs font-medium [&_svg]:text-amber-500'>
                                 <Lock className='h-3 w-3' />
                                 {t('files.editor.read_only')}
                             </div>
@@ -246,7 +246,7 @@ function WebSpaceFileEditorInner({
                                 <Save className='mr-2 h-4 w-4' />
                             )}
                             {t('files.editor.save_changes')}
-                            <kbd className='ml-2 hidden rounded border border-current/25 px-1 font-mono text-[10px] leading-4 opacity-75 sm:inline'>
+                            <kbd className='ml-2 hidden rounded border border-current/25 px-1 font-mono text-xs leading-4 opacity-75 sm:inline'>
                                 {getSaveShortcutLabel()}
                             </kbd>
                         </Button>

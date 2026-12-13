@@ -110,7 +110,7 @@ export function WebSpaceInfoCards({
             <div className='fp-surface rounded-lg border p-4'>
                 <h3 className='text-muted-foreground mb-3 flex items-center gap-2 text-sm font-medium'>
                     <Globe className='h-4 w-4' />
-                    {t('servers.console.info_cards.network_title')}
+                    {t('webSpaces.overview.domainsSsl')}
                 </h3>
                 <div className='space-y-4'>
                     <div>
@@ -192,7 +192,7 @@ export function WebSpaceInfoCards({
                                     className='h-1.5'
                                     indicatorClassName={getProgressColor(memPct)}
                                 />
-                                <p className='text-muted-foreground mt-1 text-right text-[10px]'>
+                                <p className='text-muted-foreground mt-1 text-right text-xs'>
                                     {t('servers.console.info_cards.limit', { limit: formatFileSize(memLimit) })}
                                 </p>
                             </>
@@ -216,7 +216,7 @@ export function WebSpaceInfoCards({
                                     className='h-1.5'
                                     indicatorClassName={getProgressColor(diskPct)}
                                 />
-                                <p className='text-muted-foreground mt-1 text-right text-[10px]'>
+                                <p className='text-muted-foreground mt-1 text-right text-xs'>
                                     {t('servers.console.info_cards.limit', { limit: formatFileSize(diskLimit) })}
                                 </p>
                             </>
@@ -254,7 +254,7 @@ export function WebSpaceInfoCards({
                                         )}
                                     />
                                     {util.bandwidth_over_quota && (
-                                        <p className='text-destructive mt-1 text-right text-[10px]'>
+                                        <p className='text-destructive mt-1 text-right text-xs'>
                                             {t('webSpaces.overview.bandwidthOverQuota')}
                                         </p>
                                     )}

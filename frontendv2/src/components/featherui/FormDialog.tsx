@@ -82,11 +82,11 @@ export function FormDialog({
                 <div className='flex items-start gap-3 sm:px-6 sm:pt-5'>
                     {Icon && (
                         <span className='fp-icon-tile mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
-                            <Icon className='h-4.5 w-4.5' aria-hidden />
+                            <Icon className='h-4 w-4' aria-hidden />
                         </span>
                     )}
                     <div className='min-w-0'>
-                        <DialogTitle className='text-base'>{title}</DialogTitle>
+                        <DialogTitle>{title}</DialogTitle>
                         {description && <DialogDescription className='mt-1'>{description}</DialogDescription>}
                     </div>
                 </div>

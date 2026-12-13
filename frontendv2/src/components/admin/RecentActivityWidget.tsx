@@ -91,7 +91,7 @@ export function RecentActivityWidget() {
                 state !== 'forbidden' ? (
                     <div className='flex items-center gap-2'>
                         {liveStatus === 'open' && (
-                            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'>
+                            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400'>
                                 <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' aria-hidden />
                                 {t('admin.activity.live')}
                             </span>
@@ -113,7 +113,7 @@ export function RecentActivityWidget() {
                     <div className='bg-muted/30 text-muted-foreground flex h-10 w-10 items-center justify-center rounded-lg'>
                         <Lock className='h-5 w-5' />
                     </div>
-                    <p className='text-sm font-bold'>{t('admin.activity.no_permission_title')}</p>
+                    <p className='text-sm font-semibold'>{t('admin.activity.no_permission_title')}</p>
                     <p className='text-muted-foreground max-w-xs text-xs font-medium'>
                         {t('admin.activity.no_permission_desc')}
                     </p>
@@ -125,7 +125,7 @@ export function RecentActivityWidget() {
                     <div className='bg-muted/30 text-muted-foreground flex h-10 w-10 items-center justify-center rounded-lg'>
                         <User className='h-5 w-5' />
                     </div>
-                    <p className='text-sm font-bold'>
+                    <p className='text-sm font-semibold'>
                         {state === 'error' ? t('admin.activity.error_title') : t('admin.activity.empty_title')}
                     </p>
                     <p className='text-muted-foreground max-w-xs text-xs font-medium'>

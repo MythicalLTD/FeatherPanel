@@ -352,15 +352,15 @@ export default function MythicTranslationsPage() {
                 <div className='fp-surface flex flex-wrap items-center gap-4 rounded-lg border px-4 py-3'>
                     {projectInfo.iconUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={projectInfo.iconUrl} alt='' className='h-10 w-10 rounded-xl object-cover' />
+                        <img src={projectInfo.iconUrl} alt='' className='h-10 w-10 rounded-lg object-cover' />
                     ) : (
-                        <div className='bg-muted flex h-10 w-10 items-center justify-center rounded-xl'>
+                        <div className='bg-muted flex h-10 w-10 items-center justify-center rounded-lg'>
                             <Languages className='text-muted-foreground h-5 w-5' />
                         </div>
                     )}
                     <div className='min-w-0 flex-1'>
                         <p className='truncate text-sm font-medium'>{projectInfo.name || project}</p>
-                        <p className='text-muted-foreground truncate font-mono text-[11px]'>{project}</p>
+                        <p className='text-muted-foreground truncate font-mono text-xs'>{project}</p>
                     </div>
                     <Button
                         size='sm'
@@ -390,7 +390,7 @@ export default function MythicTranslationsPage() {
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder={t('admin.feathercloud.translations.search_placeholder')}
                         variant='surface'
-                        className='h-11 pl-9'
+                        className='pl-9'
                     />
                 </div>
                 <div className='flex flex-wrap gap-2'>
@@ -488,16 +488,16 @@ export default function MythicTranslationsPage() {
                                         />
                                         <div className='min-w-0 flex-1'>
                                             <h3 className='truncate text-sm font-semibold'>{name}</h3>
-                                            <p className='text-muted-foreground font-mono text-[11px]'>{code}</p>
+                                            <p className='text-muted-foreground font-mono text-xs'>{code}</p>
                                         </div>
                                         <div className='flex shrink-0 flex-col items-end gap-1'>
                                             {installed ? (
-                                                <span className='bg-primary/10 text-primary rounded-md px-1.5 py-0.5 text-[10px] font-medium'>
+                                                <span className='bg-primary/10 text-primary rounded-md px-1.5 py-0.5 text-xs font-medium'>
                                                     {t('admin.feathercloud.translations.labels.installed')}
                                                 </span>
                                             ) : null}
                                             {row.isBaseLanguage ? (
-                                                <span className='rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'>
+                                                <span className='rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
                                                     {t('admin.feathercloud.translations.labels.base')}
                                                 </span>
                                             ) : null}
@@ -505,7 +505,7 @@ export default function MythicTranslationsPage() {
                                     </div>
 
                                     <div>
-                                        <div className='mb-1 flex items-center justify-between text-[11px]'>
+                                        <div className='mb-1 flex items-center justify-between text-xs'>
                                             <span className='text-muted-foreground'>
                                                 {t('admin.feathercloud.translations.labels.completion')}
                                             </span>
@@ -526,7 +526,7 @@ export default function MythicTranslationsPage() {
                                         </div>
                                     </div>
 
-                                    <div className='text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-[11px]'>
+                                    <div className='text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs'>
                                         {total > 0 ? (
                                             <span>
                                                 {t('admin.feathercloud.translations.labels.keys', {
@@ -542,7 +542,7 @@ export default function MythicTranslationsPage() {
                                     </div>
 
                                     {row.lastContributor?.name || contributors.length > 0 ? (
-                                        <div className='text-muted-foreground flex items-center gap-2 text-[11px]'>
+                                        <div className='text-muted-foreground flex items-center gap-2 text-xs'>
                                             {row.lastContributor?.profilePhotoUrl ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img

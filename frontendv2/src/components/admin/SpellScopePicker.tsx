@@ -66,7 +66,7 @@ export function SpellScopePicker({ id, label, description, options, value, onCha
                 </span>
             </div>
             <p className='text-muted-foreground text-xs'>{description}</p>
-            <div className='border-border/60 bg-background/40 rounded-xl border'>
+            <div className='border-border/60 bg-background/40 rounded-lg border'>
                 <div className='border-border/60 flex items-center gap-2 border-b px-3 py-2'>
                     <Search className='text-muted-foreground h-4 w-4' />
                     <input

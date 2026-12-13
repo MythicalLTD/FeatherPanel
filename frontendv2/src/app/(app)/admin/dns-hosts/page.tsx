@@ -266,7 +266,7 @@ export default function AdminDnsHostsPage() {
                                 layout='stacked'
                                 description={
                                     zones || delegation ? (
-                                        <div className='bg-muted/30 space-y-2 rounded-xl p-3 text-xs'>
+                                        <div className='bg-muted/30 space-y-2 rounded-lg p-3 text-xs'>
                                             {zones ? (
                                                 <p className='text-muted-foreground'>
                                                     {t('admin.dnsHosts.discoveredZones', {

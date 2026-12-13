@@ -104,7 +104,7 @@ export function SubdomainCreateDialog({
             ) : (
                 <>
                     {limitReached && (
-                        <p className='text-foreground rounded-lg border border-yellow-500/30 bg-yellow-500/[0.04] px-3 py-2 text-sm [&_svg]:text-yellow-500'>
+                        <p className='text-foreground rounded-lg border border-amber-500/30 bg-amber-500/[0.04] px-3 py-2 text-sm [&_svg]:text-amber-500'>
                             {t('serverSubdomains.limitReachedDescription', {
                                 limit: String(overview?.max_allowed),
                             })}

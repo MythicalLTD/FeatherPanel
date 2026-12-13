@@ -103,7 +103,7 @@ function Delta({ current, previous }: { current: number; previous: number }) {
     const change = percentChange(current, previous);
     if (change === null) {
         return (
-            <span className='bg-primary/12 text-primary inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold'>
+            <span className='bg-primary/12 text-primary inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold'>
                 <ArrowUpRight className='h-3 w-3' />
                 {t('admin.analytics.overview.delta_new')}
             </span>
@@ -231,7 +231,7 @@ function ChartTooltip({
 }) {
     if (!active || !payload || payload.length === 0) return null;
     return (
-        <div className='bg-popover/95 text-popover-foreground min-w-36 rounded-lg border px-3 py-2 text-xs shadow-lg backdrop-blur'>
+        <div className='bg-popover text-popover-foreground min-w-36 rounded-lg border px-3 py-2 text-xs shadow-lg'>
             <div className='text-muted-foreground mb-1.5 font-medium'>
                 {formatBucketLabel(String(label ?? ''), bucket, true)}
             </div>
@@ -553,7 +553,7 @@ function NodeRow({ node }: { node: KpiNode }) {
                     <span className='truncate text-sm font-medium'>{node.name}</span>
                     <ModuleBadge module={node.type} />
                     {node.overcommitted && (
-                        <span className='inline-flex items-center gap-1 rounded-full bg-rose-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400'>
+                        <span className='inline-flex items-center gap-1 rounded-full bg-rose-500/12 px-1.5 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-400'>
                             <TriangleAlert className='h-3 w-3' />
                             {t('admin.analytics.overview.capacity.overcommitted')}
                         </span>
@@ -668,7 +668,7 @@ export function TopConsumers({ data }: { data: KpiOverview }) {
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={r.avatar} alt='' className='h-7 w-7 shrink-0 rounded-full object-cover' />
                                 ) : (
-                                    <span className='bg-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold uppercase'>
+                                    <span className='bg-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold'>
                                         {r.username.slice(0, 1)}
                                     </span>
                                 )}
@@ -686,7 +686,7 @@ export function TopConsumers({ data }: { data: KpiOverview }) {
                                                 style={{ width: `${(r.memory / max) * 100}%` }}
                                             />
                                         </span>
-                                        <span className='text-muted-foreground flex shrink-0 gap-1.5 text-[11px] tabular-nums'>
+                                        <span className='text-muted-foreground flex shrink-0 gap-1.5 text-xs tabular-nums'>
                                             {data.game && r.servers > 0 && <span>{`${r.servers} GAME`}</span>}
                                             {data.web && r.webspaces > 0 && <span>{`${r.webspaces} WEB`}</span>}
                                             {data.vds && r.vds > 0 && <span>{`${r.vds} VDS`}</span>}

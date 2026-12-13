@@ -86,9 +86,9 @@ const TYPE_ICONS = {
 } as const;
 
 const SEVERITY_TONE = {
-    critical: 'text-red-500 bg-red-500/10 border-red-500/20',
-    warning: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
-    info: 'text-sky-500 bg-sky-500/10 border-sky-500/20',
+    critical: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
+    warning: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
+    info: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
 } as const;
 
 function AlertRow({
@@ -108,7 +108,7 @@ function AlertRow({
             <div className='flex min-w-0 flex-1 items-start gap-3'>
                 <span
                     className={cn(
-                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
                         SEVERITY_TONE[alert.severity] ?? SEVERITY_TONE.info,
                     )}
                 >
@@ -384,7 +384,7 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
                             value={settings.webhook_url}
                             onChange={(e) => update('webhook_url', e.target.value)}
                             disabled={!canEdit}
-                            className='h-10 font-mono text-sm'
+                            className='font-mono text-sm'
                         />
                         <Input
                             type='password'
@@ -398,7 +398,7 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
                             value={secret}
                             onChange={(e) => setSecret(e.target.value)}
                             disabled={!canEdit}
-                            className='h-10 font-mono text-sm'
+                            className='font-mono text-sm'
                         />
                         <p className='text-muted-foreground text-xs'>{t('adminNodeAlerts.settings.signatureHint')}</p>
                         {settings.webhook_secret_set && canEdit && (
@@ -417,10 +417,10 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
                             className={cn(
                                 'rounded-md border px-2 py-1',
                                 result === 'sent'
-                                    ? 'border-green-500/20 bg-green-500/10 text-green-600 dark:text-green-400'
+                                    ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                     : result === 'skipped'
                                       ? 'text-muted-foreground'
-                                      : 'border-red-500/20 bg-red-500/10 text-red-500',
+                                      : 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
                             )}
                         >
                             {t(`adminNodeAlerts.settings.channelNames.${channel}`)}:{' '}
@@ -496,7 +496,6 @@ function HistoryTab({ refreshKey }: { refreshKey: number }) {
                         setSearch(e.target.value);
                         setPage(1);
                     }}
-                    className='h-10'
                 />
                 <Select
                     value={type}
@@ -504,7 +503,7 @@ function HistoryTab({ refreshKey }: { refreshKey: number }) {
                         setType(e.target.value);
                         setPage(1);
                     }}
-                    className='rounded-xl'
+                    className='rounded-lg'
                     aria-label={t('adminNodeAlerts.history.type')}
                 >
                     <option value=''>{t('adminNodeAlerts.history.allTypes')}</option>
@@ -520,7 +519,7 @@ function HistoryTab({ refreshKey }: { refreshKey: number }) {
                         setStatus(e.target.value);
                         setPage(1);
                     }}
-                    className='rounded-xl'
+                    className='rounded-lg'
                     aria-label={t('adminNodeAlerts.history.status')}
                 >
                     <option value=''>{t('adminNodeAlerts.history.allStatuses')}</option>
@@ -671,7 +670,7 @@ export function NodeAlertsPanel({
         <section className='fp-surface rounded-lg border p-4 sm:p-5'>
             <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='flex items-start gap-3'>
-                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                         <BellRing className='h-4 w-4' />
                     </div>
                     <div>
@@ -697,7 +696,7 @@ export function NodeAlertsPanel({
                     <TabsTrigger value='open'>
                         {t('adminNodeAlerts.tabs.open')}
                         {openAlerts.length > 0 && (
-                            <span className='ml-1.5 rounded-full bg-red-500/15 px-1.5 text-xs text-red-500'>
+                            <span className='ml-1.5 rounded-full bg-red-500/10 px-1.5 text-xs text-red-700 dark:text-red-400'>
                                 {openAlerts.length}
                             </span>
                         )}
@@ -710,8 +709,8 @@ export function NodeAlertsPanel({
                 </TabsList>
                 <TabsContent value='open'>
                     {openAlerts.length === 0 ? (
-                        <div className='flex items-center gap-3 rounded-xl border border-green-500/20 bg-green-500/5 p-4 text-sm'>
-                            <CheckCircle2 className='h-5 w-5 shrink-0 text-green-500' />
+                        <div className='flex items-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm'>
+                            <CheckCircle2 className='h-5 w-5 shrink-0 text-emerald-500' />
                             {t('adminNodeAlerts.allClear')}
                         </div>
                     ) : (

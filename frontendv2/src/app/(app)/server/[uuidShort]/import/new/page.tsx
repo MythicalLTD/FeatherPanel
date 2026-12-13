@@ -221,14 +221,14 @@ export default function CreateServerImportPage() {
                     <div className='grid grid-cols-1 gap-8 md:grid-cols-2'>
                         <FormSection>
                             <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-                                <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                                    <Globe className='text-primary h-5 w-5' />
+                                <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                    <Globe className='h-4 w-4' />
                                 </div>
                                 <div className='space-y-0.5'>
                                     <h2 className='text-xl font-semibold tracking-tight'>
                                         {t('serverImport.connection')}
                                     </h2>
-                                    <p className='text-muted-foreground text-xs font-bold opacity-50'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         {t('serverImport.typeHelp')}
                                     </p>
                                 </div>
@@ -236,9 +236,7 @@ export default function CreateServerImportPage() {
 
                             <div className='space-y-6'>
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
-                                        {t('serverImport.type')}
-                                    </label>
+                                    <label className='text-sm font-medium'>{t('serverImport.type')}</label>
                                     <HeadlessSelect
                                         value={form.type}
                                         onChange={(val: string | number) => {
@@ -253,12 +251,12 @@ export default function CreateServerImportPage() {
                                             { id: 'ftp', name: t('ui.server.import.new.fTPStandard') },
                                         ]}
                                         disabled={saving}
-                                        buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-semibold transition-all w-full'
+                                        buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-lg text-sm font-semibold transition-all w-full'
                                     />
                                 </div>
 
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
+                                    <label className='text-sm font-medium'>
                                         {t('serverImport.host')} <span className='text-primary'>*</span>
                                     </label>
                                     <Input
@@ -274,7 +272,7 @@ export default function CreateServerImportPage() {
                                 </div>
 
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
+                                    <label className='text-sm font-medium'>
                                         {t('serverImport.port')} <span className='text-primary'>*</span>
                                     </label>
                                     <Input
@@ -293,14 +291,14 @@ export default function CreateServerImportPage() {
 
                         <FormSection>
                             <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-                                <div className='flex h-10 w-10 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10'>
-                                    <User className='h-5 w-5 text-blue-500' />
+                                <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-sky-500/20 bg-sky-500/10'>
+                                    <User className='h-5 w-5 text-sky-500' />
                                 </div>
                                 <div className='space-y-0.5'>
                                     <h2 className='text-xl font-semibold tracking-tight'>
                                         {t('serverImport.authentication')}
                                     </h2>
-                                    <p className='text-muted-foreground text-xs font-bold opacity-50'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         {t('serverImport.credentialsHelp')}
                                     </p>
                                 </div>
@@ -308,7 +306,7 @@ export default function CreateServerImportPage() {
 
                             <div className='space-y-6'>
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
+                                    <label className='text-sm font-medium'>
                                         {t('serverImport.user')} <span className='text-primary'>*</span>
                                     </label>
                                     <Input
@@ -324,7 +322,7 @@ export default function CreateServerImportPage() {
                                 </div>
 
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
+                                    <label className='text-sm font-medium'>
                                         {t('serverImport.password')} <span className='text-primary'>*</span>
                                     </label>
                                     <Input
@@ -352,7 +350,7 @@ export default function CreateServerImportPage() {
                                 <h2 className='text-2xl leading-none font-semibold tracking-tight'>
                                     {t('serverImport.paths')}
                                 </h2>
-                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('serverImport.pathsHelp')}
                                 </p>
                             </div>
@@ -425,12 +423,12 @@ export default function CreateServerImportPage() {
                 <div className='space-y-8 lg:col-span-4'>
                     <FormSection className='group relative overflow-hidden'>
                         <div className='border-border/10 relative z-10 flex items-center gap-4 border-b pb-6'>
-                            <div className='bg-secondary/50 border-border/10 flex h-10 w-10 items-center justify-center rounded-xl border'>
+                            <div className='bg-secondary/50 border-border/10 flex h-10 w-10 items-center justify-center rounded-lg border'>
                                 <Settings2 className='text-muted-foreground h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
                                 <h2 className='text-xl font-semibold tracking-tight'>{t('serverImport.options')}</h2>
-                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('ui.server.import.new.configuration')}
                                 </p>
                             </div>
@@ -440,7 +438,7 @@ export default function CreateServerImportPage() {
                             <div
                                 onClick={() => !saving && setForm((prev) => ({ ...prev, wipe: !prev.wipe }))}
                                 className={cn(
-                                    'group/opt relative cursor-pointer overflow-hidden rounded-xl border p-5 transition-all duration-500',
+                                    'group/opt relative cursor-pointer overflow-hidden rounded-lg border p-5 transition-all duration-500',
                                     form.wipe
                                         ? 'bg-primary/10 border-primary/40'
                                         : 'bg-secondary/30 border-border/20 hover:border-border/40',
@@ -456,7 +454,7 @@ export default function CreateServerImportPage() {
                                         >
                                             {t('serverImport.wipe')}
                                         </p>
-                                        <p className='text-muted-foreground pr-4 text-xs leading-relaxed font-bold opacity-70'>
+                                        <p className='text-muted-foreground pr-4 text-xs leading-relaxed font-medium'>
                                             {t('serverImport.wipeHelp')}
                                         </p>
                                     </div>
@@ -481,7 +479,7 @@ export default function CreateServerImportPage() {
                                     !saving && setForm((prev) => ({ ...prev, wipeAllFiles: !prev.wipeAllFiles }))
                                 }
                                 className={cn(
-                                    'group/opt relative cursor-pointer overflow-hidden rounded-xl border p-5 transition-all duration-500',
+                                    'group/opt relative cursor-pointer overflow-hidden rounded-lg border p-5 transition-all duration-500',
                                     form.wipeAllFiles
                                         ? 'border-red-500/40 bg-red-500/10'
                                         : 'bg-secondary/30 border-border/20 hover:border-red-500/20',
@@ -497,7 +495,7 @@ export default function CreateServerImportPage() {
                                         >
                                             {t('serverImport.wipeAllFiles')}
                                         </p>
-                                        <p className='text-muted-foreground pr-4 text-xs leading-relaxed font-bold opacity-70'>
+                                        <p className='text-muted-foreground pr-4 text-xs leading-relaxed font-medium'>
                                             {t('serverImport.wipeAllFilesHelp')}
                                         </p>
                                     </div>
@@ -519,9 +517,9 @@ export default function CreateServerImportPage() {
                         </div>
 
                         {form.wipeAllFiles && (
-                            <div className='animate-in zoom-in-95 relative z-10 mt-4 rounded-xl border border-red-500/20 bg-red-500/10 p-5 duration-500'>
+                            <div className='animate-in zoom-in-95 relative z-10 mt-4 rounded-lg border border-red-500/20 bg-red-500/10 p-5 duration-500'>
                                 <div className='flex gap-3'>
-                                    <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-red-500/30 bg-red-500/20'>
+                                    <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-500/30 bg-red-500/20'>
                                         <AlertTriangle className='h-4 w-4 text-red-500' />
                                     </div>
                                     <div className='space-y-0.5'>
@@ -535,10 +533,10 @@ export default function CreateServerImportPage() {
                         )}
                     </FormSection>
 
-                    <FormSection className='space-y-2 border-blue-500/30'>
+                    <FormSection className='space-y-2 border-sky-500/30'>
                         <div className='space-y-1'>
                             <h3 className='text-foreground flex items-center gap-2 text-sm font-medium'>
-                                <ShieldAlert className='h-4 w-4 text-blue-500' />
+                                <ShieldAlert className='h-4 w-4 text-sky-500' />
                                 {t('serverImport.infoTitle')}
                             </h3>
                             <p className='text-muted-foreground text-sm'>{t('serverImport.infoDescription')}</p>

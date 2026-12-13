@@ -15,10 +15,10 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
-import { Loader2 } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
 import { Select } from '@/components/ui/select-native';
@@ -98,11 +98,7 @@ export default function WebSpaceWebmailPage() {
     const enabledRows = useMemo(() => rows.filter((r) => r.enabled !== 0 && r.enabled !== false), [rows]);
 
     if (loading) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-            </div>
-        );
+        return <PageLoading />;
     }
 
     return (
@@ -129,7 +125,7 @@ export default function WebSpaceWebmailPage() {
                 <iframe
                     title={t('webSpaces.email.webmail')}
                     src={frameUrl}
-                    className='border-border h-[min(80vh,900px)] w-full rounded-xl border bg-white'
+                    className='border-border h-[min(80vh,900px)] w-full rounded-lg border bg-white'
                 />
             ) : (
                 <p className='text-muted-foreground text-sm'>{t('webSpaces.email.openingWebmail')}</p>

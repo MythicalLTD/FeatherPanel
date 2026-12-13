@@ -40,7 +40,7 @@ function ConfigBlock({
 }) {
     const { t } = useTranslation();
     return (
-        <div className='border-border/60 bg-background/40 space-y-3 rounded-lg border p-4'>
+        <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
             <div className='flex items-center justify-between gap-3'>
                 <h4 className='text-foreground text-sm font-semibold'>{title}</h4>
                 <Button type='button' variant='ghost' size='sm' onClick={onCopy} className='gap-1.5'>
@@ -48,7 +48,7 @@ function ConfigBlock({
                     {copied ? t('ui.components.account.mcpTab.copied') : t('common.copy')}
                 </Button>
             </div>
-            <pre className='bg-muted/50 text-muted-foreground overflow-x-auto rounded-lg p-3 text-xs leading-relaxed whitespace-pre'>
+            <pre className='bg-muted/50 text-muted-foreground rounded-lg p-3 text-xs leading-relaxed break-words whitespace-pre-wrap'>
                 {value}
             </pre>
         </div>
@@ -231,7 +231,7 @@ export default function McpTab({}: McpTabProps) {
                 />
             </div>
 
-            <div className='border-border/60 bg-muted/20 text-muted-foreground flex flex-col gap-2 rounded-lg border p-4 text-sm sm:flex-row sm:items-center sm:justify-between'>
+            <div className='fp-surface-inset text-muted-foreground flex flex-col gap-2 rounded-lg border p-4 text-sm sm:flex-row sm:items-center sm:justify-between'>
                 <p>{t('account.mcp.securityNote')}</p>
                 <a
                     href='https://docs.mythical.systems/docs'

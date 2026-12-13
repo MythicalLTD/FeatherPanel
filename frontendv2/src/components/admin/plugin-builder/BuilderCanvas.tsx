@@ -423,13 +423,13 @@ function SurfaceButton({
         <li>
             <div
                 className={cn(
-                    'flex items-center gap-1 rounded-xl border px-2 py-1.5 text-left text-sm',
+                    'flex items-center gap-1 rounded-lg border px-2 py-1.5 text-left text-sm',
                     active ? 'border-primary/40 bg-primary/5' : 'bg-muted/40 border-transparent',
                 )}
             >
                 <button type='button' className='min-w-0 flex-1 text-left' onClick={onClick}>
                     <div className='truncate font-medium'>{label}</div>
-                    <div className='text-muted-foreground truncate text-[11px]'>{hint}</div>
+                    <div className='text-muted-foreground truncate text-xs'>{hint}</div>
                 </button>
                 <Button type='button' size='sm' variant='ghost' className='h-7 w-7 p-0' onClick={onRemove}>
                     <Trash2 className='h-3.5 w-3.5' />
@@ -466,7 +466,7 @@ function BlockPalette({
             <p className='text-muted-foreground text-xs'>{t('admin.dev.plugin_builder.palette.hint')}</p>
             {groups.map(([group, items]) => (
                 <div key={group} className='space-y-1'>
-                    <div className='text-muted-foreground text-[11px] font-medium'>{group}</div>
+                    <div className='text-muted-foreground text-xs font-medium'>{group}</div>
                     {items.map((item) => (
                         <button
                             key={item.id}
@@ -477,13 +477,13 @@ function BlockPalette({
                                 setPayload(event, { kind: 'new', type: item.id as BlockType }, 'copy')
                             }
                             onClick={() => onAdd(item.id as BlockType)}
-                            className='hover:bg-muted/70 flex w-full items-start gap-2 rounded-xl border border-transparent px-2 py-1.5 text-left text-sm disabled:opacity-50'
+                            className='hover:bg-muted/70 flex w-full items-start gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left text-sm disabled:opacity-50'
                             data-testid={`plugin-builder-palette-${item.id}`}
                         >
                             <GripVertical className='text-muted-foreground mt-0.5 h-3.5 w-3.5 shrink-0' />
                             <span className='min-w-0'>
                                 <span className='block font-medium'>{item.name}</span>
-                                <span className='text-muted-foreground block text-[11px]'>{item.description}</span>
+                                <span className='text-muted-foreground block text-xs'>{item.description}</span>
                             </span>
                         </button>
                     ))}
@@ -563,7 +563,7 @@ function CanvasBlock({
     return (
         <div
             className={cn(
-                'bg-background/80 rounded-xl border p-2',
+                'bg-background/80 rounded-lg border p-2',
                 selected ? 'border-primary/50' : 'border-border/70',
             )}
             onClick={(event) => {
@@ -581,7 +581,7 @@ function CanvasBlock({
                 <GripVertical className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                 <BlockGlyph type={block.type} />
                 <div className='min-w-0 flex-1'>
-                    <div className='text-muted-foreground text-[11px] font-medium'>
+                    <div className='text-muted-foreground text-xs font-medium'>
                         {t(`admin.dev.plugin_builder.blocks.${block.type}`)}
                     </div>
                     {label && <div className='truncate text-sm'>{label}</div>}
@@ -804,7 +804,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     return (
         <div className='space-y-1.5'>
             <Label className='text-xs font-semibold'>{label}</Label>
-            {hint ? <p className='text-muted-foreground text-[11px] leading-snug'>{hint}</p> : null}
+            {hint ? <p className='text-muted-foreground text-xs leading-snug'>{hint}</p> : null}
             {children}
         </div>
     );

@@ -282,7 +282,7 @@ export default function LdapProvidersPage() {
                                                     className={
                                                         'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ' +
                                                         (isEnabled
-                                                            ? 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                                                            ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                             : 'bg-muted text-muted-foreground border-border/60 border')
                                                     }
                                                 >
@@ -291,7 +291,7 @@ export default function LdapProvidersPage() {
                                                         : t('admin.ldapProviders.disabled')}
                                                 </span>
                                                 {provider.auto_provision === 'true' && (
-                                                    <span className='inline-flex items-center rounded-full border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-400'>
+                                                    <span className='inline-flex items-center rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-400'>
                                                         {t('admin.ldapProviders.autoProvision')}
                                                     </span>
                                                 )}

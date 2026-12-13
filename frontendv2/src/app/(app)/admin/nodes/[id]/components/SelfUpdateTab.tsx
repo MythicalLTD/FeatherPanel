@@ -138,7 +138,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                     icon={Terminal}
                     className='h-full'
                 >
-                    <h3 className='text-primary font-mono text-lg font-semibold'>
+                    <h3 className='text-primary font-mono text-base font-semibold'>
                         {!systemData ? (
                             <RefreshCw className='text-primary h-8 w-8 animate-spin' />
                         ) : (
@@ -154,7 +154,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                     className='h-full'
                 >
                     <div className='flex items-center gap-4'>
-                        <h3 className='font-mono text-lg font-semibold'>
+                        <h3 className='font-mono text-base font-semibold'>
                             {loading ? (
                                 <RefreshCw className='text-primary h-8 w-8 animate-spin' />
                             ) : (
@@ -162,7 +162,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                             )}
                         </h3>
                         {versionStatus?.update_available && (
-                            <div className='rounded-md border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-xs font-bold text-orange-500'>
+                            <div className='rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400'>
                                 {t('admin.node.view.self_update.update_ready')}
                             </div>
                         )}
@@ -177,21 +177,19 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
             >
                 <div className='space-y-8'>
                     <div className='space-y-4'>
-                        <Label className='text-muted-foreground text-xs font-medium'>
-                            {t('admin.node.view.self_update.source')}
-                        </Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.view.self_update.source')}</Label>
                         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                             <button
                                 type='button'
                                 onClick={() => setOptions({ ...options, source: 'github' })}
-                                className={`group flex items-start gap-4 rounded-2xl border p-4 text-left transition-all ${
+                                className={`group flex items-start gap-4 rounded-lg border p-4 text-left transition-all ${
                                     options.source === 'github'
                                         ? 'bg-primary/5 border-primary'
                                         : 'bg-muted/30 border-border/50 hover:bg-muted/50'
                                 }`}
                             >
                                 <div
-                                    className={`rounded-xl p-3 transition-all ${
+                                    className={`rounded-lg p-3 transition-all ${
                                         options.source === 'github'
                                             ? 'bg-primary scale-110 text-white'
                                             : 'bg-muted text-muted-foreground'
@@ -200,10 +198,10 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                                     <GitBranch className='h-5 w-5' />
                                 </div>
                                 <div className='flex-1'>
-                                    <h4 className='text-sm font-bold'>
+                                    <h4 className='text-sm font-semibold'>
                                         {t('admin.node.view.self_update.source_github')}
                                     </h4>
-                                    <p className='text-muted-foreground mt-1 text-[11px]'>
+                                    <p className='text-muted-foreground mt-1 text-xs'>
                                         {t('admin.node.view.self_update.source_github_help')}
                                     </p>
                                 </div>
@@ -212,24 +210,26 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                             <button
                                 type='button'
                                 onClick={() => setOptions({ ...options, source: 'url' })}
-                                className={`group flex items-start gap-4 rounded-2xl border p-4 text-left transition-all ${
+                                className={`group flex items-start gap-4 rounded-lg border p-4 text-left transition-all ${
                                     options.source === 'url'
-                                        ? 'border-blue-500 bg-blue-500/5'
+                                        ? 'border-sky-500 bg-sky-500/5'
                                         : 'bg-muted/30 border-border/50 hover:bg-muted/50'
                                 }`}
                             >
                                 <div
-                                    className={`rounded-xl p-3 transition-all ${
+                                    className={`rounded-lg p-3 transition-all ${
                                         options.source === 'url'
-                                            ? 'scale-110 bg-blue-500 text-white'
+                                            ? 'scale-110 bg-sky-500 text-white'
                                             : 'bg-muted text-muted-foreground'
                                     }`}
                                 >
                                     <Globe className='h-5 w-5' />
                                 </div>
                                 <div className='flex-1'>
-                                    <h4 className='text-sm font-bold'>{t('admin.node.view.self_update.source_url')}</h4>
-                                    <p className='text-muted-foreground mt-1 text-[11px]'>
+                                    <h4 className='text-sm font-semibold'>
+                                        {t('admin.node.view.self_update.source_url')}
+                                    </h4>
+                                    <p className='text-muted-foreground mt-1 text-xs'>
                                         {t('admin.node.view.self_update.source_url_help')}
                                     </p>
                                 </div>
@@ -241,57 +241,57 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                         {options.source === 'github' ? (
                             <>
                                 <div className='space-y-2'>
-                                    <Label className='text-xs font-bold' htmlFor='repoOrder'>
+                                    <Label className='text-xs font-semibold' htmlFor='repoOrder'>
                                         {t('admin.node.view.self_update.repo_owner')}
                                     </Label>
                                     <Input
                                         id='repoOrder'
                                         value={options.repoOwner}
                                         onChange={(e) => setOptions({ ...options, repoOwner: e.target.value })}
-                                        className='bg-muted/30 rounded-xl'
+                                        className='bg-muted/30'
                                     />
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-xs font-bold' htmlFor='repoName'>
+                                    <Label className='text-xs font-semibold' htmlFor='repoName'>
                                         {t('admin.node.view.self_update.repo_name')}
                                     </Label>
                                     <Input
                                         id='repoName'
                                         value={options.repoName}
                                         onChange={(e) => setOptions({ ...options, repoName: e.target.value })}
-                                        className='bg-muted/30 rounded-xl'
+                                        className='bg-muted/30'
                                     />
                                 </div>
                             </>
                         ) : (
                             <>
                                 <div className='space-y-2 md:col-span-2'>
-                                    <Label className='text-xs font-bold' htmlFor='url'>
+                                    <Label className='text-xs font-semibold' htmlFor='url'>
                                         {t('admin.node.view.self_update.download_url')}
                                     </Label>
                                     <Input
                                         id='url'
                                         value={options.url}
                                         onChange={(e) => setOptions({ ...options, url: e.target.value })}
-                                        className='bg-muted/30 rounded-xl'
+                                        className='bg-muted/30'
                                     />
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-xs font-bold' htmlFor='sha256'>
+                                    <Label className='text-xs font-semibold' htmlFor='sha256'>
                                         {t('admin.node.view.self_update.checksum_optional')}
                                     </Label>
                                     <Input
                                         id='sha256'
                                         value={options.sha256}
                                         onChange={(e) => setOptions({ ...options, sha256: e.target.value })}
-                                        className='bg-muted/30 rounded-xl'
+                                        className='bg-muted/30'
                                     />
                                 </div>
                             </>
                         )}
 
                         <div className='space-y-2'>
-                            <Label className='text-xs font-bold' htmlFor='version'>
+                            <Label className='text-xs font-semibold' htmlFor='version'>
                                 {t('admin.node.view.self_update.version_optional')}
                             </Label>
                             <Input
@@ -299,25 +299,23 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                                 value={options.version}
                                 onChange={(e) => setOptions({ ...options, version: e.target.value })}
                                 placeholder='e.g. v1.11.0'
-                                className='bg-muted/30 rounded-xl'
+                                className='bg-muted/30'
                             />
-                            <p className='text-muted-foreground text-[10px] leading-tight'>
+                            <p className='text-muted-foreground text-xs leading-tight'>
                                 {t('admin.node.view.self_update.version_help')}
                             </p>
                         </div>
                     </div>
 
                     <div className='border-border/50 space-y-4 border-t pt-6'>
-                        <Label className='text-muted-foreground text-xs font-medium'>
-                            {t('admin.node.view.self_update.flags')}
-                        </Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.view.self_update.flags')}</Label>
                         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                            <div className='bg-muted/20 border-border/30 flex items-center justify-between rounded-xl border p-4'>
+                            <div className='fp-surface-inset flex items-center justify-between rounded-lg border p-4'>
                                 <div className='space-y-0.5'>
-                                    <Label className='text-sm font-bold'>
+                                    <Label className='text-sm font-semibold'>
                                         {t('admin.node.view.self_update.force')}
                                     </Label>
-                                    <p className='text-muted-foreground text-[10px]'>
+                                    <p className='text-muted-foreground text-xs'>
                                         {t('admin.node.view.self_update.force_help')}
                                     </p>
                                 </div>
@@ -327,12 +325,12 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                                 />
                             </div>
                             {options.source === 'url' && (
-                                <div className='bg-muted/20 border-border/30 flex items-center justify-between rounded-xl border p-4'>
+                                <div className='fp-surface-inset flex items-center justify-between rounded-lg border p-4'>
                                     <div className='space-y-0.5'>
-                                        <Label className='text-sm font-bold'>
+                                        <Label className='text-sm font-semibold'>
                                             {t('admin.node.view.self_update.disable_checksum')}
                                         </Label>
-                                        <p className='text-muted-foreground text-[10px]'>
+                                        <p className='text-muted-foreground text-xs'>
                                             {t('admin.node.view.self_update.disable_checksum_help')}
                                         </p>
                                     </div>
@@ -361,28 +359,28 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
             </PageCard>
 
             <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                <div className='bg-primary/10 border-primary/20 flex items-start gap-4 rounded-xl border p-4'>
-                    <div className='bg-primary/20 h-fit rounded-xl p-2'>
+                <div className='bg-primary/10 border-primary/20 flex items-start gap-4 rounded-lg border p-4'>
+                    <div className='bg-primary/20 h-fit rounded-lg p-2'>
                         <Shield className='text-primary h-5 w-5' />
                     </div>
                     <div>
-                        <h4 className='text-primary mb-1 text-sm font-bold'>
+                        <h4 className='text-primary mb-1 text-sm font-semibold'>
                             {t('admin.node.view.self_update.safe_title')}
                         </h4>
-                        <p className='text-primary/70 text-[11px] leading-relaxed'>
+                        <p className='text-primary/70 text-xs leading-relaxed'>
                             {t('admin.node.view.self_update.safe_description')}
                         </p>
                     </div>
                 </div>
                 <div className='fp-surface flex items-start gap-4 rounded-lg border p-4'>
-                    <div className='h-fit rounded-xl bg-blue-500/20 p-2'>
-                        <Info className='h-5 w-5 text-blue-500' />
+                    <div className='h-fit rounded-lg bg-sky-500/20 p-2'>
+                        <Info className='h-5 w-5 text-sky-500' />
                     </div>
                     <div>
                         <h4 className='text-foreground mb-1 text-sm font-medium'>
                             {t('admin.node.view.self_update.auto_title')}
                         </h4>
-                        <p className='text-[11px] leading-relaxed text-blue-500/70'>
+                        <p className='text-xs leading-relaxed text-sky-500/70'>
                             {t('admin.node.view.self_update.auto_description')}
                         </p>
                     </div>

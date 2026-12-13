@@ -96,13 +96,13 @@ export function Step2Allocation({
                     <div className='space-y-3'>
                         <Label className='flex items-center gap-1.5'>
                             {t('admin.servers.form.location')}
-                            <span className='font-bold text-red-500'>*</span>
+                            <span className='font-semibold text-red-500'>*</span>
                         </Label>
                         <div className='flex gap-2'>
                             <div
                                 role='button'
                                 tabIndex={0}
-                                className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                className='fp-surface-inset focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                 onClick={openLocationModal}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter' || e.key === ' ') {
@@ -153,7 +153,7 @@ export function Step2Allocation({
                                                 onAutoNodeChange(option.auto);
                                             }}
                                             className={cn(
-                                                'focus-visible:ring-ring flex items-start gap-3 rounded-xl border p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                                                'focus-visible:ring-ring flex items-start gap-3 rounded-lg border p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                                                 selected
                                                     ? 'border-primary bg-primary/5'
                                                     : 'border-border/50 bg-muted/20 hover:bg-muted/40',
@@ -192,14 +192,14 @@ export function Step2Allocation({
                             <div className={cn('space-y-3', !formData.locationId && 'pointer-events-none opacity-50')}>
                                 <Label className='flex items-center gap-1.5'>
                                     {t('admin.servers.form.node')}
-                                    <span className='font-bold text-red-500'>*</span>
+                                    <span className='font-semibold text-red-500'>*</span>
                                 </Label>
                                 <div className='flex gap-2'>
                                     <div
                                         role='button'
                                         tabIndex={formData.locationId ? 0 : -1}
                                         className={cn(
-                                            'bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                                            'fp-surface-inset focus-visible:ring-ring flex h-11 flex-1 items-center rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                                             formData.locationId ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
                                         )}
                                         onClick={openNodeModal}
@@ -243,14 +243,14 @@ export function Step2Allocation({
                             <div className={cn('space-y-3', !formData.nodeId && 'pointer-events-none opacity-50')}>
                                 <Label className='flex items-center gap-1.5'>
                                     {t('admin.servers.form.allocation')}
-                                    <span className='font-bold text-red-500'>*</span>
+                                    <span className='font-semibold text-red-500'>*</span>
                                 </Label>
                                 <div className='flex gap-2'>
                                     <div
                                         role='button'
                                         tabIndex={formData.nodeId ? 0 : -1}
                                         className={cn(
-                                            'bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                                            'fp-surface-inset focus-visible:ring-ring flex h-11 flex-1 items-center rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                                             formData.nodeId ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
                                         )}
                                         onClick={openAllocationModal}

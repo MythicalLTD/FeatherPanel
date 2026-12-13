@@ -557,7 +557,7 @@ export default function MailTemplatesPage() {
                         <div className='group relative w-full'>
                             <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                             <Input
-                                className='h-11 w-full pl-10'
+                                className='w-full pl-9'
                                 placeholder={t('admin.mail_templates.search_placeholder')}
                                 value={searchQuery}
                                 onChange={(event) => patchFilters({ searchQuery: event.target.value, page: 1 })}
@@ -621,7 +621,8 @@ export default function MailTemplatesPage() {
                                             ? [
                                                   {
                                                       label: t('admin.mail_templates.unknown_badge'),
-                                                      className: 'bg-amber-500/10 text-amber-200 border-amber-500/20',
+                                                      className:
+                                                          'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                                   },
                                               ]
                                             : []),
@@ -804,7 +805,7 @@ export default function MailTemplatesPage() {
                     <MailHtmlFrame
                         html={preview?.html || selectedTemplate?.body || ''}
                         title={t('admin.mail_templates.preview_frame')}
-                        className='min-h-[480px] rounded-xl'
+                        className='min-h-[480px] rounded-lg'
                     />
                 </div>
             </Sheet>

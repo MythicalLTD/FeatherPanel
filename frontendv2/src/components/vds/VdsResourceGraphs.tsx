@@ -257,7 +257,7 @@ function GraphCard({
             function GraphTooltip({ active, payload, label }: TooltipContentProps) {
                 if (!active || !payload?.length) return null;
                 return (
-                    <div className='bg-popover/95 border-border space-y-1 rounded-lg border px-3 py-2 text-xs shadow-lg backdrop-blur'>
+                    <div className='bg-popover border-border space-y-1 rounded-lg border px-3 py-2 text-xs shadow-lg'>
                         <p className='text-muted-foreground'>{new Date(Number(label) * 1000).toLocaleString()}</p>
                         {payload.map((p) => {
                             const s = series.find((x) => x.key === p.dataKey);

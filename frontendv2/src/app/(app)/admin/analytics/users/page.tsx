@@ -237,11 +237,11 @@ export default function UserAnalyticsPage() {
                                     {t('admin.analytics.users.growth_7d')}
                                 </CardTitle>
                                 <ArrowUpRight
-                                    className={`h-4 w-4 ${growth.growth_rate_7d >= 0 ? 'text-green-500' : 'text-red-500'}`}
+                                    className={`h-4 w-4 ${growth.growth_rate_7d >= 0 ? 'text-emerald-500' : 'text-red-500'}`}
                                 />
                             </CardHeader>
                             <CardContent>
-                                <div className='text-2xl font-bold'>
+                                <div className='text-2xl font-semibold'>
                                     {growth.growth_rate_7d > 0 ? '+' : ''}
                                     {growth.growth_rate_7d}%
                                 </div>
@@ -259,11 +259,11 @@ export default function UserAnalyticsPage() {
                                     {t('admin.analytics.users.growth_30d')}
                                 </CardTitle>
                                 <ArrowUpRight
-                                    className={`h-4 w-4 ${growth.growth_rate_30d >= 0 ? 'text-green-500' : 'text-red-500'}`}
+                                    className={`h-4 w-4 ${growth.growth_rate_30d >= 0 ? 'text-emerald-500' : 'text-red-500'}`}
                                 />
                             </CardHeader>
                             <CardContent>
-                                <div className='text-2xl font-bold'>
+                                <div className='text-2xl font-semibold'>
                                     {growth.growth_rate_30d > 0 ? '+' : ''}
                                     {growth.growth_rate_30d}%
                                 </div>
@@ -311,7 +311,7 @@ export default function UserAnalyticsPage() {
                                     {topUsers.map((user, index) => (
                                         <div key={user.id} className='flex items-center justify-between'>
                                             <div className='flex items-center gap-3'>
-                                                <span className='text-muted-foreground w-4 text-sm font-bold'>
+                                                <span className='text-muted-foreground w-4 text-sm font-semibold'>
                                                     #{index + 1}
                                                 </span>
                                                 <div className='space-y-0.5'>

@@ -205,7 +205,7 @@ function PluginStatus({ plugin, update }: { plugin: Plugin; update?: PluginStore
             <Badge
                 key={`dep-${dep}`}
                 variant='outline'
-                className='border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-400'
+                className='border-amber-500/25 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-400'
             >
                 {t('admin.plugins.grid.missing_badge', { dep })}
             </Badge>
@@ -214,7 +214,7 @@ function PluginStatus({ plugin, update }: { plugin: Plugin; update?: PluginStore
             <Badge
                 key={`cfg-${String(cfg)}`}
                 variant='outline'
-                className='border-orange-500/40 bg-orange-500/10 text-[10px] text-orange-700 dark:text-orange-400'
+                className='border-amber-500/25 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-400'
             >
                 {t('admin.plugins.grid.config_badge', { cfg: String(cfg) })}
             </Badge>
@@ -247,7 +247,7 @@ function PluginStatus({ plugin, update }: { plugin: Plugin; update?: PluginStore
                 <Badge
                     data-testid={`plugin-pending-migrations-${plugin.identifier}`}
                     variant='outline'
-                    className='border-border bg-muted text-foreground text-[10px]'
+                    className='border-border bg-muted text-foreground text-xs'
                 >
                     {t('admin.plugins.grid.pending_migrations', {
                         count: String(plugin.pendingMigrationCount ?? plugin.pendingMigrations?.length ?? 0),
@@ -951,7 +951,7 @@ export default function PluginsPage() {
 
             {safeMode ? (
                 <div
-                    className='border-border bg-muted/40 rounded-xl border px-4 py-3 text-sm'
+                    className='fp-surface-inset rounded-lg border px-4 py-3 text-sm'
                     data-testid='plugin-safe-mode-banner'
                 >
                     {t('admin.plugins.banners.safe_mode')}
@@ -988,7 +988,7 @@ export default function PluginsPage() {
             </div>
 
             {storeError ? (
-                <div className='bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm'>
+                <div className='bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm'>
                     <p className='text-muted-foreground'>{storeError}</p>
                     <Button size='sm' variant='outline' onClick={() => router.push('/admin/cloud-management')}>
                         {t('admin.plugins.actions.cloud_connections')}
@@ -1004,7 +1004,7 @@ export default function PluginsPage() {
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder={t('admin.plugins.search_placeholder')}
                         variant='surface'
-                        className='h-11 pl-9'
+                        className='pl-9'
                     />
                 </div>
                 <div className='flex flex-wrap gap-2'>
@@ -1226,9 +1226,9 @@ export default function PluginsPage() {
                         <div className='text-destructive py-8 text-center'>{configError}</div>
                     ) : pluginConfig ? (
                         <div className='space-y-6'>
-                            <div className='bg-secondary/20 space-y-6 rounded-xl p-6'>
+                            <div className='bg-secondary/20 space-y-6 rounded-lg p-6'>
                                 <div className='flex items-center justify-between border-b pb-4'>
-                                    <h3 className='text-lg font-semibold'>
+                                    <h3 className='text-base font-semibold'>
                                         {t('admin.plugins.drawers.config.settings_title')}
                                     </h3>
                                     <Badge variant='outline' className='bg-primary/5 border-primary/20 text-primary'>
@@ -1244,13 +1244,13 @@ export default function PluginsPage() {
                                                         {field.display_name}
                                                     </label>
                                                     {field.required && (
-                                                        <Badge variant='secondary' className='text-xs font-bold'>
+                                                        <Badge variant='secondary' className='text-xs font-semibold'>
                                                             {t('admin.plugins.drawers.config.required')}
                                                         </Badge>
                                                     )}
                                                 </div>
                                                 {field.type === 'boolean' ? (
-                                                    <div className='bg-background/50 flex items-center gap-3 rounded-lg border p-3'>
+                                                    <div className='fp-surface-inset flex items-center gap-3 rounded-lg border p-3'>
                                                         <input
                                                             type='checkbox'
                                                             checked={pluginConfig.settings[field.name] === 'true'}
@@ -1300,10 +1300,10 @@ export default function PluginsPage() {
                                                                 )
                                                             }
                                                             placeholder={field.default}
-                                                            className='bg-background/50 border-input/50 focus:border-primary/50 focus:bg-background transition-all'
+                                                            className='border-input/50 focus:bg-background transition-all'
                                                         />
                                                         {field.description && (
-                                                            <p className='text-muted-foreground ml-1 text-[11px]'>
+                                                            <p className='text-muted-foreground ml-1 text-xs'>
                                                                 {field.description}
                                                             </p>
                                                         )}
@@ -1329,17 +1329,17 @@ export default function PluginsPage() {
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className='text-muted-foreground bg-muted/20 rounded-xl border border-dashed py-12 text-center'>
+                                    <div className='text-muted-foreground bg-muted/20 rounded-lg border border-dashed py-12 text-center'>
                                         <Settings className='mx-auto mb-3 h-10 w-10 opacity-20' />
                                         <p className='font-medium'>{t('admin.plugins.drawers.config.no_schema')}</p>
-                                        <p className='text-muted-foreground/70 mt-1 text-xs'>
+                                        <p className='text-muted-foreground mt-1 text-xs'>
                                             {t('admin.plugins.drawers.config.no_schema_desc')}
                                         </p>
                                     </div>
                                 )}
                             </div>
 
-                            <div className='border-border bg-muted/30 space-y-5 rounded-lg border p-6'>
+                            <div className='fp-surface-inset space-y-5 rounded-lg border p-6'>
                                 <div className='flex items-start justify-between gap-4'>
                                     <div className='space-y-1.5'>
                                         <h3 className='text-foreground text-base font-semibold'>
@@ -1402,7 +1402,7 @@ export default function PluginsPage() {
                                                                         {entry.hidden ? (
                                                                             <Badge
                                                                                 variant='secondary'
-                                                                                className='text-[10px]'
+                                                                                className='text-xs'
                                                                             >
                                                                                 {t(
                                                                                     'admin.plugins.drawers.config.visibility.hidden_badge',
@@ -1443,7 +1443,7 @@ export default function PluginsPage() {
                                 )}
                             </div>
 
-                            <div className='border-border bg-muted/30 space-y-5 rounded-lg border p-6'>
+                            <div className='fp-surface-inset space-y-5 rounded-lg border p-6'>
                                 <div className='space-y-1.5'>
                                     <h3 className='text-foreground text-base font-semibold'>
                                         {t('admin.plugins.drawers.config.spell_restrictions.title')}
@@ -1465,7 +1465,7 @@ export default function PluginsPage() {
                                                 setSpellSearchQuery(e.target.value);
                                                 setSpellPage(1);
                                             }}
-                                            className='bg-background/50 border-border text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:bg-background h-10 pl-10'
+                                            className='border-border text-foreground placeholder:text-muted-foreground focus:bg-background pl-9'
                                         />
                                         {spellsLoading && (
                                             <div className='absolute top-1/2 right-3 -translate-y-1/2 transform'>
@@ -1494,7 +1494,7 @@ export default function PluginsPage() {
                                                     )}
                                                 </Badge>
                                             </div>
-                                            <div className='bg-background/50 border-border flex flex-wrap gap-2 rounded-md border p-3'>
+                                            <div className='fp-surface-inset flex flex-wrap gap-2 rounded-md border p-3'>
                                                 {selectedSpellsDetails.map((spell) => (
                                                     <Badge
                                                         key={spell.id}
@@ -1592,7 +1592,7 @@ export default function PluginsPage() {
                                                                         {isSelected && (
                                                                             <Badge
                                                                                 variant='outline'
-                                                                                className='border-primary/40 text-primary bg-primary/10 px-1.5 py-0 text-[10px]'
+                                                                                className='border-primary/40 text-primary bg-primary/10 px-1.5 py-0 text-xs'
                                                                             >
                                                                                 {t(
                                                                                     'admin.plugins.drawers.config.spell_restrictions.selected_badge',
@@ -1691,7 +1691,7 @@ export default function PluginsPage() {
 
                                     <div className='pt-1'>
                                         <Button
-                                            className='bg-primary hover:bg-primary/90 h-10 w-full font-medium'
+                                            className='bg-primary hover:bg-primary/90 w-full font-medium'
                                             onClick={saveSpellRestrictions}
                                             disabled={savingSpellRestrictions}
                                             data-fp-save-shortcut
@@ -1777,7 +1777,7 @@ export default function PluginsPage() {
                                 {t('admin.plugins.dialogs.install_url.url_description')}
                             </p>
                         </div>
-                        <div className='text-foreground rounded-md border border-yellow-500/30 bg-yellow-500/[0.04] p-3 text-sm [&_svg]:text-yellow-500'>
+                        <div className='text-foreground rounded-md border border-amber-500/30 bg-amber-500/[0.04] p-3 text-sm [&_svg]:text-amber-500'>
                             <div className='mb-1 flex items-center gap-2 font-semibold'>
                                 <AlertTriangle className='h-4 w-4' />
                                 {t('admin.plugins.dialogs.install_url.security_warning_title')}
@@ -1803,7 +1803,7 @@ export default function PluginsPage() {
                         <DialogTitle>{t('admin.plugins.dialogs.upload.title')}</DialogTitle>
                         <DialogDescription>{pendingUploadFile?.name}</DialogDescription>
                     </DialogHeader>
-                    <p className='text-sm font-medium text-yellow-600'>{t('admin.plugins.dialogs.upload.warning')}</p>
+                    <p className='text-sm font-medium text-amber-600'>{t('admin.plugins.dialogs.upload.warning')}</p>
                     <DialogFooter>
                         <Button variant='outline' onClick={() => setConfirmUploadOpen(false)}>
                             {t('admin.plugins.actions.cancel')}
@@ -1828,7 +1828,7 @@ export default function PluginsPage() {
                         </DialogDescription>
                     </DialogHeader>
                     <div className='space-y-4'>
-                        <div className='rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400'>
+                        <div className='rounded-lg bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400'>
                             <p className='font-medium'>{t('admin.plugins.dialogs.update.available')}</p>
                             <p className='mt-1'>
                                 {t('admin.plugins.dialogs.update.version_info', {
@@ -1837,7 +1837,7 @@ export default function PluginsPage() {
                                 })}
                             </p>
                         </div>
-                        <div className='rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400'>
+                        <div className='rounded-lg bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400'>
                             <div className='mb-1 flex items-center gap-2 font-medium'>
                                 <AlertCircle className='h-4 w-4' />
                                 {t('ui.admin.plugins.note')}

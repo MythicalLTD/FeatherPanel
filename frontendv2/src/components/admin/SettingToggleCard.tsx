@@ -34,7 +34,7 @@ export function SettingToggleCard({ title, description, checked, onCheckedChange
     return (
         <div
             className={cn(
-                'flex min-h-18 items-center justify-between gap-4 rounded-xl border px-4 py-3 transition-colors',
+                'flex min-h-18 items-center justify-between gap-4 rounded-lg border px-4 py-3 transition-colors',
                 checked ? 'border-primary/30 bg-primary/5' : 'border-border/50 bg-muted/20',
                 className,
             )}

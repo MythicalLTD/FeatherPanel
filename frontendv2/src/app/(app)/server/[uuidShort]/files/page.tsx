@@ -1547,7 +1547,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                         {uploadQueue.length > 0 && (
                             <div className='mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
                                 <div className='flex items-center justify-between md:col-span-2 lg:col-span-3'>
-                                    <span className='text-primary/80 text-xs font-bold'>
+                                    <span className='text-primary/80 text-xs font-semibold'>
                                         {uploadQueue.length === 1
                                             ? t('files.toolbar.upload')
                                             : t('files.messages.uploading_files_progress', {
@@ -1585,14 +1585,14 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                         return (
                                             <div
                                                 key={batchKey}
-                                                className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-xl border p-4 text-left transition-all'
+                                                className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-lg border p-4 text-left transition-all'
                                             >
                                                 <div className='relative flex flex-col gap-3 text-left'>
                                                     <div className='flex items-center justify-between'>
                                                         <div className='flex min-w-0 items-center gap-2'>
                                                             <div className='bg-primary/20 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-lg'>
                                                                 {allDone && (
-                                                                    <CheckCircle2 className='h-4 w-4 text-green-500' />
+                                                                    <CheckCircle2 className='h-4 w-4 text-emerald-500' />
                                                                 )}
                                                                 {hasError && !allDone && (
                                                                     <AlertCircle className='text-destructive h-4 w-4' />
@@ -1624,7 +1624,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                     </div>
                                                     {!allDone && !hasError && (
                                                         <div className='space-y-1.5'>
-                                                            <div className='text-muted-foreground flex justify-between text-[10px] font-medium'>
+                                                            <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                                                 <span>
                                                                     {t('files.messages.uploading_folder_progress', {
                                                                         current: String(currentLabel),
@@ -1662,7 +1662,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                     return (
                                         <div
                                             key={item.id}
-                                            className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-xl border p-4 text-left transition-all'
+                                            className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-lg border p-4 text-left transition-all'
                                         >
                                             <div className='relative flex flex-col gap-3 text-left'>
                                                 <div className='flex items-center justify-between'>
@@ -1672,7 +1672,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                                 <Upload className='h-4 w-4 animate-pulse' />
                                                             )}
                                                             {item.status === 'done' && (
-                                                                <CheckCircle2 className='h-4 w-4 text-green-500' />
+                                                                <CheckCircle2 className='h-4 w-4 text-emerald-500' />
                                                             )}
                                                             {item.status === 'error' && (
                                                                 <AlertCircle className='text-destructive h-4 w-4' />
@@ -1740,7 +1740,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                     item.status === 'pending' ||
                                                     item.status === 'paused') && (
                                                     <div className='space-y-1.5'>
-                                                        <div className='text-muted-foreground flex justify-between text-[10px] font-medium'>
+                                                        <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                                             <span>
                                                                 {item.status === 'uploading'
                                                                     ? t('files.messages.uploading', {
@@ -1759,7 +1759,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                             />
                                                         </div>
                                                         {item.status === 'uploading' && (item.speed ?? 0) > 0 && (
-                                                            <div className='text-muted-foreground flex justify-between text-[10px] tabular-nums'>
+                                                            <div className='text-muted-foreground flex justify-between text-xs tabular-nums'>
                                                                 <span>
                                                                     {formatUploadSpeed(item.speed ?? 0)}
                                                                     {item.resumed
@@ -1778,7 +1778,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                     </div>
                                                 )}
                                                 {item.status === 'done' && (
-                                                    <p className='text-xs text-green-600 dark:text-green-400'>
+                                                    <p className='text-xs text-emerald-600 dark:text-emerald-400'>
                                                         {t('files.messages.upload_complete')}
                                                     </p>
                                                 )}
@@ -1799,7 +1799,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                 {activePulls.map((pull) => (
                                     <div
                                         key={pull.Identifier}
-                                        className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-xl border p-4 text-left transition-all'
+                                        className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-lg border p-4 text-left transition-all'
                                     >
                                         <div className='relative flex flex-col gap-3 text-left'>
                                             <div className='flex items-center justify-between'>
@@ -1807,7 +1807,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                     <div className='bg-primary/20 text-primary flex h-8 w-8 items-center justify-center rounded-lg'>
                                                         <Download className='h-4 w-4' />
                                                     </div>
-                                                    <span className='text-primary/80 text-xs font-bold'>
+                                                    <span className='text-primary/80 text-xs font-semibold'>
                                                         {t('files.messages.active_pull')}
                                                     </span>
                                                 </div>
@@ -1824,7 +1824,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                 </Button>
                                             </div>
                                             <div className='space-y-1.5'>
-                                                <div className='text-muted-foreground flex justify-between text-[10px] font-medium'>
+                                                <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                                     <span>
                                                         {t('files.messages.task_id', {
                                                             id: pull.Identifier.slice(0, 8),
@@ -1849,7 +1849,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                         <WidgetRenderer widgets={getWidgets('server-files', 'before-files-list')} />
 
                         {listLimited && searchResults === null ? (
-                            <div className='flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100'>
+                            <div className='flex items-start gap-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400'>
                                 <Info className='mt-0.5 h-4 w-4 shrink-0 text-amber-400' />
                                 <p>
                                     {t('files.list.truncated', {
@@ -1965,14 +1965,14 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
             <input type='file' ref={folderInputRef} className='hidden' onChange={handleFileChange} />
 
             {isDragging && (
-                <div className='bg-background/70 animate-in fade-in pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-sm duration-150 sm:p-6'>
+                <div className='bg-background/80 animate-in fade-in pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3 duration-150 sm:p-6'>
                     <div
                         aria-hidden
                         className='border-primary/60 absolute inset-3 rounded-lg border-2 border-dashed sm:inset-6'
                     />
                     <div className='bg-popover relative flex max-w-md flex-col items-center gap-3 rounded-lg border p-6 sm:p-8'>
-                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-md'>
-                            <Upload className='h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-md'>
+                            <Upload className='h-4 w-4' />
                         </div>
                         <div className='text-center'>
                             <h2 className='mb-2 text-lg font-semibold'>{t('files.messages.drop_to_upload')}</h2>
@@ -2131,9 +2131,9 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                     </DialogHeader>
                     <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>{t('files.search.advanced.include_label')}</label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.include_label')}</label>
                             <input
-                                className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.include_placeholder')}
                                 value={includePattern}
                                 onChange={(e) => setIncludePattern(e.target.value)}
@@ -2141,9 +2141,9 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             <p className='text-muted-foreground text-xs'>{t('files.search.advanced.include_help')}</p>
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>{t('files.search.advanced.exclude_label')}</label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.exclude_label')}</label>
                             <input
-                                className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.exclude_placeholder')}
                                 value={excludePattern}
                                 onChange={(e) => setExcludePattern(e.target.value)}
@@ -2151,11 +2151,11 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             <p className='text-muted-foreground text-xs'>{t('files.search.advanced.exclude_help')}</p>
                         </div>
                         <div className='space-y-1 md:col-span-2'>
-                            <label className='text-sm font-semibold'>
+                            <label className='text-sm font-medium'>
                                 {t('files.search.advanced.search_text_label')}
                             </label>
                             <input
-                                className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.search_text_placeholder')}
                                 value={contentQuery}
                                 onChange={(e) => setContentQuery(e.target.value)}
@@ -2165,11 +2165,11 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             </p>
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>
+                            <label className='text-sm font-medium'>
                                 {t('files.search.advanced.max_file_size_label')}
                             </label>
                             <input
-                                className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                 type='number'
                                 min={0}
                                 placeholder={t('files.search.advanced.max_file_size')}
@@ -2181,12 +2181,10 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             </p>
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>
-                                {t('files.search.advanced.file_size_label')}
-                            </label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.file_size_label')}</label>
                             <div className='grid grid-cols-2 gap-2'>
                                 <input
-                                    className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                    className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                     type='number'
                                     min={0}
                                     placeholder={t('files.search.advanced.minimum_placeholder')}
@@ -2194,7 +2192,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                     onChange={(e) => setMinSizeBytes(Number(e.target.value || 0))}
                                 />
                                 <input
-                                    className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                    className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                     type='number'
                                     min={0}
                                     placeholder={t('files.search.advanced.maximum_placeholder')}

@@ -391,7 +391,7 @@ export function FilterBarBlock({ block }: { block: BuilderBlock }) {
                     )}
                 </label>
             ))}
-            <Button type='submit' size='sm' className='h-10' disabled={interaction.disabled}>
+            <Button type='submit' size='sm' disabled={interaction.disabled}>
                 {str(p.submit) || t('plugins.surface.search')}
             </Button>
         </form>
@@ -510,7 +510,7 @@ export function DataTableBlock({ block }: { block: BuilderBlock }) {
 
     return (
         <div className='space-y-4' data-testid='plugin-surface-data-table'>
-            <div className='overflow-hidden rounded-xl border'>
+            <div className='overflow-hidden rounded-lg border'>
                 <Table>
                     <TableHeader>
                         <TableRow>

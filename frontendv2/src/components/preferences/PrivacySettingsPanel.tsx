@@ -40,13 +40,13 @@ export default function PrivacySettingsPanel() {
                     <div className='text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm'>
                         <span>
                             {t('privacy.exampleAddress')}:{' '}
-                            <span className='text-foreground/80 font-bold'>
+                            <span className='text-foreground/80 font-semibold'>
                                 {hideServerIps ? HIDDEN_IP_PLACEHOLDER : '203.0.113.10:25565'}
                             </span>
                         </span>
                         <span>
                             {t('privacy.exampleHost')}:{' '}
-                            <span className='text-foreground/80 font-bold'>
+                            <span className='text-foreground/80 font-semibold'>
                                 {hideServerIps ? HIDDEN_IP_PLACEHOLDER : '203.0.113.10'}
                             </span>
                         </span>

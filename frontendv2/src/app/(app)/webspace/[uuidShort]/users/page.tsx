@@ -15,6 +15,8 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { SubuserInviteManager } from '@/components/server/SubuserInviteManager';
 import { SubuserPresetPicker } from '@/components/server/SubuserPresetPicker';
 import { WEBSPACE_SUBUSER_PRESETS } from '@/lib/subuser-presets';
@@ -22,7 +24,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Plus, Trash2, Users, Mail, Loader2, RefreshCw, Shield, Lock } from 'lucide-react';
+import { Plus, Trash2, Users, Mail, RefreshCw, Shield } from 'lucide-react';
 import { ResourceTable } from '@/components/featherui/ResourceCard';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { useClientPagination } from '@/hooks/useClientPagination';
@@ -158,24 +160,11 @@ export default function WebSpaceUsersPage() {
 
     const pageSubusers = useClientPagination(subusers);
     if (loading || permissionsLoading) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     if (!canRead) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-            </div>
-        );
+        return <BlockedState title={t('common.accessDenied')} description={t('common.noPermission')} />;
     }
 
     return (
@@ -189,12 +178,12 @@ export default function WebSpaceUsersPage() {
                             {canCreate && <SubuserInviteManager uuidShort={uuidShort} kind='webspace' />}
                             {canCreate && subusers.length > 0 && (
                                 <Button onClick={() => setIsAddOpen(true)}>
-                                    <Plus className='mr-2 h-5 w-5' />
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.users.add')}
                                 </Button>
                             )}
                             <Button variant='glass' onClick={() => void load()} aria-label={t('common.refresh')}>
-                                <RefreshCw className='h-5 w-5 sm:mr-2' />
+                                <RefreshCw className='h-4 w-4 sm:mr-2' />
                                 <span className='hidden sm:inline'>{t('common.refresh')}</span>
                             </Button>
                         </div>
@@ -282,10 +271,10 @@ export default function WebSpaceUsersPage() {
                     </DialogHeader>
                     <div className='space-y-4 py-4'>
                         <div className='relative'>
-                            <Mail className='text-muted-foreground absolute top-1/2 left-4 z-10 h-5 w-5 -translate-y-1/2' />
+                            <Mail className='text-muted-foreground absolute top-1/2 left-3 z-10 h-4 w-4 -translate-y-1/2' />
                             <Input
                                 variant='surface'
-                                className='h-14 pl-12 text-base'
+                                className='pl-9'
                                 placeholder={t('webSpaces.users.emailPlaceholder')}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}

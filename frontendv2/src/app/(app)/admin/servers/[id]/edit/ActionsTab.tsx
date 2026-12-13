@@ -652,7 +652,7 @@ export function ActionsTab({
                             </span>
                             <ChevronRight className='h-4 w-4' />
                         </Button>
-                        <label className='flex cursor-pointer items-start gap-3 rounded-xl border p-3'>
+                        <label className='flex cursor-pointer items-start gap-3 rounded-lg border p-3'>
                             <Checkbox
                                 checked={autoAllocate}
                                 onCheckedChange={(v) => {
@@ -745,7 +745,7 @@ export function ActionsTab({
                         <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                         <Input
                             placeholder={t('ui.admin.servers.edit.actionsTab.searchNodes')}
-                            className='pl-10'
+                            className='pl-9'
                             value={nodeSearch}
                             onChange={(e) => {
                                 setNodeSearch(e.target.value);
@@ -762,7 +762,7 @@ export function ActionsTab({
                             nodes.map((n) => (
                                 <button
                                     key={n.id}
-                                    className='border-border/50 hover:bg-muted/50 w-full rounded-xl border p-3 text-left'
+                                    className='border-border/50 hover:bg-muted/50 w-full rounded-lg border p-3 text-left'
                                     onClick={() => {
                                         setSelectedNode(n);
                                         setSelectedAllocation(null);
@@ -797,7 +797,7 @@ export function ActionsTab({
                         <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                         <Input
                             placeholder={t('ui.admin.servers.edit.actionsTab.searchAllocations')}
-                            className='pl-10'
+                            className='pl-9'
                             value={allocationSearch}
                             onChange={(e) => {
                                 setAllocationSearch(e.target.value);
@@ -814,7 +814,7 @@ export function ActionsTab({
                             allocations.map((a) => (
                                 <button
                                     key={a.id}
-                                    className='border-border/50 hover:bg-muted/50 w-full rounded-xl border p-3 text-left'
+                                    className='border-border/50 hover:bg-muted/50 w-full rounded-lg border p-3 text-left'
                                     onClick={() => {
                                         setSelectedAllocation(a);
                                         setAllocationModalOpen(false);

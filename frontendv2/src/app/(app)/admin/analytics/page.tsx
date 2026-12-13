@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { filterChipClass } from '@/components/ui/filter-chip';
 import { AdminPageTips } from '@/components/admin/AdminPageTips';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -71,17 +72,7 @@ const fieldClass =
 
 function RangeChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
     return (
-        <button
-            type='button'
-            aria-pressed={active}
-            onClick={onClick}
-            className={cn(
-                'inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors',
-                active
-                    ? 'border-primary/50 bg-primary/15 text-primary'
-                    : 'border-border/60 bg-background/40 text-muted-foreground hover:text-foreground hover:border-border',
-            )}
-        >
+        <button type='button' aria-pressed={active} onClick={onClick} className={filterChipClass(active)}>
             {children}
         </button>
     );

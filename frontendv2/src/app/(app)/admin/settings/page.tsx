@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { SIDE_TAB_TRIGGER, SIDE_TABS_LIST_LG } from '@/components/ui/side-tabs';
 import { AdminPageTips } from '@/components/admin/AdminPageTips';
 import { EmailProviderHint } from '@/components/admin/EmailProviderHint';
 import { SettingsAccordionSections } from '@/components/admin/SettingsAccordionSections';
@@ -683,7 +684,7 @@ export default function SettingsPage() {
                     value={settingsSearch}
                     onChange={(e) => setSettingsSearch(e.target.value)}
                     placeholder={t('admin.settings.search_placeholder')}
-                    className='h-11 w-full border-0 bg-transparent pr-11 pl-11 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0'
+                    className='w-full border-0 bg-transparent pr-11 pl-9 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0'
                     aria-label={t('admin.settings.search_placeholder')}
                 />
                 {settingsSearch ? (
@@ -725,7 +726,7 @@ export default function SettingsPage() {
                         </label>
                         <ScrollableTabsList
                             wrapperClassName='hidden sm:block'
-                            className='fp-surface flex h-auto w-full flex-row gap-1 rounded-lg border p-2 lg:max-h-[calc(100vh-12rem)] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto'
+                            className={cn(SIDE_TABS_LIST_LG, 'lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto')}
                         >
                             {Object.entries(organizedSettings).map(([key, data]) => {
                                 const Icon = getIconForCategory(key);
@@ -737,9 +738,12 @@ export default function SettingsPage() {
                                     <TabsTrigger
                                         key={key}
                                         value={key}
-                                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 h-auto w-auto shrink-0 justify-start rounded-xl border border-transparent px-3 py-2.5 text-sm font-normal whitespace-nowrap transition-all data-[state=active]:font-medium lg:w-full lg:shrink'
+                                        className={cn(
+                                            SIDE_TAB_TRIGGER,
+                                            'md:data-[state=active]:before:opacity-0 lg:shrink lg:data-[state=active]:before:opacity-100',
+                                        )}
                                     >
-                                        <Icon className='mr-2 h-4 w-4 shrink-0 opacity-80' />
+                                        <Icon className='h-4 w-4 shrink-0 opacity-80' />
                                         <span className='min-w-0 flex-1 truncate text-left'>{data.category.name}</span>
                                         {Object.keys(data.settings).some((k) => dirtyKeys.has(k)) && (
                                             <span
@@ -752,7 +756,7 @@ export default function SettingsPage() {
                                         {showCount ? (
                                             <span
                                                 className={cn(
-                                                    'ml-2 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium tabular-nums',
+                                                    'ml-2 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums',
                                                     matchCount > 0
                                                         ? 'bg-primary/15 text-primary'
                                                         : 'bg-muted text-muted-foreground',
@@ -864,7 +868,7 @@ export default function SettingsPage() {
                                         ) : (
                                             <div className='space-y-6'>
                                                 {key === 'backup_storage' && (
-                                                    <div className='border-border/50 rounded-xl border p-6'>
+                                                    <div className='border-border/50 rounded-lg border p-6'>
                                                         <div className='flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center'>
                                                             <div className='space-y-1'>
                                                                 <h3 className='text-foreground flex items-center gap-2 text-base font-semibold'>
@@ -900,7 +904,7 @@ export default function SettingsPage() {
                                                             )}
                                                             t={t}
                                                         />
-                                                        <div className='border-border/50 rounded-xl border p-6'>
+                                                        <div className='border-border/50 rounded-lg border p-6'>
                                                             <div className='flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center'>
                                                                 <div className='space-y-1'>
                                                                     <h3 className='text-foreground flex items-center gap-2 text-base font-semibold'>
@@ -928,7 +932,7 @@ export default function SettingsPage() {
                                                                 </Button>
                                                             </div>
                                                         </div>
-                                                        <div className='rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4'>
+                                                        <div className='rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
                                                             <p className='font-mono text-xs text-amber-900 dark:text-amber-200'>
                                                                 <strong className='font-semibold'>
                                                                     {t('ui.admin.settings.troubleshooting')}

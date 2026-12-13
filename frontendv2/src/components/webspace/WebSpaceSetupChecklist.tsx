@@ -151,7 +151,7 @@ export function WebSpaceSetupChecklist({ uuidShort }: { uuidShort: string }) {
                                     className='hover:bg-muted/50 flex items-start gap-2 rounded-lg border p-3 transition-colors'
                                 >
                                     {item.ok ? (
-                                        <CheckCircle2 className='mt-0.5 h-4 w-4 shrink-0 text-green-600' />
+                                        <CheckCircle2 className='mt-0.5 h-4 w-4 shrink-0 text-emerald-600' />
                                     ) : (
                                         <Circle className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                                     )}
@@ -215,7 +215,7 @@ export function WebSpaceHealthBanners({
                         'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm',
                         b.tone === 'error'
                             ? 'border-destructive/30 bg-destructive/10 text-destructive'
-                            : 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200',
+                            : 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
                     )}
                 >
                     <AlertTriangle className='h-4 w-4 shrink-0' />

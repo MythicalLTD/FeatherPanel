@@ -84,7 +84,7 @@ const EMPTY_RULE: {
 const ACTION_STYLE: Record<string, string> = {
     ACCEPT: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     DROP: 'bg-red-500/10 text-red-700 dark:text-red-400',
-    REJECT: 'bg-amber-500/10 text-amber-800 dark:text-amber-400',
+    REJECT: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
 };
 
 function Segmented<T extends string>({
@@ -279,7 +279,7 @@ export function FirewallTab({ nodeId }: { nodeId: string }) {
                 }
             >
                 {state.cluster_enabled === false && (
-                    <div className='mb-4 flex gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-sm'>
+                    <div className='mb-4 flex gap-3 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm'>
                         <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600' />
                         <p className='text-amber-900 dark:text-amber-100'>
                             {t('admin.vdsNodes.firewall_tab.cluster_disabled_hint')}
@@ -287,7 +287,7 @@ export function FirewallTab({ nodeId }: { nodeId: string }) {
                     </div>
                 )}
 
-                <div className='border-border/40 bg-muted/20 mb-4 flex gap-3 rounded-xl border p-3 text-sm'>
+                <div className='fp-surface-inset mb-4 flex gap-3 rounded-lg border p-3 text-sm'>
                     <AlertTriangle className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                     <p className='text-muted-foreground'>{t('admin.vdsNodes.firewall_tab.host_warning')}</p>
                 </div>

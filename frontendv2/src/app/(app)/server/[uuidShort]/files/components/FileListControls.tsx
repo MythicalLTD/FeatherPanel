@@ -112,15 +112,13 @@ export function FileListControls({
                     <Keyboard className='h-3.5 w-3.5' />
                 </PopoverButton>
             </div>
-            <PopoverPanel className='fp-menu-surface mt-2 ml-auto w-full max-w-64 rounded-xl border p-3 text-sm shadow-sm'>
+            <PopoverPanel className='fp-menu-surface mt-2 ml-auto w-full max-w-64 rounded-lg border p-3 text-sm shadow-sm'>
                 <p className='mb-2 font-semibold'>{t('files.shortcuts.title')}</p>
                 <ul className='space-y-1.5'>
                     {SHORTCUTS.map((s) => (
                         <li key={s.keys} className='flex items-center justify-between gap-3'>
                             <span className='text-muted-foreground'>{t(s.label)}</span>
-                            <kbd className='bg-muted rounded-md border px-1.5 py-0.5 font-mono text-[11px]'>
-                                {s.keys}
-                            </kbd>
+                            <kbd className='bg-muted rounded-md border px-1.5 py-0.5 font-mono text-xs'>{s.keys}</kbd>
                         </li>
                     ))}
                 </ul>

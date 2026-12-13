@@ -686,8 +686,8 @@ export default function DashboardPage() {
         .filter((id) => id === 'servers' || id === 'vds' || id === 'webspaces');
     const onboarding = (
         <section className='fp-surface rounded-lg border p-6 text-center sm:p-8'>
-            <span className='fp-icon-tile mx-auto flex h-12 w-12 items-center justify-center rounded-lg'>
-                <Server className='h-6 w-6' aria-hidden />
+            <span className='fp-icon-tile mx-auto flex h-9 w-9 items-center justify-center rounded-lg'>
+                <Server className='h-4 w-4' aria-hidden />
             </span>
             <h2 className='mt-4 text-base font-semibold'>{t('dashboard.home.onboarding.title')}</h2>
             <p className='text-muted-foreground mx-auto mt-1 max-w-md text-sm'>
@@ -789,7 +789,7 @@ export default function DashboardPage() {
 
     const activityLiveBadge =
         activityLiveStatus === 'open' ? (
-            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'>
+            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400'>
                 <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' aria-hidden />
                 {t('dashboard.activity.live')}
             </span>
@@ -836,7 +836,7 @@ export default function DashboardPage() {
                     className='border-primary/20 h-12 w-12 rounded-full border object-cover'
                 />
             ) : (
-                <span className='fp-icon-tile flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold'>
+                <span className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-full text-lg font-semibold'>
                     {`${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase()}
                 </span>
             )}

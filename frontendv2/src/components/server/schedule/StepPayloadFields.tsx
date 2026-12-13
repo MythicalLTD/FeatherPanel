@@ -49,7 +49,7 @@ interface StepPayloadFieldsProps {
 
 function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
     return (
-        <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
+        <Label className='text-sm font-medium'>
             {children}
             {required && <span className='text-primary'> *</span>}
         </Label>

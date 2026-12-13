@@ -306,7 +306,8 @@ function SidebarContent({
         : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground';
     const navItemActive = isClassicChrome
         ? 'bg-accent/80 text-accent-foreground font-semibold before:absolute before:top-1/2 before:left-0 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary'
-        : 'bg-foreground/[0.07] text-foreground font-medium';
+        : // The current page sticks out: a primary marker bar and icon, not just a faint wash.
+          'bg-foreground/[0.07] text-foreground font-medium [&_svg]:text-primary before:absolute before:top-1/2 before:left-0 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-primary';
 
     const badgeClass = isClassicChrome
         ? 'ml-auto inline-flex items-center rounded-full bg-primary/20 px-2 py-0.5 text-xs font-medium'
@@ -373,7 +374,7 @@ function SidebarContent({
                         {settings?.app_name || 'Panel'}
                     </span>
                     {showVersion && (
-                        <span className='text-muted-foreground shrink-0 text-[11px] tabular-nums'>
+                        <span className='text-muted-foreground shrink-0 text-xs tabular-nums'>
                             v{settings?.app_version || '1.0.0'}
                         </span>
                     )}
@@ -404,7 +405,7 @@ function SidebarContent({
                 <div className='flex min-w-0 flex-col gap-0.5'>
                     <span className='truncate text-base font-semibold'>{settings?.app_name || 'Panel'}</span>
                     {showVersion && (
-                        <span className='text-muted-foreground text-[11px] tabular-nums'>
+                        <span className='text-muted-foreground text-xs tabular-nums'>
                             v{settings?.app_version || '1.0.0'}
                         </span>
                     )}
@@ -610,7 +611,7 @@ function SidebarContent({
                                                                     className={cn(
                                                                         'truncate',
                                                                         isBottomDock &&
-                                                                            'w-full text-[10px] leading-tight',
+                                                                            'w-full text-[11px] leading-tight',
                                                                         isBottomDock
                                                                             ? 'text-center'
                                                                             : 'flex-1 text-left',
@@ -633,7 +634,7 @@ function SidebarContent({
                                                         <div
                                                             className={cn(
                                                                 isBottomDock
-                                                                    ? 'border-border/40 bg-popover absolute bottom-full left-1/2 z-50 mb-2 min-w-40 -translate-x-1/2 space-y-0.5 overflow-hidden rounded-xl border p-1 shadow-lg'
+                                                                    ? 'border-border/40 bg-popover absolute bottom-full left-1/2 z-50 mb-2 min-w-40 -translate-x-1/2 space-y-0.5 overflow-hidden rounded-lg border p-1 shadow-lg'
                                                                     : isClassicChrome
                                                                       ? 'ml-4 space-y-1 overflow-hidden transition-all duration-200'
                                                                       : 'border-border/50 ml-4 space-y-px overflow-hidden border-l pl-2 transition-all duration-200',
@@ -711,14 +712,14 @@ function SidebarContent({
                                                         {isTicketsItem &&
                                                             unreadTicketCount > 0 &&
                                                             (!collapsed || mobile) && (
-                                                                <span className='bg-primary text-primary-foreground ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums'>
+                                                                <span className='bg-primary text-primary-foreground ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] font-semibold tabular-nums'>
                                                                     {unreadTicketCount}
                                                                 </span>
                                                             )}
                                                         {isAdminTicketsItem &&
                                                             adminOpenTicketCount > 0 &&
                                                             (!collapsed || mobile) && (
-                                                                <span className='ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-black tabular-nums'>
+                                                                <span className='ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[11px] font-semibold text-black tabular-nums'>
                                                                     {adminOpenTicketCount}
                                                                 </span>
                                                             )}
@@ -787,14 +788,14 @@ function SidebarContent({
                                                     {isTicketsItem &&
                                                         unreadTicketCount > 0 &&
                                                         (!collapsed || mobile) && (
-                                                            <span className='bg-primary text-primary-foreground ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums'>
+                                                            <span className='bg-primary text-primary-foreground ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] font-semibold tabular-nums'>
                                                                 {unreadTicketCount}
                                                             </span>
                                                         )}
                                                     {isAdminTicketsItem &&
                                                         adminOpenTicketCount > 0 &&
                                                         (!collapsed || mobile) && (
-                                                            <span className='ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-black tabular-nums'>
+                                                            <span className='ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[11px] font-semibold text-black tabular-nums'>
                                                                 {adminOpenTicketCount}
                                                             </span>
                                                         )}
@@ -975,7 +976,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen, pluginFullBleed = f
                         leaveFrom='opacity-100'
                         leaveTo='opacity-0'
                     >
-                        <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' />
+                        <div className='fp-scrim fixed inset-0' />
                     </Transition.Child>
 
                     <div
@@ -1001,7 +1002,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen, pluginFullBleed = f
                                         ? 'overflow-hidden'
                                         : cn(
                                               'overflow-hidden border',
-                                              mobileFromRight ? 'rounded-l-2xl border-r-0' : 'rounded-r-2xl border-l-0',
+                                              mobileFromRight ? 'rounded-l-lg border-r-0' : 'rounded-r-lg border-l-0',
                                               getSidebarSurfaceClass(sidebarStyle, sidebarGlow),
                                           ),
                                 )}
@@ -1023,7 +1024,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen, pluginFullBleed = f
                                     >
                                         <button
                                             type='button'
-                                            className='border-border/50 bg-card/90 text-muted-foreground hover:bg-muted hover:text-foreground rounded-full border p-2.5 shadow-lg backdrop-blur-md transition-colors'
+                                            className='border-border/50 bg-card text-muted-foreground hover:bg-muted hover:text-foreground rounded-full border p-2.5 shadow-lg transition-colors'
                                             onClick={() => setMobileOpen(false)}
                                         >
                                             <span className='sr-only'>{t('sidebar.close')}</span>

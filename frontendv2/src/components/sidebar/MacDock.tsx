@@ -232,7 +232,7 @@ function DockTooltip({
         >
             <div
                 className={cn(
-                    'border-border bg-card text-card-foreground relative rounded-lg border px-3 py-2 text-sm font-semibold shadow-sm shadow-black/40',
+                    'fp-surface text-card-foreground relative rounded-lg border px-3 py-2 text-sm font-semibold shadow-lg',
                     'max-w-[min(18rem,90vw)] truncate whitespace-nowrap',
                 )}
             >
@@ -291,7 +291,7 @@ export function MacDockItem({ label, active, className, children }: MacDockItemP
             <div className='flex flex-col items-center justify-center gap-1 overflow-visible'>
                 <div
                     className={cn(
-                        'relative flex origin-bottom items-center justify-center overflow-hidden rounded-xl border transition-[transform,background-color,border-color,color] duration-150 ease-out motion-reduce:transition-none',
+                        'relative flex origin-bottom items-center justify-center overflow-hidden rounded-lg border transition-[transform,background-color,border-color,color] duration-150 ease-out motion-reduce:transition-none',
                         hovered && 'scale-[1.15] motion-reduce:scale-100',
                         active
                             ? 'border-primary/40 bg-primary/12 text-primary'
@@ -314,7 +314,7 @@ export function MacDockItem({ label, active, className, children }: MacDockItemP
                     <span
                         ref={labelRef}
                         className={cn(
-                            'block w-full truncate px-0.5 text-center text-[10px] leading-tight font-medium',
+                            'block w-full truncate px-0.5 text-center text-[11px] leading-tight font-medium',
                             active ? 'text-primary' : 'text-muted-foreground',
                         )}
                     >

@@ -113,7 +113,7 @@ export function WebSpaceInstallConsole({
                 <PageCard title={t('admin.webSpaces.install.status')} className='md:col-span-3'>
                     <div className='flex items-center gap-3'>
                         {isDone ? (
-                            <CheckCircle2 className='h-6 w-6 text-green-500' />
+                            <CheckCircle2 className='h-6 w-6 text-emerald-500' />
                         ) : isFailed ? (
                             <XCircle className='h-6 w-6 text-red-500' />
                         ) : (

@@ -74,8 +74,8 @@ export function PermissionsDialog({ open, onOpenChange, uuid, root, files, onSuc
             <DialogContent className='sm:max-w-md'>
                 <DialogHeader>
                     <div className='flex items-center gap-3'>
-                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-xl border'>
-                            <ShieldCheck className='h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg border'>
+                            <ShieldCheck className='h-4 w-4' />
                         </div>
                         <div>
                             <DialogTitle>{t('files.dialogs.permissions.title')}</DialogTitle>
@@ -87,7 +87,7 @@ export function PermissionsDialog({ open, onOpenChange, uuid, root, files, onSuc
                 </DialogHeader>
 
                 <div className='flex flex-col gap-4 py-4'>
-                    <div className='flex items-start gap-3 rounded-xl border border-amber-500/10 bg-amber-500/5 p-4'>
+                    <div className='flex items-start gap-3 rounded-lg border border-amber-500/10 bg-amber-500/5 p-4'>
                         <Info className='mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400' />
                         <p className='text-xs leading-relaxed text-amber-100/70'>
                             {t('files.dialogs.permissions.info')}
@@ -95,14 +95,12 @@ export function PermissionsDialog({ open, onOpenChange, uuid, root, files, onSuc
                     </div>
 
                     <div className='space-y-2'>
-                        <label className='text-muted-foreground ml-1 text-xs font-medium'>
-                            {t('files.dialogs.permissions.mode_label')}
-                        </label>
+                        <label className='text-sm font-medium'>{t('files.dialogs.permissions.mode_label')}</label>
                         <Input
                             placeholder={t('files.dialogs.permissions.mode_placeholder')}
                             value={mode}
                             onChange={(e) => setMode(e.target.value)}
-                            className='border-border/60 bg-muted/40 text-center font-mono text-lg tracking-wide'
+                            className='text-center font-mono text-lg tracking-wide'
                             maxLength={4}
                         />
                     </div>
@@ -116,7 +114,7 @@ export function PermissionsDialog({ open, onOpenChange, uuid, root, files, onSuc
                         variant='default'
                         onClick={handleUpdate}
                         disabled={loading || !mode}
-                        className='h-10 px-6'
+                        className='px-6'
                         data-fp-save-shortcut
                     >
                         {t('files.dialogs.permissions.update')}

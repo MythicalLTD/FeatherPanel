@@ -178,7 +178,7 @@ export function ProxiesTab() {
                         if (p.proxy_protocol) {
                             badges.push({
                                 label: t('admin.privateNetworks.proxies.proxyProtocolBadge'),
-                                className: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
+                                className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                             });
                         }
                         return (

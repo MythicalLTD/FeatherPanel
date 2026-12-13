@@ -152,7 +152,7 @@ export function OAuthConsentCard({
             </div>
 
             {signedInAs ? (
-                <div className='border-border/60 bg-background/40 text-muted-foreground mt-5 rounded-lg border px-3.5 py-3 text-sm'>
+                <div className='fp-surface-inset text-muted-foreground mt-5 rounded-lg border px-3.5 py-3 text-sm'>
                     {t('ui.components.auth.oAuthConsentCard.signedInAs')}{' '}
                     <span className='text-foreground font-medium'>{signedInAs}</span>
                 </div>

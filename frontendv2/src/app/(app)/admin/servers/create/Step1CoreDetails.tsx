@@ -60,13 +60,13 @@ export function Step1CoreDetails({
                     <div className='space-y-3'>
                         <Label className='flex items-center gap-1.5'>
                             {t('admin.servers.form.name')}
-                            <span className='font-bold text-red-500'>*</span>
+                            <span className='font-semibold text-red-500'>*</span>
                         </Label>
                         <Input
                             value={formData.name}
                             onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
                             placeholder={t('ui.admin.servers.create.step1CoreDetails.myServer')}
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                         <p className='text-muted-foreground text-xs'>{t('admin.servers.form.name_help')}</p>
                     </div>
@@ -77,7 +77,7 @@ export function Step1CoreDetails({
                             value={formData.description}
                             onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
                             placeholder={t('ui.admin.servers.create.step1CoreDetails.aBriefDescription')}
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                         <p className='text-muted-foreground text-xs'>{t('admin.servers.form.description_help')}</p>
                     </div>
@@ -90,7 +90,7 @@ export function Step1CoreDetails({
                     />
 
                     {formData.isSystem ? (
-                        <div className='border-primary/20 bg-primary/5 flex items-start gap-3 rounded-xl border p-4'>
+                        <div className='border-primary/20 bg-primary/5 flex items-start gap-3 rounded-lg border p-4'>
                             <SystemBadge />
                             <p className='text-muted-foreground text-xs'>
                                 {t('admin.system_resources.server_no_owner')}
@@ -100,13 +100,13 @@ export function Step1CoreDetails({
                         <div className='space-y-3'>
                             <Label className='flex items-center gap-1.5'>
                                 {t('admin.servers.form.owner')}
-                                <span className='font-bold text-red-500'>*</span>
+                                <span className='font-semibold text-red-500'>*</span>
                             </Label>
                             <div className='flex gap-2'>
                                 <div
                                     role='button'
                                     tabIndex={0}
-                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                    className='fp-surface-inset focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                     onClick={openOwnerModal}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
@@ -160,7 +160,7 @@ export function Step1CoreDetails({
                         onCheckedChange={(checked) => setFormData((prev) => ({ ...prev, autoStart: checked }))}
                     />
 
-                    <div className='border-border/50 bg-muted/20 space-y-3 rounded-xl border p-4'>
+                    <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
                         <Label>{t('admin.servers.edit.details.auto_start_delay')}</Label>
                         <Input
                             type='number'
@@ -174,7 +174,7 @@ export function Step1CoreDetails({
                                     autoStartDelay: Math.max(0, Math.min(3600, parseInt(e.target.value) || 0)),
                                 }))
                             }
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                         <p className='text-muted-foreground text-xs'>
                             {t('admin.servers.edit.details.auto_start_delay_help')}

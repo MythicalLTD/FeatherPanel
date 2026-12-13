@@ -197,12 +197,12 @@ export default function WebSpacesDashboardPage() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder={t('webSpaces.searchPlaceholder')}
-                        className='bg-background border-border focus:ring-primary min-w-0 flex-1 basis-full rounded-xl border px-4 py-2 text-sm transition-all focus:ring-2 focus:outline-none sm:basis-0'
+                        className='bg-background border-border focus:ring-primary min-w-0 flex-1 basis-full rounded-lg border px-4 py-2 text-sm transition-all focus:ring-2 focus:outline-none sm:basis-0'
                     />
 
                     <Listbox value={selectedSortOption} onChange={(option) => setSelectedSort(option.id)}>
                         <div className='relative shrink-0'>
-                            <ListboxButton className='bg-background border-border focus:ring-primary relative cursor-pointer rounded-xl border py-2 pr-8 pl-3 text-left text-sm whitespace-nowrap focus:ring-2 focus:outline-none'>
+                            <ListboxButton className='bg-background border-border focus:ring-primary relative cursor-pointer rounded-lg border py-2 pr-8 pl-3 text-left text-sm whitespace-nowrap focus:ring-2 focus:outline-none'>
                                 <span className='flex items-center gap-2'>
                                     <Filter className='text-muted-foreground h-4 w-4 shrink-0' />
                                     <span className='hidden truncate sm:block'>{selectedSortOption.name}</span>
@@ -219,7 +219,7 @@ export default function WebSpacesDashboardPage() {
                             >
                                 <ListboxOptions
                                     anchor='bottom end'
-                                    className='bg-popover border-border z-50 max-h-60 min-w-[160px] overflow-auto rounded-xl border py-1 text-sm [--anchor-gap:4px] focus:outline-none'
+                                    className='bg-popover border-border z-50 max-h-60 min-w-[160px] overflow-auto rounded-lg border py-1 text-sm [--anchor-gap:4px] focus:outline-none'
                                 >
                                     {sortOptions.map((option) => (
                                         <ListboxOption
@@ -261,7 +261,7 @@ export default function WebSpacesDashboardPage() {
                         onChange={(option) => setSelectedLayout(option.id as 'grid' | 'list')}
                         className='shrink-0'
                     >
-                        <div className='bg-background border-border flex gap-1 rounded-xl border p-1'>
+                        <div className='bg-background border-border flex gap-1 rounded-lg border p-1'>
                             {layoutOptions.map((option) => (
                                 <RadioGroupOption
                                     key={option.id}
@@ -295,7 +295,7 @@ export default function WebSpacesDashboardPage() {
                         <Switch
                             checked={showOnlyRunning}
                             onChange={setShowOnlyRunning}
-                            className='group focus:ring-primary bg-muted relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none data-checked:bg-green-500'
+                            className='group focus:ring-primary bg-muted relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none data-checked:bg-emerald-500'
                         >
                             <span className='inline-block h-3 w-3 translate-x-1 transform rounded-full bg-white transition-transform group-data-checked:translate-x-4' />
                         </Switch>
@@ -307,7 +307,7 @@ export default function WebSpacesDashboardPage() {
                     <button
                         onClick={() => void fetchSpaces()}
                         disabled={loading}
-                        className='bg-background border-border hover:bg-muted shrink-0 rounded-xl border p-2 transition-colors disabled:opacity-50'
+                        className='bg-background border-border hover:bg-muted shrink-0 rounded-lg border p-2 transition-colors disabled:opacity-50'
                         title={t('webSpaces.refresh')}
                     >
                         <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />

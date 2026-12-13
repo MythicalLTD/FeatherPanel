@@ -57,7 +57,7 @@ export function StepActionPicker({ value, onChange, available, disabled }: StepA
                                         data-action={item.action}
                                         onClick={() => onChange(item.action)}
                                         className={cn(
-                                            'flex items-start gap-3 rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                                            'flex items-start gap-3 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                                             selected
                                                 ? 'border-primary/60 bg-primary/10'
                                                 : 'border-border/60 bg-muted/20 hover:bg-muted/50 hover:border-border',

@@ -139,7 +139,7 @@ export function VdsBootOrderCard({ vmId, canEdit, refreshKey = 0 }: VdsBootOrder
     return (
         <Card>
             <CardHeader>
-                <CardTitle className='text-base font-semibold tracking-tight'>{t('vds.boot.order.title')}</CardTitle>
+                <CardTitle className='text-sm font-semibold'>{t('vds.boot.order.title')}</CardTitle>
                 <CardDescription className='text-muted-foreground'>{t('vds.boot.order.description')}</CardDescription>
             </CardHeader>
             <CardContent className='space-y-4'>

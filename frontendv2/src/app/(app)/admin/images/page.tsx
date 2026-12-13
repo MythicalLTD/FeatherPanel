@@ -284,7 +284,7 @@ export default function ImagesPage() {
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
-                        className='h-11 w-full pl-10'
+                        className='w-full pl-9'
                         placeholder={t('admin.images.search_placeholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
@@ -306,7 +306,7 @@ export default function ImagesPage() {
             <div className='grid grid-cols-1 gap-4 md:grid-cols-1'>
                 {loading ? (
                     Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className='bg-card/40 h-24 animate-pulse rounded-xl' />
+                        <div key={i} className='bg-card/40 h-24 animate-pulse rounded-lg' />
                     ))
                 ) : images.length > 0 ? (
                     images.map((image) => (
@@ -507,7 +507,7 @@ export default function ImagesPage() {
                         </SheetDescription>
                     </SheetHeader>
                     <div className='space-y-8'>
-                        <div className='flex h-80 w-full items-center justify-center overflow-hidden rounded-xl border bg-black/20 p-4'>
+                        <div className='flex h-80 w-full items-center justify-center overflow-hidden rounded-lg border bg-black/20 p-4'>
                             <img
                                 src={selectedImage?.url}
                                 alt={selectedImage?.name}
@@ -537,7 +537,7 @@ export default function ImagesPage() {
                                     <Button
                                         size='sm'
                                         variant='outline'
-                                        className='h-11 w-11 shrink-0 p-0'
+                                        className='h-9 w-9 shrink-0 p-0'
                                         onClick={() => selectedImage && copyToClipboard(selectedImage.url)}
                                     >
                                         <Copy className='h-4 w-4' />

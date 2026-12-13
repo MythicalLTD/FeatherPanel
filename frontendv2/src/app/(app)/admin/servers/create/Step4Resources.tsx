@@ -94,8 +94,8 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
 
                     <div className='space-y-4'>
                         <div className='flex items-center gap-3'>
-                            <div className='rounded-lg bg-orange-500/10 p-2'>
-                                <MemoryStick className='h-5 w-5 text-orange-500' />
+                            <div className='rounded-lg bg-amber-500/10 p-2'>
+                                <MemoryStick className='h-5 w-5 text-amber-500' />
                             </div>
                             <Label className='text-base font-semibold'>{t('admin.servers.form.swap')}</Label>
                         </div>
@@ -158,8 +158,8 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
 
                     <div className='space-y-4'>
                         <div className='flex items-center gap-3'>
-                            <div className='rounded-lg bg-blue-500/10 p-2'>
-                                <HardDrive className='h-5 w-5 text-blue-500' />
+                            <div className='rounded-lg bg-sky-500/10 p-2'>
+                                <HardDrive className='h-5 w-5 text-sky-500' />
                             </div>
                             <Label className='text-base font-semibold'>{t('admin.servers.form.disk')}</Label>
                         </div>

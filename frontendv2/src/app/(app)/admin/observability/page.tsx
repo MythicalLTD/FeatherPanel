@@ -135,7 +135,7 @@ function toForm(settings: Settings): Form {
 function CodeBlock({ code, onCopy, copyLabel }: { code: string; onCopy: () => void; copyLabel: string }) {
     return (
         <div className='relative'>
-            <pre className='bg-muted/40 border-border/60 overflow-x-auto rounded-lg border p-3 pr-12 font-mono text-xs leading-relaxed'>
+            <pre className='fp-surface-inset rounded-lg border p-3 pr-12 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap'>
                 {code}
             </pre>
             <Button
@@ -170,7 +170,7 @@ function SwitchRow({
     return (
         <div className='flex items-start justify-between gap-4'>
             <div className='min-w-0 space-y-1'>
-                <Label htmlFor={id} className='text-sm font-semibold'>
+                <Label htmlFor={id} className='text-sm font-medium'>
                     {label}
                 </Label>
                 {description && <p className='text-muted-foreground text-sm'>{description}</p>}
@@ -539,7 +539,7 @@ export default function ObservabilityPage() {
                                 <Input
                                     readOnly
                                     value={newToken}
-                                    className='font-mono text-xs'
+                                    className='font-mono text-sm'
                                     onFocus={(e) => e.target.select()}
                                 />
                                 <Button variant='outline' onClick={() => copy(newToken)} aria-label={t('common.copy')}>
@@ -557,16 +557,16 @@ export default function ObservabilityPage() {
                 </div>
 
                 <div className='space-y-2'>
-                    <Label className='text-sm font-semibold'>{t('admin.observability.metrics.endpoint')}</Label>
+                    <Label className='text-sm font-medium'>{t('admin.observability.metrics.endpoint')}</Label>
                     <div className='flex gap-2'>
-                        <Input readOnly value={metricsUrl} className='font-mono text-xs' />
+                        <Input readOnly value={metricsUrl} className='font-mono text-sm' />
                         <Button variant='outline' onClick={() => copy(metricsUrl)} aria-label={t('common.copy')}>
                             <Copy className='h-4 w-4' />
                         </Button>
                     </div>
                 </div>
                 <div className='space-y-2'>
-                    <Label className='text-sm font-semibold'>{t('admin.observability.metrics.scrape_config')}</Label>
+                    <Label className='text-sm font-medium'>{t('admin.observability.metrics.scrape_config')}</Label>
                     <p className='text-muted-foreground text-sm'>
                         {t('admin.observability.metrics.scrape_config_help')}
                     </p>
@@ -585,9 +585,9 @@ export default function ObservabilityPage() {
                         { label: t('admin.observability.health.ready'), url: data.endpoints.health_ready },
                     ].map((item) => (
                         <div key={item.url} className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{item.label}</Label>
+                            <Label className='text-sm font-medium'>{item.label}</Label>
                             <div className='flex gap-2'>
-                                <Input readOnly value={item.url} className='font-mono text-xs' />
+                                <Input readOnly value={item.url} className='font-mono text-sm' />
                                 <Button variant='outline' onClick={() => copy(item.url)} aria-label={t('common.copy')}>
                                     <Copy className='h-4 w-4' />
                                 </Button>
@@ -654,7 +654,7 @@ export default function ObservabilityPage() {
                     />
                 </div>
                 <div className='space-y-2'>
-                    <Label className='text-sm font-semibold'>{t('admin.observability.logs.alloy_config')}</Label>
+                    <Label className='text-sm font-medium'>{t('admin.observability.logs.alloy_config')}</Label>
                     <p className='text-muted-foreground text-sm'>{t('admin.observability.logs.alloy_config_help')}</p>
                     <CodeBlock code={alloyConfig} onCopy={() => copy(alloyConfig)} copyLabel={t('common.copy')} />
                 </div>
@@ -674,7 +674,7 @@ export default function ObservabilityPage() {
                 />
                 <div className='grid gap-4 md:grid-cols-2'>
                     <div className='space-y-2 md:col-span-2'>
-                        <Label htmlFor='loki-url' className='text-sm font-semibold'>
+                        <Label htmlFor='loki-url' className='text-sm font-medium'>
                             {t('admin.observability.loki.url')}
                         </Label>
                         <Input
@@ -686,7 +686,7 @@ export default function ObservabilityPage() {
                         <p className='text-muted-foreground text-xs'>{t('admin.observability.loki.url_help')}</p>
                     </div>
                     <div className='space-y-2'>
-                        <Label htmlFor='loki-username' className='text-sm font-semibold'>
+                        <Label htmlFor='loki-username' className='text-sm font-medium'>
                             {t('admin.observability.loki.username')}
                         </Label>
                         <Input
@@ -697,7 +697,7 @@ export default function ObservabilityPage() {
                         />
                     </div>
                     <div className='space-y-2'>
-                        <Label htmlFor='loki-password' className='text-sm font-semibold'>
+                        <Label htmlFor='loki-password' className='text-sm font-medium'>
                             {t('admin.observability.loki.password')}
                         </Label>
                         <div className='flex gap-2'>
@@ -733,7 +733,7 @@ export default function ObservabilityPage() {
                         </div>
                     </div>
                     <div className='space-y-2'>
-                        <Label htmlFor='loki-tenant' className='text-sm font-semibold'>
+                        <Label htmlFor='loki-tenant' className='text-sm font-medium'>
                             {t('admin.observability.loki.tenant')}
                         </Label>
                         <Input
@@ -774,7 +774,7 @@ export default function ObservabilityPage() {
                     <Stat label={t('admin.observability.loki.last_success')} value={formatTime(loki.last_success_at)} />
                 </div>
                 {loki.last_error && (
-                    <div className='rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400'>
+                    <div className='rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400'>
                         <div className='font-semibold'>
                             {t('admin.observability.loki.last_error', { date: formatTime(loki.last_error_at) })}
                         </div>

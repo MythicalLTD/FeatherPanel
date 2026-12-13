@@ -82,7 +82,7 @@ export default function MarketplacePage() {
                         className='fp-surface group hover:border-primary/30 flex flex-col gap-4 rounded-lg border p-5 text-left transition-colors'
                     >
                         <div className='flex items-center justify-between'>
-                            <div className='fp-icon-tile flex h-11 w-11 items-center justify-center rounded-lg'>
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
                                 <section.icon className='h-5 w-5' />
                             </div>
                             <StatusDot tone='success'>{t(section.badge)}</StatusDot>

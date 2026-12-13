@@ -251,7 +251,7 @@ export default function TeamDetailPage() {
             />
 
             <Tabs value={tab} onValueChange={setTab} className='space-y-4'>
-                <TabsList className='flex-wrap'>
+                <TabsList className='h-auto flex-wrap [&>button]:h-8'>
                     <TabsTrigger value='overview' data-testid='team-tab-overview'>
                         <LayoutDashboard className='mr-1.5 h-4 w-4' />
                         {t('teams.tabs.overview')}

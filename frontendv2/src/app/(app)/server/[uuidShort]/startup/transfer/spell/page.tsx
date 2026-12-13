@@ -15,13 +15,15 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
+import { PageLoading } from '@/components/featherui/PageLoading';
 import * as React from 'react';
 import { validateEggVariable } from '@/lib/eggVariableRules';
 import { EggVariableInput } from '@/components/server/EggVariableInput';
 import { useParams, useRouter, usePathname } from 'next/navigation';
 import axios, { AxiosError } from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { Boxes, AlertTriangle, Loader2, Zap, ChevronRight, Check, Lock } from 'lucide-react';
+import { Boxes, AlertTriangle, Loader2, Zap, ChevronRight, Check } from 'lucide-react';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { Button } from '@/components/featherui/Button';
 import { Badge } from '@/components/ui/badge';
@@ -323,35 +325,17 @@ export default function ServerTransferSpellPage() {
     };
 
     if (permissionsLoading || settingsLoading || loading) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     if (!canChangeSpell) {
         return (
-            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-lg border py-24 text-center'>
-                <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
-                    <Lock className='h-16 w-16 text-red-500' />
-                </div>
-                <div className='max-w-md space-y-3 px-4'>
-                    <h2 className='text-3xl font-semibold tracking-tight'>{t('serverStartup.featureDisabled')}</h2>
-                    <p className='text-muted-foreground text-lg leading-relaxed font-medium'>
-                        {t('serverStartup.noStartupPermission')}
-                    </p>
-                </div>
-                <Button
-                    variant='outline'
-                    size='default'
-                    className='mt-8 h-9 rounded-md px-4'
-                    onClick={() => router.push(`/server/${uuidShort}`)}
-                >
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                title={t('serverStartup.featureDisabled')}
+                description={t('serverStartup.noStartupPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => router.push(`/server/${uuidShort}`)}
+            />
         );
     }
 
@@ -369,7 +353,7 @@ export default function ServerTransferSpellPage() {
                             size='default'
                             onClick={() => handleBackToStep(1)}
                             disabled={currentStep === 1 || saving}
-                            className='hover:border-border hover:bg-muted/60 order-2 border border-transparent bg-transparent text-[10px] sm:order-1'
+                            className='hover:border-border hover:bg-muted/60 order-2 border border-transparent bg-transparent text-xs sm:order-1'
                         >
                             {t('common.cancel')}
                         </Button>
@@ -410,7 +394,7 @@ export default function ServerTransferSpellPage() {
                         key={s.step}
                         onClick={() => !s.disabled && currentStep > s.step && handleBackToStep(s.step as 1 | 2 | 3)}
                         className={cn(
-                            'relative overflow-hidden rounded-xl border p-4 transition-all duration-300',
+                            'relative overflow-hidden rounded-lg border p-4 transition-all duration-300',
                             currentStep === s.step
                                 ? 'bg-primary/10 border-primary/30'
                                 : currentStep > s.step && !s.disabled
@@ -438,7 +422,7 @@ export default function ServerTransferSpellPage() {
                         </div>
                         <h3
                             className={cn(
-                                'mt-1 text-sm font-bold tracking-tight uppercase',
+                                'mt-1 text-sm font-semibold tracking-tight uppercase',
                                 currentStep === s.step
                                     ? 'text-foreground'
                                     : currentStep > s.step
@@ -454,36 +438,37 @@ export default function ServerTransferSpellPage() {
 
             <div className='relative min-h-100'>
                 {currentStep === 1 && (
-                    <div className='grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3'>
+                    <div className='grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3'>
                         {loadingRealms ? (
                             <div className='col-span-full flex items-center justify-center py-12'>
-                                <Loader2 className='text-primary h-8 w-8 animate-spin opacity-50' />
+                                <Loader2 className='text-muted-foreground h-5 w-5 animate-spin' aria-hidden />
                             </div>
                         ) : (
                             availableRealms.map((realm) => (
-                                <div
+                                <button
+                                    type='button'
                                     key={realm.id}
                                     onClick={() => handleRealmSelect(String(realm.id))}
                                     className={cn(
-                                        'group fp-surface fp-surface-interactive relative cursor-pointer overflow-hidden rounded-lg border p-6 transition-all duration-500',
+                                        'group fp-surface fp-surface-interactive relative w-full rounded-lg border p-5 text-left transition-colors',
                                         selectedRealmId === String(realm.id) && 'ring-primary/60 ring-2',
                                     )}
                                 >
                                     <div className='relative z-10 space-y-4'>
-                                        <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-lg border'>
-                                            <Boxes className='text-primary h-5 w-5' />
+                                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                            <Boxes className='h-4 w-4' />
                                         </div>
                                         <div>
-                                            <h3 className='text-2xl font-semibold tracking-tight'>{realm.name}</h3>
-                                            <p className='text-muted-foreground mt-1 line-clamp-2 text-sm leading-relaxed font-medium'>
+                                            <h3 className='text-sm font-semibold'>{realm.name}</h3>
+                                            <p className='text-muted-foreground mt-1 line-clamp-2 text-sm'>
                                                 {realm.description || t('serverStartup.discoverRealmsHelp')}
                                             </p>
                                         </div>
-                                        <div className='text-primary flex translate-x-2.5 items-center pt-2 text-xs font-semibold opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100'>
-                                            {t('serverStartup.viewSpells')} <ChevronRight className='ml-1 h-3 w-3' />
+                                        <div className='text-muted-foreground group-hover:text-foreground flex items-center text-sm font-medium transition-colors'>
+                                            {t('serverStartup.viewSpells')} <ChevronRight className='ml-1 h-4 w-4' />
                                         </div>
                                     </div>
-                                </div>
+                                </button>
                             ))
                         )}
                     </div>
@@ -491,25 +476,26 @@ export default function ServerTransferSpellPage() {
 
                 {currentStep === 2 && (
                     <div className='space-y-8'>
-                        <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+                        <div className='grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3'>
                             {loadingSpells ? (
                                 <div className='col-span-full flex items-center justify-center py-12'>
-                                    <Loader2 className='text-primary h-8 w-8 animate-spin opacity-50' />
+                                    <Loader2 className='text-muted-foreground h-5 w-5 animate-spin' aria-hidden />
                                 </div>
                             ) : (
                                 availableSpells.map((spell) => (
-                                    <div
+                                    <button
+                                        type='button'
                                         key={spell.id}
                                         onClick={() => handleSpellSelect(String(spell.id))}
                                         className={cn(
-                                            'group fp-surface fp-surface-interactive flex cursor-pointer items-center gap-6 rounded-lg border p-5 transition-all duration-300',
+                                            'group fp-surface fp-surface-interactive flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors',
                                             selectedSpellId === String(spell.id) && 'ring-primary/60 ring-2',
                                         )}
                                     >
-                                        <div className='group-hover:border-primary/20 border-border/60 bg-muted/40 flex h-16 w-16 items-center justify-center rounded-xl border transition-all'>
+                                        <div className='fp-icon-tile h-9 w-9 shrink-0'>
                                             <Zap
                                                 className={cn(
-                                                    'h-8 w-8 transition-colors',
+                                                    'h-4 w-4 transition-colors',
                                                     selectedSpellId === String(spell.id)
                                                         ? 'text-primary'
                                                         : 'text-muted-foreground group-hover:text-primary/70',
@@ -517,23 +503,22 @@ export default function ServerTransferSpellPage() {
                                             />
                                         </div>
                                         <div className='min-w-0 flex-1'>
-                                            <h3 className='truncate text-xl font-semibold tracking-tight'>
-                                                {spell.name}
-                                            </h3>
+                                            <h3 className='truncate text-sm font-semibold'>{spell.name}</h3>
                                             <div className='mt-0.5 flex items-center gap-2'>
-                                                <span className='text-muted-foreground text-xs font-semibold opacity-50'>
+                                                <span className='text-muted-foreground text-xs font-medium'>
                                                     {t('serverStartup.apiId', { id: String(spell.id) })}
                                                 </span>
-                                                <div className='bg-muted/60 h-1 w-1 rounded-full' />
-                                                <span className='text-primary/60 text-xs font-semibold'>
+                                                <span
+                                                    className='bg-muted-foreground/40 h-1 w-1 rounded-full'
+                                                    aria-hidden
+                                                />
+                                                <span className='text-xs font-medium text-emerald-700 dark:text-emerald-400'>
                                                     {t('serverStartup.compatible')}
                                                 </span>
                                             </div>
                                         </div>
-                                        <div className='bg-muted/40 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-all group-hover:opacity-100'>
-                                            <ChevronRight className='h-5 w-5' />
-                                        </div>
-                                    </div>
+                                        <ChevronRight className='text-muted-foreground group-hover:text-foreground h-4 w-4 shrink-0 transition-colors' />
+                                    </button>
                                 ))
                             )}
                         </div>
@@ -542,10 +527,10 @@ export default function ServerTransferSpellPage() {
 
                 {currentStep === 3 && targetSpell && (
                     <div className='space-y-8'>
-                        <div className='rounded-lg border border-orange-500/30 p-5'>
+                        <div className='rounded-lg border border-amber-500/30 p-5'>
                             <div className='flex items-start gap-3'>
                                 <div className='mt-1 shrink-0'>
-                                    <AlertTriangle className='h-4 w-4 text-orange-500' />
+                                    <AlertTriangle className='h-4 w-4 text-amber-500' />
                                 </div>
                                 <div className='space-y-4'>
                                     <div className='space-y-1'>
@@ -559,7 +544,7 @@ export default function ServerTransferSpellPage() {
                                         </p>
                                     </div>
 
-                                    <div className='border-border/60 bg-muted/60 flex items-center gap-4 rounded-xl border p-4 dark:border-white/5 dark:bg-black/20'>
+                                    <div className='border-border/60 bg-muted/60 flex items-center gap-4 rounded-lg border p-4 dark:border-white/5 dark:bg-black/20'>
                                         <div
                                             className='group/wipe relative flex cursor-pointer items-center select-none'
                                             onClick={() => setWipeFiles(!wipeFiles)}
@@ -568,7 +553,7 @@ export default function ServerTransferSpellPage() {
                                                 className={cn(
                                                     'h-6 w-11 rounded-full border-2 transition-all duration-300',
                                                     wipeFiles
-                                                        ? 'border-orange-500 bg-orange-500'
+                                                        ? 'border-amber-500 bg-amber-500'
                                                         : 'border-border/60 bg-muted/40',
                                                 )}
                                             >
@@ -580,10 +565,10 @@ export default function ServerTransferSpellPage() {
                                                 />
                                             </div>
                                             <div className='ml-3'>
-                                                <h4 className='text-xs font-medium text-orange-500'>
+                                                <h4 className='text-xs font-medium text-amber-500'>
                                                     {t('serverStartup.wipeFilesOnSpellChange')}
                                                 </h4>
-                                                <p className='text-[10px] font-medium tracking-tighter text-orange-500/50 uppercase'>
+                                                <p className='text-xs font-medium text-amber-500/50'>
                                                     {t('serverStartup.wipeFilesRecommendation')}
                                                 </p>
                                             </div>
@@ -595,13 +580,13 @@ export default function ServerTransferSpellPage() {
 
                         {targetVariables.length === 0 ? (
                             <div className='fp-surface text-muted-foreground flex flex-col items-center justify-center space-y-4 rounded-lg border border-dashed py-16 text-center'>
-                                <Zap className='h-16 w-16 opacity-10' />
-                                <p className='text-xs font-medium opacity-50'>
+                                <Zap className='text-muted-foreground/70 h-6 w-6' strokeWidth={1.5} aria-hidden />
+                                <p className='text-muted-foreground text-sm'>
                                     {t('serverStartup.unconfiguredVariables')}
                                 </p>
                             </div>
                         ) : (
-                            <div className='grid grid-cols-1 gap-8 md:grid-cols-2'>
+                            <div className='grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3'>
                                 {targetVariables.map((v) => (
                                     <div key={v.variable_id} className='group/var space-y-4'>
                                         <div className='ml-1 flex items-center justify-between'>
@@ -652,7 +637,7 @@ export default function ServerTransferSpellPage() {
                                             </p>
                                         ) : (
                                             v.description && (
-                                                <p className='text-muted-foreground/40 ml-2 line-clamp-1 text-xs font-bold transition-all group-hover/var:line-clamp-none'>
+                                                <p className='text-muted-foreground ml-2 line-clamp-1 text-xs font-semibold transition-all group-hover/var:line-clamp-none'>
                                                     {v.description}
                                                 </p>
                                             )
@@ -663,7 +648,7 @@ export default function ServerTransferSpellPage() {
                         )}
 
                         <div className='border-border/50 flex flex-col items-center border-t pt-8'>
-                            <p className='text-muted-foreground/40 mb-6 text-xs font-semibold'>
+                            <p className='text-muted-foreground mb-6 text-xs font-semibold'>
                                 {t('serverStartup.doubleCheckConfiguration')}
                             </p>
                             <Button

@@ -309,7 +309,7 @@ export default function BlockedIpsPage() {
                                         ? t('admin.blocked_ips.status_active')
                                         : t('admin.blocked_ips.status_expired'),
                                     className: row.is_active
-                                        ? 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300'
+                                        ? 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
                                         : 'border-border bg-muted text-muted-foreground',
                                 },
                                 {

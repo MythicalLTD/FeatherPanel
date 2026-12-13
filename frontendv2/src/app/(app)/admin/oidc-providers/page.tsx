@@ -252,7 +252,7 @@ export default function OidcProvidersPage() {
                                                     className={
                                                         'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ' +
                                                         (isEnabled
-                                                            ? 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                                                            ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                             : 'bg-muted text-muted-foreground border-border/60 border')
                                                     }
                                                 >

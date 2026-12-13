@@ -86,9 +86,7 @@ export function LifecycleStepForm({
                     options={taskTypeOptions}
                 />
                 {form.task_type === 'container_shell' && !containerShellEnabled && (
-                    <p className='text-destructive text-[11px]'>
-                        {t('lifecycleHooks.form.containerShellDisabledHint')}
-                    </p>
+                    <p className='text-destructive text-xs'>{t('lifecycleHooks.form.containerShellDisabledHint')}</p>
                 )}
             </div>
 
@@ -100,7 +98,7 @@ export function LifecycleStepForm({
                         onChange={(e) => setForm((current) => ({ ...current, container_command: e.target.value }))}
                         required
                     />
-                    <p className='text-muted-foreground text-[11px]'>{t('lifecycleHooks.form.containerCommandHint')}</p>
+                    <p className='text-muted-foreground text-xs'>{t('lifecycleHooks.form.containerCommandHint')}</p>
                 </div>
             )}
 
@@ -117,9 +115,7 @@ export function LifecycleStepForm({
                             placeholder={t('lifecycleHooks.form.shellCommandPlaceholder')}
                             required
                         />
-                        <p className='text-muted-foreground text-[11px]'>
-                            {t('lifecycleHooks.form.containerShellHint')}
-                        </p>
+                        <p className='text-muted-foreground text-xs'>{t('lifecycleHooks.form.containerShellHint')}</p>
                     </div>
                     <div className='space-y-2'>
                         <Label>{t('lifecycleHooks.form.shellTimeout')}</Label>
@@ -137,7 +133,7 @@ export function LifecycleStepForm({
                             }
                             required
                         />
-                        <p className='text-muted-foreground text-[11px]'>{t('lifecycleHooks.form.shellTimeoutHint')}</p>
+                        <p className='text-muted-foreground text-xs'>{t('lifecycleHooks.form.shellTimeoutHint')}</p>
                     </div>
                 </>
             )}
@@ -155,7 +151,7 @@ export function LifecycleStepForm({
                         databases={databases}
                         disabled={saving}
                     />
-                    <p className='text-muted-foreground text-[11px]'>{t('lifecycleHooks.form.backupHint')}</p>
+                    <p className='text-muted-foreground text-xs'>{t('lifecycleHooks.form.backupHint')}</p>
                 </div>
             )}
 
@@ -176,7 +172,7 @@ export function LifecycleStepForm({
                         }
                         required
                     />
-                    <p className='text-muted-foreground text-[11px]'>{t('lifecycleHooks.form.sleepSecondsHint')}</p>
+                    <p className='text-muted-foreground text-xs'>{t('lifecycleHooks.form.sleepSecondsHint')}</p>
                 </div>
             )}
 
@@ -199,7 +195,7 @@ export function LifecycleStepForm({
                             onChange={(e) => setForm((current) => ({ ...current, discord_content: e.target.value }))}
                             placeholder={t('lifecycleHooks.discord.placeholders.messageContent')}
                         />
-                        <p className='text-muted-foreground text-[11px]'>{t('lifecycleHooks.discord.contentHint')}</p>
+                        <p className='text-muted-foreground text-xs'>{t('lifecycleHooks.discord.contentHint')}</p>
                     </div>
                     <div className='space-y-2'>
                         <Label>{t('lifecycleHooks.form.usernameOptional')}</Label>

@@ -150,7 +150,7 @@ export default function BackupScheduleRunsPage() {
                                 }
                             />
                             {expanded === run.id && (
-                                <div className='bg-muted/30 ml-2 space-y-2 rounded-md border p-3 text-sm'>
+                                <div className='fp-surface-inset ml-2 space-y-2 rounded-md border p-3 text-sm'>
                                     {loadingItems === run.id ? (
                                         <p className='text-muted-foreground'>{t('common.loading')}</p>
                                     ) : (items[run.id] ?? []).length === 0 ? (

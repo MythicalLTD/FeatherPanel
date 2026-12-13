@@ -128,7 +128,7 @@ export function AllocationsTab({
                         <div
                             role='button'
                             tabIndex={0}
-                            className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                            className='fp-surface-inset focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                             onClick={() => openAllocationModal('primary')}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' || e.key === ' ') {
@@ -168,12 +168,12 @@ export function AllocationsTab({
                 </div>
 
                 {serverAllocations.server && (
-                    <div className='bg-muted/20 border-border/50 flex items-center justify-between rounded-xl border p-4'>
+                    <div className='fp-surface-inset flex items-center justify-between rounded-lg border p-4'>
                         <div className='text-sm'>
                             {t('admin.servers.edit.allocations.using')}{' '}
-                            <span className='font-bold'>{serverAllocations.server.current_allocations}</span>{' '}
+                            <span className='font-semibold'>{serverAllocations.server.current_allocations}</span>{' '}
                             {t('admin.servers.edit.allocations.of')}{' '}
-                            <span className='font-bold'>{serverAllocations.server.allocation_limit}</span>{' '}
+                            <span className='font-semibold'>{serverAllocations.server.allocation_limit}</span>{' '}
                             {t('admin.servers.edit.allocations.allowed')}
                         </div>
                         <Badge variant={serverAllocations.server.can_add_more ? 'default' : 'destructive'}>
@@ -189,7 +189,7 @@ export function AllocationsTab({
                         {serverAllocations.allocations.map((allocation) => (
                             <div
                                 key={allocation.id}
-                                className='bg-muted/20 border-border/50 flex items-center justify-between rounded-xl border p-4'
+                                className='fp-surface-inset flex items-center justify-between rounded-lg border p-4'
                             >
                                 <div className='flex min-w-0 items-center gap-3'>
                                     <Plug className='text-muted-foreground h-4 w-4 shrink-0' />

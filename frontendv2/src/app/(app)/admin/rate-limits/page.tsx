@@ -350,7 +350,7 @@ export default function RateLimitsPage() {
                                 Object.entries(rateLimits).map(([route, config]) => (
                                     <tr
                                         key={route}
-                                        className='border-b border-[var(--fp-surface-border)] transition-colors last:border-0 hover:bg-white/5'
+                                        className='hover:bg-foreground/[0.04] border-b border-[var(--fp-surface-border)] transition-colors last:border-0'
                                     >
                                         <td className='p-4 font-medium'>{route}</td>
                                         <td className='p-4'>
@@ -364,7 +364,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='number'
-                                                className='h-10 w-20 px-2 text-center'
+                                                className='w-20 px-2 text-center'
                                                 value={config.per_second ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'per_second', e.target.value)}
                                                 placeholder='-'
@@ -374,7 +374,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='number'
-                                                className='h-10 w-20 px-2 text-center'
+                                                className='w-20 px-2 text-center'
                                                 value={config.per_minute ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'per_minute', e.target.value)}
                                                 placeholder='-'
@@ -384,7 +384,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='number'
-                                                className='h-10 w-20 px-2 text-center'
+                                                className='w-20 px-2 text-center'
                                                 value={config.per_hour ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'per_hour', e.target.value)}
                                                 placeholder='-'
@@ -394,7 +394,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='number'
-                                                className='h-10 w-20 px-2 text-center'
+                                                className='w-20 px-2 text-center'
                                                 value={config.per_day ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'per_day', e.target.value)}
                                                 placeholder='-'
@@ -404,7 +404,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='text'
-                                                className='h-10 w-36'
+                                                className='w-36'
                                                 value={config.namespace ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'namespace', e.target.value)}
                                                 placeholder='rate_limit'

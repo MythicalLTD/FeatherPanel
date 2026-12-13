@@ -371,7 +371,8 @@ export default function AdminDevicesPage() {
                             d.user_attachable
                                 ? {
                                       label: t('admin.devices.userAttachable'),
-                                      className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+                                      className:
+                                          'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                                   }
                                 : {
                                       label: t('admin.devices.adminOnly'),

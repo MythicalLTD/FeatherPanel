@@ -213,7 +213,7 @@ export default function TicketsPage() {
                 searchValue={searchQuery}
                 onSearchChange={(value) => patchFilters({ searchQuery: value })}
             >
-                <div className='flex w-full items-center gap-2 overflow-x-auto pb-2 sm:w-auto sm:pb-0'>
+                <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto'>
                     <div className='flex items-center gap-2'>
                         <Filter className='text-muted-foreground h-4 w-4' />
                         <Select

@@ -49,7 +49,7 @@ function DiscordEmbedLivePreview({ preview }: { preview: DiscordEmbedPayloadPrev
     return (
         <div
             className={cn(
-                'border-border/40 overflow-hidden rounded-xl border bg-[#313338]/95 shadow-sm backdrop-blur-sm',
+                'border-border/40 overflow-hidden rounded-lg border bg-[#313338]/95 shadow-sm',
                 'min-h-[120px]',
             )}
         >
@@ -132,7 +132,7 @@ function DiscordEmbedLivePreview({ preview }: { preview: DiscordEmbedPayloadPrev
                                                         !f.inline && 'sm:col-span-3',
                                                     )}
                                                 >
-                                                    <div className='truncate text-[10px] font-medium text-white/50 uppercase'>
+                                                    <div className='truncate text-xs font-medium text-white/50'>
                                                         {f.name}
                                                     </div>
                                                     <div className='text-xs wrap-break-word whitespace-pre-wrap text-[#dcddde]'>
@@ -151,7 +151,7 @@ function DiscordEmbedLivePreview({ preview }: { preview: DiscordEmbedPayloadPrev
                                         />
                                     ) : null}
                                     {emb.footer?.text ? (
-                                        <div className='mt-2 text-[10px] text-white/45'>{emb.footer.text}</div>
+                                        <div className='mt-2 text-xs text-white/45'>{emb.footer.text}</div>
                                     ) : null}
                                 </div>
                             );
@@ -243,7 +243,7 @@ export function DiscordEmbedBuilder({
                             <div
                                 key={ei}
                                 className={cn(
-                                    'border-border/30 bg-card/40 overflow-hidden rounded-xl border transition-shadow',
+                                    'border-border/30 bg-card/40 overflow-hidden rounded-lg border transition-shadow',
                                     isOpen && 'ring-primary/35 shadow-md ring-1',
                                 )}
                             >
@@ -305,7 +305,7 @@ export function DiscordEmbedBuilder({
                                                 onChange={(e) => updateEmbed(ei, { description: e.target.value })}
                                                 placeholder={t('lifecycleHooks.discord.placeholders.description')}
                                             />
-                                            <p className='text-muted-foreground text-right text-[11px]'>
+                                            <p className='text-muted-foreground text-right text-xs'>
                                                 {embed.description.length} / 4096
                                             </p>
                                         </div>
@@ -324,7 +324,7 @@ export function DiscordEmbedBuilder({
                                                         onChange={(e) => updateEmbed(ei, { color: e.target.value })}
                                                     />
                                                     <Input
-                                                        className='w-28 font-mono text-xs uppercase'
+                                                        className='w-28 font-mono text-sm uppercase'
                                                         value={embed.color}
                                                         onChange={(e) => updateEmbed(ei, { color: e.target.value })}
                                                         placeholder='#5865F2'
@@ -343,7 +343,7 @@ export function DiscordEmbedBuilder({
                                             </label>
                                         </div>
 
-                                        <details className='border-border/20 bg-background/40 rounded-xl border px-3 py-2'>
+                                        <details className='fp-surface-inset rounded-lg border px-3 py-2'>
                                             <summary className='cursor-pointer py-2 text-sm font-semibold'>
                                                 {t('lifecycleHooks.discord.mediaAndFooter')}
                                             </summary>
@@ -453,7 +453,7 @@ export function DiscordEmbedBuilder({
                                                     {embed.fields.map((field, fi) => (
                                                         <div
                                                             key={fi}
-                                                            className='border-border/25 bg-background/40 space-y-2 rounded-xl border p-3'
+                                                            className='fp-surface-inset space-y-2 rounded-lg border p-3'
                                                         >
                                                             <div className='flex gap-2'>
                                                                 <Input

@@ -46,7 +46,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                     <div className='space-y-6'>
                         <div className='grid grid-cols-2 gap-4'>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>{t('admin.node.form.daemon_port')}</Label>
+                                <Label className='text-sm font-medium'>{t('admin.node.form.daemon_port')}</Label>
                                 <Input
                                     type='number'
                                     value={form.daemonListen}
@@ -56,7 +56,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>{t('admin.node.form.daemon_sftp_port')}</Label>
+                                <Label className='text-sm font-medium'>{t('admin.node.form.daemon_sftp_port')}</Label>
                                 <Input
                                     type='number'
                                     value={form.daemonSFTP}
@@ -67,7 +67,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                             </div>
                             {showFastdl ? (
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.fastdl_port')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.fastdl_port')}</Label>
                                     <Input
                                         type='number'
                                         value={form.fastdl_port}
@@ -83,7 +83,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                         </div>
                         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>{t('admin.node.form.ipv4')}</Label>
+                                <Label className='text-sm font-medium'>{t('admin.node.form.ipv4')}</Label>
                                 <Input
                                     placeholder='127.0.0.1'
                                     value={form.public_ip_v4}
@@ -94,7 +94,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>{t('admin.node.form.ipv6')}</Label>
+                                <Label className='text-sm font-medium'>{t('admin.node.form.ipv6')}</Label>
                                 <Input
                                     placeholder='::1'
                                     value={form.public_ip_v6}
@@ -108,7 +108,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                     </div>
                     <div className='space-y-6'>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.node.form.maintenance')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.node.form.maintenance')}</Label>
                             <Select
                                 value={form.maintenance_mode}
                                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -118,10 +118,10 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                 <option value='false'>{t('admin.node.form.maintenance_disabled')}</option>
                                 <option value='true'>{t('admin.node.form.maintenance_enabled')}</option>
                             </Select>
-                            <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.maintenance_help')}</p>
+                            <p className='text-muted-foreground text-xs'>{t('admin.node.form.maintenance_help')}</p>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.node.form.upload_size')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.node.form.upload_size')}</Label>
                             <div className='relative'>
                                 <Input
                                     type='number'
@@ -130,15 +130,15 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                         setForm({ ...form, upload_size: parseInt(e.target.value) || 0 })
                                     }
                                 />
-                                <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                     {t('admin.node.form.memory_mib')}
                                 </span>
                             </div>
-                            <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.upload_size_help')}</p>
+                            <p className='text-muted-foreground text-xs'>{t('admin.node.form.upload_size_help')}</p>
                         </div>
                         {showInstallExitCode ? (
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.node.form.check_install_exit_code')}
                                 </Label>
                                 <Select
@@ -150,14 +150,14 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                     <option value='false'>{t('admin.node.form.maintenance_disabled')}</option>
                                     <option value='true'>{t('admin.node.form.maintenance_enabled')}</option>
                                 </Select>
-                                <p className='text-muted-foreground/70 text-xs'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('admin.node.form.check_install_exit_code_help')}
                                 </p>
                             </div>
                         ) : null}
                         {showCpuShares ? (
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>{t('admin.node.form.cpu_shares')}</Label>
+                                <Label className='text-sm font-medium'>{t('admin.node.form.cpu_shares')}</Label>
                                 <Input
                                     type='number'
                                     min={0}
@@ -169,9 +169,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                         })
                                     }
                                 />
-                                <p className='text-muted-foreground/70 text-xs'>
-                                    {t('admin.node.form.cpu_shares_help')}
-                                </p>
+                                <p className='text-muted-foreground text-xs'>{t('admin.node.form.cpu_shares_help')}</p>
                             </div>
                         ) : null}
                     </div>

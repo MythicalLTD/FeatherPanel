@@ -466,8 +466,8 @@ export default function AdminMountsPage() {
                             {
                                 label: m.read_only ? t('admin.mounts.read_only') : t('admin.mounts.read_write'),
                                 className: m.read_only
-                                    ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
-                                    : 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+                                    ? 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400'
+                                    : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                             },
                             { label: nodeTag, className: 'bg-muted text-muted-foreground' },
                             { label: spellTag, className: 'bg-muted text-muted-foreground' },

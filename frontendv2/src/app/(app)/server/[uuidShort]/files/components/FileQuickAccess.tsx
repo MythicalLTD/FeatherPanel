@@ -51,7 +51,7 @@ export function FileQuickAccess({
                 {pinned ? t('files.quick.unpin') : t('files.quick.pin')}
             </button>
             {pins.length > 0 && (
-                <div className='no-scrollbar flex items-center gap-1.5 overflow-x-auto'>
+                <div className='flex flex-wrap items-center gap-1.5'>
                     {pins.map((p) => (
                         <button key={p} type='button' className={chip} onClick={() => onNavigate(p)} title={p}>
                             <Folder className='h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400' />
@@ -63,7 +63,7 @@ export function FileQuickAccess({
                 </div>
             )}
             {recent.length > 0 && (
-                <div className='no-scrollbar flex items-center gap-1.5 overflow-x-auto sm:ml-auto'>
+                <div className='flex flex-wrap items-center gap-1.5 sm:ml-auto'>
                     <Clock
                         className='text-muted-foreground h-3.5 w-3.5 shrink-0'
                         aria-label={t('files.quick.recent')}
@@ -162,7 +162,7 @@ export function FileQuickAccessPanel({
                                 <button
                                     type='button'
                                     onClick={() => onTogglePin(p)}
-                                    className='text-muted-foreground hover:text-foreground rounded-md p-1 opacity-0 group-hover:opacity-100 focus:opacity-100'
+                                    className='text-muted-foreground hover:text-foreground rounded-md p-1 opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
                                     aria-label={t('files.quick.unpin')}
                                 >
                                     <X className='h-3.5 w-3.5' />

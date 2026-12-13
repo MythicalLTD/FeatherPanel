@@ -149,12 +149,12 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
             >
                 <div className='flex min-w-0 flex-1 items-center gap-3'>
                     <Link href={`${knowledgebaseBasePath}/category/${article.category_id}`}>
-                        <Button variant='ghost' size='icon' className='h-9 w-9 shrink-0 rounded-full'>
+                        <Button variant='ghost' size='icon' className='h-9 w-9 shrink-0'>
                             <ChevronLeft className='h-4 w-4' />
                         </Button>
                     </Link>
                     <div className='min-w-0'>
-                        <h1 className='line-clamp-2 text-lg font-bold tracking-tight sm:text-2xl md:text-3xl'>
+                        <h1 className='line-clamp-2 text-xl font-semibold tracking-tight sm:text-2xl'>
                             {article.title}
                         </h1>
                         <div className='text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm'>
@@ -183,7 +183,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
                             remarkPlugins={[remarkGfm]}
                             components={{
                                 h1: ({ children }) => (
-                                    <h1 className='text-foreground mt-8 mb-4 text-3xl font-bold tracking-tight first:mt-0'>
+                                    <h1 className='text-foreground mt-8 mb-4 text-2xl font-semibold tracking-tight first:mt-0'>
                                         {children}
                                     </h1>
                                 ),
@@ -193,12 +193,12 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
                                     </h2>
                                 ),
                                 h3: ({ children }) => (
-                                    <h3 className='text-foreground mt-8 mb-2 text-xl font-semibold tracking-tight'>
+                                    <h3 className='text-foreground mt-8 mb-2 text-base font-semibold tracking-tight'>
                                         {children}
                                     </h3>
                                 ),
                                 h4: ({ children }) => (
-                                    <h4 className='text-foreground mt-6 mb-2 text-lg font-semibold'>{children}</h4>
+                                    <h4 className='text-foreground mt-6 mb-2 text-base font-semibold'>{children}</h4>
                                 ),
                                 h5: ({ children }) => (
                                     <h5 className='text-foreground mt-5 mb-1.5 text-base font-semibold'>{children}</h5>
@@ -236,7 +236,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
                                     );
                                 },
                                 pre: ({ children }) => (
-                                    <pre className='bg-muted/60 text-foreground border-border/50 my-6 overflow-x-auto rounded-xl border p-4'>
+                                    <pre className='bg-muted/60 text-foreground border-border/50 my-6 rounded-lg border p-4 break-words whitespace-pre-wrap'>
                                         {children}
                                     </pre>
                                 ),
@@ -249,7 +249,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
                                     <img
                                         {...props}
                                         alt={props.alt || ''}
-                                        className='border-border/50 mx-auto my-8 block max-w-full rounded-xl border shadow-md'
+                                        className='border-border/50 mx-auto my-8 block max-w-full rounded-lg border shadow-md'
                                     />
                                 ),
                                 a: ({ node, href, children, ...props }) => {
@@ -258,7 +258,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
                                             <img
                                                 src={href}
                                                 alt={typeof children === 'string' ? children : ''}
-                                                className='border-border/50 mx-auto my-8 block max-w-full rounded-xl border shadow-md'
+                                                className='border-border/50 mx-auto my-8 block max-w-full rounded-lg border shadow-md'
                                             />
                                         );
                                     }
@@ -326,8 +326,8 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
                 <>
                     <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'before-attachments')} />
                     <div className='space-y-4'>
-                        <h3 className='px-1 text-lg font-semibold'>{t('dashboard.knowledgebase.attachments')}</h3>
-                        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+                        <h3 className='px-1 text-base font-semibold'>{t('dashboard.knowledgebase.attachments')}</h3>
+                        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
                             {article.attachments.map((attachment) => (
                                 <a
                                     key={attachment.id}

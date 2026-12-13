@@ -493,19 +493,19 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                         db.healthy === undefined
                                             ? 'bg-muted text-muted-foreground'
                                             : db.healthy
-                                              ? 'bg-green-500/10 text-green-500 border-green-500/20'
-                                              : 'bg-red-500/10 text-red-500 border-red-500/20',
+                                              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+                                              : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
                                 },
                                 {
                                     label: db.database_type.toUpperCase(),
-                                    className: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+                                    className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                 },
                                 ...(db.node_id == null
                                     ? [
                                           {
                                               label: t('admin.node_databases.status.all_nodes'),
                                               className:
-                                                  'bg-slate-500/10 text-slate-300 border-[var(--fp-surface-border)]',
+                                                  'bg-zinc-500/10 text-zinc-300 border-[var(--fp-surface-border)]',
                                           },
                                       ]
                                     : [
@@ -513,7 +513,8 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                               label: t('admin.node_databases.status.node_label', {
                                                   name: db.node_name || `#${db.node_id}`,
                                               }),
-                                              className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
+                                              className:
+                                                  'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                                           },
                                       ]),
                             ]}
@@ -986,20 +987,20 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                         <div className='space-y-6 text-left'>
                             <div className='grid grid-cols-2 gap-4'>
                                 <div className='space-y-1'>
-                                    <Label className='text-muted-foreground text-xs uppercase'>
+                                    <Label className='text-muted-foreground text-xs'>
                                         {t('admin.node_databases.form.name')}
                                     </Label>
                                     <div className='font-medium'>{selectedDatabase.name}</div>
                                 </div>
                                 <div className='space-y-1'>
-                                    <Label className='text-muted-foreground text-xs uppercase'>
+                                    <Label className='text-muted-foreground text-xs'>
                                         {t('admin.node_databases.form.type')}
                                     </Label>
                                     <div className='font-medium'>{selectedDatabase.database_type.toUpperCase()}</div>
                                 </div>
                             </div>
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs uppercase'>
+                                <Label className='text-muted-foreground text-xs'>
                                     {t('admin.node_databases.form.host')}
                                 </Label>
                                 <div className='font-mono text-sm'>
@@ -1007,7 +1008,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                 </div>
                             </div>
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs uppercase'>
+                                <Label className='text-muted-foreground text-xs'>
                                     {t('admin.node_databases.form.database_subdomain')}
                                 </Label>
                                 <div className='font-mono text-sm'>
@@ -1015,7 +1016,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                 </div>
                             </div>
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs uppercase'>
+                                <Label className='text-muted-foreground text-xs'>
                                     {t('admin.node_databases.form.username')}
                                 </Label>
                                 <div className='font-mono text-sm'>
@@ -1026,7 +1027,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                 <FeatherNestNodeStatus hostId={selectedDatabase.id} />
                             )}
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs uppercase'>
+                                <Label className='text-muted-foreground text-xs'>
                                     {t('admin.node_databases.form.node_assignment')}
                                 </Label>
                                 <div className='text-sm'>
@@ -1039,7 +1040,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                             </div>
                             <div className='grid grid-cols-2 gap-4'>
                                 <div className='space-y-1'>
-                                    <Label className='text-muted-foreground text-xs uppercase'>
+                                    <Label className='text-muted-foreground text-xs'>
                                         {t('admin.node_databases.table.created')}
                                     </Label>
                                     <div className='text-muted-foreground text-sm'>
@@ -1047,7 +1048,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                     </div>
                                 </div>
                                 <div className='space-y-1'>
-                                    <Label className='text-muted-foreground text-xs uppercase'>
+                                    <Label className='text-muted-foreground text-xs'>
                                         {t('ui.admin.databases.nodes.nodeDatabases.updated')}
                                     </Label>
                                     <div className='text-muted-foreground text-sm'>

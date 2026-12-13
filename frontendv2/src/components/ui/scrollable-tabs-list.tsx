@@ -80,14 +80,15 @@ export function ScrollableTabsList({ className, wrapperClassName, children, ...p
     };
 
     const arrow =
-        'bg-background/90 border-border/60 text-muted-foreground hover:text-foreground absolute top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm backdrop-blur transition-colors';
+        'bg-background border-border/60 text-muted-foreground hover:text-foreground absolute top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm transition-colors';
 
     return (
         <div className={cn('relative min-w-0', wrapperClassName)}>
             <TabsList
                 ref={listRef}
                 className={cn(
-                    'max-w-full justify-start overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                    // Tabs wrap onto a second row instead of scrolling sideways.
+                    'h-auto min-h-9 max-w-full flex-wrap justify-start gap-y-0.5',
                     className,
                 )}
                 {...props}
@@ -97,14 +98,14 @@ export function ScrollableTabsList({ className, wrapperClassName, children, ...p
             <div
                 aria-hidden
                 className={cn(
-                    'from-background pointer-events-none absolute inset-y-0 left-0 w-10 rounded-l-[inherit] bg-gradient-to-r to-transparent transition-opacity',
+                    'fp-fade-r pointer-events-none absolute inset-y-0 left-0 w-10 rounded-l-[inherit] transition-opacity [--fp-fade:var(--background)]',
                     edges.start ? 'opacity-100' : 'opacity-0',
                 )}
             />
             <div
                 aria-hidden
                 className={cn(
-                    'from-background pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-[inherit] bg-gradient-to-l to-transparent transition-opacity',
+                    'fp-fade-l pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-[inherit] transition-opacity [--fp-fade:var(--background)]',
                     edges.end ? 'opacity-100' : 'opacity-0',
                 )}
             />

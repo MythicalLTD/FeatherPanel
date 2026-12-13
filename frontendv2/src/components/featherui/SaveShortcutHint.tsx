@@ -36,7 +36,7 @@ export function SaveShortcutHint({ className }: SaveShortcutHintProps) {
     return (
         <kbd
             className={cn(
-                'border-border/60 bg-background/70 text-muted-foreground ml-2 hidden rounded border px-1.5 py-0.5 text-[10px] font-medium sm:inline',
+                'border-border/60 bg-background/70 text-muted-foreground ml-2 hidden rounded border px-1.5 py-0.5 text-[11px] font-medium sm:inline',
                 className,
             )}
         >

@@ -321,7 +321,7 @@ export default function StorageSensePage() {
                 icon={BrushCleaning}
             />
 
-            <div className='border-border relative overflow-hidden rounded-xl border p-4 sm:p-5'>
+            <div className='border-border relative overflow-hidden rounded-lg border p-4 sm:p-5'>
                 <div className='relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4'>
                     <TriangleAlert className='h-10 w-10 shrink-0 text-amber-600 dark:text-amber-400' />
                     <div>
@@ -423,7 +423,7 @@ export default function StorageSensePage() {
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 variant='surface'
-                                className='h-11 pl-9'
+                                className='pl-9'
                             />
                         </div>
                         <Button
@@ -558,11 +558,11 @@ export default function StorageSensePage() {
                                                         <div className='text-muted-foreground line-clamp-2 text-xs'>
                                                             {categoryDesc(row.id)}
                                                         </div>
-                                                        <div className='text-muted-foreground/90 mt-1 truncate font-mono text-[10px]'>
+                                                        <div className='text-muted-foreground/90 mt-1 truncate font-mono text-xs'>
                                                             {row.table}
                                                         </div>
                                                         {!row.uses_retention_days ? (
-                                                            <span className='text-muted-foreground mt-1 inline-flex text-[10px] font-medium'>
+                                                            <span className='text-muted-foreground mt-1 inline-flex text-xs font-medium'>
                                                                 {t('admin.storage_sense.retention_na')}
                                                             </span>
                                                         ) : null}
@@ -582,7 +582,7 @@ export default function StorageSensePage() {
                                                     <div>
                                                         <div>{formatFileSize(row.approx_data_bytes)}</div>
                                                         {totals && totals.approx_data_bytes > 0 ? (
-                                                            <div className='text-muted-foreground text-[10px]'>
+                                                            <div className='text-muted-foreground text-xs'>
                                                                 {t('admin.storage_sense.tracked_percent', {
                                                                     percent: String(shareDb),
                                                                 })}
@@ -602,7 +602,7 @@ export default function StorageSensePage() {
                                                                 style={{ width: `${ratio}%` }}
                                                             />
                                                         </div>
-                                                        <span className='text-muted-foreground text-[10px]'>
+                                                        <span className='text-muted-foreground text-xs'>
                                                             {t('admin.storage_sense.eligible_percent', {
                                                                 percent: String(ratio),
                                                             })}

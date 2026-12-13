@@ -47,7 +47,7 @@ export function CustomHeadersEditor({ entries, onChange, error }: CustomHeadersE
     return (
         <div className='space-y-3'>
             <div className='flex items-center justify-between gap-3'>
-                <Label className='text-sm font-semibold'>{t('admin.webNodes.form.remote_custom_headers')}</Label>
+                <Label className='text-sm font-medium'>{t('admin.webNodes.form.remote_custom_headers')}</Label>
                 <Button type='button' size='sm' variant='outline' onClick={addEntry}>
                     <Plus className='mr-2 h-4 w-4' />
                     {t('admin.webNodes.form.remote_custom_headers_add')}
@@ -65,7 +65,7 @@ export function CustomHeadersEditor({ entries, onChange, error }: CustomHeadersE
                     {entries.map((entry, index) => (
                         <div
                             key={index}
-                            className='border-border/40 bg-background/40 grid grid-cols-1 gap-3 rounded-xl border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_auto] md:items-center'
+                            className='fp-surface-inset grid grid-cols-1 gap-3 rounded-lg border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_auto] md:items-center'
                         >
                             <Input
                                 placeholder={t('admin.webNodes.form.remote_custom_headers_key_placeholder')}
@@ -121,8 +121,8 @@ export function CustomHeadersEditor({ entries, onChange, error }: CustomHeadersE
                 </div>
             )}
 
-            {error && <p className='text-[10px] font-medium text-red-500 uppercase'>{error}</p>}
-            <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.remote_custom_headers_help')}</p>
+            {error && <p className='text-destructive text-xs'>{error}</p>}
+            <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.remote_custom_headers_help')}</p>
         </div>
     );
 }

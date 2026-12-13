@@ -210,7 +210,7 @@ export function UsageWidget({
             <div className='space-y-4'>
                 {usage && (
                     <div className='space-y-3'>
-                        <p className='text-muted-foreground text-[11px] font-medium'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('dashboard.widgets.usage.game_servers', { count: String(overview?.servers.total ?? 0) })}
                         </p>
                         <UsageRow
@@ -259,7 +259,7 @@ export function UsageWidget({
                 )}
                 {webspaces.length > 0 && (
                     <div className='space-y-3'>
-                        <p className='text-muted-foreground text-[11px] font-medium'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('dashboard.widgets.usage.webspaces', { count: String(webspaces.length) })}
                         </p>
                         {bwLimitedCount > 0 ? (
@@ -279,7 +279,7 @@ export function UsageWidget({
                 )}
                 {vms.length > 0 && (
                     <div className='space-y-1.5'>
-                        <p className='text-muted-foreground text-[11px] font-medium'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('dashboard.widgets.usage.vds', { count: String(vms.length) })}
                         </p>
                         <p className='text-xs tabular-nums'>
@@ -434,7 +434,7 @@ export function NetworkWidget({
                 <>
                     <div className='grid grid-cols-2 gap-3'>
                         <div className='fp-surface-inset rounded-lg px-3 py-2'>
-                            <p className='text-muted-foreground flex items-center gap-1 text-[11px] font-medium'>
+                            <p className='text-muted-foreground flex items-center gap-1 text-xs font-medium'>
                                 <ArrowDown className='h-3 w-3' aria-hidden />
                                 {t('dashboard.widgets.network.inbound')}
                             </p>
@@ -443,7 +443,7 @@ export function NetworkWidget({
                             </p>
                         </div>
                         <div className='fp-surface-inset rounded-lg px-3 py-2'>
-                            <p className='text-muted-foreground flex items-center gap-1 text-[11px] font-medium'>
+                            <p className='text-muted-foreground flex items-center gap-1 text-xs font-medium'>
                                 <ArrowUp className='h-3 w-3' aria-hidden />
                                 {t('dashboard.widgets.network.outbound')}
                             </p>

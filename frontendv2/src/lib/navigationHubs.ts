@@ -73,7 +73,7 @@ const NAVIGATION_HUBS: Record<NavigationHubScope, Record<string, NavigationHubDe
         network: { labelKey: 'navigation.hubs.network', icon: Network, group: 'configuration' },
     },
     vds: {
-        backups: { labelKey: 'navigation.hubs.backups', icon: Archive },
+        backups: { labelKey: 'navigation.hubs.backups', icon: Archive, group: 'management' },
         network: { labelKey: 'navigation.hubs.network', icon: Network },
     },
     webspace: {

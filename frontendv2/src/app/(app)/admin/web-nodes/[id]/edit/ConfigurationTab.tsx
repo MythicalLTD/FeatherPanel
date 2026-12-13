@@ -42,15 +42,15 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
             >
                 <div className='space-y-6'>
                     <div className='max-w-md space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.daemon_type')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.daemon_type')}</Label>
                         <Input value='FeatherQuilld' disabled readOnly />
-                        <p className='text-muted-foreground/70 text-xs'>
+                        <p className='text-muted-foreground text-xs'>
                             {t('admin.webNodes.form.daemon_type_immutable_help')}
                         </p>
                     </div>
                     <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4'>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.webNodes.form.memory')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.webNodes.form.memory')}</Label>
                             <div className='relative'>
                                 <Input
                                     type='number'
@@ -59,13 +59,13 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                         setForm({ ...form, memory: parseInt(e.target.value, 10) || 0 })
                                     }
                                 />
-                                <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                     {t('admin.node.form.memory_mib')}
                                 </span>
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>
+                            <Label className='text-sm font-medium'>
                                 {t('admin.webNodes.form.memory_overallocate')}
                             </Label>
                             <div className='relative'>
@@ -79,13 +79,13 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                         })
                                     }
                                 />
-                                <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                     %
                                 </span>
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.webNodes.form.disk')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.webNodes.form.disk')}</Label>
                             <div className='relative'>
                                 <Input
                                     type='number'
@@ -94,15 +94,13 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                         setForm({ ...form, disk: parseInt(e.target.value, 10) || 0 })
                                     }
                                 />
-                                <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                     {t('admin.node.form.memory_mib')}
                                 </span>
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>
-                                {t('admin.webNodes.form.disk_overallocate')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('admin.webNodes.form.disk_overallocate')}</Label>
                             <div className='relative'>
                                 <Input
                                     type='number'
@@ -114,7 +112,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                         })
                                     }
                                 />
-                                <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                     %
                                 </span>
                             </div>
@@ -130,7 +128,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
             >
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                     <div className='space-y-2 md:col-span-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.daemon_base')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.daemon_base')}</Label>
                         <Input
                             placeholder='/var/lib/featherquilld'
                             value={form.daemonBase}
@@ -139,13 +137,11 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                             }
                             error={!!errors.daemonBase}
                         />
-                        {errors.daemonBase && (
-                            <p className='text-[10px] font-medium text-red-500 uppercase'>{errors.daemonBase}</p>
-                        )}
-                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.daemon_base_help')}</p>
+                        {errors.daemonBase && <p className='text-destructive text-xs'>{errors.daemonBase}</p>}
+                        <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.daemon_base_help')}</p>
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.websites_path')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.websites_path')}</Label>
                         <Input
                             placeholder='/var/lib/featherquilld/volumes'
                             value={form.websitesPath}
@@ -153,12 +149,10 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 setForm({ ...form, websitesPath: e.target.value })
                             }
                         />
-                        <p className='text-muted-foreground/70 text-xs'>
-                            {t('admin.webNodes.form.websites_path_help')}
-                        </p>
+                        <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.websites_path_help')}</p>
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.backups_path')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.backups_path')}</Label>
                         <Input
                             placeholder='/var/lib/featherquilld/backups'
                             value={form.backupsPath}
@@ -166,10 +160,10 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 setForm({ ...form, backupsPath: e.target.value })
                             }
                         />
-                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.backups_path_help')}</p>
+                        <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.backups_path_help')}</p>
                     </div>
                     <div className='space-y-2 md:col-span-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.addons_path')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.addons_path')}</Label>
                         <Input
                             placeholder='/var/lib/featherquilld/plugins'
                             value={form.addonsPath}
@@ -177,7 +171,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 setForm({ ...form, addonsPath: e.target.value })
                             }
                         />
-                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.addons_path_help')}</p>
+                        <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.addons_path_help')}</p>
                     </div>
                 </div>
             </PageCard>
@@ -189,7 +183,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
             >
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                     <div className='space-y-2 md:col-span-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.backups_provider')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.backups_provider')}</Label>
                         <Select
                             value={form.backupsProvider}
                             onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -201,14 +195,14 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                             <option value='restic'>Restic</option>
                             <option value='pbs'>Proxmox Backup Server</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs'>
+                        <p className='text-muted-foreground text-xs'>
                             {t('admin.webNodes.form.backups_provider_help')}
                         </p>
                     </div>
                     {form.backupsProvider === 's3' && (
                         <>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_s3_endpoint')}
                                 </Label>
                                 <Input
@@ -220,7 +214,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_s3_region')}
                                 </Label>
                                 <Input
@@ -232,7 +226,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_s3_bucket')}
                                 </Label>
                                 <Input
@@ -244,7 +238,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_s3_prefix')}
                                 </Label>
                                 <Input
@@ -256,7 +250,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_s3_access_key')}
                                 </Label>
                                 <Input
@@ -267,7 +261,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_s3_secret_key')}
                                 </Label>
                                 <Input
@@ -280,7 +274,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 />
                             </div>
                             <div className='space-y-2 md:col-span-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_s3_force_path_style')}
                                 </Label>
                                 <Select
@@ -292,7 +286,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                     <option value='false'>{t('common.no')}</option>
                                     <option value='true'>{t('common.yes')}</option>
                                 </Select>
-                                <p className='text-muted-foreground/70 text-xs'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('admin.webNodes.form.backups_s3_force_path_style_help')}
                                 </p>
                             </div>
@@ -301,7 +295,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                     {form.backupsProvider === 'restic' && (
                         <>
                             <div className='space-y-2 md:col-span-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_restic_repository')}
                                 </Label>
                                 <Input
@@ -313,7 +307,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_restic_password')}
                                 </Label>
                                 <Input
@@ -324,12 +318,12 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                         setForm({ ...form, backupsResticPassword: e.target.value })
                                     }
                                 />
-                                <p className='text-muted-foreground/70 text-xs'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('ui.admin.webNodes.edit.configurationTab.leaveBlankOnUpdateToKeep')}
                                 </p>
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_restic_binary')}
                                 </Label>
                                 <Input
@@ -345,7 +339,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                     {form.backupsProvider === 'pbs' && (
                         <>
                             <div className='space-y-2 md:col-span-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_pbs_repository')}
                                 </Label>
                                 <Input
@@ -357,7 +351,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_pbs_password')}
                                 </Label>
                                 <Input
@@ -368,12 +362,12 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                         setForm({ ...form, backupsPbsPassword: e.target.value })
                                     }
                                 />
-                                <p className='text-muted-foreground/70 text-xs'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('ui.admin.webNodes.edit.configurationTab.leaveBlankOnUpdateToKeep')}
                                 </p>
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_pbs_fingerprint')}
                                 </Label>
                                 <Input
@@ -385,7 +379,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 />
                             </div>
                             <div className='space-y-2 md:col-span-2'>
-                                <Label className='text-sm font-semibold'>
+                                <Label className='text-sm font-medium'>
                                     {t('admin.webNodes.form.backups_pbs_binary')}
                                 </Label>
                                 <Input
@@ -415,7 +409,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                         className='min-h-[160px] font-mono text-xs'
                         placeholder={'{\n  "api": { "port": 8989 },\n  "docker": { "enable_native_kvm": true }\n}'}
                     />
-                    <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.config_overrides_help')}</p>
+                    <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.config_overrides_help')}</p>
                 </div>
             </PageCard>
         </div>

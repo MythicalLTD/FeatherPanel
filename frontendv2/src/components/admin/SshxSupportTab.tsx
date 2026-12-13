@@ -35,7 +35,7 @@ export function SshxSupportTab() {
     return (
         <div className='space-y-6'>
             <div
-                className='text-foreground flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 [&_svg]:text-amber-500'
+                className='text-foreground flex items-start gap-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4 [&_svg]:text-amber-500'
                 role='alert'
             >
                 <ShieldAlert className='mt-0.5 h-5 w-5 shrink-0' aria-hidden />
@@ -79,7 +79,7 @@ export function SshxSupportTab() {
                     <div className='space-y-3 border-t border-[var(--fp-surface-border)] pt-6'>
                         <p className='text-foreground text-xs font-semibold'>{t('admin.support.sshx.output_title')}</p>
                         <p className='text-muted-foreground text-sm'>{t('admin.support.sshx.output_help')}</p>
-                        <pre className='bg-muted/30 border-border/50 overflow-x-auto rounded-xl border p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-zinc-300'>
+                        <pre className='fp-surface-inset rounded-lg border p-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-zinc-300'>
                             {SSHX_EXAMPLE_OUTPUT}
                         </pre>
                         <p className='text-muted-foreground text-xs'>{t('admin.support.sshx.output_share')}</p>

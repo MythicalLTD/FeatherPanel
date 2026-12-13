@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { DataTable, RowActionsMenu } from '@/components/featherui/DataTable';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -470,12 +471,7 @@ export default function ServerDatabasesPage() {
         db.database_subdomain || db.database_host || '';
 
     if (loading && databases.length === 0) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     const limitReached = !!server && server.database_limit > 0 && pagination.total >= server.database_limit;
@@ -497,7 +493,7 @@ export default function ServerDatabasesPage() {
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('serverDatabases.description')}</span>
                         {server && (
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-semibold whitespace-nowrap'>
+                            <span className='bg-primary/5 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold whitespace-nowrap'>
                                 {pagination.total} / {server.database_limit}
                             </span>
                         )}
@@ -512,7 +508,7 @@ export default function ServerDatabasesPage() {
                                 onClick={() => createDialog.open()}
                                 className='order-1 min-w-0 flex-1 transition-all active:scale-95 sm:order-3 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverDatabases.createDatabase')}
                             </Button>
                         )}
@@ -524,7 +520,7 @@ export default function ServerDatabasesPage() {
                             className='order-2 sm:order-4'
                             aria-label={t('serverDatabases.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('serverDatabases.refresh')}</span>
                         </Button>
                     </div>
@@ -532,10 +528,10 @@ export default function ServerDatabasesPage() {
             />
 
             {limitReached && (
-                <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
                     <div className='flex items-start gap-3'>
                         <div className='mt-0.5 shrink-0'>
-                            <AlertTriangle className='h-4 w-4 text-yellow-500' />
+                            <AlertTriangle className='h-4 w-4 text-amber-500' />
                         </div>
                         <div className='space-y-1'>
                             <h3 className='text-foreground font-medium'>{t('serverDatabases.databaseLimitReached')}</h3>
@@ -554,11 +550,11 @@ export default function ServerDatabasesPage() {
             <div className='space-y-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center'>
                     <div className='group relative w-full min-w-0 flex-1'>
-                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                         <Input
                             placeholder={t('serverDatabases.searchPlaceholder')}
                             variant='surface'
-                            className='h-14 pl-12 text-base'
+                            className='pl-9'
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -569,7 +565,7 @@ export default function ServerDatabasesPage() {
                             size='default'
                             onClick={handleDeleteAll}
                             disabled={loading || actionLoading || pagination.total === 0}
-                            className='h-14 w-full shrink-0 sm:w-auto'
+                            className='w-full shrink-0 sm:w-auto'
                         >
                             <Trash2 className='mr-2 h-4 w-4' />
                             {t('serverDatabases.deleteAll')}
@@ -799,7 +795,7 @@ export default function ServerDatabasesPage() {
 
                 {pagination.total > pagination.per_page && (
                     <div className='border-border/40 flex items-center justify-between border-t px-6 py-8'>
-                        <p className='text-sm font-bold opacity-40'>
+                        <p className='text-muted-foreground text-sm font-semibold'>
                             {t('serverActivities.pagination.showing', {
                                 from: String((pagination.current_page - 1) * pagination.per_page + 1),
                                 to: String(Math.min(pagination.current_page * pagination.per_page, pagination.total)),
@@ -815,11 +811,11 @@ export default function ServerDatabasesPage() {
                                     setPagination((p) => ({ ...p, current_page: p.current_page - 1 }));
                                     fetchDatabases(pagination.current_page - 1);
                                 }}
-                                className='h-10 w-10 rounded-xl p-0'
+                                className='h-10 w-10 rounded-lg p-0'
                             >
                                 <ChevronLeft className='h-5 w-5' />
                             </Button>
-                            <span className='bg-primary/5 text-primary border-primary/20 flex h-10 min-w-12 items-center justify-center rounded-xl border px-4 text-sm font-semibold'>
+                            <span className='fp-icon-tile flex h-9 min-w-12 items-center justify-center rounded-lg border px-4 text-sm font-semibold'>
                                 {pagination.current_page} / {pagination.last_page}
                             </span>
                             <Button
@@ -830,7 +826,7 @@ export default function ServerDatabasesPage() {
                                     setPagination((p) => ({ ...p, current_page: p.current_page + 1 }));
                                     fetchDatabases(pagination.current_page + 1);
                                 }}
-                                className='h-10 w-10 rounded-xl p-0'
+                                className='h-10 w-10 rounded-lg p-0'
                             >
                                 <ChevronRight className='h-5 w-5' />
                             </Button>
@@ -847,16 +843,12 @@ export default function ServerDatabasesPage() {
                                 <Trash2 className='h-5 w-5 text-red-500' />
                             </div>
                             <div className='space-y-0.5'>
-                                <DialogTitle className='text-xl leading-none font-bold'>
-                                    {bulkAction?.title}
-                                </DialogTitle>
-                                <DialogDescription className='text-sm opacity-70'>
-                                    {bulkAction?.description}
-                                </DialogDescription>
+                                <DialogTitle>{bulkAction?.title}</DialogTitle>
+                                <DialogDescription>{bulkAction?.description}</DialogDescription>
                             </div>
                         </div>
                     </DialogHeader>
-                    <DialogFooter className='border-border/40 mt-4 border-t px-1 pt-6'>
+                    <DialogFooter>
                         <Button
                             variant='ghost'
                             className='flex-1'
@@ -891,15 +883,11 @@ export default function ServerDatabasesPage() {
             <Dialog open={sensitiveWarningOpen} onClose={() => setSensitiveWarningOpen(false)} className='max-w-md'>
                 <div className='space-y-6 p-2'>
                     <DialogHeader className='text-center'>
-                        <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl border border-yellow-500/20 bg-yellow-500/10 shadow-inner'>
-                            <ShieldAlert className='h-8 w-8 text-yellow-600 dark:text-yellow-400' />
+                        <div className='mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10'>
+                            <ShieldAlert className='h-8 w-8 text-amber-600 dark:text-amber-400' />
                         </div>
-                        <DialogTitle className='text-2xl leading-tight font-semibold text-yellow-600 dark:text-yellow-400'>
-                            {t('serverDatabases.sensitiveInfoWarning')}
-                        </DialogTitle>
-                        <DialogDescription className='px-4 text-sm leading-relaxed opacity-70'>
-                            {t('serverDatabases.sensitiveInfoDescription')}
-                        </DialogDescription>
+                        <DialogTitle>{t('serverDatabases.sensitiveInfoWarning')}</DialogTitle>
+                        <DialogDescription>{t('serverDatabases.sensitiveInfoDescription')}</DialogDescription>
                     </DialogHeader>
 
                     <div
@@ -915,17 +903,17 @@ export default function ServerDatabasesPage() {
                         <div className='space-y-0.5'>
                             <label
                                 htmlFor='remember-choice'
-                                className='group-hover:text-primary block cursor-pointer text-sm leading-tight font-bold transition-colors'
+                                className='group-hover:text-primary block cursor-pointer text-sm leading-tight font-semibold transition-colors'
                             >
                                 {t('serverDatabases.rememberChoice')}
                             </label>
-                            <p className='text-[10px] font-medium opacity-40'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('serverDatabases.skipWarningInFuture')}
                             </p>
                         </div>
                     </div>
 
-                    <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
+                    <DialogFooter className='gap-3'>
                         <Button variant='ghost' className='flex-1' onClick={() => setSensitiveWarningOpen(false)}>
                             {t('common.cancel')}
                         </Button>
@@ -941,26 +929,19 @@ export default function ServerDatabasesPage() {
                     <div className='space-y-6 p-2'>
                         <DialogHeader>
                             <div className='flex items-center gap-4'>
-                                <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-lg border'>
-                                    <DatabaseIcon className='text-primary h-5 w-5' />
+                                <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                    <DatabaseIcon className='h-4 w-4' />
                                 </div>
                                 <div className='space-y-0.5'>
-                                    <DialogTitle className='text-xl leading-none font-bold'>
-                                        {viewingDatabase.database}
-                                    </DialogTitle>
-                                    <DialogDescription className='text-sm opacity-70'>
-                                        {t('serverDatabases.databaseCredentials')}
-                                    </DialogDescription>
+                                    <DialogTitle>{viewingDatabase.database}</DialogTitle>
+                                    <DialogDescription>{t('serverDatabases.databaseCredentials')}</DialogDescription>
                                 </div>
                             </div>
                         </DialogHeader>
 
                         <div className='space-y-6 px-1'>
-                            <div className='border-primary/20 bg-primary/5 space-y-5 rounded-xl border p-6 backdrop-blur-sm'>
-                                <h3 className='text-primary/60 flex items-center gap-2 text-[10px] font-semibold'>
-                                    <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
-                                    {t('serverDatabases.connectionDetails')}
-                                </h3>
+                            <div className='fp-surface-inset space-y-4 rounded-lg border p-4'>
+                                <h3 className='text-sm font-semibold'>{t('serverDatabases.connectionDetails')}</h3>
                                 <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
                                     {[
                                         {
@@ -980,18 +961,20 @@ export default function ServerDatabasesPage() {
                                         },
                                     ].map((item, i) => (
                                         <div key={i} className='space-y-2'>
-                                            <label className='text-[10px] font-medium opacity-40'>{item.label}</label>
+                                            <label className='text-muted-foreground text-xs font-medium'>
+                                                {item.label}
+                                            </label>
                                             <div className='group relative'>
                                                 <Input
                                                     readOnly
                                                     data-fp-sensitive={i < 2 ? '' : undefined}
                                                     value={item.value || 'N/A'}
-                                                    className='bg-card border-border/50 pr-10 font-mono text-xs'
+                                                    className='pr-10 font-mono text-sm'
                                                 />
                                                 <Button
-                                                    variant='glass'
+                                                    variant='ghost'
                                                     size='sm'
-                                                    className='bg-muted/60 absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 p-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                    className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
                                                     onClick={() => copyToClipboard(item.copyValue || '')}
                                                 >
                                                     <Copy className='h-3.5 w-3.5' />
@@ -1002,14 +985,11 @@ export default function ServerDatabasesPage() {
                                 </div>
                             </div>
 
-                            <div className='border-primary/20 bg-primary/5 space-y-5 rounded-xl border p-6 backdrop-blur-sm'>
-                                <h3 className='text-primary/60 flex items-center gap-2 text-[10px] font-semibold'>
-                                    <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
-                                    {t('serverDatabases.loginCredentials')}
-                                </h3>
+                            <div className='fp-surface-inset space-y-4 rounded-lg border p-4'>
+                                <h3 className='text-sm font-semibold'>{t('serverDatabases.loginCredentials')}</h3>
                                 <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                     <div className='space-y-2'>
-                                        <label className='text-[10px] font-medium opacity-40'>
+                                        <label className='text-muted-foreground text-xs font-medium'>
                                             {t('serverDatabases.username')}
                                         </label>
                                         <div className='group relative'>
@@ -1017,12 +997,12 @@ export default function ServerDatabasesPage() {
                                                 readOnly
                                                 data-fp-sensitive=''
                                                 value={viewingDatabase.username}
-                                                className='bg-card border-border/50 pr-10 font-mono text-xs'
+                                                className='pr-10 font-mono text-sm'
                                             />
                                             <Button
-                                                variant='glass'
+                                                variant='ghost'
                                                 size='sm'
-                                                className='bg-muted/60 absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 p-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
                                                 onClick={() => copyToClipboard(viewingDatabase.username)}
                                             >
                                                 <Copy className='h-3.5 w-3.5' />
@@ -1031,11 +1011,11 @@ export default function ServerDatabasesPage() {
                                     </div>
                                     <div className='space-y-2'>
                                         <div className='flex items-center justify-between'>
-                                            <label className='text-[10px] font-medium opacity-40'>
+                                            <label className='text-muted-foreground text-xs font-medium'>
                                                 {t('serverDatabases.password')}
                                             </label>
                                             <button
-                                                className='text-primary text-[10px] font-semibold hover:underline'
+                                                className='text-primary text-xs font-medium hover:underline'
                                                 onClick={() => setShowPassword(!showPassword)}
                                             >
                                                 {showPassword ? t('common.hide') : t('common.show')}
@@ -1047,12 +1027,12 @@ export default function ServerDatabasesPage() {
                                                 type={showPassword ? 'text' : 'password'}
                                                 data-fp-sensitive=''
                                                 value={viewingDatabase.password || ''}
-                                                className='bg-card border-border/50 pr-10 font-mono text-xs'
+                                                className='pr-10 font-mono text-sm'
                                             />
                                             <Button
-                                                variant='glass'
+                                                variant='ghost'
                                                 size='sm'
-                                                className='bg-muted/60 absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 p-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
                                                 onClick={() => copyToClipboard(viewingDatabase.password || '')}
                                             >
                                                 <Copy className='h-3.5 w-3.5' />
@@ -1063,20 +1043,20 @@ export default function ServerDatabasesPage() {
                             </div>
                         </div>
 
-                        <DialogFooter className='border-border/40 mt-4 flex-col gap-4 border-t px-1 pt-6 sm:flex-row'>
+                        <DialogFooter className='flex-col gap-4 sm:flex-row'>
                             <Button
                                 variant='ghost'
                                 onClick={() => {
                                     localStorage.removeItem('featherpanel-remember-sensitive-info');
                                     toast.success(t('serverDatabases.rememberedChoiceCleared'));
                                 }}
-                                className='text-[10px] font-semibold opacity-40 transition-opacity hover:opacity-100 sm:mr-auto'
+                                className='text-xs font-semibold opacity-40 transition-opacity hover:opacity-100 sm:mr-auto'
                             >
                                 {t('serverDatabases.resetWarning')}
                             </Button>
                             <Button
                                 size='default'
-                                className='rounded-xl px-10 font-bold'
+                                className='px-10 font-semibold'
                                 onClick={() => setViewDialogOpen(false)}
                             >
                                 {t('common.close')}
@@ -1093,13 +1073,11 @@ export default function ServerDatabasesPage() {
             >
                 <div className='space-y-6 p-2'>
                     <DialogHeader className='text-center'>
-                        <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 shadow-inner'>
+                        <div className='mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-red-500/10'>
                             <Trash2 className='h-8 w-8 text-red-500' />
                         </div>
-                        <DialogTitle className='text-2xl leading-tight font-semibold text-red-500'>
-                            {t('serverDatabases.confirmDeleteTitle')}
-                        </DialogTitle>
-                        <DialogDescription className='px-4 text-sm leading-relaxed opacity-70'>
+                        <DialogTitle>{t('serverDatabases.confirmDeleteTitle')}</DialogTitle>
+                        <DialogDescription>
                             {t('serverDatabases.confirmDeleteDescription', {
                                 database: databaseToDelete?.database || '',
                             })}
@@ -1107,12 +1085,10 @@ export default function ServerDatabasesPage() {
                     </DialogHeader>
 
                     <div className='py-2 text-center'>
-                        <p className='text-[10px] font-semibold text-red-500 opacity-80'>
-                            {t('common.actionsCannotBeUndone')}
-                        </p>
+                        <p className='text-xs font-medium text-red-500'>{t('common.actionsCannotBeUndone')}</p>
                     </div>
 
-                    <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
+                    <DialogFooter className='gap-3'>
                         <Button variant='ghost' className='flex-1' onClick={() => setConfirmDeleteDialogOpen(false)}>
                             {t('common.cancel')}
                         </Button>
@@ -1149,12 +1125,8 @@ export default function ServerDatabasesPage() {
                                 <Upload className='h-5 w-5 text-amber-600 dark:text-amber-400' />
                             </div>
                             <div className='space-y-0.5'>
-                                <DialogTitle className='text-xl leading-none font-bold'>
-                                    {t('serverDatabases.importSqlTitle')}
-                                </DialogTitle>
-                                <DialogDescription className='text-sm opacity-70'>
-                                    {importTargetDb?.database}
-                                </DialogDescription>
+                                <DialogTitle>{t('serverDatabases.importSqlTitle')}</DialogTitle>
+                                <DialogDescription>{importTargetDb?.database}</DialogDescription>
                             </div>
                         </div>
                     </DialogHeader>
@@ -1162,7 +1134,7 @@ export default function ServerDatabasesPage() {
                     {importResult ? (
                         <div className='space-y-4'>
                             <div
-                                className={`flex items-start gap-4 rounded-2xl border p-5 ${importResult.success ? 'border-emerald-500/20 bg-emerald-500/10' : 'border-amber-500/20 bg-amber-500/10'}`}
+                                className={`flex items-start gap-4 rounded-lg border p-5 ${importResult.success ? 'border-emerald-500/20 bg-emerald-500/10' : 'border-amber-500/20 bg-amber-500/10'}`}
                             >
                                 {importResult.success ? (
                                     <CheckCircle2 className='mt-0.5 h-6 w-6 shrink-0 text-emerald-500' />
@@ -1170,12 +1142,12 @@ export default function ServerDatabasesPage() {
                                     <XCircle className='mt-0.5 h-6 w-6 shrink-0 text-amber-600 dark:text-amber-400' />
                                 )}
                                 <div>
-                                    <p className='text-sm font-bold'>
+                                    <p className='text-sm font-semibold'>
                                         {importResult.success
                                             ? t('serverDatabases.importSuccessLabel')
                                             : t('serverDatabases.importCompleteWithErrorsLabel')}
                                     </p>
-                                    <p className='text-sm opacity-70'>
+                                    <p className='text-muted-foreground text-sm'>
                                         {t('serverDatabases.statementsExecuted', {
                                             count: String(importResult.executed_statements),
                                         })}
@@ -1183,7 +1155,7 @@ export default function ServerDatabasesPage() {
                                 </div>
                             </div>
                             {importResult.errors.length > 0 && (
-                                <div className='border-destructive/20 bg-destructive/5 max-h-48 space-y-2 overflow-y-auto rounded-xl border p-4'>
+                                <div className='border-destructive/20 bg-destructive/5 max-h-48 space-y-2 overflow-y-auto rounded-lg border p-4'>
                                     <p className='text-destructive/70 text-xs font-semibold'>
                                         {t('serverDatabases.errorsHeader')}
                                     </p>
@@ -1194,7 +1166,7 @@ export default function ServerDatabasesPage() {
                                     ))}
                                 </div>
                             )}
-                            <DialogFooter className='border-border/40 border-t pt-4'>
+                            <DialogFooter>
                                 <Button
                                     onClick={() => {
                                         setImportResult(null);
@@ -1213,7 +1185,7 @@ export default function ServerDatabasesPage() {
                     ) : (
                         <>
                             <div
-                                className='border-border/60 bg-muted/40 hover:border-border flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-5 transition-colors'
+                                className='border-border/60 bg-muted/40 hover:border-border flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-5 transition-colors'
                                 onClick={() => importFileRef.current?.click()}
                             >
                                 <Upload className='text-muted-foreground h-7 w-7' />
@@ -1232,7 +1204,7 @@ export default function ServerDatabasesPage() {
                                 <div className='bg-border h-px flex-1' />
                             </div>
                             <textarea
-                                className='text-foreground placeholder:text-muted-foreground focus:ring-primary border-border/60 bg-muted/40 min-h-[160px] w-full resize-none rounded-xl border p-3 font-mono text-xs focus:ring-1 focus:outline-none'
+                                className='fp-surface-inset text-foreground placeholder:text-muted-foreground focus:ring-primary min-h-[160px] w-full resize-none rounded-lg border p-3 font-mono text-xs focus:ring-1 focus:outline-none'
                                 placeholder='-- Paste your SQL here...'
                                 value={importSql}
                                 onChange={(e) => setImportSql(e.target.value)}
@@ -1248,13 +1220,13 @@ export default function ServerDatabasesPage() {
                                     onCheckedChange={(c) => setImportIgnoreErrors(c)}
                                 />
                                 <div>
-                                    <p className='text-sm font-bold'>{t('serverDatabases.continueOnErrors')}</p>
+                                    <p className='text-sm font-semibold'>{t('serverDatabases.continueOnErrors')}</p>
                                     <p className='text-muted-foreground text-xs'>
                                         {t('serverDatabases.continueOnErrorsHelp')}
                                     </p>
                                 </div>
                             </button>
-                            <DialogFooter className='border-border/40 gap-3 border-t pt-4'>
+                            <DialogFooter className='gap-3'>
                                 <Button
                                     variant='ghost'
                                     onClick={() => setImportDialogOpen(false)}
@@ -1294,23 +1266,19 @@ export default function ServerDatabasesPage() {
                 <div className='space-y-5 p-2'>
                     <DialogHeader>
                         <div className='flex items-center gap-4'>
-                            <div className='border-primary/20 bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg border'>
-                                <Terminal className='text-primary h-5 w-5' />
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                <Terminal className='h-4 w-4' />
                             </div>
                             <div className='space-y-0.5'>
-                                <DialogTitle className='text-xl leading-none font-bold'>
-                                    {t('serverDatabases.runQueryTitle')}
-                                </DialogTitle>
-                                <DialogDescription className='text-sm opacity-70'>
-                                    {queryTargetDb?.database}
-                                </DialogDescription>
+                                <DialogTitle>{t('serverDatabases.runQueryTitle')}</DialogTitle>
+                                <DialogDescription>{queryTargetDb?.database}</DialogDescription>
                             </div>
                         </div>
                     </DialogHeader>
 
                     <div className='relative'>
                         <textarea
-                            className='bg-muted/40 text-foreground placeholder:text-muted-foreground focus:ring-primary/50 border-border/50 min-h-[120px] w-full resize-none rounded-xl border p-4 font-mono text-sm focus:ring-1 focus:outline-none'
+                            className='fp-surface-inset text-foreground placeholder:text-muted-foreground focus:ring-primary/50 min-h-[120px] w-full resize-none rounded-lg border p-4 font-mono text-sm focus:ring-1 focus:outline-none'
                             placeholder='SELECT * FROM your_table LIMIT 10;'
                             value={queryText}
                             onChange={(e) => setQueryText(e.target.value)}
@@ -1326,7 +1294,7 @@ export default function ServerDatabasesPage() {
                             size='sm'
                             onClick={handleRunQuery}
                             disabled={runningQuery || !queryText.trim()}
-                            className='bg-primary hover:bg-primary/90 absolute right-3 bottom-3 h-8 gap-1.5 rounded-lg text-xs font-bold text-white'
+                            className='bg-primary hover:bg-primary/90 absolute right-3 bottom-3 h-8 gap-1.5 text-xs font-semibold text-white'
                         >
                             {runningQuery ? (
                                 <Loader2 className='h-3.5 w-3.5 animate-spin' />
@@ -1338,7 +1306,7 @@ export default function ServerDatabasesPage() {
                     </div>
 
                     {queryError && (
-                        <div className='border-destructive/20 bg-destructive/5 flex items-start gap-3 rounded-xl border p-4'>
+                        <div className='border-destructive/20 bg-destructive/5 flex items-start gap-3 rounded-lg border p-4'>
                             <XCircle className='text-destructive mt-0.5 h-5 w-5 shrink-0' />
                             <p className='text-destructive/90 font-mono text-sm'>{queryError}</p>
                         </div>
@@ -1356,7 +1324,7 @@ export default function ServerDatabasesPage() {
                                         <CheckCircle2 className='h-3.5 w-3.5 text-emerald-500' />
                                         {t('serverDatabases.rowsReturned', { count: String(queryResult.row_count) })}
                                         {queryResult.truncated && (
-                                            <span className='font-bold text-amber-600 dark:text-amber-400'>
+                                            <span className='font-semibold text-amber-600 dark:text-amber-400'>
                                                 {t('serverDatabases.truncatedTo', { limit: '500' })}
                                             </span>
                                         )}
@@ -1372,7 +1340,7 @@ export default function ServerDatabasesPage() {
                             </div>
 
                             {queryResult.type === 'select' && queryResult.columns && queryResult.rows && (
-                                <div className='border-border/40 max-h-[340px] overflow-auto rounded-xl border'>
+                                <div className='border-border/40 max-h-[340px] overflow-auto rounded-lg border'>
                                     <table className='w-full border-collapse text-xs'>
                                         <thead className='bg-card sticky top-0 z-10'>
                                             <tr>
@@ -1414,9 +1382,9 @@ export default function ServerDatabasesPage() {
                             )}
 
                             {queryResult.type === 'dml' && (
-                                <div className='flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4'>
+                                <div className='flex items-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4'>
                                     <CheckCircle2 className='h-5 w-5 text-emerald-500' />
-                                    <p className='text-sm font-bold text-emerald-500'>
+                                    <p className='text-sm font-semibold text-emerald-500'>
                                         {t('serverDatabases.queryExecuted', {
                                             count: String(queryResult.affected_rows),
                                         })}
@@ -1426,7 +1394,7 @@ export default function ServerDatabasesPage() {
                         </div>
                     )}
 
-                    <DialogFooter className='border-border/40 border-t pt-4'>
+                    <DialogFooter>
                         <Button variant='ghost' onClick={() => setQueryDialogOpen(false)} disabled={runningQuery}>
                             {t('common.close')}
                         </Button>

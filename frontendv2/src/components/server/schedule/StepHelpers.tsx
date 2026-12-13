@@ -37,14 +37,14 @@ export function VariableHints({ variables, className }: { variables: string[]; c
     };
     return (
         <div className={cn('space-y-1.5', className)} data-testid='variable-hints'>
-            <p className='text-muted-foreground text-xs font-bold'>{t('serverTasks.steps.variables.available')}</p>
+            <p className='text-muted-foreground text-xs font-semibold'>{t('serverTasks.steps.variables.available')}</p>
             <div className='flex flex-wrap gap-1.5'>
                 {variables.map((name) => (
                     <button
                         key={name}
                         type='button'
                         onClick={() => void copy(name)}
-                        className='border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md border px-2 py-0.5 font-mono text-[11px] transition-colors'
+                        className='border-border/60 bg-muted/40 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md border px-2 py-0.5 font-mono text-xs transition-colors'
                     >
                         {'{{' + name + '}}'}
                     </button>
@@ -64,8 +64,8 @@ export function RegexTester({ pattern, caseInsensitive }: { pattern: string; cas
     );
 
     return (
-        <div className='border-border/60 bg-muted/20 space-y-2 rounded-xl border p-3' data-testid='regex-tester'>
-            <p className='text-muted-foreground text-xs font-bold'>{t('serverTasks.steps.regex.tester')}</p>
+        <div className='fp-surface-inset space-y-2 rounded-lg border p-3' data-testid='regex-tester'>
+            <p className='text-muted-foreground text-xs font-semibold'>{t('serverTasks.steps.regex.tester')}</p>
             <Input
                 value={sample}
                 onChange={(e) => setSample(e.target.value)}
@@ -88,7 +88,7 @@ export function RegexTester({ pattern, caseInsensitive }: { pattern: string; cas
                         {result.groups.map((g) => (
                             <span
                                 key={g.name}
-                                className='border-border/60 bg-background rounded-md border px-2 py-0.5 font-mono text-[11px]'
+                                className='border-border/60 bg-background rounded-md border px-2 py-0.5 font-mono text-xs'
                             >
                                 {'{{' + g.name + '}}'} = {g.value}
                             </span>

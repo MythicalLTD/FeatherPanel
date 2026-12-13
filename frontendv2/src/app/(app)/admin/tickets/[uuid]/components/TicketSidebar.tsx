@@ -84,14 +84,14 @@ export function TicketSidebar({
                                         <AvatarImage src={userDetails.avatar} />
                                     </Avatar>
                                     <div className='bg-background border-border/50 absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-lg border'>
-                                        <div className='h-2.5 w-2.5 animate-pulse rounded-full bg-green-500' />
+                                        <div className='h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500' />
                                     </div>
                                 </div>
                                 <div className='space-y-0.5'>
-                                    <h3 className='text-foreground text-lg font-semibold tracking-tighter'>
+                                    <h3 className='text-foreground text-base font-semibold tracking-tighter'>
                                         {userDetails.username}
                                     </h3>
-                                    <p className='text-muted-foreground text-xs font-semibold opacity-60'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         <Sensitive>{userDetails.email}</Sensitive>
                                     </p>
                                 </div>
@@ -105,7 +105,7 @@ export function TicketSidebar({
                                         />
                                     )}
                                     {userDetails.banned === 'true' && (
-                                        <Badge variant='destructive' className='px-2 py-0.5 text-xs uppercase'>
+                                        <Badge variant='destructive' className='px-2 py-0.5 text-xs'>
                                             {t('common.banned')}
                                         </Badge>
                                     )}
@@ -114,7 +114,7 @@ export function TicketSidebar({
                         </div>
 
                         <Tabs defaultValue='details' className='p-4'>
-                            <TabsList className='bg-accent/20 border-border/5 grid h-10 grid-cols-4 gap-1 rounded-xl border p-1'>
+                            <TabsList className='grid grid-cols-4 gap-1'>
                                 <TabsTrigger value='details' className='text-xs'>
                                     <User className='h-3.5 w-3.5' />
                                 </TabsTrigger>
@@ -152,16 +152,16 @@ export function TicketSidebar({
                                             className='hover:bg-accent/50 flex items-center justify-between rounded-lg p-2 transition-colors'
                                         >
                                             <div className='flex items-center gap-2'>
-                                                <div className='bg-primary/5 text-primary flex h-6 w-6 items-center justify-center rounded-md'>
+                                                <div className='fp-icon-tile flex h-6 w-6 items-center justify-center rounded-md'>
                                                     <Info className='h-3 w-3' />
                                                 </div>
-                                                <span className='text-muted-foreground text-[10px] font-medium tracking-tight uppercase'>
+                                                <span className='text-muted-foreground text-xs font-medium'>
                                                     {item.label}
                                                 </span>
                                             </div>
                                             <span
                                                 className={cn(
-                                                    'max-w-[100px] truncate text-xs font-bold',
+                                                    'max-w-[100px] truncate text-xs font-semibold',
                                                     item.color && 'text-current',
                                                 )}
                                                 style={{ color: item.color }}
@@ -171,15 +171,15 @@ export function TicketSidebar({
                                         </div>
                                     ))}
                                     <div className='bg-primary/5 border-primary/10 space-y-2 rounded-lg border p-3'>
-                                        <div className='text-muted-foreground flex items-center justify-between text-[10px]'>
+                                        <div className='text-muted-foreground flex items-center justify-between text-xs'>
                                             <span>{t('admin.tickets.sidebar.meta.created')}</span>
-                                            <span className='text-foreground font-mono font-bold'>
+                                            <span className='text-foreground font-mono font-semibold'>
                                                 {formatDateSafe(ticket.created_at)}
                                             </span>
                                         </div>
-                                        <div className='text-muted-foreground flex items-center justify-between text-[10px]'>
+                                        <div className='text-muted-foreground flex items-center justify-between text-xs'>
                                             <span>{t('admin.tickets.sidebar.meta.updated')}</span>
-                                            <span className='text-foreground font-mono font-bold'>
+                                            <span className='text-foreground font-mono font-semibold'>
                                                 {formatDateSafe(ticket.updated_at, formatDateSafe(ticket.created_at))}
                                             </span>
                                         </div>
@@ -215,17 +215,17 @@ export function TicketSidebar({
                                                 className='hover:bg-accent/50 flex items-center justify-between rounded-lg p-2 transition-colors'
                                             >
                                                 <div className='flex items-center gap-2'>
-                                                    <div className='bg-primary/5 text-primary flex h-6 w-6 items-center justify-center rounded-md'>
+                                                    <div className='fp-icon-tile flex h-6 w-6 items-center justify-center rounded-md'>
                                                         <item.icon className='h-3 w-3' />
                                                     </div>
-                                                    <span className='text-muted-foreground text-[10px] font-medium tracking-tight uppercase'>
+                                                    <span className='text-muted-foreground text-xs font-medium'>
                                                         {item.label}
                                                     </span>
                                                 </div>
                                                 <span
                                                     className={cn(
-                                                        'max-w-[100px] truncate text-xs font-bold',
-                                                        item.mono && 'font-mono text-[10px]',
+                                                        'max-w-[100px] truncate text-xs font-semibold',
+                                                        item.mono && 'font-mono text-[11px]',
                                                     )}
                                                 >
                                                     {item.value}
@@ -234,11 +234,7 @@ export function TicketSidebar({
                                         ))}
                                 </div>
                                 <Link href={`/admin/users/${userDetails.uuid}/edit`}>
-                                    <Button
-                                        variant='outline'
-                                        size='sm'
-                                        className='h-9 w-full rounded-xl text-xs font-semibold'
-                                    >
+                                    <Button variant='outline' size='sm' className='h-9 w-full text-xs font-semibold'>
                                         <Eye className='mr-2 h-3 w-3' />
                                         {t('admin.tickets.sidebar.labels.profile')}
                                     </Button>
@@ -260,7 +256,7 @@ export function TicketSidebar({
                                             >
                                                 <div className='bg-background/50 border-border/5 hover:bg-accent/50 rounded-lg border p-2 transition-colors'>
                                                     <div className='flex items-center justify-between'>
-                                                        <span className='truncate pr-2 text-xs font-bold'>
+                                                        <span className='truncate pr-2 text-xs font-semibold'>
                                                             {s.name}
                                                         </span>
                                                         <Badge variant='outline' className='h-4 px-1 text-xs'>
@@ -287,7 +283,7 @@ export function TicketSidebar({
                                                 <Link key={ut.uuid} href={`/admin/tickets/${ut.uuid}`}>
                                                     <div className='bg-background/50 border-border/5 hover:bg-accent/50 rounded-lg border p-2 transition-colors'>
                                                         <div className='flex items-center justify-between gap-2'>
-                                                            <span className='truncate text-xs font-bold'>
+                                                            <span className='truncate text-xs font-semibold'>
                                                                 {ut.title}
                                                             </span>
                                                             <Badge variant='outline' className='h-4 px-1 text-xs'>
@@ -315,10 +311,12 @@ export function TicketSidebar({
                                                 onClick={() => onOpenMailPreview(email)}
                                             >
                                                 <div className='flex items-center justify-between'>
-                                                    <span className='truncate text-xs font-bold'>{email.subject}</span>
+                                                    <span className='truncate text-xs font-semibold'>
+                                                        {email.subject}
+                                                    </span>
                                                     <Badge
                                                         variant={email.status === 'sent' ? 'secondary' : 'destructive'}
-                                                        className='h-4 px-1 text-xs uppercase'
+                                                        className='h-4 px-1 text-xs'
                                                     >
                                                         {email.status}
                                                     </Badge>
@@ -343,7 +341,7 @@ export function TicketSidebar({
                                 <Button
                                     variant='outline'
                                     size='sm'
-                                    className='h-8 w-full justify-start text-xs font-bold'
+                                    className='h-8 w-full justify-start text-xs font-semibold'
                                 >
                                     <TicketIcon className='mr-2 h-3 w-3' />{' '}
                                     {t('admin.tickets.sidebar.actions.view_all_tickets')}
@@ -353,7 +351,7 @@ export function TicketSidebar({
                                 <Button
                                     variant='outline'
                                     size='sm'
-                                    className='h-8 w-full justify-start text-xs font-bold'
+                                    className='h-8 w-full justify-start text-xs font-semibold'
                                 >
                                     <User className='mr-2 h-3 w-3' /> {t('admin.tickets.sidebar.actions.view_user')}
                                 </Button>
@@ -383,7 +381,7 @@ export function TicketSidebar({
                                 className='h-2 w-2 animate-pulse rounded-full'
                                 style={{ backgroundColor: ticket.status?.color }}
                             />
-                            <span className='text-xs font-bold' style={{ color: ticket.status?.color }}>
+                            <span className='text-xs font-semibold' style={{ color: ticket.status?.color }}>
                                 {ticket.status?.name}
                             </span>
                         </div>
@@ -397,7 +395,7 @@ export function TicketSidebar({
                                 className='h-2 w-2 rotate-45 rounded-full'
                                 style={{ backgroundColor: ticket.priority?.color }}
                             />
-                            <span className='text-xs font-bold' style={{ color: ticket.priority?.color }}>
+                            <span className='text-xs font-semibold' style={{ color: ticket.priority?.color }}>
                                 {ticket.priority?.name}
                             </span>
                         </div>
@@ -406,13 +404,13 @@ export function TicketSidebar({
                         <span className='text-muted-foreground text-xs font-medium'>
                             {t('admin.tickets.sidebar.meta.category')}
                         </span>
-                        <span className='text-xs font-bold'>{ticket.category?.name}</span>
+                        <span className='text-xs font-semibold'>{ticket.category?.name}</span>
                     </div>
                     <div className='flex items-center justify-between'>
                         <span className='text-muted-foreground text-xs font-medium'>
                             {t('admin.tickets.sidebar.meta.created')}
                         </span>
-                        <span className='text-xs font-bold'>{formatDateInTz(ticket.created_at, dateOpts)}</span>
+                        <span className='text-xs font-semibold'>{formatDateInTz(ticket.created_at, dateOpts)}</span>
                     </div>
                 </div>
             </Card>

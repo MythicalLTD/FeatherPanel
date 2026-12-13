@@ -479,8 +479,8 @@ export default function StorageTab() {
                                     className={cn(
                                         'inline-flex w-fit items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium',
                                         d.status === 'active'
-                                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                            : 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400',
+                                            ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                            : 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
                                     )}
                                 >
                                     {d.status === 'active' ? (
@@ -492,7 +492,7 @@ export default function StorageTab() {
                                 </span>
                             </div>
                             {d.status !== 'active' && d.last_error ? (
-                                <div className='mb-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs break-words text-red-600 dark:text-red-400'>
+                                <div className='mb-3 rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-xs break-words text-red-700 dark:text-red-400'>
                                     {d.last_error}
                                 </div>
                             ) : null}

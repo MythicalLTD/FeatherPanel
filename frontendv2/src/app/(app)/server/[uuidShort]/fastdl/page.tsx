@@ -257,7 +257,7 @@ export default function ServerFastDlPage() {
             >
                 <div className='space-y-6'>
                     {error && (
-                        <div className='bg-destructive/10 border-destructive/20 rounded-xl border p-4'>
+                        <div className='bg-destructive/10 border-destructive/20 rounded-lg border p-4'>
                             <div className='flex items-center gap-2'>
                                 <AlertCircle className='text-destructive h-5 w-5' />
                                 <p className='text-destructive text-sm font-medium'>{error}</p>
@@ -272,8 +272,8 @@ export default function ServerFastDlPage() {
                             <span
                                 className={`rounded-full px-3 py-1 text-xs font-semibold ${
                                     config?.enabled
-                                        ? 'border border-green-500/20 bg-green-500/10 text-green-600'
-                                        : 'border border-gray-500/20 bg-gray-500/10 text-gray-600'
+                                        ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                        : 'border border-zinc-500/20 bg-zinc-500/10 text-zinc-600'
                                 }`}
                             >
                                 {config?.enabled ? t('serverFastDl.enabled') : t('serverFastDl.disabled')}
@@ -308,7 +308,7 @@ export default function ServerFastDlPage() {
                                             {t('serverFastDl.gameServerCommand')}
                                         </Label>
                                         <div className='flex items-center gap-2'>
-                                            <code className='border-border/50 flex-1 rounded-lg border bg-gray-900 p-3 font-mono text-sm break-all text-green-400'>
+                                            <code className='border-border/50 flex-1 rounded-lg border bg-zinc-900 p-3 font-mono text-sm break-all text-emerald-400'>
                                                 {config.command}
                                             </code>
                                             <Button
@@ -319,7 +319,7 @@ export default function ServerFastDlPage() {
                                                 title={t('serverFastDl.copyCommand')}
                                             >
                                                 {copied ? (
-                                                    <CheckCircle2 className='h-4 w-4 text-green-500' />
+                                                    <CheckCircle2 className='h-4 w-4 text-emerald-500' />
                                                 ) : (
                                                     <Copy className='h-4 w-4' />
                                                 )}
@@ -347,7 +347,7 @@ export default function ServerFastDlPage() {
                                     onChange={(e) => setCustomDirectory(e.target.value)}
                                     placeholder='fastdl'
                                     disabled={saving}
-                                    className='bg-secondary/50 border-border/50 focus:border-primary/50 h-9 rounded-md text-sm font-medium'
+                                    className='bg-secondary/50 h-9 text-sm font-medium'
                                 />
                                 <p className='text-muted-foreground mt-2 text-xs'>{t('serverFastDl.directoryHelp')}</p>
                             </div>
@@ -384,11 +384,11 @@ export default function ServerFastDlPage() {
                     )}
 
                     {/* Info Box */}
-                    <div className='mt-6 rounded-xl border border-blue-500/10 bg-blue-500/5 p-4'>
+                    <div className='mt-6 rounded-lg border border-sky-500/10 bg-sky-500/5 p-4'>
                         <div className='flex items-start gap-3'>
-                            <Info className='mt-0.5 h-5 w-5 shrink-0 text-blue-500' />
+                            <Info className='mt-0.5 h-5 w-5 shrink-0 text-sky-500' />
                             <div className='space-y-2'>
-                                <h4 className='text-sm font-medium text-blue-500'>{t('serverFastDl.howItWorks')}</h4>
+                                <h4 className='text-sm font-medium text-sky-500'>{t('serverFastDl.howItWorks')}</h4>
                                 <ul className='text-muted-foreground list-inside list-disc space-y-1 text-xs'>
                                     <li>{t('serverFastDl.step1')}</li>
                                     <li>{t('serverFastDl.step2')}</li>

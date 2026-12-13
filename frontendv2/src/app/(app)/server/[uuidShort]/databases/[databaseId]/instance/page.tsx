@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -25,7 +26,6 @@ import {
     Download,
     HardDrive,
     KeyRound,
-    Lock,
     Play,
     Plus,
     Power,
@@ -89,14 +89,14 @@ function formatUptime(seconds: number): string {
 function stateTone(state?: string | null): string {
     switch (state) {
         case 'running':
-            return 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20';
+            return 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400';
         case 'restoring':
         case 'creating':
-            return 'bg-amber-500/10 text-amber-500 border-amber-500/20';
+            return 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
         case 'stopped':
             return 'bg-muted text-muted-foreground border-border';
         default:
-            return 'bg-red-500/10 text-red-500 border-red-500/20';
+            return 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
     }
 }
 
@@ -288,15 +288,7 @@ export default function DatabaseInstancePage() {
     }
 
     if (!canRead) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-            </div>
-        );
+        return <BlockedState title={t('common.accessDenied')} description={t('common.noPermission')} />;
     }
 
     const stats = instance?.stats ?? null;
@@ -357,7 +349,7 @@ export default function DatabaseInstancePage() {
             />
 
             {loadError && (
-                <div className='rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-500'>
+                <div className='rounded-lg border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400'>
                     {loadError}
                 </div>
             )}
@@ -368,7 +360,7 @@ export default function DatabaseInstancePage() {
                         <div className='flex flex-wrap items-center gap-3'>
                             <span
                                 className={cn(
-                                    'rounded-full border px-3 py-1 text-xs font-semibold',
+                                    'inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold',
                                     stateTone(instance.state),
                                 )}
                             >
@@ -462,10 +454,8 @@ export default function DatabaseInstancePage() {
                                     hint: stats?.health && stats.health !== 'none' ? stats.health : '',
                                 },
                             ].map((item) => (
-                                <div key={item.label} className='bg-card/60 rounded-xl border p-3'>
-                                    <p className='text-muted-foreground text-[10px] font-medium uppercase'>
-                                        {item.label}
-                                    </p>
+                                <div key={item.label} className='bg-card/60 rounded-lg border p-3'>
+                                    <p className='text-muted-foreground text-xs font-medium'>{item.label}</p>
                                     <p className='mt-1 font-mono text-lg font-semibold'>{item.value}</p>
                                     <p className='text-muted-foreground text-xs'>{item.hint}</p>
                                 </div>
@@ -480,28 +470,22 @@ export default function DatabaseInstancePage() {
                         </h2>
                         <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
                             <div className='space-y-1'>
-                                <p className='text-muted-foreground text-[10px] font-medium uppercase'>
-                                    {t('serverDatabases.host')}
-                                </p>
+                                <p className='text-muted-foreground text-xs font-medium'>{t('serverDatabases.host')}</p>
                                 <p className='font-mono text-sm break-all'>
                                     <Sensitive>{instance.host}</Sensitive>
                                 </p>
                             </div>
                             <div className='space-y-1'>
-                                <p className='text-muted-foreground text-[10px] font-medium uppercase'>
-                                    {t('serverDatabases.port')}
-                                </p>
+                                <p className='text-muted-foreground text-xs font-medium'>{t('serverDatabases.port')}</p>
                                 <p className='font-mono text-sm'>{instance.port}</p>
                             </div>
                             <div className='space-y-1'>
-                                <p className='text-muted-foreground text-[10px] font-medium uppercase'>
-                                    {t('serverDatabases.type')}
-                                </p>
+                                <p className='text-muted-foreground text-xs font-medium'>{t('serverDatabases.type')}</p>
                                 <p className='text-sm'>{engineLabel}</p>
                             </div>
                         </div>
                         <div className='space-y-1'>
-                            <p className='text-muted-foreground text-[10px] font-medium uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('serverDatabases.instance.connectionString')}
                             </p>
                             <div className='flex gap-2'>
@@ -509,7 +493,7 @@ export default function DatabaseInstancePage() {
                                     readOnly
                                     data-fp-sensitive=''
                                     value={instance.uri}
-                                    className='bg-card font-mono text-xs'
+                                    className='font-mono text-sm'
                                 />
                                 <Button
                                     variant='glass'
@@ -556,7 +540,7 @@ export default function DatabaseInstancePage() {
                             )}
                         </div>
                         {newPassword && (
-                            <div className='space-y-1 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3'>
+                            <div className='space-y-1 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3'>
                                 <p className='text-xs font-semibold text-emerald-500'>
                                     {t('serverDatabases.instance.newPassword')}
                                 </p>
@@ -565,7 +549,7 @@ export default function DatabaseInstancePage() {
                                         readOnly
                                         data-fp-sensitive=''
                                         value={newPassword}
-                                        className='bg-card font-mono text-xs'
+                                        className='font-mono text-sm'
                                     />
                                     <Button
                                         variant='glass'
@@ -601,7 +585,7 @@ export default function DatabaseInstancePage() {
                         {backups.length === 0 ? (
                             <p className='text-muted-foreground text-sm'>{t('serverDatabases.instance.noBackups')}</p>
                         ) : (
-                            <div className='divide-border/40 divide-y rounded-xl border'>
+                            <div className='divide-border/40 divide-y rounded-lg border'>
                                 {backups.map((backup) => (
                                     <div key={backup.id} className='flex flex-wrap items-center gap-3 p-3'>
                                         <div className='min-w-0 flex-1'>
@@ -665,7 +649,7 @@ export default function DatabaseInstancePage() {
                                 {t('serverDatabases.refresh')}
                             </Button>
                         </div>
-                        <pre className='bg-card/80 max-h-96 overflow-auto rounded-xl border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
+                        <pre className='bg-card/80 max-h-96 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
                             {logs.length === 0 ? t('serverDatabases.instance.noLogs') : logs.join('\n')}
                         </pre>
                     </div>
@@ -675,10 +659,10 @@ export default function DatabaseInstancePage() {
             <Dialog open={confirm !== null} onClose={() => setConfirm(null)} className='max-w-md'>
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
-                        <DialogTitle className='text-xl font-bold'>{confirmText.title}</DialogTitle>
-                        <DialogDescription className='text-sm opacity-70'>{confirmText.body}</DialogDescription>
+                        <DialogTitle>{confirmText.title}</DialogTitle>
+                        <DialogDescription>{confirmText.body}</DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className='border-border/40 gap-3 border-t pt-4'>
+                    <DialogFooter className='gap-3'>
                         <Button variant='glass' onClick={() => setConfirm(null)}>
                             {t('common.cancel')}
                         </Button>

@@ -308,11 +308,11 @@ export default function ProfileTab() {
                                     disabled={isSubmitting || isUploadingAvatar}
                                     className={cn(
                                         'text-foreground mt-2 block w-full text-sm',
-                                        'file:mr-4 file:px-4 file:py-2',
-                                        'file:rounded-lg file:border-0',
-                                        'file:text-sm file:font-semibold',
-                                        'file:bg-primary file:text-primary-foreground',
-                                        'hover:file:bg-primary/90',
+                                        'file:mr-3 file:h-9 file:px-3',
+                                        'file:rounded-md file:border file:border-solid file:border-[var(--fp-surface-border)]',
+                                        'file:text-sm file:font-medium',
+                                        'file:text-foreground file:bg-[hsl(var(--fp-surface-tint))]',
+                                        'hover:file:bg-muted',
                                         'cursor-pointer file:cursor-pointer',
                                         'disabled:cursor-not-allowed disabled:opacity-50',
                                     )}
@@ -365,7 +365,7 @@ export default function ProfileTab() {
                         </Description>
                     </Field>
 
-                    <div className='border-border/50 bg-muted/30 space-y-3 rounded-lg border p-4'>
+                    <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
                         <div>
                             <Label className='text-foreground text-sm font-medium'>{t('account.analytics')}</Label>
                             <p className='text-muted-foreground mt-0.5 text-xs'>{t('account.analyticsDescription')}</p>

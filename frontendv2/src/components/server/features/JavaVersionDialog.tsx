@@ -116,7 +116,7 @@ export function JavaVersionDialog({ isOpen, onClose, server, detectedIssue, onUp
                                     >
                                         <div className='flex flex-col items-start'>
                                             <span className='font-medium'>{img.label}</span>
-                                            <span className='max-w-[300px] truncate text-xs opacity-70'>
+                                            <span className='text-muted-foreground max-w-[300px] truncate text-xs'>
                                                 {img.value}
                                             </span>
                                         </div>

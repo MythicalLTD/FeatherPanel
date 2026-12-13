@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import * as React from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -321,16 +322,13 @@ export default function ServerFirewallPage() {
 
     if (!canRead) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
-                    <Shield className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-                <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                icon={Shield}
+                title={t('common.accessDenied')}
+                description={t('common.noPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => safeBack(router)}
+            />
         );
     }
 
@@ -378,7 +376,7 @@ export default function ServerFirewallPage() {
                                 disabled={loading || allocations.length === 0}
                                 className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverFirewall.createRule')}
                             </Button>
                         )}
@@ -390,7 +388,7 @@ export default function ServerFirewallPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('serverFirewall.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('serverFirewall.refresh')}</span>
                         </Button>
                     </div>
@@ -398,10 +396,10 @@ export default function ServerFirewallPage() {
             />
             <WidgetRenderer widgets={getWidgets('server-firewall', 'after-header')} />
 
-            <div className='rounded-lg border border-blue-500/30 px-3.5 py-3 text-sm'>
+            <div className='rounded-lg border border-sky-500/30 px-3.5 py-3 text-sm'>
                 <div className='flex items-start gap-3'>
                     <div className='mt-0.5 shrink-0'>
-                        <Info className='h-4 w-4 text-blue-500' />
+                        <Info className='h-4 w-4 text-sky-500' />
                     </div>
                     <div className='space-y-1'>
                         <h3 className='text-foreground font-medium'>{t('serverFirewall.rulesInfoTitle')}</h3>
@@ -434,8 +432,8 @@ export default function ServerFirewallPage() {
                             icon={Shield}
                             iconWrapperClassName={
                                 rule.type === 'allow'
-                                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
-                                    : 'bg-red-500/10 border-red-500/20 text-red-500'
+                                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+                                    : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
                             }
                             title={`${rule.remote_ip} → ${rule.server_port}`}
                             badges={[
@@ -444,8 +442,8 @@ export default function ServerFirewallPage() {
                                         rule.type === 'allow' ? t('serverFirewall.allow') : t('serverFirewall.block'),
                                     className:
                                         rule.type === 'allow'
-                                            ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                                            : 'bg-red-500/10 text-red-500 border-red-500/20',
+                                            ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+                                            : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
                                 },
                                 {
                                     label: rule.protocol.toUpperCase(),
@@ -455,7 +453,7 @@ export default function ServerFirewallPage() {
                             description={
                                 <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
                                     <div className='text-muted-foreground flex items-center gap-2'>
-                                        <span className='bg-secondary border-border/50 rounded-md border px-2 py-0.5 text-xs font-semibold opacity-60'>
+                                        <span className='text-muted-foreground bg-secondary border-border/50 rounded-md border px-2 py-0.5 text-xs font-medium'>
                                             {t('serverFirewall.priority')} {rule.priority}
                                         </span>
                                     </div>

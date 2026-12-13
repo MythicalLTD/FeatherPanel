@@ -1040,7 +1040,8 @@ const buildAdminNavigationItems = (
                 description: t('navigation.descriptions.ticket-configs'),
                 name: t('navigation.items.ticketConfigs'),
                 title: t('navigation.items.ticketConfigs'),
-                url: '/admin/tickets/configs',
+                // No page of its own: the tab opens the first settings page (categories, priorities, statuses).
+                url: '/admin/tickets/categories',
                 icon: Ticket,
                 isActive: false,
                 category: 'admin',
@@ -1661,7 +1662,7 @@ export const getVdsNavigationItems = (
             icon: CalendarClock,
             isActive: false,
             category: 'server',
-            group: 'automation',
+            group: 'management',
             permission: 'schedules',
         },
         ...(isQemu
@@ -1797,7 +1798,7 @@ export const getWebSpaceNavigationItems = (t: TFunction, uuidShort: string): Nav
             icon: Calendar,
             isActive: false,
             category: 'server',
-            group: 'automation',
+            group: 'management',
             permission: 'schedule.read',
         },
         {
@@ -1819,7 +1820,7 @@ export const getWebSpaceNavigationItems = (t: TFunction, uuidShort: string): Nav
             icon: Globe,
             isActive: false,
             category: 'server',
-            group: 'networking',
+            group: 'configuration',
             permission: 'settings.read',
         },
         {

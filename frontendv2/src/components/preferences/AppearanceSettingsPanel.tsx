@@ -162,7 +162,7 @@ function SegmentButton({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                'flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors',
+                'flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors',
                 active
                     ? 'border-primary/40 bg-primary/10 text-primary'
                     : 'border-border/60 bg-background/40 text-muted-foreground',
@@ -194,12 +194,12 @@ function AnimatedBackgroundTile({
             type='button'
             onClick={onClick}
             className={cn(
-                'group relative overflow-hidden rounded-xl border text-left transition-all',
+                'group relative overflow-hidden rounded-lg border text-left transition-all',
                 active ? 'border-primary' : 'border-border/50 hover:border-primary/40',
             )}
         >
             <BackgroundEffectPreview variant={variant} accentColor={accentColor} className='h-32 w-full' preview />
-            <div className='absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 via-black/40 to-transparent px-3 pt-10 pb-2.5'>
+            <div className='fp-fade-t absolute inset-x-0 bottom-0 px-3 pt-10 pb-2.5 [--fp-fade-from:0.85] [--fp-fade:0_0%_0%]'>
                 <p className='truncate text-xs font-semibold text-white'>{label}</p>
             </div>
             {active && (
@@ -229,7 +229,7 @@ function StaticPreviewTile({
             type='button'
             onClick={onClick}
             className={cn(
-                'group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all',
+                'group relative flex flex-col overflow-hidden rounded-lg border text-left transition-all',
                 active ? 'border-primary' : 'border-border/50 hover:border-primary/35',
             )}
         >
@@ -268,7 +268,7 @@ function MotionOptionCard({
             type='button'
             onClick={onClick}
             className={cn(
-                'flex flex-col gap-2 rounded-xl border p-5 text-left transition-all',
+                'flex flex-col gap-2 rounded-lg border p-5 text-left transition-all',
                 active
                     ? 'border-primary bg-primary/10'
                     : 'border-border/60 bg-background/40 hover:border-primary/30 hover:bg-muted/50',
@@ -310,7 +310,7 @@ function LanguageOptionCard({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                'group relative flex items-center gap-3 rounded-xl border p-4 text-left transition-all',
+                'group relative flex items-center gap-3 rounded-lg border p-4 text-left transition-all',
                 active
                     ? 'border-primary bg-primary/10'
                     : 'border-border/60 bg-background/40 hover:border-primary/30 hover:bg-muted/50',
@@ -322,15 +322,13 @@ function LanguageOptionCard({
                 <div className='flex flex-wrap items-center gap-2'>
                     <span className='text-foreground truncate font-semibold'>{nativeName}</span>
                     {rtl && rtlLabel && (
-                        <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-medium'>
+                        <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-xs font-medium'>
                             {rtlLabel}
                         </span>
                     )}
                 </div>
                 {showEnglishName && <p className='text-muted-foreground mt-0.5 truncate text-xs'>{englishName}</p>}
-                <p className='text-muted-foreground/80 mt-1 font-mono text-[11px] tracking-wide uppercase'>
-                    {localeCode}
-                </p>
+                <p className='text-muted-foreground/80 mt-1 font-mono text-xs tracking-wide uppercase'>{localeCode}</p>
             </div>
             {active && (
                 <span className='bg-primary text-primary-foreground flex h-6 w-6 shrink-0 items-center justify-center rounded-full'>
@@ -465,7 +463,7 @@ export default function AppearanceSettingsPanel() {
     if (!mounted) {
         return (
             <div className='space-y-4'>
-                <div className='bg-muted/30 h-64 animate-pulse rounded-xl' />
+                <div className='bg-muted/30 h-64 animate-pulse rounded-lg' />
             </div>
         );
     }
@@ -474,7 +472,7 @@ export default function AppearanceSettingsPanel() {
         <div className='grid gap-6 lg:grid-cols-[minmax(0,220px)_1fr]'>
             <nav
                 ref={navRef}
-                className='fp-surface flex gap-1 self-start overflow-x-auto rounded-lg border p-2 lg:sticky lg:top-4 lg:flex-col lg:overflow-visible'
+                className='fp-surface flex flex-wrap gap-1 self-start rounded-lg border p-2 lg:sticky lg:top-4 lg:flex-col lg:flex-nowrap'
             >
                 {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
@@ -486,7 +484,7 @@ export default function AppearanceSettingsPanel() {
                             aria-current={active ? 'page' : undefined}
                             onClick={() => setSection(item.id)}
                             className={cn(
-                                'flex shrink-0 items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors lg:w-full',
+                                'flex shrink-0 items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-left transition-colors lg:w-full',
                                 active
                                     ? 'border-primary/15 bg-primary/10 text-primary'
                                     : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground border-transparent',
@@ -536,7 +534,7 @@ export default function AppearanceSettingsPanel() {
                                         <p className='text-muted-foreground mb-3 text-xs'>
                                             {t('appearance.themePack.description')}
                                         </p>
-                                        <div className='grid gap-2 sm:grid-cols-2'>
+                                        <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
                                             {themePacks.map((pack) => (
                                                 <button
                                                     key={pack.id}
@@ -544,7 +542,7 @@ export default function AppearanceSettingsPanel() {
                                                     disabled={isThemePackLocked}
                                                     onClick={() => !isThemePackLocked && setThemePackId(pack.id)}
                                                     className={cn(
-                                                        'rounded-xl border px-3.5 py-3 text-left transition-colors',
+                                                        'rounded-lg border px-3.5 py-3 text-left transition-colors',
                                                         themePackId === pack.id
                                                             ? 'border-primary/40 bg-primary/10'
                                                             : 'border-border/60 bg-background/40 hover:bg-muted/50',
@@ -579,7 +577,7 @@ export default function AppearanceSettingsPanel() {
                                                 disabled={isUiPackLocked}
                                                 onClick={() => !isUiPackLocked && setUiPackId('none')}
                                                 className={cn(
-                                                    'rounded-xl border px-3.5 py-3 text-left transition-colors',
+                                                    'rounded-lg border px-3.5 py-3 text-left transition-colors',
                                                     uiPackId === 'none' || !uiPackId
                                                         ? 'border-primary/40 bg-primary/10'
                                                         : 'border-border/60 bg-background/40 hover:bg-muted/50',
@@ -597,7 +595,7 @@ export default function AppearanceSettingsPanel() {
                                                     disabled={isUiPackLocked}
                                                     onClick={() => !isUiPackLocked && setUiPackId(pack.id)}
                                                     className={cn(
-                                                        'rounded-xl border px-3.5 py-3 text-left transition-colors',
+                                                        'rounded-lg border px-3.5 py-3 text-left transition-colors',
                                                         uiPackId === pack.id
                                                             ? 'border-primary/40 bg-primary/10'
                                                             : 'border-border/60 bg-background/40 hover:bg-muted/50',
@@ -954,13 +952,13 @@ export default function AppearanceSettingsPanel() {
                                     type='button'
                                     onClick={() => setFontFamily(font.value)}
                                     className={cn(
-                                        'border-border/60 bg-background/40 hover:border-primary/40 flex flex-col rounded-xl border p-4 text-left transition-colors',
+                                        'fp-surface-inset hover:border-primary/40 flex flex-col rounded-lg border p-4 text-left transition-colors',
                                         fontFamily === font.value && 'border-primary bg-primary/10',
                                     )}
                                 >
                                     <div className='mb-3 flex items-start justify-between gap-2'>
                                         <div>
-                                            <p className='text-foreground text-sm font-bold'>{font.name}</p>
+                                            <p className='text-foreground text-sm font-semibold'>{font.name}</p>
                                             {font.sampleKey && (
                                                 <p className='text-muted-foreground text-xs'>
                                                     {t(`appearance.fonts.samples.${font.sampleKey}`)}
@@ -1274,8 +1272,8 @@ export default function AppearanceSettingsPanel() {
                         )}
                         <FormSection variant='inset'>
                             <div className='mb-4 flex items-start gap-3'>
-                                <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
-                                    <Globe className='h-5 w-5' aria-hidden />
+                                <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                                    <Globe className='h-4 w-4' aria-hidden />
                                 </div>
                                 <div>
                                     <p className='text-foreground text-sm font-semibold'>{t('appearance.language')}</p>

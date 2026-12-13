@@ -69,7 +69,7 @@ function CommandBlock({ command, copyLabel, onCopy, preClassName }: CommandBlock
             </div>
             <pre
                 className={
-                    preClassName ?? 'overflow-x-auto p-4 font-mono text-xs break-all whitespace-pre-wrap text-zinc-300'
+                    preClassName ?? 'p-4 font-mono text-xs break-words break-all whitespace-pre-wrap text-zinc-300'
                 }
             >
                 <Sensitive>{command}</Sensitive>
@@ -182,13 +182,15 @@ export function WingsTab({ nodeId, wingsConfigYaml, handleResetKey, resetting, c
                         command={configYaml}
                         copyLabel={t('admin.node.wings.copy_config')}
                         onCopy={() => copyToClipboard(configYaml, t)}
-                        preClassName='scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent overflow-x-auto p-6 font-mono text-xs whitespace-pre text-zinc-300'
+                        preClassName='scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent whitespace-pre-wrap break-words p-6 font-mono text-xs text-zinc-300'
                     />
 
                     <div className='space-y-4 border-t border-[var(--fp-surface-border)] pt-6'>
                         <div className='flex items-center justify-between'>
                             <div>
-                                <h4 className='text-foreground text-sm font-bold'>{t('admin.node.wings.reset_key')}</h4>
+                                <h4 className='text-foreground text-sm font-semibold'>
+                                    {t('admin.node.wings.reset_key')}
+                                </h4>
                                 <p className='text-muted-foreground mt-1 text-xs'>
                                     {t('admin.node.wings.reset_key_help')}
                                 </p>

@@ -63,7 +63,7 @@ export function DetailsTab({
                         <div className='space-y-3'>
                             <Label className='flex items-center gap-1.5'>
                                 {t('admin.servers.form.name')}
-                                <span className='font-bold text-red-500'>*</span>
+                                <span className='font-semibold text-red-500'>*</span>
                             </Label>
                             <Input
                                 value={form.name}
@@ -81,13 +81,13 @@ export function DetailsTab({
                                 value={form.description}
                                 onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
                                 placeholder={t('admin.servers.form.description_placeholder')}
-                                className='bg-muted/30 h-11'
+                                className='bg-muted/30'
                             />
                             <p className='text-muted-foreground text-xs'>{t('admin.servers.form.description_help')}</p>
                         </div>
                     </div>
 
-                    <div className='bg-muted/20 border-border/50 flex items-center justify-between gap-4 rounded-xl border p-4'>
+                    <div className='fp-surface-inset flex items-center justify-between gap-4 rounded-lg border p-4'>
                         <div className='space-y-0.5'>
                             <Label className='flex items-center gap-2'>
                                 {t('admin.system_resources.server_toggle')}
@@ -107,13 +107,13 @@ export function DetailsTab({
                         <div className='space-y-3'>
                             <Label className='flex items-center gap-1.5'>
                                 {t('admin.servers.form.owner')}
-                                <span className='font-bold text-red-500'>*</span>
+                                <span className='font-semibold text-red-500'>*</span>
                             </Label>
                             <div className='flex gap-2'>
                                 <div
                                     role='button'
                                     tabIndex={0}
-                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                    className='fp-surface-inset focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                     onClick={openOwnerModal}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
@@ -164,7 +164,7 @@ export function DetailsTab({
                             value={form.external_id}
                             onChange={(e) => setForm((prev) => ({ ...prev, external_id: e.target.value }))}
                             placeholder={t('admin.servers.edit.details.external_id_placeholder')}
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                         <p className='text-muted-foreground text-xs'>
                             {t('admin.servers.edit.details.external_id_help')}
@@ -177,7 +177,7 @@ export function DetailsTab({
                             type='datetime-local'
                             value={form.expires_at || ''}
                             onChange={(e) => setForm((prev) => ({ ...prev, expires_at: e.target.value || null }))}
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                         <p className='text-muted-foreground text-xs'>
                             {t('admin.servers.edit.details.expires_at_help')}
@@ -185,7 +185,7 @@ export function DetailsTab({
                     </div>
 
                     <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                        <div className='bg-muted/20 border-border/50 flex items-center justify-between rounded-xl border p-4'>
+                        <div className='fp-surface-inset flex items-center justify-between rounded-lg border p-4'>
                             <div className='space-y-0.5'>
                                 <Label>{t('admin.servers.form.skip_scripts')}</Label>
                                 <p className='text-muted-foreground text-xs'>
@@ -198,7 +198,7 @@ export function DetailsTab({
                             />
                         </div>
 
-                        <div className='bg-muted/20 border-border/50 flex items-center justify-between rounded-xl border p-4'>
+                        <div className='fp-surface-inset flex items-center justify-between rounded-lg border p-4'>
                             <div className='space-y-0.5'>
                                 <Label>{t('admin.servers.edit.details.skip_zerotrust')}</Label>
                                 <p className='text-muted-foreground text-xs'>
@@ -211,7 +211,7 @@ export function DetailsTab({
                             />
                         </div>
 
-                        <div className='bg-muted/20 border-border/50 flex items-center justify-between rounded-xl border p-4 md:col-span-2'>
+                        <div className='fp-surface-inset flex items-center justify-between rounded-lg border p-4 md:col-span-2'>
                             <div className='space-y-0.5'>
                                 <Label>{t('admin.servers.edit.details.show_on_status')}</Label>
                                 <p className='text-muted-foreground text-xs'>
@@ -224,7 +224,7 @@ export function DetailsTab({
                             />
                         </div>
 
-                        <div className='bg-muted/20 border-border/50 flex items-center justify-between rounded-xl border p-4'>
+                        <div className='fp-surface-inset flex items-center justify-between rounded-lg border p-4'>
                             <div className='space-y-0.5'>
                                 <Label>{t('admin.servers.edit.details.auto_start')}</Label>
                                 <p className='text-muted-foreground text-xs'>
@@ -237,7 +237,7 @@ export function DetailsTab({
                             />
                         </div>
 
-                        <div className='border-border/50 bg-muted/20 space-y-3 rounded-xl border p-4'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
                             <Label>{t('admin.servers.edit.details.auto_start_delay')}</Label>
                             <Input
                                 type='number'
@@ -251,7 +251,7 @@ export function DetailsTab({
                                         auto_start_delay: Math.max(0, Math.min(3600, parseInt(e.target.value) || 0)),
                                     }))
                                 }
-                                className='bg-muted/30 h-11'
+                                className='bg-muted/30'
                             />
                             <p className='text-muted-foreground text-xs'>
                                 {t('admin.servers.edit.details.auto_start_delay_help')}
@@ -266,11 +266,11 @@ export function DetailsTab({
                 description={t('admin.servers.edit.details.location_node_help')}
             >
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
-                    <div className='bg-muted/20 border-border/50 rounded-xl border p-4'>
+                    <div className='fp-surface-inset rounded-lg border p-4'>
                         <Label className='text-muted-foreground text-xs'>{t('admin.servers.form.location')}</Label>
                         <p className='mt-1 font-medium'>{location?.name || t('common.unknown')}</p>
                     </div>
-                    <div className='bg-muted/20 border-border/50 rounded-xl border p-4'>
+                    <div className='fp-surface-inset rounded-lg border p-4'>
                         <Label className='text-muted-foreground text-xs'>{t('admin.servers.form.node')}</Label>
                         <p className='mt-1 font-medium'>{node?.name || t('common.unknown')}</p>
                         {node?.fqdn && (

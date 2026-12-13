@@ -165,7 +165,7 @@ function FieldLabel({ htmlFor, label, hint }: { htmlFor: string; label: string; 
             <Label htmlFor={htmlFor} className='text-xs'>
                 {label}
             </Label>
-            {hint ? <span className='text-muted-foreground text-[11px]'>{hint}</span> : null}
+            {hint ? <span className='text-muted-foreground text-xs'>{hint}</span> : null}
         </div>
     );
 }
@@ -803,7 +803,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
                                         placeholder={t('admin.users.create.form.username_placeholder')}
                                         required
-                                        className='mt-1.5 h-10 rounded-lg py-2'
+                                        className='mt-1.5 py-2'
                                     />
                                 </div>
                                 <div>
@@ -816,7 +816,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                                         placeholder={t('admin.users.create.form.email_placeholder')}
                                         required
-                                        className='mt-1.5 h-10 rounded-lg py-2'
+                                        className='mt-1.5 py-2'
                                     />
                                 </div>
                                 <div>
@@ -829,7 +829,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         value={editForm.first_name}
                                         onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })}
                                         placeholder={t('admin.users.create.form.first_name_placeholder')}
-                                        className='mt-1.5 h-10 rounded-lg py-2'
+                                        className='mt-1.5 py-2'
                                     />
                                 </div>
                                 <div>
@@ -839,7 +839,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         value={editForm.last_name}
                                         onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })}
                                         placeholder={t('admin.users.create.form.last_name_placeholder')}
-                                        className='mt-1.5 h-10 rounded-lg py-2'
+                                        className='mt-1.5 py-2'
                                     />
                                 </div>
                                 <div>
@@ -871,7 +871,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         min={0}
                                         value={editForm.webspace_limit ?? '0'}
                                         onChange={(e) => setEditForm({ ...editForm, webspace_limit: e.target.value })}
-                                        className='mt-1.5 h-10 rounded-lg py-2'
+                                        className='mt-1.5 py-2'
                                     />
                                 </div>
                                 <div>
@@ -893,7 +893,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         }
                                         placeholder={t('admin.users.edit.form.external_id_placeholder')}
                                         title={t('admin.users.edit.form.external_id_help')}
-                                        className='mt-1.5 h-10 rounded-lg py-2'
+                                        className='mt-1.5 py-2'
                                     />
                                 </div>
                                 <div className='sm:col-span-2'>
@@ -909,7 +909,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         value={editForm.password}
                                         onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
                                         placeholder={t('admin.users.edit.form.password_placeholder')}
-                                        className='mt-1.5 h-10 rounded-lg py-2'
+                                        className='mt-1.5 py-2'
                                     />
                                 </div>
                             </div>
@@ -1031,7 +1031,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         ownedServers.map((server) => (
                                             <tr
                                                 key={server.id}
-                                                className='border-b border-[var(--fp-surface-border)] transition-colors last:border-0 hover:bg-white/5'
+                                                className='hover:bg-foreground/[0.04] border-b border-[var(--fp-surface-border)] transition-colors last:border-0'
                                             >
                                                 <td className='px-3 py-2'>
                                                     <div className='font-medium'>{server.name}</div>
@@ -1111,7 +1111,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         user.activities.map((activity, index) => (
                                             <tr
                                                 key={index}
-                                                className='border-b border-[var(--fp-surface-border)] transition-colors last:border-0 hover:bg-white/5'
+                                                className='hover:bg-foreground/[0.04] border-b border-[var(--fp-surface-border)] transition-colors last:border-0'
                                             >
                                                 <td className='px-3 py-2 font-medium'>{activity.name}</td>
                                                 <td className='text-muted-foreground px-3 py-2'>{activity.context}</td>
@@ -1214,7 +1214,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         potentialAlts.map((alt) => (
                                             <tr
                                                 key={alt.uuid}
-                                                className='border-b border-[var(--fp-surface-border)] transition-colors last:border-0 hover:bg-white/5'
+                                                className='hover:bg-foreground/[0.04] border-b border-[var(--fp-surface-border)] transition-colors last:border-0'
                                             >
                                                 <td className='px-3 py-2'>
                                                     <div className='flex items-center gap-3'>
@@ -1391,7 +1391,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         ownedVms.map((vm) => (
                                             <tr
                                                 key={vm.id}
-                                                className='border-b border-[var(--fp-surface-border)] transition-colors last:border-0 hover:bg-white/5'
+                                                className='hover:bg-foreground/[0.04] border-b border-[var(--fp-surface-border)] transition-colors last:border-0'
                                             >
                                                 <td className='px-3 py-2'>
                                                     <div className='font-medium'>{vm.hostname || `VM #${vm.id}`}</div>
@@ -1581,7 +1581,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                         user.mails.map((mail) => (
                                             <tr
                                                 key={mail.id}
-                                                className='border-b border-[var(--fp-surface-border)] transition-colors last:border-0 hover:bg-white/5'
+                                                className='hover:bg-foreground/[0.04] border-b border-[var(--fp-surface-border)] transition-colors last:border-0'
                                             >
                                                 <td className='px-3 py-2 font-medium'>{mail.subject}</td>
                                                 <td className='px-3 py-2'>
@@ -1643,7 +1643,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                             {mailPreview?.status}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className='mt-4 h-[60vh] overflow-hidden rounded-xl border'>
+                    <div className='mt-4 h-[60vh] overflow-hidden rounded-lg border'>
                         <MailHtmlFrame
                             html={mailPreview?.body || ''}
                             title={mailPreview?.subject || ''}

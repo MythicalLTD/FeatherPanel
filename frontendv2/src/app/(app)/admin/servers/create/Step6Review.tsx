@@ -80,11 +80,11 @@ export function Step6Review({ formData, setFormData, selectedEntities }: StepPro
             >
                 <div className='space-y-8'>
                     <div className='space-y-4'>
-                        <h3 className='flex items-center gap-2 text-lg font-semibold'>
+                        <h3 className='flex items-center gap-2 text-base font-semibold'>
                             <ServerIcon className='text-primary h-5 w-5' />
                             {t('admin.servers.form.wizard.review.core_details')}
                         </h3>
-                        <div className='bg-muted/20 grid grid-cols-1 gap-4 rounded-xl p-4 md:grid-cols-2'>
+                        <div className='bg-muted/20 grid grid-cols-1 gap-4 rounded-lg p-4 md:grid-cols-2'>
                             <div>
                                 <span className='text-muted-foreground text-sm'>
                                     {t('admin.servers.form.wizard.review.server_name')}
@@ -125,11 +125,11 @@ export function Step6Review({ formData, setFormData, selectedEntities }: StepPro
                     </div>
 
                     <div className='space-y-4'>
-                        <h3 className='flex items-center gap-2 text-lg font-semibold'>
-                            <Plug className='h-5 w-5 text-blue-500' />
+                        <h3 className='flex items-center gap-2 text-base font-semibold'>
+                            <Plug className='h-5 w-5 text-sky-500' />
                             {t('admin.servers.form.wizard.review.allocation')}
                         </h3>
-                        <div className='bg-muted/20 grid grid-cols-1 gap-4 rounded-xl p-4 md:grid-cols-3'>
+                        <div className='bg-muted/20 grid grid-cols-1 gap-4 rounded-lg p-4 md:grid-cols-3'>
                             <div>
                                 <span className='text-muted-foreground text-sm'>
                                     {t('admin.servers.form.wizard.review.location')}
@@ -182,11 +182,11 @@ export function Step6Review({ formData, setFormData, selectedEntities }: StepPro
                     </div>
 
                     <div className='space-y-4'>
-                        <h3 className='flex items-center gap-2 text-lg font-semibold'>
+                        <h3 className='flex items-center gap-2 text-base font-semibold'>
                             <Wand2 className='text-primary h-5 w-5' />
                             {t('admin.servers.form.wizard.review.application')}
                         </h3>
-                        <div className='bg-muted/20 grid grid-cols-1 gap-4 rounded-xl p-4 md:grid-cols-3'>
+                        <div className='bg-muted/20 grid grid-cols-1 gap-4 rounded-lg p-4 md:grid-cols-3'>
                             <div>
                                 <span className='text-muted-foreground text-sm'>
                                     {t('admin.servers.form.wizard.review.realm')}
@@ -212,11 +212,11 @@ export function Step6Review({ formData, setFormData, selectedEntities }: StepPro
                     </div>
 
                     <div className='space-y-4'>
-                        <h3 className='flex items-center gap-2 text-lg font-semibold'>
-                            <Cpu className='h-5 w-5 text-orange-500' />
+                        <h3 className='flex items-center gap-2 text-base font-semibold'>
+                            <Cpu className='h-5 w-5 text-amber-500' />
                             {t('admin.servers.form.wizard.review.resource_limits')}
                         </h3>
-                        <div className='bg-muted/20 grid grid-cols-2 gap-4 rounded-xl p-4 md:grid-cols-4'>
+                        <div className='bg-muted/20 grid grid-cols-2 gap-4 rounded-lg p-4 md:grid-cols-4'>
                             <div>
                                 <span className='text-muted-foreground flex items-center gap-1 text-sm'>
                                     <MemoryStick className='h-3 w-3' />
@@ -253,11 +253,11 @@ export function Step6Review({ formData, setFormData, selectedEntities }: StepPro
                     </div>
 
                     <div className='space-y-4'>
-                        <h3 className='flex items-center gap-2 text-lg font-semibold'>
+                        <h3 className='flex items-center gap-2 text-base font-semibold'>
                             <Database className='h-5 w-5 text-emerald-500' />
                             {t('admin.servers.form.wizard.review.feature_limits')}
                         </h3>
-                        <div className='bg-muted/20 grid grid-cols-3 gap-4 rounded-xl p-4'>
+                        <div className='bg-muted/20 grid grid-cols-3 gap-4 rounded-lg p-4'>
                             <div>
                                 <span className='text-muted-foreground text-sm'>
                                     {t('admin.servers.form.wizard.review.databases')}
@@ -281,8 +281,8 @@ export function Step6Review({ formData, setFormData, selectedEntities }: StepPro
                     </div>
 
                     <div className='space-y-4'>
-                        <h3 className='flex items-center gap-2 text-lg font-semibold'>
-                            <Terminal className='h-5 w-5 text-cyan-500' />
+                        <h3 className='flex items-center gap-2 text-base font-semibold'>
+                            <Terminal className='h-5 w-5 text-sky-500' />
                             {t('admin.servers.form.wizard.review.startup_command')}
                         </h3>
                         <div className='space-y-2'>

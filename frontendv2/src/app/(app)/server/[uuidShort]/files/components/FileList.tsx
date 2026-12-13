@@ -127,7 +127,7 @@ export function FileList({
                 </div>
 
                 <div className='space-y-2 text-center'>
-                    <h3 className='text-foreground text-2xl font-semibold'>
+                    <h3 className='text-foreground text-base font-semibold'>
                         {isSearching ? t('files.list.empty_search_title') : t('files.list.empty_title')}
                     </h3>
                     <p className='text-muted-foreground mx-auto max-w-sm text-sm leading-relaxed'>

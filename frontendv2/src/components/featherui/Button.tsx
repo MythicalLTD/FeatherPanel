@@ -21,7 +21,8 @@ import { Loader2 } from 'lucide-react';
 import { Slot } from '@radix-ui/react-slot';
 
 const variants = {
-    default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+    // The fill casts its own colour: a shadow tinted with the primary hue, not a grey one.
+    default: 'bg-primary text-primary-foreground shadow-sm shadow-primary/30 hover:bg-primary/90',
     destructive: 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 hover:bg-red-500/15',
     outline:
         'border border-[var(--fp-surface-border)] bg-[hsl(var(--fp-surface-tint))] hover:bg-foreground/[0.05] text-foreground',
@@ -57,7 +58,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ) => {
         const Comp = asChild ? Slot : 'button';
         const baseStyles =
-            'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 relative';
+            'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none [&_svg]:shrink-0 disabled:opacity-50 relative';
 
         return (
             <Comp

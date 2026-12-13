@@ -23,6 +23,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { Activity, Plus, Pencil, Trash2, GitBranch, Eye, Settings2, ChevronUp, ChevronDown } from 'lucide-react';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { TicketSettingsTabs } from '@/components/admin/TicketSettingsTabs';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
@@ -240,7 +241,7 @@ export default function TicketStatusesPage() {
                         id={`${idPrefix}-color`}
                         value={form.color}
                         onChange={(e) => setForm({ ...form, color: e.target.value })}
-                        className='h-11 w-12 p-1'
+                        className='w-12 p-1'
                     />
                     <Input
                         value={form.color}
@@ -250,7 +251,7 @@ export default function TicketStatusesPage() {
                 </div>
             </div>
 
-            <div className='bg-muted/20 border-border/40 flex items-start gap-3 rounded-xl border p-4'>
+            <div className='fp-surface-inset flex items-start gap-3 rounded-lg border p-4'>
                 <Checkbox
                     id={`${idPrefix}-is-default`}
                     checked={form.is_default}
@@ -288,6 +289,7 @@ export default function TicketStatusesPage() {
                         </Button>
                     }
                 />
+                <TicketSettingsTabs />
 
                 <AdminListToolbar
                     searchPlaceholder={t('admin.tickets.statuses.search_placeholder')}

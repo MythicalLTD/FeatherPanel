@@ -64,20 +64,20 @@ export function NetworkRulesEditor({
                     <div key={i} className='grid grid-cols-[1fr_1fr_5.5rem_6rem_auto] items-center gap-2'>
                         <Input
                             value={rule.from}
-                            className='font-mono text-xs'
+                            className='font-mono text-sm'
                             placeholder={t('privateNetworks.rules.from')}
                             aria-label={t('privateNetworks.rules.from')}
                             onChange={(e) => update(i, { from: e.target.value.toLowerCase() })}
                         />
                         <Input
                             value={rule.to}
-                            className='font-mono text-xs'
+                            className='font-mono text-sm'
                             placeholder={t('privateNetworks.rules.to')}
                             aria-label={t('privateNetworks.rules.to')}
                             onChange={(e) => update(i, { to: e.target.value.toLowerCase() })}
                         />
                         <select
-                            className='border-input bg-background h-9 rounded-md border px-2 text-xs'
+                            className='fp-field'
                             value={rule.protocol}
                             aria-label={t('privateNetworks.rules.protocol')}
                             onChange={(e) => update(i, { protocol: e.target.value as RuleProtocol })}
@@ -90,7 +90,7 @@ export function NetworkRulesEditor({
                         </select>
                         <Input
                             value={rule.ports}
-                            className='font-mono text-xs'
+                            className='font-mono text-sm'
                             placeholder={t('privateNetworks.rules.ports')}
                             aria-label={t('privateNetworks.rules.ports')}
                             onChange={(e) => update(i, { ports: e.target.value })}

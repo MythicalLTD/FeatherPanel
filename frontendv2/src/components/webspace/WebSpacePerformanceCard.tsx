@@ -282,13 +282,13 @@ export function WebSpacePerformanceCard({ uuidShort }: { uuidShort: string }) {
             <div className='space-y-6'>
                 <p className='text-muted-foreground text-sm'>{t('webSpaces.settings.performance.help')}</p>
                 {nodeUnsupported && (
-                    <p className='border-border bg-muted/40 text-muted-foreground rounded-md border px-3 py-2 text-xs'>
+                    <p className='fp-surface-inset text-muted-foreground rounded-md border px-3 py-2 text-xs'>
                         {t('webSpaces.settings.performance.unsupported', { provider: status?.provider ?? '' })}
                     </p>
                 )}
 
                 {loadFailed && (
-                    <div className='border-border bg-muted/40 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs'>
+                    <div className='fp-surface-inset flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs'>
                         <span className='text-muted-foreground'>{t('webSpaces.settings.performance.loadFailed')}</span>
                         <Button size='sm' variant='outline' onClick={() => setReloadKey((k) => k + 1)}>
                             {t('webSpaces.settings.performance.retry')}

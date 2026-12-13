@@ -187,9 +187,9 @@ export function isLoopbackCallbackUrl(url: string): boolean {
  * Format date string to local locale string
  */
 export function formatDate(date: string | null | undefined): string {
-    if (!date) return 'N/A';
+    if (!date) return '—';
     const d = new Date(date);
-    if (isNaN(d.getTime())) return 'Invalid Date';
+    if (isNaN(d.getTime())) return '—';
 
     return d.toLocaleString(undefined, {
         year: 'numeric',

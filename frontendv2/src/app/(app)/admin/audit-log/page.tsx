@@ -167,7 +167,7 @@ export default function AuditLogPage() {
                         placeholder={t('admin.audit_log.search_placeholder')}
                         value={filters.search}
                         onChange={(e) => patchFilters({ search: e.target.value, page: 1 })}
-                        className='h-11 w-full pl-10'
+                        className='w-full pl-9'
                     />
                 </div>
                 <div className='sm:col-span-2 lg:col-span-3'>
@@ -175,7 +175,7 @@ export default function AuditLogPage() {
                         placeholder={t('admin.audit_log.user_placeholder')}
                         value={filters.user}
                         onChange={(e) => patchFilters({ user: e.target.value, page: 1 })}
-                        className='h-11 w-full'
+                        className='w-full'
                     />
                 </div>
                 <div className='lg:col-span-2'>
@@ -213,14 +213,14 @@ export default function AuditLogPage() {
                         type='date'
                         value={filters.from}
                         onChange={(e) => patchFilters({ from: e.target.value, page: 1 })}
-                        className='h-11 w-full'
+                        className='w-full'
                         aria-label={t('admin.audit_log.from')}
                     />
                     <Input
                         type='date'
                         value={filters.to}
                         onChange={(e) => patchFilters({ to: e.target.value, page: 1 })}
-                        className='h-11 w-full'
+                        className='w-full'
                         aria-label={t('admin.audit_log.to')}
                     />
                 </div>

@@ -107,16 +107,16 @@ const LOCATION_TYPES: {
         colorClass: 'text-emerald-500',
         selectedBorderClass: 'border-emerald-500/60',
         selectedBgClass: 'bg-emerald-500/10',
-        badgeClass: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+        badgeClass: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
         comingSoon: false,
     },
     {
         value: 'vps',
         icon: MonitorDot,
-        colorClass: 'text-blue-500',
-        selectedBorderClass: 'border-blue-500/60',
-        selectedBgClass: 'bg-blue-500/10',
-        badgeClass: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+        colorClass: 'text-sky-500',
+        selectedBorderClass: 'border-sky-500/60',
+        selectedBgClass: 'bg-sky-500/10',
+        badgeClass: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
         comingSoon: false,
     },
     {
@@ -158,7 +158,7 @@ function TypeSelector({
                             }}
                             disabled={isDisabled}
                             className={cn(
-                                'relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 text-center transition-all duration-150',
+                                'relative flex flex-col items-center gap-2 rounded-lg border-2 p-4 text-center transition-all duration-150',
                                 isDisabled ? 'cursor-not-allowed' : 'cursor-pointer',
                                 selected && !isDisabled
                                     ? `${opt.selectedBorderClass} ${opt.selectedBgClass}`
@@ -182,19 +182,19 @@ function TypeSelector({
                             <div>
                                 <p
                                     className={cn(
-                                        'text-xs leading-tight font-bold',
+                                        'text-xs leading-tight font-semibold',
                                         selected ? opt.colorClass : 'text-foreground',
                                     )}
                                 >
                                     {t(`admin.locations.type.${opt.value}.label`)}
                                 </p>
-                                <p className='text-muted-foreground mt-0.5 text-[10px] leading-tight'>
+                                <p className='text-muted-foreground mt-0.5 text-xs leading-tight'>
                                     {t(`admin.locations.type.${opt.value}.description`)}
                                 </p>
                             </div>
 
                             {opt.comingSoon && !readOnly && (
-                                <span className='bg-background/30 absolute inset-0 flex items-end justify-center rounded-xl pb-2 backdrop-blur-[1px]'>
+                                <span className='bg-background/80 absolute inset-0 flex items-end justify-center rounded-lg pb-2'>
                                     <span className='text-muted-foreground/80 bg-card/80 border-border/40 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold'>
                                         <Lock className='h-2.5 w-2.5' />
                                         {t(`admin.locations.type.${opt.value}.coming_soon`)}
@@ -218,7 +218,7 @@ function TypeSelector({
                 })}
             </div>
             {readOnly && (
-                <p className='text-muted-foreground flex items-center gap-1.5 text-[11px]'>
+                <p className='text-muted-foreground flex items-center gap-1.5 text-xs'>
                     <Info className='h-3 w-3 shrink-0' />
                     {t('admin.locations.form.type_immutable_notice')}
                 </p>
@@ -235,7 +235,7 @@ function TypeBadge({ type }: { type: LocationType }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
+                'inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs font-semibold',
                 cfg.badgeClass,
             )}
         >
@@ -529,7 +529,11 @@ export default function LocationsPage() {
                         <ResourceCard
                             key={location.id}
                             title={location.name}
-                            subtitle={new Date(location.created_at).toLocaleDateString()}
+                            subtitle={
+                                location.created_at && !isNaN(new Date(location.created_at).getTime())
+                                    ? new Date(location.created_at).toLocaleDateString()
+                                    : undefined
+                            }
                             icon={Globe}
                             badges={<TypeBadge type={location.type ?? 'game'} />}
                             description={

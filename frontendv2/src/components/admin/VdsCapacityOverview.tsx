@@ -117,7 +117,7 @@ export function VdsCapacityOverview() {
                         <div
                             key={n.id}
                             className={cn(
-                                'space-y-2 rounded-xl border p-3 text-sm',
+                                'space-y-2 rounded-lg border p-3 text-sm',
                                 recommended ? 'border-primary/50 bg-primary/5' : 'border-border/50',
                             )}
                         >

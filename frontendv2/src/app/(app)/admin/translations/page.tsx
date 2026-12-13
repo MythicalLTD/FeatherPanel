@@ -330,7 +330,7 @@ export default function TranslationsPage() {
                             {t('admin.translations.create')}
                         </Button>
                         <DropdownMenu>
-                            <DropdownMenuTrigger className='focus-visible:ring-ring text-foreground relative inline-flex h-11 items-center justify-center overflow-hidden rounded-lg border border-[var(--fp-surface-border)] bg-white/5 px-6 text-sm font-bold whitespace-nowrap backdrop-blur-sm transition-all hover:bg-white/10 focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'>
+                            <DropdownMenuTrigger className='focus-visible:ring-ring text-foreground bg-foreground/[0.02] hover:bg-foreground/[0.04] relative inline-flex h-11 items-center justify-center overflow-hidden rounded-lg border border-[var(--fp-surface-border)] px-6 text-sm font-semibold whitespace-nowrap transition-all focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'>
                                 <MoreHorizontal className='mr-2 h-4 w-4' />
                                 {t('common.actions')}
                             </DropdownMenuTrigger>
@@ -395,7 +395,7 @@ export default function TranslationsPage() {
                             subtitle={
                                 <div className='flex items-center gap-2 text-xs'>
                                     <span
-                                        className={`rounded px-2 py-1 ${file.enabled ? 'border border-green-500/20 bg-green-500/10 text-green-600' : 'bg-muted text-muted-foreground'}`}
+                                        className={`rounded px-2 py-1 ${file.enabled ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-muted text-muted-foreground'}`}
                                     >
                                         {file.enabled ? (
                                             <>
@@ -415,7 +415,8 @@ export default function TranslationsPage() {
                             badges={[
                                 {
                                     label: file.code,
-                                    className: 'bg-blue-500/10 text-blue-600 border-blue-500/20 font-mono',
+                                    className:
+                                        'font-mono bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                 },
                                 {
                                     label: `${(file.size / 1024).toFixed(1)} KB`,
@@ -430,7 +431,7 @@ export default function TranslationsPage() {
                                     </div>
                                     {file.modified && (
                                         <div className='flex items-center gap-2'>
-                                            <span className='text-xs opacity-50'>
+                                            <span className='text-muted-foreground text-xs'>
                                                 {t('ui.admin.translations.modified')}{' '}
                                                 {new Date(file.modified).toLocaleString()}
                                             </span>

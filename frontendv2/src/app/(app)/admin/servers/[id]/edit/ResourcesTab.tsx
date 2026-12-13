@@ -257,7 +257,7 @@ export function ResourcesTab({
                         value={form.threads}
                         onChange={(e) => setForm((prev) => ({ ...prev, threads: e.target.value }))}
                         placeholder={t('admin.servers.form.threads_placeholder')}
-                        className='bg-muted/30 h-11'
+                        className='bg-muted/30'
                     />
                     <p className='text-muted-foreground text-xs'>{t('admin.servers.form.threads_help')}</p>
                 </div>

@@ -837,8 +837,8 @@ export default function SettingsTab() {
             <div className='fp-surface-inset rounded-lg border p-6'>
                 <div className='flex items-start gap-4'>
                     <div className='shrink-0'>
-                        <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                            <Clock className='text-primary h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <Clock className='h-4 w-4' />
                         </div>
                     </div>
                     <div className='min-w-0 flex-1'>
@@ -869,7 +869,7 @@ export default function SettingsTab() {
                                 <div>
                                     <span className='font-medium'>{t('account.timezone.current')}:</span> {timezone}
                                 </div>
-                                <div className='font-mono text-[11px] opacity-80'>{tzPreviewLabel}</div>
+                                <div className='font-mono text-xs opacity-80'>{tzPreviewLabel}</div>
                             </div>
                         </div>
                     </div>
@@ -880,7 +880,7 @@ export default function SettingsTab() {
                 <div className='relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between'>
                     <div className='flex min-w-0 items-start gap-3'>
                         <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
-                            <ShieldCheck className='h-5 w-5' />
+                            <ShieldCheck className='h-4 w-4' />
                         </span>
                         <div className='min-w-0'>
                             <div className='flex flex-wrap items-center gap-2'>
@@ -940,7 +940,7 @@ export default function SettingsTab() {
                 className='fp-surface-inset hover:border-foreground/20 focus-visible:ring-primary/60 group hover:bg-foreground/[0.02] flex items-center gap-4 rounded-lg border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5'
             >
                 <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
-                    <Smartphone className='h-5 w-5' />
+                    <Smartphone className='h-4 w-4' />
                 </div>
                 <div className='min-w-0 flex-1'>
                     <h4 className='text-foreground text-sm font-medium'>{t('account.loginDevice.title')}</h4>
@@ -963,8 +963,8 @@ export default function SettingsTab() {
             <div className='fp-surface-inset rounded-lg border p-6'>
                 <div className='flex items-start gap-4'>
                     <div className='shrink-0'>
-                        <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                            <ShieldCheck className='text-primary h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <ShieldCheck className='h-4 w-4' />
                         </div>
                     </div>
                     <div className='min-w-0 flex-1'>
@@ -975,10 +975,10 @@ export default function SettingsTab() {
                                     {t('account.twoFactor.description')}
                                 </p>
                                 {user?.two_fa_enabled === 'true' && (
-                                    <div className='mt-3 rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-800 dark:bg-green-950'>
+                                    <div className='mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950'>
                                         <div className='flex items-center gap-2'>
-                                            <Check className='h-4 w-4 text-green-600 dark:text-green-400' />
-                                            <span className='text-sm text-green-800 dark:text-green-200'>
+                                            <Check className='h-4 w-4 text-emerald-600 dark:text-emerald-400' />
+                                            <span className='text-sm text-emerald-800 dark:text-emerald-200'>
                                                 {t('account.twoFactor.enabled')}
                                             </span>
                                         </div>
@@ -1022,8 +1022,8 @@ export default function SettingsTab() {
             <div className='fp-surface-inset rounded-lg border p-6'>
                 <div className='flex items-start gap-4'>
                     <div className='shrink-0'>
-                        <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                            <Fingerprint className='text-primary h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <Fingerprint className='h-4 w-4' />
                         </div>
                     </div>
                     <div className='min-w-0 flex-1 space-y-4'>
@@ -1048,7 +1048,7 @@ export default function SettingsTab() {
                         {passkeysLoading ? (
                             <p className='text-muted-foreground text-sm'>{t('account.loadingSettings')}</p>
                         ) : passkeys.length === 0 ? (
-                            <div className='border-border/60 bg-muted/30 rounded-lg border border-dashed px-4 py-6 text-center'>
+                            <div className='fp-surface-inset rounded-lg border border-dashed px-4 py-6 text-center'>
                                 <p className='text-muted-foreground text-sm'>{t('auth.passkey.emptyList')}</p>
                             </div>
                         ) : (
@@ -1071,7 +1071,7 @@ export default function SettingsTab() {
                                     return (
                                         <li
                                             key={p.id}
-                                            className='border-border/60 bg-muted/10 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'
+                                            className='fp-surface-inset flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'
                                         >
                                             <div className='min-w-0 flex-1'>
                                                 <p className='text-foreground truncate font-medium'>{title}</p>
@@ -1223,8 +1223,8 @@ export default function SettingsTab() {
                 <div className='fp-surface-inset rounded-lg border p-6'>
                     <div className='flex items-start gap-4'>
                         <div className='shrink-0'>
-                            <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                                <ShieldCheck className='text-primary h-6 w-6' />
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                <ShieldCheck className='h-4 w-4' />
                             </div>
                         </div>
                         <div className='min-w-0 flex-1'>
@@ -1293,8 +1293,8 @@ export default function SettingsTab() {
                 <div className='fp-surface-inset rounded-lg border p-6'>
                     <div className='flex items-start gap-4'>
                         <div className='shrink-0'>
-                            <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                                <Network className='text-primary h-6 w-6' />
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                <Network className='h-4 w-4' />
                             </div>
                         </div>
                         <div className='min-w-0 flex-1'>
@@ -1371,8 +1371,8 @@ export default function SettingsTab() {
             <div className='fp-surface-inset rounded-lg border p-6'>
                 <div className='flex items-start gap-4'>
                     <div className='shrink-0'>
-                        <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                            <FileText className='text-primary h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <FileText className='h-4 w-4' />
                         </div>
                     </div>
                     <div className='min-w-0 flex-1'>
@@ -1510,7 +1510,7 @@ export default function SettingsTab() {
                             disabled={isSubmitting}
                         />
                     </div>
-                    <DialogFooter className='gap-2 sm:gap-0'>
+                    <DialogFooter className='gap-2'>
                         <Button
                             type='button'
                             variant='outline'
@@ -1550,7 +1550,7 @@ export default function SettingsTab() {
                             disabled={isSubmitting}
                         />
                     </div>
-                    <DialogFooter className='gap-2 sm:gap-0'>
+                    <DialogFooter className='gap-2'>
                         <Button
                             type='button'
                             variant='outline'
@@ -1646,7 +1646,7 @@ export default function SettingsTab() {
                             />
                         )}
                     </div>
-                    <DialogFooter className='gap-2 sm:gap-0'>
+                    <DialogFooter className='gap-2'>
                         <Button
                             type='button'
                             variant='outline'

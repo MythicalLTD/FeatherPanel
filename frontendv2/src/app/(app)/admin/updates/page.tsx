@@ -554,8 +554,8 @@ export default function AdminUpdatesPage() {
                     <div className='flex min-w-0 gap-4'>
                         <div
                             className={cn(
-                                'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl',
-                                panelUpdate ? 'fp-icon-tile' : 'bg-emerald-500/10 text-emerald-500',
+                                'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+                                panelUpdate ? 'fp-icon-tile' : 'fp-icon-tile !text-emerald-500',
                             )}
                         >
                             {panelUpdate ? <ArrowUpCircle className='h-6 w-6' /> : <ShieldCheck className='h-6 w-6' />}
@@ -589,12 +589,12 @@ export default function AdminUpdatesPage() {
                                 ) : null}
                                 {panelVersion?.latest?.is_security_release ||
                                 panelVersion?.current?.is_security_release ? (
-                                    <span className='rounded-full border border-rose-500/25 bg-rose-500/[0.06] px-2.5 py-1 text-xs font-medium text-rose-500'>
+                                    <span className='inline-flex h-6 items-center rounded-md border border-red-500/25 bg-red-500/[0.06] px-2 text-xs font-medium text-red-500'>
                                         {t('admin.version.security_release')}
                                     </span>
                                 ) : null}
                                 {panelVersion?.current_listed_on_update_server === false ? (
-                                    <span className='text-foreground rounded-full border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-1 text-xs font-medium [&_svg]:text-amber-500'>
+                                    <span className='text-foreground inline-flex h-6 items-center rounded-md border border-amber-500/25 bg-amber-500/[0.06] px-2 text-xs font-medium [&_svg]:text-amber-500'>
                                         {t('admin.version.unlisted_update_server_badge')}
                                     </span>
                                 ) : null}

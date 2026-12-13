@@ -183,7 +183,7 @@ export default function WebPlatesPage() {
                             placeholder={t('admin.webPlates.search_placeholder')}
                             value={searchQuery}
                             onChange={(e) => patchFilters({ searchQuery: e.target.value })}
-                            className='h-11 w-full pl-10'
+                            className='w-full pl-9'
                         />
                     </div>
                     <Button onClick={() => router.push('/admin/webplates/create')} className='shrink-0'>
@@ -258,7 +258,7 @@ export default function WebPlatesPage() {
                             badges={[
                                 {
                                     label: runtimeLabel(plate.runtime),
-                                    className: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
+                                    className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                 },
                                 ...(plate.document_root
                                     ? [

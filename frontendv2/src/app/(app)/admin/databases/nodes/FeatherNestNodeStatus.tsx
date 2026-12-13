@@ -76,7 +76,7 @@ export function FeatherNestNodeStatus({ hostId }: { hostId: number }) {
     return (
         <div className='space-y-3'>
             <div className='flex items-center justify-between'>
-                <Label className='text-muted-foreground text-xs uppercase'>
+                <Label className='text-muted-foreground text-xs'>
                     {t('admin.node_databases.feathernest.status_title')}
                 </Label>
                 <Button size='sm' variant='ghost' onClick={() => void load()} disabled={loading}>
@@ -124,7 +124,7 @@ export function FeatherNestNodeStatus({ hostId }: { hostId: number }) {
                             {t('admin.node_databases.feathernest.no_instances')}
                         </p>
                     ) : (
-                        <div className='divide-border/40 divide-y rounded-xl border text-sm'>
+                        <div className='divide-border/40 divide-y rounded-lg border text-sm'>
                             {status.instances.map((instance) => (
                                 <div key={instance.id} className='flex items-center justify-between gap-3 p-3'>
                                     <div className='min-w-0'>
@@ -149,7 +149,7 @@ export function FeatherNestNodeStatus({ hostId }: { hostId: number }) {
                     )}
 
                     {status.missing.length > 0 && (
-                        <div className='text-foreground rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs [&_svg]:text-amber-500'>
+                        <div className='text-foreground rounded-lg border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs [&_svg]:text-amber-500'>
                             {t('admin.node_databases.feathernest.missing', {
                                 list: status.missing.map((m) => m.database).join(', '),
                             })}

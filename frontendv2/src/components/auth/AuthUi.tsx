@@ -38,7 +38,7 @@ export function AuthPageHeader({
             {icon ? (
                 <div
                     className={cn(
-                        'fp-icon-tile mb-2 inline-flex h-10 w-10 items-center justify-center rounded-md [&>svg]:h-5 [&>svg]:w-5',
+                        'fp-icon-tile mb-2 inline-flex h-9 w-9 items-center justify-center rounded-md [&>svg]:h-5 [&>svg]:w-5',
                         align === 'center' && 'mx-auto',
                     )}
                 >

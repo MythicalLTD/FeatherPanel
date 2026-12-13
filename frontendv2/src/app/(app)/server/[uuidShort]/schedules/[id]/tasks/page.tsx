@@ -15,11 +15,12 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios, { AxiosError } from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { ListCheck, Plus, Pencil, Trash2, ChevronUp, ChevronDown, Lock, AlertTriangle, History } from 'lucide-react';
+import { ListCheck, Plus, Pencil, Trash2, ChevronUp, ChevronDown, AlertTriangle, History } from 'lucide-react';
 
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { EmptyState } from '@/components/featherui/EmptyState';
@@ -277,16 +278,12 @@ export default function ServerTasksPage() {
 
     if (!canRead) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-                <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                title={t('common.accessDenied')}
+                description={t('common.noPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => safeBack(router)}
+            />
         );
     }
 
@@ -335,9 +332,9 @@ export default function ServerTasksPage() {
             <WidgetRenderer widgets={getWidgets('server-tasks', 'after-header')} />
 
             {!schedulesEnabled && (
-                <div className='flex items-center gap-3 rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-4'>
-                    <AlertTriangle className='h-5 w-5 text-yellow-600 dark:text-yellow-400' />
-                    <p className='text-sm font-medium text-yellow-600 dark:text-yellow-400'>
+                <div className='flex items-center gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-4'>
+                    <AlertTriangle className='h-5 w-5 text-amber-600 dark:text-amber-400' />
+                    <p className='text-sm font-medium text-amber-600 dark:text-amber-400'>
                         {t('serverSchedules.disabled')}
                     </p>
                 </div>
@@ -369,9 +366,9 @@ export default function ServerTasksPage() {
                             className={isControlFlowAction(task.action) ? 'border-dashed' : undefined}
                             iconWrapperClassName={
                                 task.action === 'power'
-                                    ? 'bg-red-500/10 border-red-500/20 text-red-500'
+                                    ? 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
                                     : isBackupAction(task.action)
-                                      ? 'bg-blue-500/10 border-blue-500/20 text-blue-500'
+                                      ? 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
                                       : isControlFlowAction(task.action)
                                         ? 'bg-violet-500/10 border-violet-500/20 text-violet-500'
                                         : isProgrammableAction(task.action)
@@ -387,7 +384,7 @@ export default function ServerTasksPage() {
                                         </span>
                                     )}
                                     {(task.time_offset > 0 || task.continue_on_failure === 1) && (
-                                        <div className='text-muted-foreground/60 mt-1 flex items-center gap-3 text-xs font-medium'>
+                                        <div className='text-muted-foreground mt-1 flex items-center gap-3 text-xs font-medium'>
                                             {task.time_offset > 0 && (
                                                 <span>
                                                     {t('serverTasks.timeOffset')}: {task.time_offset}s
@@ -421,7 +418,7 @@ export default function ServerTasksPage() {
                                           {
                                               label: t('serverTasks.queued'),
                                               className:
-                                                  'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/20',
+                                                  'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                           },
                                       ]
                                     : []),

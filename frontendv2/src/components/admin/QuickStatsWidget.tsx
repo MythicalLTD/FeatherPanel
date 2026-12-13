@@ -111,9 +111,10 @@ export function QuickStatsWidget({ stats, loading }: QuickStatsWidgetProps) {
                         items.length % 2 === 1 && index === items.length - 1 && 'col-span-2 sm:col-span-1',
                     )}
                 >
-                    <p className='text-muted-foreground group-hover:text-foreground flex min-w-0 items-center gap-1.5 text-xs transition-colors'>
-                        <item.icon className='h-3.5 w-3.5 shrink-0' aria-hidden />
+                    {/* Label and value share one left edge; the icon sits at the far right. */}
+                    <p className='text-muted-foreground group-hover:text-foreground flex min-w-0 items-center justify-between gap-1.5 text-xs transition-colors'>
                         <span className='truncate'>{item.name}</span>
+                        <item.icon className='h-3.5 w-3.5 shrink-0 opacity-70' aria-hidden />
                     </p>
                     <p className='mt-1.5 text-2xl font-semibold tracking-tight tabular-nums' aria-busy={loading}>
                         {loading ? (

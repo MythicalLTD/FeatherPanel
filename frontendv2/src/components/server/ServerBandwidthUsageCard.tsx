@@ -103,7 +103,7 @@ export default function ServerBandwidthUsageCard({
 
             <div className='space-y-2'>
                 <div className='flex items-baseline justify-between gap-2'>
-                    <span className='text-2xl font-bold tabular-nums'>{formatBytes(period.counted_bytes, 2)}</span>
+                    <span className='text-2xl font-semibold tabular-nums'>{formatBytes(period.counted_bytes, 2)}</span>
                     <span className='text-muted-foreground text-xs'>
                         {hasQuota
                             ? t('bandwidth.period.of_quota', { quota: formatBytes(period.quota_bytes, 0) })

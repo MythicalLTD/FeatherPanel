@@ -315,7 +315,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                     <div className='flex items-center gap-3'>
                         {isCheckingHealth && (
                             <div className='bg-muted/50 text-muted-foreground flex animate-pulse items-center gap-2 rounded-lg px-3 py-1 text-xs'>
-                                <div className='h-2 w-2 rounded-full bg-blue-500' />
+                                <div className='h-2 w-2 rounded-full bg-sky-500' />
                                 {t('admin.node.health.checking')}
                             </div>
                         )}
@@ -349,7 +349,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 variant='surface'
-                                className='h-11 pl-10'
+                                className='pl-9'
                             />
                         </div>
                         <Button
@@ -371,7 +371,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                         />
                     )}
 
-                    <div className='border-border/50 overflow-hidden rounded-xl border'>
+                    <div className='border-border/50 overflow-hidden rounded-lg border'>
                         <Table>
                             <TableHeader className='bg-muted/30'>
                                 <TableRow className='hover:bg-transparent'>
@@ -424,11 +424,11 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                                         <Sensitive>{allocation.ip}</Sensitive>
                                                     </span>
                                                     {allocation.server_id ? (
-                                                        <span className='rounded-full border border-green-500/20 bg-green-500/10 px-2 py-0.5 text-[10px] font-medium text-green-500 uppercase'>
+                                                        <span className='rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
                                                             {t('admin.node.allocations.assigned')}
                                                         </span>
                                                     ) : (
-                                                        <span className='bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium uppercase'>
+                                                        <span className='bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium'>
                                                             {t('admin.node.allocations.available')}
                                                         </span>
                                                     )}
@@ -562,7 +562,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                 <div className='fp-surface space-y-3 rounded-lg border p-6'>
                     <div className='text-primary flex items-center gap-3'>
                         <Network className='h-5 w-5' />
-                        <h4 className='font-bold'>{t('admin.node.allocations.help.what_are_allocations')}</h4>
+                        <h4 className='font-semibold'>{t('admin.node.allocations.help.what_are_allocations')}</h4>
                     </div>
                     <p className='text-muted-foreground text-sm leading-relaxed'>
                         {t('admin.node.allocations.help.what_are_allocations_text')}
@@ -571,7 +571,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                 <div className='fp-surface space-y-3 rounded-lg border p-6'>
                     <div className='text-primary flex items-center gap-3'>
                         <MapPin className='h-5 w-5' />
-                        <h4 className='font-bold'>{t('admin.node.allocations.help.what_you_will_need')}</h4>
+                        <h4 className='font-semibold'>{t('admin.node.allocations.help.what_you_will_need')}</h4>
                     </div>
                     <ul className='text-muted-foreground list-inside list-disc space-y-1 text-sm leading-relaxed'>
                         <li>{t('admin.node.allocations.help.what_you_will_need_ip')}</li>
@@ -583,7 +583,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                 <div className='fp-surface space-y-3 rounded-lg border p-6'>
                     <div className='text-primary flex items-center gap-3'>
                         <Gamepad2 className='h-5 w-5' />
-                        <h4 className='font-bold'>{t('admin.node.allocations.help.popular_game_ranges')}</h4>
+                        <h4 className='font-semibold'>{t('admin.node.allocations.help.popular_game_ranges')}</h4>
                     </div>
                     <p className='text-muted-foreground text-sm leading-relaxed'>
                         {t('admin.node.allocations.help.recommendation')}
@@ -592,7 +592,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                 <div className='fp-surface space-y-3 rounded-lg border p-6 md:col-span-2 lg:col-span-3'>
                     <div className='text-primary flex items-center gap-3'>
                         <Shield className='h-5 w-5' />
-                        <h4 className='font-bold'>{t('admin.node.allocations.help.protocols_and_firewall')}</h4>
+                        <h4 className='font-semibold'>{t('admin.node.allocations.help.protocols_and_firewall')}</h4>
                     </div>
                     <p className='text-muted-foreground text-sm leading-relaxed'>
                         {t('admin.node.allocations.help.protocols_and_firewall_text')}
@@ -613,43 +613,33 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                     <div className='mt-8 space-y-6'>
                         <div className='grid grid-cols-2 gap-x-4 gap-y-6'>
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-medium'>
-                                    {t('admin.node.allocations.ip_address')}
-                                </Label>
-                                <p className='bg-muted/30 border-border/50 rounded-lg border px-3 py-2 font-mono'>
+                                <Label className='text-sm font-medium'>{t('admin.node.allocations.ip_address')}</Label>
+                                <p className='fp-surface-inset rounded-lg border px-3 py-2 font-mono'>
                                     <Sensitive>{viewingAllocation.ip}</Sensitive>
                                 </p>
                             </div>
                             <div className='space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-medium'>
-                                    {t('admin.node.allocations.port')}
-                                </Label>
-                                <p className='bg-muted/30 border-border/50 rounded-lg border px-3 py-2 font-mono'>
+                                <Label className='text-sm font-medium'>{t('admin.node.allocations.port')}</Label>
+                                <p className='fp-surface-inset rounded-lg border px-3 py-2 font-mono'>
                                     {viewingAllocation.port}
                                 </p>
                             </div>
                             <div className='col-span-2 space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-medium'>
-                                    {t('admin.node.allocations.ip_alias')}
-                                </Label>
-                                <p className='bg-muted/30 border-border/50 rounded-lg border px-3 py-2'>
+                                <Label className='text-sm font-medium'>{t('admin.node.allocations.ip_alias')}</Label>
+                                <p className='fp-surface-inset rounded-lg border px-3 py-2'>
                                     {viewingAllocation.ip_alias || '-'}
                                 </p>
                             </div>
                             <div className='col-span-2 space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-medium'>
-                                    {t('admin.node.allocations.server')}
-                                </Label>
-                                <p className='bg-muted/30 border-border/50 text-primary rounded-lg border px-3 py-2 font-medium'>
+                                <Label className='text-sm font-medium'>{t('admin.node.allocations.server')}</Label>
+                                <p className='fp-surface-inset text-primary rounded-lg border px-3 py-2 font-medium'>
                                     {viewingAllocation.server_name ||
                                         (viewingAllocation.server_id ? `ID: ${viewingAllocation.server_id}` : '-')}
                                 </p>
                             </div>
                             <div className='col-span-2 space-y-1'>
-                                <Label className='text-muted-foreground text-xs font-medium'>
-                                    {t('admin.node.allocations.notes')}
-                                </Label>
-                                <p className='bg-muted/30 border-border/50 min-h-[100px] rounded-lg border px-3 py-2'>
+                                <Label className='text-sm font-medium'>{t('admin.node.allocations.notes')}</Label>
+                                <p className='fp-surface-inset min-h-[100px] rounded-lg border px-3 py-2'>
                                     {viewingAllocation.notes || '-'}
                                 </p>
                             </div>
@@ -676,7 +666,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                 </SheetHeader>
                 <div className='mt-8 space-y-6'>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.allocations.ip_address')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.allocations.ip_address')}</Label>
                         {!editCustomIP ? (
                             <div className='flex gap-2'>
                                 <HeadlessSelect
@@ -688,7 +678,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                 <Button
                                     variant='outline'
                                     size='icon'
-                                    className='h-11 w-11 shrink-0'
+                                    className='h-9 w-9 shrink-0'
                                     onClick={() => setEditCustomIP(true)}
                                 >
                                     <Plus className='h-4 w-4' />
@@ -700,7 +690,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                     placeholder='0.0.0.0'
                                     data-fp-sensitive=''
                                     value={editForm.ip}
-                                    className='h-11'
+
                                     onChange={(e) => setEditForm((prev) => ({ ...prev, ip: e.target.value }))}
                                 />
                                 <Button
@@ -716,34 +706,34 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                     </div>
 
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.allocations.port')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.allocations.port')}</Label>
                         <Input
                             type='number'
                             value={editForm.port}
-                            className='h-11 font-mono'
+                            className='font-mono'
                             onChange={(e) => setEditForm((prev) => ({ ...prev, port: e.target.value }))}
                         />
                     </div>
 
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.allocations.ip_alias')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.allocations.ip_alias')}</Label>
                         <Input
                             placeholder='domain.com'
                             value={editForm.ip_alias}
-                            className='h-11 font-mono'
+                            className='font-mono'
                             onChange={(e) => setEditForm((prev) => ({ ...prev, ip_alias: e.target.value }))}
                         />
                     </div>
 
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.allocations.notes')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.allocations.notes')}</Label>
                         <Textarea
                             placeholder={t('admin.node.allocations.notes_placeholder')}
                             value={editForm.notes}
                             className='min-h-[120px]'
                             onChange={(e) => setEditForm((prev) => ({ ...prev, notes: e.target.value }))}
                         />
-                        <p className='text-muted-foreground text-[10px]'>{t('admin.node.allocations.notes_help')}</p>
+                        <p className='text-muted-foreground text-xs'>{t('admin.node.allocations.notes_help')}</p>
                     </div>
                 </div>
                 <SheetFooter>
@@ -781,14 +771,14 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                 </SheetHeader>
                 <div className='mt-8 space-y-6'>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>
+                        <Label className='text-sm font-medium'>
                             {t('admin.node.allocations.bulk_address.from_ip')}
                         </Label>
                         <Input
                             list='allocation-ip-options'
                             placeholder='0.0.0.0'
                             value={bulkAddressForm.from_ip}
-                            className='h-11 font-mono'
+                            className='font-mono'
                             onChange={(e) => setBulkAddressForm((prev) => ({ ...prev, from_ip: e.target.value }))}
                         />
                         <datalist id='allocation-ip-options'>
@@ -799,21 +789,19 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                     </div>
 
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>
-                            {t('admin.node.allocations.bulk_address.to_ip')}
-                        </Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.allocations.bulk_address.to_ip')}</Label>
                         <Input
                             placeholder='6.6.6.6'
                             value={bulkAddressForm.to_ip}
-                            className='h-11 font-mono'
+                            className='font-mono'
                             onChange={(e) => setBulkAddressForm((prev) => ({ ...prev, to_ip: e.target.value }))}
                         />
-                        <p className='text-muted-foreground text-[10px] leading-relaxed'>
+                        <p className='text-muted-foreground text-xs leading-relaxed'>
                             {t('admin.node.allocations.bulk_address.to_ip_help')}
                         </p>
                     </div>
 
-                    <div className='bg-muted/30 border-border/50 flex items-start gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-inset flex items-start gap-3 rounded-lg border p-4'>
                         <input
                             type='checkbox'
                             id='bulkAllocationAddressAlias'
@@ -833,11 +821,11 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                             <Input
                                 placeholder='domain.com'
                                 value={bulkAddressForm.ip_alias}
-                                className='h-11 font-mono'
+                                className='font-mono'
                                 disabled={!bulkAddressForm.update_alias}
                                 onChange={(e) => setBulkAddressForm((prev) => ({ ...prev, ip_alias: e.target.value }))}
                             />
-                            <p className='text-muted-foreground text-[10px] leading-relaxed'>
+                            <p className='text-muted-foreground text-xs leading-relaxed'>
                                 {t('admin.node.allocations.bulk_address.alias_help')}
                             </p>
                         </div>
@@ -886,16 +874,16 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <div className='space-y-2 py-6'>
-                        <Label className='text-sm font-semibold'>
+                        <Label className='text-sm font-medium'>
                             {t('admin.node.allocations.delete_unused_ip_filter')}
                         </Label>
                         <Input
                             placeholder='0.0.0.0'
                             value={deleteUnusedIpFilter}
-                            className='h-11 font-mono'
+                            className='font-mono'
                             onChange={(e) => setDeleteUnusedIpFilter(e.target.value)}
                         />
-                        <p className='text-muted-foreground text-[10px] leading-relaxed'>
+                        <p className='text-muted-foreground text-xs leading-relaxed'>
                             {t('admin.node.allocations.delete_unused_ip_help')}
                         </p>
                     </div>

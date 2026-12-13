@@ -34,13 +34,17 @@ export function NavigationHubTabs({ className }: { className?: string }) {
     if (!hub?.hubItems) return null;
 
     const pages = hub.hubItems;
-    // The longest matching URL wins, so /admin/nodes/status is "Status", not also "Nodes".
-    const currentUrl = pages
-        .map((page) => page.url)
-        .filter(
-            (url) => pathname === url || (url !== '/admin' && url !== '/dashboard' && pathname.startsWith(url + '/')),
-        )
-        .sort((a, b) => b.length - a.length)[0];
+    // The longest matching URL wins, so /admin/nodes/status is "Status", not also "Nodes". A page's
+    // sub-pages (ticket settings: categories, priorities, statuses) count as that page.
+    const matches = (url: string) =>
+        pathname === url || (url !== '/admin' && url !== '/dashboard' && pathname.startsWith(url + '/'));
+    const owner = new Map<string, string>();
+    for (const page of pages) {
+        owner.set(page.url, page.url);
+        for (const child of page.children ?? []) owner.set(child.url, page.url);
+    }
+    const currentMatch = [...owner.keys()].filter(matches).sort((a, b) => b.length - a.length)[0];
+    const currentUrl = currentMatch ? owner.get(currentMatch) : undefined;
 
     const tabs = [
         ...(hub.hubOverviewUrl
@@ -51,7 +55,7 @@ export function NavigationHubTabs({ className }: { className?: string }) {
 
     return (
         <nav aria-label={hub.name} className={cn('border-b border-[var(--fp-surface-border)]', className)}>
-            <ul className='hide-scrollbar -mb-px flex items-center gap-5 overflow-x-auto'>
+            <ul className='-mb-px flex flex-wrap items-center gap-x-5'>
                 {tabs.map((tab) => {
                     const current = tab.url === hub.hubOverviewUrl ? pathname === tab.url : tab.url === currentUrl;
                     return (
@@ -60,9 +64,9 @@ export function NavigationHubTabs({ className }: { className?: string }) {
                                 href={tab.url}
                                 aria-current={current ? 'page' : undefined}
                                 className={cn(
-                                    'flex h-9 items-center border-b-2 text-[13px] whitespace-nowrap transition-colors',
+                                    'flex h-11 items-center border-b-2 text-[13px] whitespace-nowrap transition-colors sm:h-9',
                                     current
-                                        ? 'border-foreground text-foreground font-medium'
+                                        ? 'border-primary text-foreground font-medium'
                                         : 'text-muted-foreground hover:text-foreground border-transparent',
                                 )}
                             >

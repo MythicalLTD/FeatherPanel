@@ -76,7 +76,7 @@ export default function ServerImportPage() {
                     bg: 'bg-emerald-500/10',
                     border: 'border-emerald-500/20',
                     label: t('common.completed'),
-                    wrapperClass: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500',
+                    wrapperClass: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                 };
             case 'failed':
                 return {
@@ -85,26 +85,26 @@ export default function ServerImportPage() {
                     bg: 'bg-red-500/10',
                     border: 'border-red-500/20',
                     label: t('common.failed'),
-                    wrapperClass: 'bg-red-500/10 border-red-500/20 text-red-500',
+                    wrapperClass: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
                 };
             case 'importing':
                 return {
                     icon: Loader2,
-                    color: 'text-blue-500',
-                    bg: 'bg-blue-500/10',
-                    border: 'border-blue-500/20',
+                    color: 'text-sky-500',
+                    bg: 'bg-sky-500/10',
+                    border: 'border-sky-500/20',
                     label: t('common.importing'),
                     spin: true,
-                    wrapperClass: 'bg-blue-500/10 border-blue-500/20 text-blue-500',
+                    wrapperClass: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                 };
             default:
                 return {
                     icon: Clock,
-                    color: 'text-yellow-600 dark:text-yellow-400',
-                    bg: 'bg-yellow-500/10',
-                    border: 'border-yellow-500/20',
+                    color: 'text-amber-600 dark:text-amber-400',
+                    bg: 'bg-amber-500/10',
+                    border: 'border-amber-500/20',
                     label: t('common.pending'),
-                    wrapperClass: 'bg-yellow-500/10 border-yellow-500/20 text-yellow-600 dark:text-yellow-400',
+                    wrapperClass: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                 };
         }
     };
@@ -152,7 +152,7 @@ export default function ServerImportPage() {
                                 onClick={() => router.push(`/server/${uuidShort}/import/new`)}
                                 className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverImport.createImport')}
                             </Button>
                         )}
@@ -164,7 +164,7 @@ export default function ServerImportPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('common.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('common.refresh')}</span>
                         </Button>
                     </div>
@@ -206,7 +206,7 @@ export default function ServerImportPage() {
                                 title={item.host}
                                 description={
                                     <div className='flex flex-col gap-1'>
-                                        <span className='text-muted-foreground text-xs font-medium opacity-60'>
+                                        <span className='text-muted-foreground text-xs font-medium'>
                                             {item.user} @ {item.type.toUpperCase()} ({item.port})
                                         </span>
                                         {item.error && (
@@ -230,14 +230,18 @@ export default function ServerImportPage() {
                                             <span className='text-foreground/80 font-medium'>
                                                 {item.source_location}
                                             </span>
-                                            <span className='text-xs opacity-50'>{t('serverImport.source')}</span>
+                                            <span className='text-muted-foreground text-xs'>
+                                                {t('serverImport.source')}
+                                            </span>
                                         </div>
                                         <span className='text-muted-foreground/30'>→</span>
                                         <div className='flex flex-col items-start'>
                                             <span className='text-foreground/80 font-medium'>
                                                 {item.destination_location}
                                             </span>
-                                            <span className='text-xs opacity-50'>{t('serverImport.destination')}</span>
+                                            <span className='text-muted-foreground text-xs'>
+                                                {t('serverImport.destination')}
+                                            </span>
                                         </div>
                                     </div>
                                 }

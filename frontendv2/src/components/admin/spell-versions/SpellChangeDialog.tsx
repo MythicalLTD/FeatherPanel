@@ -81,7 +81,7 @@ export function SpellChangeDialog({ open, mode, title, preview, loading, applyin
                         </p>
                     )}
                     {error && (
-                        <p className='rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300'>
+                        <p className='rounded-md border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400'>
                             {error}
                         </p>
                     )}
@@ -127,7 +127,7 @@ export function SpellChangeDialog({ open, mode, title, preview, loading, applyin
                         </>
                     )}
                 </div>
-                <DialogFooter className='mt-4 flex justify-end gap-2'>
+                <DialogFooter className='gap-2'>
                     <Button variant='outline' onClick={onClose} disabled={applying}>
                         {t('common.cancel')}
                     </Button>

@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, usePathname } from 'next/navigation';
 import axios from 'axios';
@@ -285,12 +286,7 @@ export default function WebSpaceDatabasesPage() {
 
     const pageFiltered = useClientPagination(filtered);
     if (loading && rows.length === 0) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     const showHeaderCreateAction = canCreate && rows.length > 0;
@@ -303,7 +299,7 @@ export default function WebSpaceDatabasesPage() {
                     description={
                         <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                             <span>{t('webSpaces.databases.description')}</span>
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap'>
+                            <span className='bg-primary/5 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold whitespace-nowrap'>
                                 {rows.length} / {databaseLimit > 0 ? databaseLimit : '∞'}
                             </span>
                         </div>
@@ -317,7 +313,7 @@ export default function WebSpaceDatabasesPage() {
                                     onClick={() => createDialog.open()}
                                     className='order-1 w-full transition-all active:scale-95 sm:order-3 sm:w-auto'
                                 >
-                                    <Plus className='mr-2 h-5 w-5' />
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.databases.createDatabase')}
                                 </Button>
                             )}
@@ -329,7 +325,7 @@ export default function WebSpaceDatabasesPage() {
                                 className='order-2 sm:order-4'
                                 aria-label={t('webSpaces.databases.refresh')}
                             >
-                                <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                                <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                                 <span className='hidden sm:inline'>{t('webSpaces.databases.refresh')}</span>
                             </Button>
                         </div>
@@ -338,10 +334,10 @@ export default function WebSpaceDatabasesPage() {
                 <WebSpacePageTips page='databases' />
 
                 {atLimit && (
-                    <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                    <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
                         <div className='flex items-start gap-3'>
                             <div className='mt-0.5 shrink-0'>
-                                <AlertTriangle className='h-4 w-4 text-yellow-500' />
+                                <AlertTriangle className='h-4 w-4 text-amber-500' />
                             </div>
                             <div className='space-y-1'>
                                 <h3 className='text-foreground font-medium'>
@@ -359,11 +355,11 @@ export default function WebSpaceDatabasesPage() {
 
                 <div className='space-y-6'>
                     <div className='group relative w-full min-w-0 flex-1'>
-                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                         <Input
                             placeholder={t('webSpaces.databases.searchPlaceholder')}
                             variant='surface'
-                            className='h-14 pl-12 text-base'
+                            className='pl-9'
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -398,17 +394,17 @@ export default function WebSpaceDatabasesPage() {
                                         badges={
                                             <>
                                                 {db.database_type && (
-                                                    <span className='bg-primary/10 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs leading-none font-semibold'>
+                                                    <span className='bg-primary/10 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold'>
                                                         {db.database_type}
                                                     </span>
                                                 )}
                                                 {db.remote === '%' ? (
-                                                    <span className='flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs leading-none font-semibold text-emerald-500'>
+                                                    <span className='inline-flex h-6 items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
                                                         <Globe className='h-3 w-3' />
                                                         {t('serverDatabases.allHosts')}
                                                     </span>
                                                 ) : db.remote ? (
-                                                    <span className='bg-muted border-border/50 text-muted-foreground rounded-full border px-3 py-1 font-mono text-xs leading-none font-semibold'>
+                                                    <span className='bg-muted border-border/50 text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 font-mono text-xs font-semibold'>
                                                         {db.remote}
                                                     </span>
                                                 ) : null}
@@ -437,15 +433,15 @@ export default function WebSpaceDatabasesPage() {
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent
                                                         align='end'
-                                                        className='bg-card/90 border-border/40 w-56 rounded-xl p-2'
+                                                        className='bg-card/90 border-border/40 w-56 rounded-lg p-2'
                                                     >
                                                         {canViewPassword && (
                                                             <DropdownMenuItem
                                                                 onClick={() => openViewDatabase(db)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
                                                                 <Eye className='text-primary h-4 w-4' />
-                                                                <span className='font-bold'>
+                                                                <span className='font-semibold'>
                                                                     {t('webSpaces.databases.view')}
                                                                 </span>
                                                             </DropdownMenuItem>
@@ -453,10 +449,10 @@ export default function WebSpaceDatabasesPage() {
                                                         {canRead && (
                                                             <DropdownMenuItem
                                                                 onClick={() => void dumpDatabase(db.id)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
                                                                 <Download className='h-4 w-4' />
-                                                                <span className='font-bold'>
+                                                                <span className='font-semibold'>
                                                                     {t('webSpaces.databases.dump')}
                                                                 </span>
                                                             </DropdownMenuItem>
@@ -464,10 +460,10 @@ export default function WebSpaceDatabasesPage() {
                                                         {canReset && (
                                                             <DropdownMenuItem
                                                                 onClick={() => void restoreDatabase(db.id)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
                                                                 <Upload className='h-4 w-4' />
-                                                                <span className='font-bold'>
+                                                                <span className='font-semibold'>
                                                                     {t('webSpaces.databases.restore')}
                                                                 </span>
                                                             </DropdownMenuItem>
@@ -479,10 +475,10 @@ export default function WebSpaceDatabasesPage() {
                                                             ) && (
                                                                 <DropdownMenuItem
                                                                     onClick={() => void openPhpMyAdmin(db.id)}
-                                                                    className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                    className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                                 >
-                                                                    <ExternalLink className='h-4 w-4 text-blue-500' />
-                                                                    <span className='font-bold'>phpMyAdmin</span>
+                                                                    <ExternalLink className='h-4 w-4 text-sky-500' />
+                                                                    <span className='font-semibold'>phpMyAdmin</span>
                                                                 </DropdownMenuItem>
                                                             )}
                                                         {canViewPassword &&
@@ -492,19 +488,19 @@ export default function WebSpaceDatabasesPage() {
                                                             ) && (
                                                                 <DropdownMenuItem
                                                                     onClick={() => void openPhpPgAdmin(db.id)}
-                                                                    className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                    className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                                 >
-                                                                    <ExternalLink className='h-4 w-4 text-blue-500' />
-                                                                    <span className='font-bold'>phpPgAdmin</span>
+                                                                    <ExternalLink className='h-4 w-4 text-sky-500' />
+                                                                    <span className='font-semibold'>phpPgAdmin</span>
                                                                 </DropdownMenuItem>
                                                             )}
                                                         {canReset && (
                                                             <DropdownMenuItem
                                                                 onClick={() => void resetPassword(db.id)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
                                                                 <KeyRound className='h-4 w-4 text-amber-500' />
-                                                                <span className='font-bold'>
+                                                                <span className='font-semibold'>
                                                                     {t('webSpaces.databases.resetPassword')}
                                                                 </span>
                                                             </DropdownMenuItem>
@@ -517,10 +513,10 @@ export default function WebSpaceDatabasesPage() {
                                                                         setDatabaseToDelete(db);
                                                                         setConfirmDeleteDialogOpen(true);
                                                                     }}
-                                                                    className='text-destructive focus:text-destructive focus:bg-destructive/10 flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                    className='text-destructive focus:text-destructive focus:bg-destructive/10 flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                                 >
                                                                     <Trash2 className='h-4 w-4' />
-                                                                    <span className='font-bold'>
+                                                                    <span className='font-semibold'>
                                                                         {t('webSpaces.databases.deleteConfirm')}
                                                                     </span>
                                                                 </DropdownMenuItem>
@@ -547,15 +543,11 @@ export default function WebSpaceDatabasesPage() {
                 <Dialog open={sensitiveWarningOpen} onClose={() => setSensitiveWarningOpen(false)} className='max-w-md'>
                     <div className='space-y-6 p-2'>
                         <DialogHeader className='text-center'>
-                            <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl border border-yellow-500/20 bg-yellow-500/10 shadow-inner'>
-                                <ShieldAlert className='h-8 w-8 text-yellow-500' />
+                            <div className='mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10'>
+                                <ShieldAlert className='h-8 w-8 text-amber-500' />
                             </div>
-                            <DialogTitle className='text-2xl leading-tight font-semibold text-yellow-500'>
-                                {t('serverDatabases.sensitiveInfoWarning')}
-                            </DialogTitle>
-                            <DialogDescription className='px-4 text-sm leading-relaxed opacity-70'>
-                                {t('serverDatabases.sensitiveInfoDescription')}
-                            </DialogDescription>
+                            <DialogTitle>{t('serverDatabases.sensitiveInfoWarning')}</DialogTitle>
+                            <DialogDescription>{t('serverDatabases.sensitiveInfoDescription')}</DialogDescription>
                         </DialogHeader>
                         <div
                             className='fp-surface group hover:bg-accent/50 mx-1 flex cursor-pointer items-center gap-4 rounded-lg border p-5 transition-all'
@@ -570,16 +562,16 @@ export default function WebSpaceDatabasesPage() {
                             <div className='space-y-0.5'>
                                 <label
                                     htmlFor='remember-choice-ws'
-                                    className='group-hover:text-primary block cursor-pointer text-sm leading-tight font-bold transition-colors'
+                                    className='group-hover:text-primary block cursor-pointer text-sm leading-tight font-semibold transition-colors'
                                 >
                                     {t('serverDatabases.rememberChoice')}
                                 </label>
-                                <p className='text-[10px] font-medium tracking-tighter uppercase opacity-40'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('serverDatabases.skipWarningInFuture')}
                                 </p>
                             </div>
                         </div>
-                        <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
+                        <DialogFooter className='gap-3'>
                             <Button variant='ghost' className='flex-1' onClick={() => setSensitiveWarningOpen(false)}>
                                 {t('common.cancel')}
                             </Button>
@@ -595,23 +587,20 @@ export default function WebSpaceDatabasesPage() {
                         <div className='space-y-6 p-2'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-lg border'>
-                                        <DatabaseIcon className='text-primary h-5 w-5' />
+                                    <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                        <DatabaseIcon className='h-4 w-4' />
                                     </div>
                                     <div className='space-y-0.5'>
-                                        <DialogTitle className='text-xl leading-none font-bold'>
-                                            {viewingDatabase.database}
-                                        </DialogTitle>
-                                        <DialogDescription className='text-sm opacity-70'>
+                                        <DialogTitle>{viewingDatabase.database}</DialogTitle>
+                                        <DialogDescription>
                                             {t('serverDatabases.databaseCredentials')}
                                         </DialogDescription>
                                     </div>
                                 </div>
                             </DialogHeader>
                             <div className='space-y-6 px-1'>
-                                <div className='border-primary/20 bg-primary/5 space-y-5 rounded-xl border p-6'>
+                                <div className='fp-surface-inset space-y-4 rounded-lg border p-4'>
                                     <h3 className='text-primary/60 flex items-center gap-2 text-xs font-semibold'>
-                                        <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
                                         {t('serverDatabases.connectionDetails')}
                                     </h3>
                                     <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
@@ -630,17 +619,19 @@ export default function WebSpaceDatabasesPage() {
                                             },
                                         ].map((item) => (
                                             <div key={item.label} className='space-y-2'>
-                                                <label className='text-xs font-bold opacity-40'>{item.label}</label>
+                                                <label className='text-muted-foreground text-xs font-medium'>
+                                                    {item.label}
+                                                </label>
                                                 <div className='group relative'>
                                                     <Input
                                                         readOnly
                                                         value={item.value || 'N/A'}
-                                                        className='bg-card border-border/50 pr-10 font-mono text-xs'
+                                                        className='pr-10 font-mono text-sm'
                                                     />
                                                     <Button
-                                                        variant='glass'
+                                                        variant='ghost'
                                                         size='sm'
-                                                        className='bg-muted/60 absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 p-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                        className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
                                                         onClick={() => copyToClipboard(item.value || '')}
                                                     >
                                                         <Copy className='h-3.5 w-3.5' />
@@ -650,26 +641,25 @@ export default function WebSpaceDatabasesPage() {
                                         ))}
                                     </div>
                                 </div>
-                                <div className='border-primary/20 bg-primary/5 space-y-5 rounded-xl border p-6'>
+                                <div className='fp-surface-inset space-y-4 rounded-lg border p-4'>
                                     <h3 className='text-primary/60 flex items-center gap-2 text-xs font-semibold'>
-                                        <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
                                         {t('serverDatabases.loginCredentials')}
                                     </h3>
                                     <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                         <div className='space-y-2'>
-                                            <label className='text-xs font-bold opacity-40'>
+                                            <label className='text-muted-foreground text-xs font-medium'>
                                                 {t('serverDatabases.username')}
                                             </label>
                                             <div className='group relative'>
                                                 <Input
                                                     readOnly
                                                     value={viewingDatabase.username}
-                                                    className='bg-card border-border/50 pr-10 font-mono text-xs'
+                                                    className='pr-10 font-mono text-sm'
                                                 />
                                                 <Button
-                                                    variant='glass'
+                                                    variant='ghost'
                                                     size='sm'
-                                                    className='bg-muted/60 absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 p-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                    className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
                                                     onClick={() => copyToClipboard(viewingDatabase.username)}
                                                 >
                                                     <Copy className='h-3.5 w-3.5' />
@@ -678,11 +668,11 @@ export default function WebSpaceDatabasesPage() {
                                         </div>
                                         <div className='space-y-2'>
                                             <div className='flex items-center justify-between'>
-                                                <label className='text-xs font-bold opacity-40'>
+                                                <label className='text-muted-foreground text-xs font-medium'>
                                                     {t('serverDatabases.password')}
                                                 </label>
                                                 <button
-                                                    className='text-primary text-[10px] font-semibold uppercase hover:underline'
+                                                    className='text-primary text-xs font-semibold hover:underline'
                                                     onClick={() => setShowPassword(!showPassword)}
                                                 >
                                                     {showPassword ? t('common.hide') : t('common.show')}
@@ -698,14 +688,14 @@ export default function WebSpaceDatabasesPage() {
                                                             ? viewingDatabase.password
                                                             : ''
                                                     }
-                                                    className='bg-card border-border/50 pr-10 font-mono text-xs'
+                                                    className='pr-10 font-mono text-sm'
                                                 />
                                                 {viewingDatabase.password &&
                                                     viewingDatabase.password !== '[REDACTED]' && (
                                                         <Button
-                                                            variant='glass'
+                                                            variant='ghost'
                                                             size='sm'
-                                                            className='bg-muted/60 absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 p-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                            className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
                                                             onClick={() =>
                                                                 copyToClipboard(viewingDatabase.password || '')
                                                             }
@@ -718,7 +708,7 @@ export default function WebSpaceDatabasesPage() {
                                     </div>
                                 </div>
                             </div>
-                            <DialogFooter className='border-border/40 mt-4 flex-col gap-4 border-t px-1 pt-6 sm:flex-row'>
+                            <DialogFooter className='flex-col gap-4 sm:flex-row'>
                                 <Button
                                     variant='ghost'
                                     onClick={() => {
@@ -731,7 +721,7 @@ export default function WebSpaceDatabasesPage() {
                                 </Button>
                                 <Button
                                     size='default'
-                                    className='rounded-xl px-10 font-bold'
+                                    className='px-10 font-semibold'
                                     onClick={() => setViewDialogOpen(false)}
                                 >
                                     {t('common.close')}
@@ -748,19 +738,17 @@ export default function WebSpaceDatabasesPage() {
                 >
                     <div className='space-y-6 p-2'>
                         <DialogHeader className='text-center'>
-                            <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 shadow-inner'>
+                            <div className='mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-red-500/10'>
                                 <Trash2 className='h-8 w-8 text-red-500' />
                             </div>
-                            <DialogTitle className='text-2xl leading-tight font-semibold text-red-500'>
-                                {t('webSpaces.databases.confirmDeleteTitle')}
-                            </DialogTitle>
-                            <DialogDescription className='px-4 text-sm leading-relaxed opacity-70'>
+                            <DialogTitle>{t('webSpaces.databases.confirmDeleteTitle')}</DialogTitle>
+                            <DialogDescription>
                                 {t('webSpaces.databases.confirmDeleteDescription', {
                                     database: databaseToDelete?.database || '',
                                 })}
                             </DialogDescription>
                         </DialogHeader>
-                        <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
+                        <DialogFooter className='gap-3'>
                             <Button
                                 variant='ghost'
                                 className='flex-1'

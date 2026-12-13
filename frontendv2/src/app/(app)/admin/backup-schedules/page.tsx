@@ -189,7 +189,7 @@ export default function AdminBackupSchedulesPage() {
                                 className: policy.is_processing
                                     ? 'bg-primary/15 text-primary'
                                     : policy.is_active
-                                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                       : 'bg-muted text-muted-foreground',
                             },
                             { label: scopeLabel(policy.scope_type) },
@@ -206,8 +206,8 @@ export default function AdminBackupSchedulesPage() {
                                     policy.latest_run.status === 'failed'
                                         ? 'bg-destructive/15 text-destructive'
                                         : policy.latest_run.status === 'partial'
-                                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                          : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
+                                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                          : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
                             });
                         }
                         return (

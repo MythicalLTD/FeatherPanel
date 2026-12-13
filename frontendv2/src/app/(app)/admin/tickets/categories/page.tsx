@@ -24,6 +24,7 @@ import axios from 'axios';
 import { Plus, Pencil, Trash2, Ticket as TicketIcon, Tags, Info, HelpCircle } from 'lucide-react';
 import Image from 'next/image';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { TicketSettingsTabs } from '@/components/admin/TicketSettingsTabs';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
@@ -229,6 +230,7 @@ export default function TicketCategoriesPage() {
                         </Button>
                     }
                 />
+                <TicketSettingsTabs />
 
                 <AdminListToolbar
                     searchPlaceholder={t('admin.tickets.categories.search_placeholder')}
@@ -264,7 +266,7 @@ export default function TicketCategoriesPage() {
                                 icon={({ className }: { className?: string }) => (
                                     <div
                                         className={cn(
-                                            'bg-primary/10 relative flex items-center justify-center overflow-hidden rounded-xl',
+                                            'bg-primary/10 relative flex items-center justify-center overflow-hidden rounded-lg',
                                             className,
                                         )}
                                     >
@@ -354,7 +356,7 @@ export default function TicketCategoriesPage() {
                                         type='color'
                                         value={formData.color}
                                         onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                                        className='h-11 w-12 p-1'
+                                        className='w-12 p-1'
                                     />
                                     <Input
                                         value={formData.color}
@@ -429,7 +431,7 @@ export default function TicketCategoriesPage() {
                                         type='color'
                                         value={formData.color}
                                         onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                                        className='h-11 w-12 p-1'
+                                        className='w-12 p-1'
                                     />
                                     <Input
                                         value={formData.color}

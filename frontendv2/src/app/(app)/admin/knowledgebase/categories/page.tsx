@@ -306,7 +306,7 @@ export default function KnowledgeBaseCategoriesPage() {
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('admin.knowledgebase.categories.search_placeholder')}
-                        className='h-11 pl-10'
+                        className='pl-9'
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -350,7 +350,7 @@ export default function KnowledgeBaseCategoriesPage() {
                     {categories.map((category) => {
                         const IconComponent = ({ className }: { className?: string }) => (
                             <div
-                                className={`bg-primary/10 flex items-center justify-center overflow-hidden rounded-xl ${className}`}
+                                className={`bg-primary/10 flex items-center justify-center overflow-hidden rounded-lg ${className}`}
                             >
                                 {category.icon ? (
                                     <Image
@@ -509,7 +509,7 @@ export default function KnowledgeBaseCategoriesPage() {
                         <div className='space-y-2'>
                             <Label htmlFor='create-icon'>{t('admin.knowledgebase.categories.form.icon')}</Label>
                             <div className='flex items-center gap-4'>
-                                <div className='bg-primary/10 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border'>
+                                <div className='bg-primary/10 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border'>
                                     {iconPreview ? (
                                         <Image
                                             src={iconPreview}
@@ -599,7 +599,7 @@ export default function KnowledgeBaseCategoriesPage() {
                         <div className='space-y-2'>
                             <Label htmlFor='edit-icon'>{t('admin.knowledgebase.categories.form.icon')}</Label>
                             <div className='flex items-center gap-4'>
-                                <div className='bg-primary/10 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border'>
+                                <div className='bg-primary/10 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border'>
                                     {iconPreview ? (
                                         <Image
                                             src={iconPreview}
@@ -673,7 +673,7 @@ export default function KnowledgeBaseCategoriesPage() {
 
                     <div className='mt-8 flex-1 space-y-6'>
                         <div className='flex justify-center'>
-                            <div className='bg-primary/5 border-border/50 flex h-32 w-32 items-center justify-center overflow-hidden rounded-xl border'>
+                            <div className='bg-primary/5 border-border/50 flex h-32 w-32 items-center justify-center overflow-hidden rounded-lg border'>
                                 {selectedCategory?.icon ? (
                                     <Image
                                         src={selectedCategory?.icon}
@@ -690,13 +690,13 @@ export default function KnowledgeBaseCategoriesPage() {
                         </div>
 
                         <div className='grid grid-cols-2 gap-4'>
-                            <div className='bg-muted/50 rounded-xl p-4'>
+                            <div className='bg-muted/50 rounded-lg p-4'>
                                 <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.knowledgebase.categories.form.position')}
                                 </p>
-                                <p className='text-lg font-bold'>{selectedCategory?.position}</p>
+                                <p className='text-lg font-semibold'>{selectedCategory?.position}</p>
                             </div>
-                            <div className='bg-muted/50 rounded-xl p-4'>
+                            <div className='bg-muted/50 rounded-lg p-4'>
                                 <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.roles.labels.created')}
                                 </p>
@@ -712,7 +712,7 @@ export default function KnowledgeBaseCategoriesPage() {
                             <p className='text-muted-foreground text-xs font-medium'>
                                 {t('admin.knowledgebase.categories.form.description')}
                             </p>
-                            <p className='text-muted-foreground bg-muted/30 rounded-xl p-4 text-sm leading-relaxed'>
+                            <p className='text-muted-foreground bg-muted/30 rounded-lg p-4 text-sm leading-relaxed'>
                                 {selectedCategory?.description || t('admin.knowledgebase.categories.no_results')}
                             </p>
                         </div>

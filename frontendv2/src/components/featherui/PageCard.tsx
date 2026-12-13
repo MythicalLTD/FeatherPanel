@@ -66,6 +66,9 @@ export function PageCard({
     compact = false,
 }: PageCardProps) {
     const styles = variantStyles[variant];
+    // The title starts on the same vertical line as the content below it. A leading icon would add
+    // a second edge, so it only shows where it carries meaning: danger / warning cards and plugin logos.
+    const showIcon = Boolean(iconSrc) || (Boolean(Icon) && variant !== 'default');
 
     return (
         <div
@@ -84,7 +87,7 @@ export function PageCard({
                 )}
             >
                 <div className='flex min-w-48 flex-1 items-start gap-2.5'>
-                    {(Icon || iconSrc) && (
+                    {showIcon && (
                         <div className='mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden'>
                             {iconSrc ? (
                                 // eslint-disable-next-line @next/next/no-img-element

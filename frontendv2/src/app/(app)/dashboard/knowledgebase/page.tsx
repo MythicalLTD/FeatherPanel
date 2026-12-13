@@ -100,10 +100,10 @@ export default function KnowledgeBasePage() {
                 <div>
                     {isPublicKnowledgebasePage && (
                         <div className='mb-3 flex flex-wrap items-center gap-2'>
-                            <Badge className='bg-primary/15 text-muted-foreground border-primary/20 border text-[10px] font-medium'>
+                            <Badge className='bg-primary/15 text-muted-foreground border-primary/20 border text-xs font-medium'>
                                 {t('public_portal.badges.public')}
                             </Badge>
-                            <Badge className='border border-amber-500/20 bg-amber-500/15 text-[10px] font-medium text-amber-500'>
+                            <Badge className='border border-amber-500/25 bg-amber-500/10 text-xs font-medium text-amber-700 dark:text-amber-400'>
                                 {t('public_portal.badges.docs')}
                             </Badge>
                         </div>

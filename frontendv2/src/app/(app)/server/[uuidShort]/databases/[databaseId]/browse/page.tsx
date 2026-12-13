@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -28,7 +29,6 @@ import {
     Eye,
     KeyRound,
     Loader2,
-    Lock,
     Pencil,
     Plus,
     RefreshCw,
@@ -364,13 +364,7 @@ export default function DatabaseBrowserPage() {
 
     if (!canRead) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-lg font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('serverDatabases.noDatabasePermission')}</p>
-            </div>
+            <BlockedState title={t('common.accessDenied')} description={t('serverDatabases.noDatabasePermission')} />
         );
     }
 
@@ -395,7 +389,7 @@ export default function DatabaseBrowserPage() {
             />
 
             {tablesError ? (
-                <div className='border-destructive/30 bg-destructive/5 text-destructive rounded-xl border p-6 text-sm'>
+                <div className='border-destructive/30 bg-destructive/5 text-destructive rounded-lg border p-6 text-sm'>
                     <p className='font-medium'>{tablesError}</p>
                     <Button variant='outline' size='sm' className='mt-4' onClick={() => void loadTables()}>
                         <RefreshCw className='mr-2 h-4 w-4' />
@@ -445,7 +439,7 @@ export default function DatabaseBrowserPage() {
                                             <Table2 className='h-4 w-4 shrink-0 opacity-70' />
                                         )}
                                         <span className='min-w-0 flex-1 truncate font-mono text-xs'>{table.name}</span>
-                                        <span className='text-muted-foreground text-[11px] tabular-nums'>
+                                        <span className='text-muted-foreground text-xs tabular-nums'>
                                             {table.type === 'view'
                                                 ? t('serverDatabases.browser.view')
                                                 : table.rows_estimate}
@@ -468,12 +462,12 @@ export default function DatabaseBrowserPage() {
                                         <h2 className='truncate font-mono text-sm font-semibold'>{activeTable}</h2>
                                         {data && (
                                             <>
-                                                <span className='bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-[11px] font-medium'>
+                                                <span className='bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium'>
                                                     {data.table.type === 'view'
                                                         ? t('serverDatabases.browser.view')
                                                         : t('serverDatabases.browser.table')}
                                                 </span>
-                                                <span className='bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-[11px] font-medium'>
+                                                <span className='bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium'>
                                                     {data.total_is_estimate
                                                         ? t('serverDatabases.browser.rowsEstimate', {
                                                               count: String(data.total),
@@ -483,13 +477,13 @@ export default function DatabaseBrowserPage() {
                                                           })}
                                                 </span>
                                                 {data.primary_key.length > 0 ? (
-                                                    <span className='inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400'>
+                                                    <span className='inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400'>
                                                         <KeyRound className='h-3 w-3' />
                                                         {data.primary_key.join(', ')}
                                                     </span>
                                                 ) : (
                                                     data.table.type === 'table' && (
-                                                        <span className='text-muted-foreground text-[11px]'>
+                                                        <span className='text-muted-foreground text-xs'>
                                                             {t('serverDatabases.browser.noPrimaryKey')}
                                                         </span>
                                                     )
@@ -564,7 +558,7 @@ export default function DatabaseBrowserPage() {
                                                                         <ArrowDown className='h-3 w-3' />
                                                                     ))}
                                                             </button>
-                                                            <div className='font-mono text-[10px] font-normal opacity-70'>
+                                                            <div className='font-mono text-xs font-normal opacity-70'>
                                                                 {column.column_type}
                                                                 {column.nullable
                                                                     ? ''

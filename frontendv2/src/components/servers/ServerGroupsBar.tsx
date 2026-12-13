@@ -39,7 +39,7 @@ export function ServerGroupsBar({ groups, activeGroupId, onSelect, onManage, t }
 
     return (
         <div className='fp-surface flex items-center gap-2 rounded-lg border p-2' data-testid='server-groups-bar'>
-            <div className='flex min-w-0 flex-1 items-center gap-2 overflow-x-auto'>
+            <div className='flex min-w-0 flex-1 flex-wrap items-center gap-2'>
                 <span className='text-muted-foreground hidden shrink-0 items-center gap-1.5 px-1 text-xs font-medium sm:inline-flex'>
                     <Layers className='h-3.5 w-3.5' />
                     {t('servers.groups.label')}

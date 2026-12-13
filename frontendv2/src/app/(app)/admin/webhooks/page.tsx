@@ -321,7 +321,7 @@ export default function AdminWebhooksPage() {
             row.enabled
                 ? {
                       label: t('admin.webhooks.enabled'),
-                      className: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                      className: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                   }
                 : { label: t('admin.webhooks.disabled'), className: 'border-border bg-muted/40 text-muted-foreground' },
             {
@@ -603,7 +603,7 @@ export default function AdminWebhooksPage() {
                                                         {t(`admin.webhooks.groups.${group}`)}
                                                     </span>
                                                 </label>
-                                                <div className='grid gap-2 sm:grid-cols-2'>
+                                                <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
                                                     {groupEvents.map((event) => (
                                                         <label
                                                             key={event}
@@ -617,7 +617,7 @@ export default function AdminWebhooksPage() {
                                                                 <span className='block text-sm'>
                                                                     {eventLabel(event, t)}
                                                                 </span>
-                                                                <span className='text-muted-foreground block font-mono text-[11px]'>
+                                                                <span className='text-muted-foreground block font-mono text-xs'>
                                                                     {event}
                                                                 </span>
                                                             </span>

@@ -15,33 +15,37 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { cn } from '@/lib/utils';
 import { getStatusDotColor } from '@/lib/server-utils';
+import { STATUS_TONE_TEXT, statusTone } from '@/lib/status-tone';
 
 interface StatusBadgeProps {
     status: string;
-    t?: (key: string) => string;
+    t?: (key: string, params?: Record<string, string>) => string;
+    /** Overrides the translated label (defaults to `servers.status.<status>`). */
+    label?: string;
     /** Pulse the status dot when receiving live stats (e.g. Wings websocket) */
     liveConnected?: boolean;
+    size?: 'sm' | 'md';
+    title?: string;
+    className?: string;
 }
 
-export function StatusBadge({ status, t, liveConnected }: StatusBadgeProps) {
-    // Neutral pill; colour lives in the dot. Problem states keep a tinted label.
-    const tones: Record<string, string> = {
-        suspended: 'text-red-600 dark:text-red-400',
-        error: 'text-red-600 dark:text-red-400',
-        failed: 'text-red-600 dark:text-red-400',
-    };
-
-    const displayStatus = t ? t(`servers.status.${status}`) : status;
-
+/**
+ * The one status pill used across servers, VDS and WebSpaces: a neutral outline, a
+ * coloured dot, and a tinted label only for problem states.
+ */
+export function StatusBadge({ status, t, label, liveConnected, size = 'sm', title, className }: StatusBadgeProps) {
+    const displayStatus = label ?? (t ? t(`servers.status.${status}`, { defaultValue: status }) : status);
     const showLivePulse = liveConnected && status === 'running';
 
     return (
         <span
             className={cn(
-                'border-border text-foreground/80 inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium',
-                tones[status],
+                'border-border inline-flex max-w-full items-center gap-1.5 rounded-md border font-medium whitespace-nowrap',
+                size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-sm',
+                STATUS_TONE_TEXT[statusTone(status)],
+                className,
             )}
-            title={showLivePulse && t ? t('servers.liveConnected') : undefined}
+            title={title ?? (showLivePulse && t ? t('servers.liveConnected') : undefined)}
         >
             <span
                 className={cn(
@@ -49,8 +53,9 @@ export function StatusBadge({ status, t, liveConnected }: StatusBadgeProps) {
                     getStatusDotColor(status),
                     showLivePulse && 'fp-live-dot',
                 )}
+                aria-hidden
             />
-            {displayStatus}
+            <span className='truncate'>{displayStatus}</span>
         </span>
     );
 }

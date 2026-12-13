@@ -104,7 +104,7 @@ export function ServerSelectionModal({
                                     onSelect(server);
                                     onClose();
                                 }}
-                                className={`group flex w-full items-center justify-between rounded-xl border p-3 text-left transition-all ${
+                                className={`group flex w-full items-center justify-between rounded-lg border p-3 text-left transition-all ${
                                     Number(selectedServerId) === server.id
                                         ? 'border-primary bg-primary/5 shadow-sm'
                                         : 'border-border/50 hover:bg-muted/50 hover:border-border'

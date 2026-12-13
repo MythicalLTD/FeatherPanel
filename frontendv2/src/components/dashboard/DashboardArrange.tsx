@@ -93,10 +93,10 @@ export function ArrangeBar({
             aria-label={t('dashboard.arrange.title')}
             className='animate-in fade-in slide-in-from-top-2 sticky top-2 z-30 duration-200'
         >
-            <div className='border-border bg-card/95 flex flex-col gap-3 rounded-xl border p-3 shadow-lg backdrop-blur-md lg:flex-row lg:items-center lg:gap-4 lg:px-4'>
+            <div className='fp-surface flex flex-col gap-3 rounded-lg border p-3 shadow-lg lg:flex-row lg:items-center lg:gap-4 lg:px-4'>
                 <div className='flex min-w-0 flex-1 items-start gap-3'>
                     <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
-                        <LayoutGrid className='h-4.5 w-4.5' aria-hidden />
+                        <LayoutGrid className='h-4 w-4' aria-hidden />
                     </span>
                     <div className='min-w-0'>
                         <p className='text-sm font-semibold'>{t('dashboard.arrange.title')}</p>
@@ -231,7 +231,7 @@ export function ArrangeFrame({
             }}
             onDrop={onDrop}
             className={cn(
-                'border-border/80 relative rounded-xl border-2 border-dashed p-2 transition-colors',
+                'border-border/80 relative rounded-lg border-2 border-dashed p-2 transition-colors',
                 dragging && 'opacity-50',
                 dropAt && 'border-primary/70',
             )}
@@ -264,7 +264,7 @@ export function ArrangeFrame({
                     <GripVertical className='h-4 w-4' aria-hidden />
                 </button>
                 <span className='min-w-0 flex-1 truncate text-sm font-medium'>{label}</span>
-                <span className='text-muted-foreground hidden text-[11px] sm:inline'>{t(SIZE_LABEL_KEYS[size])}</span>
+                <span className='text-muted-foreground hidden text-xs sm:inline'>{t(SIZE_LABEL_KEYS[size])}</span>
                 <FrameButton label={t('dashboard.arrange.smaller')} onClick={() => onResize(-1)} disabled={!canShrink}>
                     <Minus className='h-3.5 w-3.5' />
                 </FrameButton>
@@ -281,10 +281,10 @@ export function ArrangeFrame({
                     <EyeOff className='h-3.5 w-3.5' />
                 </FrameButton>
             </div>
-            <div className='pointer-events-none relative max-h-80 overflow-hidden rounded-xl select-none' inert>
+            <div className='pointer-events-none relative max-h-80 overflow-hidden rounded-lg select-none' inert>
                 {children}
                 <span
-                    className='from-background pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t to-transparent'
+                    className='fp-fade-t pointer-events-none absolute inset-x-0 bottom-0 h-10 [--fp-fade:var(--background)]'
                     aria-hidden
                 />
             </div>
@@ -306,7 +306,7 @@ export function ArrangePlaceholder() {
 export function HiddenTray({ items, onAdd }: { items: { id: string; label: string }[]; onAdd: (id: string) => void }) {
     const { t } = useTranslation();
     return (
-        <div className='border-border/80 rounded-xl border-2 border-dashed p-3'>
+        <div className='border-border/80 rounded-lg border-2 border-dashed p-3'>
             <div className='flex flex-wrap items-center gap-2'>
                 <span className='text-muted-foreground mr-1 text-sm font-medium'>
                     {t('dashboard.arrange.hidden_cards')}
@@ -319,7 +319,7 @@ export function HiddenTray({ items, onAdd }: { items: { id: string; label: strin
                             key={item.id}
                             type='button'
                             onClick={() => onAdd(item.id)}
-                            className='border-border/70 bg-background/40 hover:border-primary/50 hover:text-primary inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors'
+                            className='fp-surface-inset hover:border-primary/50 hover:text-primary inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors'
                         >
                             <Plus className='h-3.5 w-3.5' aria-hidden />
                             {item.label}

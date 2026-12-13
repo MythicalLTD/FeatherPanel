@@ -88,17 +88,17 @@ function BackupStatus({
     const pending = !backup.completed_at && !backup.is_successful;
     const cls = pending
         ? backup.is_stale
-            ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-            : 'animate-pulse border-blue-500/20 bg-blue-500/10 text-blue-500'
+            ? 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400'
+            : 'animate-pulse bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
         : backup.is_successful
-          ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
-          : 'border-red-500/20 bg-red-500/10 text-red-500';
+          ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+          : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
     const label = pending
         ? t(backup.is_stale ? 'serverBackups.statusStale' : 'serverBackups.statusCreating')
         : backup.is_successful
           ? t('serverBackups.statusSuccessful')
           : t('serverBackups.statusFailed');
-    return <span className={cn('inline-flex rounded-full border px-2.5 py-0.5 text-xs', cls)}>{label}</span>;
+    return <span className={cn('inline-flex h-6 items-center rounded-md border px-2 text-xs', cls)}>{label}</span>;
 }
 
 export default function ServerBackupsPage() {
@@ -459,7 +459,7 @@ export default function ServerBackupsPage() {
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('serverBackups.description')}</span>
                         {server && activeTab === 'files' && (
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-semibold whitespace-nowrap'>
+                            <span className='bg-primary/5 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold whitespace-nowrap'>
                                 {backupCountTotal} / {formatBackupLimitLabel(server.backup_limit, t('common.disabled'))}
                                 {fifoRolling ? ' · FIFO' : ''}
                                 {uncountedBackups > 0
@@ -478,7 +478,7 @@ export default function ServerBackupsPage() {
                                 onClick={() => createDialog.open()}
                                 className='order-1 min-w-0 flex-1 transition-all active:scale-95 sm:order-2 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverBackups.createBackup')}
                             </Button>
                         )}
@@ -490,7 +490,7 @@ export default function ServerBackupsPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('serverBackups.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('serverBackups.refresh')}</span>
                         </Button>
                     </div>
@@ -537,10 +537,10 @@ export default function ServerBackupsPage() {
                     )}
 
                     {backupsDisabled && (
-                        <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                        <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
                             <div className='flex items-start gap-3'>
                                 <div className='mt-0.5 shrink-0'>
-                                    <AlertTriangle className='h-4 w-4 text-yellow-500' />
+                                    <AlertTriangle className='h-4 w-4 text-amber-500' />
                                 </div>
                                 <div className='space-y-1'>
                                     <h3 className='text-foreground font-medium'>{t('common.disabled')}</h3>
@@ -551,10 +551,10 @@ export default function ServerBackupsPage() {
                     )}
 
                     {atBackupCapacity && (
-                        <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                        <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
                             <div className='flex items-start gap-3'>
                                 <div className='mt-0.5 shrink-0'>
-                                    <AlertTriangle className='h-4 w-4 text-yellow-500' />
+                                    <AlertTriangle className='h-4 w-4 text-amber-500' />
                                 </div>
                                 <div className='space-y-1'>
                                     <h3 className='text-foreground font-medium'>
@@ -573,11 +573,11 @@ export default function ServerBackupsPage() {
 
                     <div className='flex flex-col gap-4 sm:flex-row sm:items-center'>
                         <div className='group relative w-full min-w-0 flex-1'>
-                            <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                            <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                             <Input
                                 placeholder={t('serverBackups.searchPlaceholder')}
                                 variant='surface'
-                                className='h-14 pl-12 text-base'
+                                className='pl-9'
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
@@ -588,7 +588,7 @@ export default function ServerBackupsPage() {
                                 size='default'
                                 onClick={handleDeleteAll}
                                 disabled={loading || actionLoading || pagination.total === 0}
-                                className='h-14 w-full shrink-0 sm:w-auto'
+                                className='w-full shrink-0 sm:w-auto'
                             >
                                 <Trash2 className='mr-2 h-4 w-4' />
                                 {t('serverBackups.deleteAll')}
@@ -685,7 +685,7 @@ export default function ServerBackupsPage() {
                                             <div className='min-w-0'>
                                                 <p className='truncate font-medium'>{backup.name}</p>
                                                 {backup.is_locked === 1 && (
-                                                    <p className='flex items-center gap-1 text-xs text-yellow-700 dark:text-yellow-400'>
+                                                    <p className='flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400'>
                                                         <Lock className='h-3 w-3' />
                                                         {t('serverBackups.statusLocked')}
                                                     </p>
@@ -816,7 +816,7 @@ export default function ServerBackupsPage() {
 
                     {pagination.total > pagination.per_page && (
                         <div className='border-border/40 flex items-center justify-between border-t px-6 py-8'>
-                            <p className='text-sm font-bold opacity-40'>
+                            <p className='text-muted-foreground text-sm font-semibold'>
                                 {t('serverActivities.pagination.showing', {
                                     from: String((pagination.current_page - 1) * pagination.per_page + 1),
                                     to: String(
@@ -834,11 +834,11 @@ export default function ServerBackupsPage() {
                                         setPage((p) => p - 1);
                                         fetchBackups(pagination.current_page - 1);
                                     }}
-                                    className='h-10 w-10 rounded-xl p-0'
+                                    className='h-10 w-10 rounded-lg p-0'
                                 >
                                     <ChevronLeft className='h-5 w-5' />
                                 </Button>
-                                <span className='bg-primary/5 text-primary border-primary/20 flex h-10 min-w-12 items-center justify-center rounded-xl border px-4 text-sm font-semibold'>
+                                <span className='fp-icon-tile flex h-9 min-w-12 items-center justify-center rounded-lg border px-4 text-sm font-semibold'>
                                     {pagination.current_page} / {pagination.last_page}
                                 </span>
                                 <Button
@@ -849,7 +849,7 @@ export default function ServerBackupsPage() {
                                         setPage((p) => p + 1);
                                         fetchBackups(pagination.current_page + 1);
                                     }}
-                                    className='h-10 w-10 rounded-xl p-0'
+                                    className='h-10 w-10 rounded-lg p-0'
                                 >
                                     <ChevronRight className='h-5 w-5' />
                                 </Button>
@@ -891,26 +891,22 @@ export default function ServerBackupsPage() {
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
                         <div className='flex items-center gap-4'>
-                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-orange-500/20 bg-orange-500/10'>
-                                <RotateCcw className='h-5 w-5 text-orange-500' />
+                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10'>
+                                <RotateCcw className='h-5 w-5 text-amber-500' />
                             </div>
                             <div className='space-y-0.5'>
-                                <DialogTitle className='text-xl leading-none font-bold'>
-                                    {t('serverBackups.confirmRestoreTitle')}
-                                </DialogTitle>
-                                <DialogDescription className='text-sm opacity-70'>
-                                    {t('serverBackups.restoreBackupDescription')}
-                                </DialogDescription>
+                                <DialogTitle>{t('serverBackups.confirmRestoreTitle')}</DialogTitle>
+                                <DialogDescription>{t('serverBackups.restoreBackupDescription')}</DialogDescription>
                             </div>
                         </div>
                     </DialogHeader>
 
-                    <div className='mx-1 space-y-3 rounded-xl border border-orange-500/20 bg-orange-500/5 p-5 backdrop-blur-sm'>
-                        <div className='flex items-center gap-3 text-orange-500'>
+                    <div className='mx-1 space-y-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-5'>
+                        <div className='flex items-center gap-3 text-amber-500'>
                             <AlertTriangle className='h-5 w-5' />
-                            <h4 className='text-[10px] leading-none font-semibold'>{t('serverBackups.caution')}</h4>
+                            <h4 className='text-xs leading-none font-semibold'>{t('serverBackups.caution')}</h4>
                         </div>
-                        <p className='text-sm leading-relaxed font-medium text-orange-700/80 dark:text-orange-500/80'>
+                        <p className='text-sm leading-relaxed font-medium text-amber-700/80 dark:text-amber-500/80'>
                             {t('serverBackups.truncateDirectoryHelp')}
                         </p>
                     </div>
@@ -929,17 +925,17 @@ export default function ServerBackupsPage() {
                             <div className='space-y-0.5'>
                                 <label
                                     htmlFor='truncate-directory'
-                                    className='group-hover:text-primary block cursor-pointer text-sm leading-tight font-bold transition-colors'
+                                    className='group-hover:text-primary block cursor-pointer text-sm leading-tight font-semibold transition-colors'
                                 >
                                     {t('serverBackups.truncateDirectory')}
                                 </label>
-                                <p className='text-[10px] font-medium opacity-40'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('serverBackups.truncateDirectoryDescription')}
                                 </p>
                             </div>
                         </div>
 
-                        <DialogFooter className='border-border/40 mt-4 border-t px-1 pt-6'>
+                        <DialogFooter>
                             <Button
                                 type='button'
                                 variant='ghost'
@@ -968,7 +964,7 @@ export default function ServerBackupsPage() {
                     <span className='flex items-center gap-4'>
                         <span
                             className={cn(
-                                'flex h-12 w-12 items-center justify-center rounded-xl border',
+                                'flex h-12 w-12 items-center justify-center rounded-lg border',
                                 confirmAction?.variant === 'destructive'
                                     ? 'border-red-500/20 bg-red-500/10'
                                     : 'bg-primary/10 border-primary/20',
@@ -980,7 +976,7 @@ export default function ServerBackupsPage() {
                                 <Info className='text-primary h-6 w-6' />
                             )}
                         </span>
-                        <span className='text-xl leading-none font-bold'>{confirmAction?.title}</span>
+                        <span className='text-xl leading-none font-semibold'>{confirmAction?.title}</span>
                     </span>
                 }
                 description={confirmAction?.description}

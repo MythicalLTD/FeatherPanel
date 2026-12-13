@@ -134,7 +134,7 @@ export function SidebarBottomDock({
                         </button>
                     </MacDockItem>
                     {isSubmenuOpen && (
-                        <div className='border-primary/20 bg-popover absolute bottom-[calc(100%+0.5rem)] left-1/2 z-[120] min-w-44 -translate-x-1/2 space-y-0.5 rounded-xl border p-1.5 shadow-lg'>
+                        <div className='border-primary/20 bg-popover absolute bottom-[calc(100%+0.5rem)] left-1/2 z-[120] min-w-44 -translate-x-1/2 space-y-0.5 rounded-lg border p-1.5 shadow-lg'>
                             {item.children?.map((child) => (
                                 <Link
                                     key={child.id}

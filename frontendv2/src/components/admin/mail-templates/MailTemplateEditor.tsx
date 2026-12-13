@@ -285,7 +285,7 @@ export function MailTemplateEditor({
                 )}
 
                 {customHtmlWarning && (
-                    <div className='rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100'>
+                    <div className='rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400'>
                         {t('admin.mail_templates.editor.custom_html_warning')}
                     </div>
                 )}
@@ -366,7 +366,7 @@ export function MailTemplateEditor({
                         <span className='text-foreground font-medium'>{preview.subject}</span>
                     </p>
                 )}
-                <div className='overflow-hidden rounded-xl border' style={{ backgroundColor: '#f7f7f8' }}>
+                <div className='overflow-hidden rounded-lg border' style={{ backgroundColor: '#f7f7f8' }}>
                     <div className={cn('mx-auto', viewport === 'mobile' ? 'max-w-[390px]' : 'w-full')}>
                         <MailHtmlFrame
                             html={

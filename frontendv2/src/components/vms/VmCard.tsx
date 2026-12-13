@@ -137,7 +137,10 @@ function QuickActions({
                     type='button'
                     disabled={busy !== null || status === 'unknown'}
                     onClick={(e) => void run('start', e)}
-                    className={cn(btn, 'border-green-500/30 text-green-600 hover:bg-green-500/10 dark:text-green-400')}
+                    className={cn(
+                        btn,
+                        'border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400',
+                    )}
                     title={t('ui.components.vms.vmCard.start')}
                 >
                     {icon('start', Play)}
@@ -208,11 +211,11 @@ export function VmCard({ vm, layout }: VmCardProps) {
     const badges = (
         <div className='flex flex-wrap items-center gap-2'>
             <StatusBadge status={status} t={t} liveConnected={live !== null} />
-            <span className='bg-primary/10 text-primary rounded-lg px-2 py-0.5 text-xs font-medium uppercase'>
+            <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'>
                 {vm.vm_type}
             </span>
             {vm.is_subuser && (
-                <span className='rounded-lg bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-500'>
+                <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'>
                     {t('servers.subuser')}
                 </span>
             )}
@@ -224,8 +227,8 @@ export function VmCard({ vm, layout }: VmCardProps) {
         return (
             <div className='fp-surface-solid hover:border-primary group relative flex flex-col items-stretch gap-4 rounded-lg border p-4 transition-all sm:flex-row sm:items-center sm:gap-6 sm:p-5'>
                 <Link href={href} className='flex min-w-0 flex-1 items-center gap-3'>
-                    <div className='bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
-                        <Server className='text-primary h-5 w-5' />
+                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                        <Server className='h-4 w-4' />
                     </div>
                     <div className='min-w-0 flex-1 space-y-1.5'>
                         <h3 className='text-base font-semibold sm:text-lg'>
@@ -248,8 +251,8 @@ export function VmCard({ vm, layout }: VmCardProps) {
     return (
         <div className='fp-surface-solid hover:border-primary group relative flex h-full flex-col gap-3 rounded-lg border p-4 transition-all sm:p-5'>
             <Link href={href} className='flex min-w-0 items-center gap-3'>
-                <div className='bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
-                    <Server className='text-primary h-5 w-5' />
+                <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                    <Server className='h-4 w-4' />
                 </div>
                 <div className='min-w-0 flex-1'>
                     <h3 className='text-base font-semibold sm:text-lg'>

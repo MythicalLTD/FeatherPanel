@@ -56,7 +56,7 @@ export function UserAccountDetails({ user, onBanIp }: UserAccountDetailsProps) {
                     type='button'
                     variant='outline'
                     size='sm'
-                    className='h-6 px-1.5 text-[11px]'
+                    className='h-6 px-1.5 text-xs'
                     onClick={() => onBanIp(ip)}
                 >
                     <Ban className='mr-1 h-3 w-3' />
@@ -79,7 +79,7 @@ export function UserAccountDetails({ user, onBanIp }: UserAccountDetailsProps) {
                         title={t('common.copy')}
                         className='hover:text-primary group focus-visible:ring-primary/40 flex max-w-full items-start gap-1.5 rounded text-left transition-colors focus-visible:ring-2 focus-visible:outline-none'
                     >
-                        <span className='font-mono text-[11px] leading-6 break-all'>{user.uuid}</span>
+                        <span className='font-mono text-xs leading-6 break-all'>{user.uuid}</span>
                         <Copy className='text-muted-foreground mt-1.5 h-3 w-3 shrink-0' />
                     </button>
                 </Row>

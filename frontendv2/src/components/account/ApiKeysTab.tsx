@@ -67,7 +67,7 @@ interface ApiKeysTabProps {
 }
 
 const BADGE = 'rounded-md border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap';
-const BADGE_AMBER = BADGE + ' border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400';
+const BADGE_AMBER = BADGE + 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
 const BADGE_PRIMARY = BADGE + ' border-primary/25 bg-primary/10 text-primary';
 const BADGE_MUTED = BADGE + ' border-border/70 bg-muted/40 text-muted-foreground';
 
@@ -567,7 +567,7 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                     <div className='custom-scrollbar max-h-[70vh] space-y-4 overflow-y-auto pr-1'>
                         <div className='grid gap-3 sm:grid-cols-3'>
                             <div className='fp-surface rounded-lg border p-3'>
-                                <p className='text-muted-foreground text-[11px] font-medium'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('account.apiKeys.v2.accessColumn')}
                                 </p>
                                 <div className='mt-1.5'>
@@ -575,7 +575,7 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                                 </div>
                             </div>
                             <div className='fp-surface rounded-lg border p-3'>
-                                <p className='text-muted-foreground text-[11px] font-medium'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('account.apiKeys.v2.expiryLabel')}
                                 </p>
                                 <p className='text-foreground mt-1.5 text-sm'>
@@ -584,7 +584,7 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                                 </p>
                             </div>
                             <div className='fp-surface rounded-lg border p-3'>
-                                <p className='text-muted-foreground text-[11px] font-medium'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('account.apiKeys.v2.lastUsedColumn')}
                                 </p>
                                 <div className='mt-1.5'>
@@ -684,7 +684,7 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                                         <Copy className='mr-1 h-4 w-4' />
                                         {t('account.apiKeys.copyKey')}
                                     </Button>
-                                    <p className='mt-2 text-xs text-yellow-600'>
+                                    <p className='mt-2 text-xs text-amber-600'>
                                         {t('account.apiKeys.privateKeyWarning')}
                                     </p>
                                 </div>

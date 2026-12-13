@@ -315,8 +315,8 @@ export default function NodeStatusPage() {
                                             getMemoryUsagePercent() > 90
                                                 ? 'bg-red-500'
                                                 : getMemoryUsagePercent() > 75
-                                                  ? 'bg-orange-500'
-                                                  : 'bg-blue-500'
+                                                  ? 'bg-amber-500'
+                                                  : 'bg-sky-500'
                                         }`}
                                         style={{ width: `${getMemoryUsagePercent()}%` }}
                                     />
@@ -340,8 +340,8 @@ export default function NodeStatusPage() {
                                             getDiskUsagePercent() > 90
                                                 ? 'bg-red-500'
                                                 : getDiskUsagePercent() > 75
-                                                  ? 'bg-orange-500'
-                                                  : 'bg-green-500'
+                                                  ? 'bg-amber-500'
+                                                  : 'bg-emerald-500'
                                         }`}
                                         style={{ width: `${getDiskUsagePercent()}%` }}
                                     />
@@ -368,7 +368,7 @@ export default function NodeStatusPage() {
 
                     <div className='space-y-4'>
                         <h2 className='text-lg font-semibold tracking-tight'>{t('admin.nodes.individual_nodes')}</h2>
-                        <div className='grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-2'>
+                        <div className='grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 2xl:grid-cols-3'>
                             {nodes.length === 0 ? (
                                 <div className='col-span-2'>
                                     <EmptyState
@@ -479,7 +479,7 @@ export default function NodeStatusPage() {
                                                         </div>
                                                         <div className='bg-secondary h-2 w-full overflow-hidden rounded-full'>
                                                             <div
-                                                                className='h-full rounded-full bg-blue-500 transition-all duration-300'
+                                                                className='h-full rounded-full bg-sky-500 transition-all duration-300'
                                                                 style={{
                                                                     width: `${(node.utilization.memory_used / node.utilization.memory_total) * 100}%`,
                                                                 }}
@@ -497,7 +497,7 @@ export default function NodeStatusPage() {
                                                         </div>
                                                         <div className='bg-secondary h-2 w-full overflow-hidden rounded-full'>
                                                             <div
-                                                                className='h-full rounded-full bg-green-500 transition-all duration-300'
+                                                                className='h-full rounded-full bg-emerald-500 transition-all duration-300'
                                                                 style={{
                                                                     width: `${(node.utilization.disk_used / node.utilization.disk_total) * 100}%`,
                                                                 }}
@@ -518,7 +518,7 @@ export default function NodeStatusPage() {
                                                             </div>
                                                             <div className='bg-secondary h-2 w-full overflow-hidden rounded-full'>
                                                                 <div
-                                                                    className='h-full rounded-full bg-orange-500 transition-all duration-300'
+                                                                    className='h-full rounded-full bg-amber-500 transition-all duration-300'
                                                                     style={{
                                                                         width: `${(node.utilization.swap_used / node.utilization.swap_total) * 100}%`,
                                                                     }}
@@ -544,7 +544,7 @@ export default function NodeStatusPage() {
                                             )}
 
                                             {(alerts?.failed_backups[node.id]?.count ?? 0) > 0 && (
-                                                <div className='mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3'>
+                                                <div className='mt-4 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3'>
                                                     <p className='flex items-center gap-2 text-sm font-medium text-amber-600 dark:text-amber-400'>
                                                         <Archive className='h-4 w-4' />
                                                         {t('adminNodeAlerts.failedBackups', {

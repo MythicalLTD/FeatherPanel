@@ -76,7 +76,7 @@ export function LifecycleHookCard({
             <div className='flex items-start gap-3 sm:gap-4'>
                 <div
                     className={cn(
-                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12',
+                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg sm:h-12 sm:w-12',
                         isSelected ? 'bg-primary/20 text-primary' : 'bg-primary/10 text-primary',
                     )}
                 >
@@ -94,7 +94,7 @@ export function LifecycleHookCard({
                     className={cn(
                         'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium',
                         isActive
-                            ? 'border-green-500/20 bg-green-500/10 text-green-400'
+                            ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                             : 'text-muted-foreground border-border/60 bg-muted/40',
                     )}
                 >

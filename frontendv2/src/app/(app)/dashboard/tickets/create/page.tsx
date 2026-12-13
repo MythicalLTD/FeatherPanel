@@ -285,7 +285,6 @@ export default function CreateTicketPage() {
                                 onChange={(e) => setTitle(e.target.value)}
                                 placeholder={t('tickets.titlePlaceholder')}
                                 required
-                                className='h-11'
                             />
                         </div>
 
@@ -335,7 +334,7 @@ export default function CreateTicketPage() {
                                 <Button
                                     type='button'
                                     variant='outline'
-                                    className='border-border/50 hover:bg-card hover:border-primary/50 h-auto min-w-0 flex-1 justify-between rounded-xl px-4 py-3 text-left font-normal'
+                                    className='border-border/50 hover:bg-card hover:border-primary/50 h-auto min-w-0 flex-1 justify-between px-4 py-3 text-left font-normal'
                                     onClick={() => setServerModalOpen(true)}
                                 >
                                     <div className='flex min-w-0 items-center gap-3'>
@@ -361,7 +360,7 @@ export default function CreateTicketPage() {
                                         type='button'
                                         variant='ghost'
                                         size='icon'
-                                        className='border-border/50 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 h-auto w-12 rounded-xl border'
+                                        className='border-border/50 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 h-auto w-9 border'
                                         onClick={() => setServerId('')}
                                         title={t('tickets.clearServerSelection')}
                                     >
@@ -376,7 +375,7 @@ export default function CreateTicketPage() {
                         <div className='space-y-4 md:col-span-2'>
                             <Label className='text-sm font-medium'>{t('tickets.attachmentsOptional')}</Label>
                             <div
-                                className={`group cursor-pointer rounded-xl border-2 border-dashed p-8 text-center transition-all ${isDragging ? 'border-primary bg-primary/5' : 'border-border/50 hover:border-primary/50 hover:bg-muted/50'}`}
+                                className={`group cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-all ${isDragging ? 'border-primary bg-primary/5' : 'border-border/50 hover:border-primary/50 hover:bg-muted/50'}`}
                                 onDragOver={handleDragOver}
                                 onDragLeave={handleDragLeave}
                                 onDrop={handleDrop}
@@ -408,11 +407,11 @@ export default function CreateTicketPage() {
                             </div>
 
                             {files.length > 0 && (
-                                <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+                                <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'>
                                     {files.map((file, idx) => (
                                         <div
                                             key={idx}
-                                            className='border-border/50 bg-muted/30 hover:bg-muted/50 group flex items-center justify-between rounded-lg border p-3 transition-colors'
+                                            className='fp-surface-inset hover:bg-muted/50 group flex items-center justify-between rounded-lg border p-3 transition-colors'
                                         >
                                             <div className='flex min-w-0 items-center gap-3'>
                                                 <Paperclip className='text-muted-foreground h-4 w-4 shrink-0' />
@@ -429,7 +428,7 @@ export default function CreateTicketPage() {
                                                 type='button'
                                                 variant='ghost'
                                                 size='icon'
-                                                className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100'
+                                                className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
                                                 onClick={() => removeFile(idx)}
                                             >
                                                 <X className='h-4 w-4' />

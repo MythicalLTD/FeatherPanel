@@ -81,7 +81,7 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
     if (error) {
         return (
             <PageCard title={t('admin.node.view.system.error_title')} icon={AlertTriangle}>
-                <div className='bg-destructive/10 border-destructive/20 rounded-xl border p-4 text-center'>
+                <div className='bg-destructive/10 border-destructive/20 rounded-lg border p-4 text-center'>
                     <p className='text-destructive mb-4'>{error}</p>
                     <Button variant='outline' onClick={onRefresh}>
                         {t('common.retry')}
@@ -110,46 +110,46 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                     </div>
 
                     {versionLoading ? (
-                        <div className='bg-muted/30 flex items-center gap-2 rounded-xl p-4'>
+                        <div className='bg-muted/30 flex items-center gap-2 rounded-lg p-4'>
                             <RefreshCw className='text-primary h-4 w-4 animate-spin' />
                             <span className='text-muted-foreground text-sm'>
                                 {t('admin.node.view.system.checking_updates')}
                             </span>
                         </div>
                     ) : versionStatus?.update_available ? (
-                        <div className='flex items-start gap-4 rounded-xl border border-orange-500/25 bg-orange-500/[0.06] p-4'>
-                            <div className='h-fit rounded-xl bg-orange-500/20 p-2'>
-                                <AlertTriangle className='h-5 w-5 text-orange-500' />
+                        <div className='flex items-start gap-4 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
+                            <div className='h-fit rounded-lg bg-amber-500/20 p-2'>
+                                <AlertTriangle className='h-5 w-5 text-amber-500' />
                             </div>
                             <div className='flex-1'>
-                                <p className='mb-1 text-sm font-bold text-orange-500'>
+                                <p className='mb-1 text-sm font-semibold text-amber-500'>
                                     {t('admin.node.view.system.update_available')}
                                 </p>
-                                <p className='mb-2 text-sm text-orange-500/80'>
+                                <p className='mb-2 text-sm text-amber-500/80'>
                                     {t('admin.node.view.system.current')}:{' '}
                                     <span className='font-mono'>{versionStatus.current_version}</span> →{' '}
                                     {t('admin.node.view.system.latest')}:{' '}
                                     <span className='font-mono'>v{versionStatus.latest_version}</span>
                                 </p>
-                                <p className='text-xs leading-relaxed text-orange-500/60'>
+                                <p className='text-xs leading-relaxed text-amber-500/60'>
                                     {t('admin.node.view.system.update_help')}
                                 </p>
                             </div>
                         </div>
                     ) : versionStatus?.is_up_to_date ? (
                         <div className='fp-surface flex items-center gap-4 rounded-lg border p-4'>
-                            <div className='h-fit rounded-xl bg-green-500/20 p-2'>
-                                <Check className='h-5 w-5 text-green-500' />
+                            <div className='h-fit rounded-lg bg-emerald-500/20 p-2'>
+                                <Check className='h-5 w-5 text-emerald-500' />
                             </div>
                             <div>
-                                <p className='mb-1 text-sm font-bold text-green-500'>
+                                <p className='mb-1 text-sm font-semibold text-emerald-500'>
                                     {t('admin.node.view.system.up_to_date')}
                                 </p>
-                                <p className='font-mono text-sm text-green-500/80'>{versionStatus.current_version}</p>
+                                <p className='font-mono text-sm text-emerald-500/80'>{versionStatus.current_version}</p>
                             </div>
                         </div>
                     ) : versionStatus?.github_error ? (
-                        <div className='bg-muted/30 text-muted-foreground flex items-center gap-3 rounded-xl p-4'>
+                        <div className='bg-muted/30 text-muted-foreground flex items-center gap-3 rounded-lg p-4'>
                             <AlertTriangle className='h-4 w-4' />
                             <span className='text-sm italic'>{versionStatus.github_error}</span>
                         </div>
@@ -203,19 +203,19 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                                     </Badge>
                                     <Badge
                                         variant='secondary'
-                                        className='border-green-500/10 bg-green-500/5 px-3 py-1 text-green-500'
+                                        className='border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-emerald-700 dark:text-emerald-400'
                                     >
                                         {t('admin.node.view.system.running')}: {docker?.containers?.running ?? 0}
                                     </Badge>
                                     <Badge
                                         variant='secondary'
-                                        className='border-yellow-500/10 bg-yellow-500/5 px-3 py-1 text-yellow-500'
+                                        className='border-amber-500/25 bg-amber-500/10 px-3 py-1 text-amber-700 dark:text-amber-400'
                                     >
                                         {t('admin.node.view.system.paused')}: {docker?.containers?.paused ?? 0}
                                     </Badge>
                                     <Badge
                                         variant='secondary'
-                                        className='border-red-500/10 bg-red-500/5 px-3 py-1 text-red-500'
+                                        className='border-red-500/25 bg-red-500/10 px-3 py-1 text-red-700 dark:text-red-400'
                                     >
                                         {t('admin.node.view.system.stopped')}: {docker?.containers?.stopped ?? 0}
                                     </Badge>

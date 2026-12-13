@@ -123,7 +123,7 @@ export function TeamServersTab({ detail, reload }: { detail: TeamDetail; reload:
                         if (server.suspended) {
                             badges.push({
                                 label: t('servers.status.suspended'),
-                                className: 'bg-red-500/10 text-red-600 dark:text-red-400',
+                                className: 'bg-red-500/10 text-red-700 dark:text-red-400',
                             });
                         } else if (server.status) {
                             badges.push({ label: server.status, className: 'bg-muted text-muted-foreground' });

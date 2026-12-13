@@ -133,7 +133,7 @@ export default function ServerBandwidthPage() {
             />
 
             {error && (
-                <div className='bg-destructive/10 border-destructive/20 flex items-center gap-2 rounded-xl border p-4'>
+                <div className='bg-destructive/10 border-destructive/20 flex items-center gap-2 rounded-lg border p-4'>
                     <AlertCircle className='text-destructive h-5 w-5' />
                     <p className='text-destructive text-sm font-medium'>{error}</p>
                 </div>
@@ -149,7 +149,7 @@ export default function ServerBandwidthPage() {
             {report && (
                 <>
                     {report.node.state === 'unavailable' && (
-                        <div className='flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4'>
+                        <div className='flex items-start gap-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4'>
                             <Info className='mt-0.5 h-5 w-5 shrink-0 text-amber-500' />
                             <p className='text-muted-foreground text-sm'>{t('bandwidth.node_unavailable')}</p>
                         </div>
@@ -163,14 +163,14 @@ export default function ServerBandwidthPage() {
                         icon={Gauge}
                     >
                         <div className='mb-4 grid gap-3 sm:grid-cols-2'>
-                            <div className='border-border/50 flex items-center gap-3 rounded-xl border p-3'>
+                            <div className='border-border/50 flex items-center gap-3 rounded-lg border p-3'>
                                 <ArrowDownToLine className='h-5 w-5 text-blue-500' />
                                 <div>
                                     <p className='text-muted-foreground text-xs'>{t('bandwidth.total_in')}</p>
                                     <p className='text-lg font-semibold'>{formatBytes(report.total.rx_bytes, 2)}</p>
                                 </div>
                             </div>
-                            <div className='border-border/50 flex items-center gap-3 rounded-xl border p-3'>
+                            <div className='border-border/50 flex items-center gap-3 rounded-lg border p-3'>
                                 <ArrowUpFromLine className='h-5 w-5 text-emerald-500' />
                                 <div>
                                     <p className='text-muted-foreground text-xs'>{t('bandwidth.total_out')}</p>

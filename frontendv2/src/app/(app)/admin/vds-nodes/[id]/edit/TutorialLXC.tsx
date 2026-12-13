@@ -87,7 +87,7 @@ export function TutorialLXC() {
                     <code> {t('ui.admin.vdsNodes.edit.tutorialLXC.permitRootLoginYes')}</code>). Then restart SSH.
                 </p>
                 <p className='text-xs'>{t('ui.admin.vdsNodes.edit.tutorialLXC.onceSSHSettingsAreCorrectEnsure')}</p>
-                <pre className='bg-muted/60 overflow-x-auto rounded-md p-3 text-xs'>
+                <pre className='bg-muted/60 rounded-md p-3 text-xs break-words whitespace-pre-wrap'>
                     <code>{`apt update && apt install -y openssh-server curl
 
 # Edit SSH settings before templating (if your plans use password SSH logins)

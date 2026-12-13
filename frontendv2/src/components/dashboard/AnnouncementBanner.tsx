@@ -65,7 +65,7 @@ export function AnnouncementBanner({
     const getTypeStyles = (type: Notification['type']) => {
         switch (type) {
             case 'success':
-                return 'border-green-500/25 [&_.fp-ann-icon]:text-green-500';
+                return 'border-emerald-500/25 [&_.fp-ann-icon]:text-emerald-500';
             case 'warning':
                 return 'border-amber-500/30 [&_.fp-ann-icon]:text-amber-500';
             case 'error':
@@ -121,7 +121,7 @@ export function AnnouncementBanner({
                             {notification.is_dismissible && !notification.is_sticky && (
                                 <button
                                     onClick={() => dismissNotification(notification.id)}
-                                    className='shrink-0 rounded-lg p-1 transition-colors hover:bg-black/5 dark:hover:bg-white/10'
+                                    className='dark:hover:bg-foreground/[0.04] shrink-0 rounded-lg p-1 transition-colors hover:bg-black/5'
                                     aria-label={t('common.dismiss')}
                                 >
                                     <X className='h-4 w-4 opacity-70' />

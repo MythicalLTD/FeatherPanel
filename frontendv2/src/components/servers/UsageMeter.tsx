@@ -34,7 +34,7 @@ export function UsageMeter({
         percent === null
             ? 'bg-primary/60'
             : percent >= 90
-              ? 'bg-rose-500'
+              ? 'bg-red-500'
               : percent >= 70
                 ? 'bg-amber-500'
                 : 'bg-emerald-500';
@@ -49,7 +49,7 @@ export function UsageMeter({
     );
     if (inline) {
         return (
-            <div className='flex min-w-0 items-center gap-2 text-[11px] leading-none' title={`${label}: ${value}`}>
+            <div className='flex min-w-0 items-center gap-2 text-xs leading-none' title={`${label}: ${value}`}>
                 <span className='text-muted-foreground w-8 shrink-0 font-medium'>{label}</span>
                 <div className='bg-muted h-1 min-w-10 flex-1 overflow-hidden rounded-full'>{bar}</div>
                 <span className='w-32 shrink-0 truncate text-right font-medium tabular-nums'>{value}</span>
@@ -58,7 +58,7 @@ export function UsageMeter({
     }
     return (
         <div className='min-w-0'>
-            <div className='flex flex-col gap-0.5 text-[11px] leading-none sm:flex-row sm:items-baseline sm:justify-between sm:gap-1'>
+            <div className='flex flex-col gap-0.5 text-xs leading-none sm:flex-row sm:items-baseline sm:justify-between sm:gap-1'>
                 <span className='text-muted-foreground font-medium'>{label}</span>
                 <span className='truncate font-medium tabular-nums'>{value}</span>
             </div>

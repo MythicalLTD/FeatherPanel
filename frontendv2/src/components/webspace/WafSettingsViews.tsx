@@ -246,7 +246,7 @@ export function ListEditor({
                     placeholder={placeholder}
                     maxLength={200}
                     className={cn(
-                        'bg-secondary/40 focus:border-primary min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none',
+                        'fp-surface-inset focus:border-primary min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none',
                         mono && 'font-mono',
                         error ? 'border-red-500/60' : 'border-border/50',
                     )}
@@ -362,7 +362,7 @@ export function NumberField({
                 onKeyDown={(e) => {
                     if (e.key === 'Enter') commit();
                 }}
-                className='bg-secondary/40 border-border/50 focus:border-primary w-full rounded-lg border px-3 py-2 outline-none'
+                className='fp-surface-inset focus:border-primary w-full rounded-lg border px-3 py-2 outline-none'
             />
         </label>
     );
@@ -373,7 +373,7 @@ export function BlockOnlyNote({ mode }: { mode: WafMode }) {
     const { t } = useTranslation();
     if (mode === 'block') return null;
     return (
-        <p className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-300'>
+        <p className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
             {t('webSpaces.wafDashboard.blockOnlyNote')}
         </p>
     );
@@ -500,7 +500,7 @@ export function ModeView({
                             type='button'
                             onClick={() => void setMode(m.id)}
                             className={cn(
-                                'rounded-xl border p-5 text-left transition duration-300',
+                                'rounded-lg border p-5 text-left transition duration-300',
                                 active
                                     ? 'border-primary/70 bg-primary/[0.06]'
                                     : 'border-border/50 bg-card/50 hover:border-primary/40',

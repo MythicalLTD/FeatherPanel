@@ -145,9 +145,9 @@ export default function ServerTrashPage({ params }: { params: Promise<{ uuidShor
         return (
             <div className='relative flex flex-col gap-6 pb-12'>
                 <ServerPageHeader title={t('files.trash.title')} description={t('files.trash.disabled')} />
-                <Button asChild variant='outline'>
+                <Button asChild variant='outline' className='gap-2 self-start'>
                     <Link href={`/server/${uuidShort}/files`}>
-                        <ArrowLeft className='mr-2 h-4 w-4' />
+                        <ArrowLeft className='h-4 w-4' />
                         {t('files.trash.back_to_files')}
                     </Link>
                 </Button>

@@ -81,7 +81,7 @@ export default function SubuserInvitePage() {
                         </p>
                         <div className='flex flex-wrap gap-1'>
                             {preview.permissions.map((p) => (
-                                <span key={p} className='bg-secondary/40 rounded-md px-2 py-0.5 font-mono text-[11px]'>
+                                <span key={p} className='bg-secondary/40 rounded-md px-2 py-0.5 font-mono text-xs'>
                                     {p}
                                 </span>
                             ))}

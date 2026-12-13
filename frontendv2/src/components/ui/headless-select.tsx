@@ -87,7 +87,7 @@ export function HeadlessSelect({
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder={searchPlaceholder}
                             aria-label={searchPlaceholder}
-                            className='bg-muted/20 border-border/70 placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:outline-primary h-10 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1'
+                            className='fp-surface-inset placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:outline-primary h-10 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1'
                         />
                     </div>
                 )}

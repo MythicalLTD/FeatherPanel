@@ -167,7 +167,7 @@ const ScannerTab = () => {
                     icon={ShieldCheck}
                 >
                     <div className='space-y-5'>
-                        <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+                        <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'>
                             {modes.map((mode) => (
                                 <button
                                     key={mode.id}
@@ -200,7 +200,7 @@ const ScannerTab = () => {
                                 <Label className='text-sm'>{t('admin.featherzerotrust.scanner.directory')}</Label>
                                 <Input
                                     variant='surface'
-                                    className='h-11'
+
                                     value={scanForm.directory}
                                     onChange={(e) => setScanForm({ ...scanForm, directory: e.target.value })}
                                 />
@@ -209,7 +209,7 @@ const ScannerTab = () => {
                                 <Label className='text-sm'>{t('admin.featherzerotrust.scanner.maxDepth')}</Label>
                                 <Input
                                     variant='surface'
-                                    className='h-11'
+
                                     type='number'
                                     value={scanForm.max_depth}
                                     onChange={(e) =>
@@ -220,7 +220,7 @@ const ScannerTab = () => {
                         </div>
 
                         <Button
-                            className='h-11 w-full'
+                            className='w-full'
                             disabled={scanning || selectedServers.length === 0}
                             onClick={() => void handlePerformScan()}
                         >
@@ -248,7 +248,7 @@ const ScannerTab = () => {
                     <div className='space-y-3'>
                         <Button
                             variant='outline'
-                            className='h-11 w-full'
+                            className='w-full'
                             onClick={() => {
                                 setServerModalOpen(true);
                                 void fetchServers();
@@ -271,7 +271,7 @@ const ScannerTab = () => {
                                     >
                                         <div className='min-w-0'>
                                             <div className='truncate text-sm font-medium'>{s.name}</div>
-                                            <div className='text-muted-foreground truncate font-mono text-[10px]'>
+                                            <div className='text-muted-foreground truncate font-mono text-xs'>
                                                 {s.uuidShort}
                                             </div>
                                         </div>
@@ -353,10 +353,10 @@ const ScannerTab = () => {
                                                         <div className='text-sm font-medium'>
                                                             {detection.file_name || t('common.unknown')}
                                                         </div>
-                                                        <div className='text-muted-foreground truncate font-mono text-[10px]'>
+                                                        <div className='text-muted-foreground truncate font-mono text-xs'>
                                                             {detection.file_path || 'N/A'}
                                                         </div>
-                                                        <Badge variant='destructive' className='mt-2 text-[10px]'>
+                                                        <Badge variant='destructive' className='mt-2 text-xs'>
                                                             {detection.detection_type || 'Malicious Pattern'}
                                                         </Badge>
                                                     </div>
@@ -370,7 +370,7 @@ const ScannerTab = () => {
                     )}
 
                     {batchResults.length > 0 && (
-                        <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
+                        <div className='grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3'>
                             {batchResults.map((r) => (
                                 <ResourceCard
                                     key={r.server_uuid}
@@ -391,7 +391,7 @@ const ScannerTab = () => {
                                         ) : (
                                             <div className='flex items-center gap-6'>
                                                 <div className='flex flex-col'>
-                                                    <span className='text-muted-foreground text-[10px] uppercase'>
+                                                    <span className='text-muted-foreground text-xs'>
                                                         {t('ui.admin.featherzerotrust.tabs.scannerTab.files')}
                                                     </span>
                                                     <span className='text-xs font-medium'>
@@ -399,7 +399,7 @@ const ScannerTab = () => {
                                                     </span>
                                                 </div>
                                                 <div className='flex flex-col'>
-                                                    <span className='text-muted-foreground text-[10px] uppercase'>
+                                                    <span className='text-muted-foreground text-xs'>
                                                         {t('ui.admin.featherzerotrust.tabs.scannerTab.detections')}
                                                     </span>
                                                     <span

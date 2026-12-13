@@ -400,12 +400,12 @@ export function NetworksTab() {
                             n.team_name
                                 ? {
                                       label: t('admin.privateNetworks.teamBadge', { name: n.team_name }),
-                                      className: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
+                                      className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                   }
                                 : n.owner_username
                                   ? {
                                         label: t('admin.privateNetworks.userBadge', { name: n.owner_username }),
-                                        className: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
+                                        className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                     }
                                   : {
                                         label: t('admin.privateNetworks.sharedBadge'),
@@ -415,7 +415,8 @@ export function NetworksTab() {
                         if (n.user_joinable) {
                             badges.push({
                                 label: t('admin.privateNetworks.joinableBadge'),
-                                className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+                                className:
+                                    'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                             });
                         }
                         if ((n.spell_configuration_ids ?? []).length > 0) {

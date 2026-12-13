@@ -43,8 +43,8 @@ export default function DashboardPreferencesPage() {
         <Suspense
             fallback={
                 <div className='w-full space-y-6 pb-10'>
-                    <div className='bg-muted/30 h-24 animate-pulse rounded-xl' />
-                    <div className='bg-muted/30 h-96 animate-pulse rounded-xl' />
+                    <div className='bg-muted/30 h-24 animate-pulse rounded-lg' />
+                    <div className='bg-muted/30 h-96 animate-pulse rounded-lg' />
                 </div>
             }
         >

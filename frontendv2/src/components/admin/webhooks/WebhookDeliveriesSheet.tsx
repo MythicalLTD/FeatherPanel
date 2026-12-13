@@ -52,9 +52,9 @@ export interface WebhookDelivery {
 }
 
 export const DELIVERY_TONE: Record<string, string> = {
-    delivered: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    pending: 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    failed: 'border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400',
+    delivered: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
+    pending: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
+    failed: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
 };
 
 export function eventLabel(event: string, t: (key: string) => string): string {
@@ -172,7 +172,7 @@ export function WebhookDeliveriesSheet({
                                 setStatus(e.target.value);
                                 setPage(1);
                             }}
-                            className='rounded-xl'
+                            className='rounded-lg'
                             aria-label={t('admin.webhooks.deliveries.status')}
                         >
                             <option value=''>{t('admin.webhooks.deliveries.allStatuses')}</option>
@@ -204,7 +204,7 @@ export function WebhookDeliveriesSheet({
                                 const open = expanded === row.id;
                                 const detail = details[row.id];
                                 return (
-                                    <li key={row.id} className='border-border/60 rounded-xl border'>
+                                    <li key={row.id} className='border-border/60 rounded-lg border'>
                                         <button
                                             type='button'
                                             onClick={() => void toggle(row)}

@@ -151,7 +151,7 @@ export function ServerCrashCard({
         >
             <div className='space-y-4'>
                 {info.last_crash.lines.length > 0 ? (
-                    <pre className='bg-muted/50 border-border/50 max-h-72 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
+                    <pre className='fp-surface-inset max-h-72 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
                         {info.last_crash.lines.join('\n')}
                     </pre>
                 ) : (

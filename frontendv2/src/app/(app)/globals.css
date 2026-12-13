@@ -25,24 +25,26 @@
 [data-fp-theme='light'],
 [data-fos-theme='light'] {
     /* Off-white page, white cards: surfaces separate by a hairline, not by shadow or blur. */
-    --background: 0 0% 98%;
-    --foreground: 0 0% 9%;
+    /* Every grey carries the same faint cool hue (240) as the dark theme, so neutrals, borders and
+       shadows read as one family instead of pure grey next to blue-grey. */
+    --background: 240 5% 98%;
+    --foreground: 240 6% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
+    --card-foreground: 240 6% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
+    --popover-foreground: 240 6% 10%;
     /* Default to Purple */
     --primary: 262 83% 58%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 40%; /* 5.7:1 on white, 5.2:1 on muted */
-    --accent: 0 0% 95%;
-    --accent-foreground: 0 0% 9%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 40%; /* 5.8:1 on white, 5.3:1 on muted */
+    --accent: 240 5% 95%;
+    --accent-foreground: 240 6% 10%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 90%;
+    --border: 240 6% 90%;
     /* Surfaces are flat by default: opaque card, hairline edge, no blur. The glass variables are
        switched on by html[data-fp-glass] when the user picks an image or animated background. */
     --fp-surface-alpha: 1;
@@ -50,13 +52,16 @@
     --fp-surface-tint: var(--card);
     --fp-surface-border: hsl(var(--border));
     --fp-surface-saturate: 1;
-    --fp-surface-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03);
+    --fp-surface-shadow: 0 1px 2px 0 hsl(var(--fp-shadow) / 0.04);
     --fp-surface-backdrop: none;
     --fp-chrome-alpha: 1;
     --fp-chrome-backdrop: none;
-    --input: 0 0% 88%;
+    --input: 240 6% 88%;
     --ring: var(--primary);
     --radius: 0.5rem;
+    /* Every shadow in the panel uses this one hue (a cool near-black), so elevation reads as one
+       light source instead of a mix of grey, black and foreground-tinted shadows. */
+    --fp-shadow: 240 14% 8%;
     /* Default UI font (can be overridden via theme). --font-inter comes from next/font/local. */
     --app-font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
@@ -85,29 +90,39 @@
     --radius-xl: 0.625rem;
     --radius-2xl: 0.75rem;
     --radius-3xl: 1rem;
+    /* Tailwind's shadow scale on the panel's single shadow hue (coloured shadow-* utilities still
+       override the colour, which is how buttons get a shadow tinted with their own fill). */
+    --shadow-2xs: 0 1px hsl(var(--fp-shadow) / 0.05);
+    --shadow-xs: 0 1px 2px 0 hsl(var(--fp-shadow) / 0.06);
+    --shadow-sm: 0 1px 3px 0 hsl(var(--fp-shadow) / 0.08), 0 1px 2px -1px hsl(var(--fp-shadow) / 0.08);
+    --shadow-md: 0 4px 6px -1px hsl(var(--fp-shadow) / 0.1), 0 2px 4px -2px hsl(var(--fp-shadow) / 0.1);
+    --shadow-lg: 0 10px 15px -3px hsl(var(--fp-shadow) / 0.12), 0 4px 6px -4px hsl(var(--fp-shadow) / 0.1);
+    --shadow-xl: 0 20px 25px -5px hsl(var(--fp-shadow) / 0.14), 0 8px 10px -6px hsl(var(--fp-shadow) / 0.1);
+    --shadow-2xl: 0 25px 50px -12px hsl(var(--fp-shadow) / 0.3);
     /* Tie Tailwind's font-sans to the app font variable. */
     --font-sans: var(--app-font-family);
-    /* System mono stack (Geist mono was never loaded via next/font). */
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    /* "FP Mono" = JetBrains Mono with the slashed zero baked in (see @font-face below). */
+    --font-mono:
+        'FP Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 }
 
 .dark,
 [data-fp-theme='dark'] {
     /* Neutral near-black with a faint cool cast; cards sit one step above the page. */
     --background: 240 6% 4%;
-    --foreground: 0 0% 96%;
+    --foreground: 240 5% 96%;
     --card: 240 5% 6.5%;
-    --card-foreground: 0 0% 96%;
+    --card-foreground: 240 5% 96%;
     --popover: 240 5% 8%;
-    --popover-foreground: 0 0% 96%;
+    --popover-foreground: 240 5% 96%;
     --primary: 262 83% 58%;
     --primary-foreground: 0 0% 98%;
     --secondary: 240 4% 12%;
-    --secondary-foreground: 0 0% 93%;
+    --secondary-foreground: 240 5% 93%;
     --muted: 240 4% 12%;
     --muted-foreground: 240 5% 64%;
     --accent: 240 4% 12%;
-    --accent-foreground: 0 0% 93%;
+    --accent-foreground: 240 5% 93%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
     /* Visible but quiet: cards and inputs need an edge against --card (9%) to read as surfaces. */
@@ -127,6 +142,7 @@
     --fp-inset-border: hsl(0 0% 100% / 0.06);
     --input: 240 4% 16%;
     --ring: var(--primary);
+    --fp-shadow: 240 30% 1%;
 }
 
 /* Glass: only when the page background is an image, animation or gradient (BackgroundWrapper sets
@@ -138,7 +154,7 @@ html[data-fp-glass] {
     --fp-surface-tint: var(--card);
     --fp-surface-border: hsl(var(--border) / 0.8);
     --fp-surface-saturate: 1.35;
-    --fp-surface-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06), 0 8px 24px -12px rgb(0 0 0 / 0.25);
+    --fp-surface-shadow: 0 1px 2px 0 hsl(var(--fp-shadow) / 0.06), 0 8px 24px -12px hsl(var(--fp-shadow) / 0.25);
     --fp-surface-backdrop: blur(14px) saturate(var(--fp-surface-saturate));
     --fp-chrome-alpha: 0.62;
     --fp-solid-alpha: 0.92;
@@ -676,13 +692,13 @@ html[data-fp-plugin-fullbleed='1'] body [data-fp-plugin-main-inner] {
 .auth-shell[data-auth-preset='contrast'] .fp-surface {
     background-color: hsl(var(--card) / 0.94);
     border-color: hsl(var(--foreground) / 0.16);
-    box-shadow: 0 18px 50px -28px hsl(var(--foreground) / 0.55);
+    box-shadow: 0 18px 50px -28px hsl(var(--fp-shadow) / 0.55);
 }
 
 /* Toasts: opaque, hairline edge and one soft shadow so they lift off the page without glow. */
 [data-sonner-toast].fp-toast {
     border-radius: 10px;
-    box-shadow: 0 12px 32px -16px rgb(0 0 0 / 0.45);
+    box-shadow: 0 12px 32px -16px hsl(var(--fp-shadow) / 0.45);
     /* Same surface as menus in both modes; only the icon carries the status colour. */
     background: hsl(var(--popover)) !important;
     color: hsl(var(--popover-foreground)) !important;
@@ -826,12 +842,42 @@ html[data-fp-plugin-fullbleed='1'] body [data-fp-plugin-main-inner] {
 
 .fp-mac-dock-track::before {
     left: 0;
-    background: linear-gradient(to right, hsl(var(--card) / 0.95), transparent);
+    background: linear-gradient(
+        to right,
+        hsl(var(--card) / 0.95) 0%,
+        hsl(var(--card) / 0.934) 8.3%,
+        hsl(var(--card) / 0.886) 16.7%,
+        hsl(var(--card) / 0.811) 25%,
+        hsl(var(--card) / 0.712) 33.3%,
+        hsl(var(--card) / 0.598) 41.7%,
+        hsl(var(--card) / 0.475) 50%,
+        hsl(var(--card) / 0.352) 58.3%,
+        hsl(var(--card) / 0.237) 66.7%,
+        hsl(var(--card) / 0.139) 75%,
+        hsl(var(--card) / 0.064) 83.3%,
+        hsl(var(--card) / 0.016) 91.7%,
+        hsl(var(--card) / 0) 100%
+    );
 }
 
 .fp-mac-dock-track::after {
     right: 0;
-    background: linear-gradient(to left, hsl(var(--card) / 0.95), transparent);
+    background: linear-gradient(
+        to left,
+        hsl(var(--card) / 0.95) 0%,
+        hsl(var(--card) / 0.934) 8.3%,
+        hsl(var(--card) / 0.886) 16.7%,
+        hsl(var(--card) / 0.811) 25%,
+        hsl(var(--card) / 0.712) 33.3%,
+        hsl(var(--card) / 0.598) 41.7%,
+        hsl(var(--card) / 0.475) 50%,
+        hsl(var(--card) / 0.352) 58.3%,
+        hsl(var(--card) / 0.237) 66.7%,
+        hsl(var(--card) / 0.139) 75%,
+        hsl(var(--card) / 0.064) 83.3%,
+        hsl(var(--card) / 0.016) 91.7%,
+        hsl(var(--card) / 0) 100%
+    );
 }
 
 .fp-mac-dock-tooltip {
@@ -843,7 +889,7 @@ html[data-fp-plugin-fullbleed='1'] body [data-fp-plugin-main-inner] {
     background: hsl(var(--popover));
     border: 1px solid hsl(var(--border));
     border-radius: 0.5rem;
-    box-shadow: 0 8px 24px -12px hsl(0 0% 0% / 0.45);
+    box-shadow: 0 8px 24px -12px hsl(var(--fp-shadow) / 0.45);
     white-space: nowrap;
     max-width: min(18rem, 90vw);
     overflow: hidden;
@@ -920,7 +966,7 @@ html[data-fp-plugin-fullbleed='1'] body [data-fp-plugin-main-inner] {
     background: hsl(var(--popover));
     border: 1px solid hsl(var(--border));
     border-radius: 0.5rem;
-    box-shadow: 0 8px 24px -12px hsl(0 0% 0% / 0.45);
+    box-shadow: 0 8px 24px -12px hsl(var(--fp-shadow) / 0.45);
     white-space: nowrap;
     max-width: min(18rem, 90vw);
     overflow: hidden;
@@ -967,8 +1013,38 @@ html[data-ui-scale='xl'] {
 /* Horizontally scrollable strips (tabs, chips): fade the edges so it is obvious there is more. */
 .fp-scroll-fade-x {
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent 100%);
-    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent 100%);
+    -webkit-mask-image: linear-gradient(
+        to right,
+        rgb(0 0 0 / 1) calc(100% - 2rem),
+        rgb(0 0 0 / 0.983) calc(100% - 1.833rem),
+        rgb(0 0 0 / 0.933) calc(100% - 1.667rem),
+        rgb(0 0 0 / 0.854) calc(100% - 1.5rem),
+        rgb(0 0 0 / 0.75) calc(100% - 1.333rem),
+        rgb(0 0 0 / 0.629) calc(100% - 1.167rem),
+        rgb(0 0 0 / 0.5) calc(100% - 1rem),
+        rgb(0 0 0 / 0.371) calc(100% - 0.833rem),
+        rgb(0 0 0 / 0.25) calc(100% - 0.667rem),
+        rgb(0 0 0 / 0.146) calc(100% - 0.5rem),
+        rgb(0 0 0 / 0.067) calc(100% - 0.333rem),
+        rgb(0 0 0 / 0.017) calc(100% - 0.167rem),
+        rgb(0 0 0 / 0) 100%
+    );
+    mask-image: linear-gradient(
+        to right,
+        rgb(0 0 0 / 1) calc(100% - 2rem),
+        rgb(0 0 0 / 0.983) calc(100% - 1.833rem),
+        rgb(0 0 0 / 0.933) calc(100% - 1.667rem),
+        rgb(0 0 0 / 0.854) calc(100% - 1.5rem),
+        rgb(0 0 0 / 0.75) calc(100% - 1.333rem),
+        rgb(0 0 0 / 0.629) calc(100% - 1.167rem),
+        rgb(0 0 0 / 0.5) calc(100% - 1rem),
+        rgb(0 0 0 / 0.371) calc(100% - 0.833rem),
+        rgb(0 0 0 / 0.25) calc(100% - 0.667rem),
+        rgb(0 0 0 / 0.146) calc(100% - 0.5rem),
+        rgb(0 0 0 / 0.067) calc(100% - 0.333rem),
+        rgb(0 0 0 / 0.017) calc(100% - 0.167rem),
+        rgb(0 0 0 / 0) 100%
+    );
 }
 
 .fp-scroll-fade-x::-webkit-scrollbar {
@@ -1126,9 +1202,9 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
     --fp-radius-md: 0.75rem;
     --fp-radius-lg: 1rem;
     --fp-radius-xl: 1.5rem;
-    --fp-shadow-1: 0 1px 2px hsl(var(--foreground) / 0.06), 0 1px 1px hsl(var(--foreground) / 0.04);
-    --fp-shadow-2: 0 8px 24px -12px hsl(var(--foreground) / 0.28);
-    --fp-shadow-3: 0 16px 40px -12px rgb(0 0 0 / 0.55);
+    --fp-shadow-1: 0 1px 2px hsl(var(--fp-shadow) / 0.06), 0 1px 1px hsl(var(--fp-shadow) / 0.04);
+    --fp-shadow-2: 0 8px 24px -12px hsl(var(--fp-shadow) / 0.28);
+    --fp-shadow-3: 0 16px 40px -12px hsl(var(--fp-shadow) / 0.5);
     --fp-text-xs: 0.75rem;
     --fp-text-sm: 0.875rem;
     --fp-text-base: 1rem;
@@ -1211,7 +1287,24 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
     .bg-muted\/70.animate-pulse,
     .bg-muted\/60.animate-pulse,
     .bg-muted\/50.animate-pulse {
-        background-image: linear-gradient(100deg, transparent 20%, hsl(var(--foreground) / 0.06) 50%, transparent 80%);
+        background-image: linear-gradient(
+            100deg,
+            transparent 20%,
+            hsl(var(--foreground) / 0) 20%,
+            hsl(var(--foreground) / 0.004) 25%,
+            hsl(var(--foreground) / 0.015) 30%,
+            hsl(var(--foreground) / 0.03) 35%,
+            hsl(var(--foreground) / 0.045) 40%,
+            hsl(var(--foreground) / 0.056) 45%,
+            hsl(var(--foreground) / 0.06) 50%,
+            hsl(var(--foreground) / 0.056) 55%,
+            hsl(var(--foreground) / 0.045) 60%,
+            hsl(var(--foreground) / 0.03) 65%,
+            hsl(var(--foreground) / 0.015) 70%,
+            hsl(var(--foreground) / 0.004) 75%,
+            hsl(var(--foreground) / 0) 80%,
+            transparent 80%
+        );
         background-size: 60% 100%;
         background-repeat: no-repeat;
         animation: fp-shimmer 1.6s ease-in-out infinite;
@@ -1332,4 +1425,242 @@ html[data-fp-glass] .fp-auth-card {
         var(--fp-surface-shadow);
     -webkit-backdrop-filter: var(--fp-surface-backdrop);
     backdrop-filter: var(--fp-surface-backdrop);
+}
+
+/* ---- Design round 4: global rules ---- */
+
+/* Code font: JetBrains Mono with the slashed zero baked into the default glyph, so it also shows
+   in canvas renderers (xterm) that ignore OpenType features. */
+@font-face {
+    font-family: 'FP Mono';
+    src: url('../../fonts/JetBrainsMono-Slashed.woff2') format('woff2');
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: swap;
+}
+/* System fallbacks that have the feature get the slashed zero too. */
+:where(code, kbd, samp, pre, .font-mono) {
+    font-feature-settings: 'zero' 1;
+}
+
+/* One focus ring for every control. Unlayered, so a stray outline-none utility cannot remove it;
+   a component's own ring shadow is dropped so the ring is never doubled. */
+:is(
+    a[href],
+    button,
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='checkbox'],
+    [role='radio'],
+    [tabindex='0']
+):focus-visible {
+    outline: 2px solid hsl(var(--ring)) !important;
+    outline-offset: 2px !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+/* Text fields keep their own ring, but strong enough to see. */
+:is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus-visible {
+    --tw-ring-color: hsl(var(--ring) / 0.35);
+}
+.xterm-helper-textarea:focus-visible,
+.cm-content:focus-visible {
+    outline: none !important;
+}
+
+/* Overlays share one scrim and one timing, so dialogs, sheets and menus fade the same way. */
+.fp-scrim {
+    background-color: hsl(var(--fp-shadow) / 0.6);
+}
+html.dark .fp-scrim {
+    background-color: hsl(var(--fp-shadow) / 0.7);
+}
+
+/* Hanging quote marks: the opening quote sits in the margin so the text edge stays straight. */
+@supports (hanging-punctuation: first) {
+    html {
+        hanging-punctuation: first allow-end last;
+    }
+}
+@supports not (hanging-punctuation: first) {
+    .prose :where(blockquote) > p:first-of-type,
+    .fp-hang-quote {
+        text-indent: -0.42em;
+    }
+}
+
+/* Fullscreen consoles: the native fullscreen element and the iPhone fallback get the same frame. */
+.fp-pseudo-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9000 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    border-radius: 0 !important;
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+        max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+    background: hsl(var(--background));
+}
+html.fp-has-pseudo-fullscreen,
+html.fp-has-pseudo-fullscreen body {
+    overflow: hidden;
+}
+/* Ancestors with their own z-index (the shell's content column) would trap the frame below the top
+   bar; while it is pinned they stop forming a stacking context. */
+html.fp-has-pseudo-fullscreen :has(.fp-pseudo-fullscreen) {
+    z-index: auto !important;
+}
+/* The shell's sticky top bar and the phone action/nav bars stay out of the way while pinned. */
+html.fp-has-pseudo-fullscreen :is([data-fp-dashboard-shell] header.sticky, .fp-mobile-actionbar, .fp-bottom-nav) {
+    visibility: hidden;
+}
+/* Menus and dialogs opened from inside the pinned console render in portals: keep them above it. */
+html.fp-has-pseudo-fullscreen #headlessui-portal-root {
+    position: relative;
+    z-index: 9001;
+}
+html.fp-has-pseudo-fullscreen [data-radix-popper-content-wrapper] {
+    z-index: 9001 !important;
+}
+:fullscreen.fp-fullscreen-frame {
+    padding: 0.5rem;
+    background: hsl(var(--background));
+}
+.fp-fullscreen-frame:is(:fullscreen, .fp-pseudo-fullscreen) .fp-fullscreen-fill {
+    flex: 1 1 0%;
+    min-height: 0;
+    height: auto !important;
+}
+.fp-fullscreen-frame:is(:fullscreen, .fp-pseudo-fullscreen) [data-fullscreen-grow] {
+    height: 100% !important;
+}
+
+/* Eased fades over images (banners, previews): a 16-stop ease curve instead of a two-stop linear
+   ramp, which shows a visible edge where the gradient stops. Colour and strength are variables:
+   --fp-fade (an HSL triple, default the card), --fp-fade-from / --fp-fade-to (alpha at each end). */
+:root {
+    --fp-fade: var(--card);
+}
+.fp-fade-t {
+    background-image: linear-gradient(
+        to top,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 1)) 0%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.987)) 8.1%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.951)) 15.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.896)) 22.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.825)) 29%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.741)) 35.3%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.648)) 41.2%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.55)) 47.1%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.45)) 52.9%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.352)) 58.8%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.259)) 64.7%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.175)) 71%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.104)) 77.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.049)) 84.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.013)) 91.9%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0)) 100%
+    );
+}
+.fp-fade-r {
+    background-image: linear-gradient(
+        to right,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 1)) 0%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.987)) 8.1%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.951)) 15.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.896)) 22.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.825)) 29%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.741)) 35.3%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.648)) 41.2%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.55)) 47.1%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.45)) 52.9%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.352)) 58.8%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.259)) 64.7%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.175)) 71%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.104)) 77.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.049)) 84.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.013)) 91.9%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0)) 100%
+    );
+}
+.fp-fade-b {
+    background-image: linear-gradient(
+        to bottom,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 1)) 0%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.987)) 8.1%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.951)) 15.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.896)) 22.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.825)) 29%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.741)) 35.3%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.648)) 41.2%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.55)) 47.1%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.45)) 52.9%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.352)) 58.8%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.259)) 64.7%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.175)) 71%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.104)) 77.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.049)) 84.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.013)) 91.9%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0)) 100%
+    );
+}
+.fp-fade-l {
+    background-image: linear-gradient(
+        to left,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 1)) 0%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.987)) 8.1%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.951)) 15.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.896)) 22.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.825)) 29%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.741)) 35.3%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.648)) 41.2%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.55)) 47.1%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.45)) 52.9%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.352)) 58.8%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.259)) 64.7%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.175)) 71%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.104)) 77.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.049)) 84.5%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0.013)) 91.9%,
+        hsl(var(--fp-fade) / calc(var(--fp-fade-to, 0) + (var(--fp-fade-from, 1) - var(--fp-fade-to, 0)) * 0)) 100%
+    );
+}
+
+/* Native <select>/<input> elements that don't go through the field primitives get the same look. */
+@utility fp-field {
+    height: 2.25rem;
+    border-radius: calc(var(--radius) - 2px);
+    border: 1px solid var(--fp-surface-border);
+    background-color: hsl(var(--fp-surface-tint));
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: hsl(var(--foreground));
+    transition: border-color 150ms ease;
+    &:hover {
+        border-color: hsl(var(--foreground) / 0.2);
+    }
+    &:focus-visible {
+        border-color: hsl(var(--primary) / 0.6);
+    }
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+}
+
+/* Table headers read the same everywhere, whether a page uses the Table primitive or a raw <table>. */
+@layer base {
+    th {
+        font-size: 0.75rem;
+        line-height: 1rem;
+        font-weight: 500;
+        color: hsl(var(--muted-foreground));
+        text-align: start;
+    }
+    td {
+        font-variant-numeric: tabular-nums;
+    }
 }

@@ -395,19 +395,19 @@ export default function PterodactylImporterPage() {
                         ) : prerequisites ? (
                             <div className='space-y-4'>
                                 <div
-                                    className={`flex items-center gap-4 rounded-xl border p-4 ${
+                                    className={`flex items-center gap-4 rounded-lg border p-4 ${
                                         prerequisitesPassed
-                                            ? 'border-green-500/20 bg-green-500/5'
+                                            ? 'border-emerald-500/20 bg-emerald-500/5'
                                             : 'border-destructive/20 bg-destructive/5'
                                     }`}
                                 >
                                     <div
                                         className={`rounded-full p-2 ${
-                                            prerequisitesPassed ? 'bg-green-500/10' : 'bg-destructive/10'
+                                            prerequisitesPassed ? 'bg-emerald-500/10' : 'bg-destructive/10'
                                         }`}
                                     >
                                         {prerequisitesPassed ? (
-                                            <CheckCircle className='h-6 w-6 text-green-500' />
+                                            <CheckCircle className='h-6 w-6 text-emerald-500' />
                                         ) : (
                                             <XCircle className='text-destructive h-6 w-6' />
                                         )}
@@ -415,7 +415,7 @@ export default function PterodactylImporterPage() {
                                     <div>
                                         <h3
                                             className={`font-semibold ${
-                                                prerequisitesPassed ? 'text-green-500' : 'text-destructive'
+                                                prerequisitesPassed ? 'text-emerald-500' : 'text-destructive'
                                             }`}
                                         >
                                             {prerequisitesPassed
@@ -483,7 +483,7 @@ export default function PterodactylImporterPage() {
                                     ].map((item) => (
                                         <div
                                             key={item.key}
-                                            className='bg-card/50 hover:bg-card/80 flex items-center justify-between rounded-lg border border-[var(--fp-surface-border)] box-decoration-clone p-3 transition-all'
+                                            className='fp-surface-inset hover:bg-card/80 flex items-center justify-between rounded-lg border border-[var(--fp-surface-border)] box-decoration-clone p-3 transition-all'
                                         >
                                             <span className='text-sm font-medium'>
                                                 {t(`admin.pterodactyl_importer.prerequisites.items.${item.key}`)}
@@ -493,7 +493,7 @@ export default function PterodactylImporterPage() {
                                                     {item.count}
                                                 </span>
                                                 {item.passed ? (
-                                                    <CheckCircle className='h-4 w-4 text-green-500' />
+                                                    <CheckCircle className='h-4 w-4 text-emerald-500' />
                                                 ) : (
                                                     <XCircle className='text-destructive h-4 w-4' />
                                                 )}
@@ -501,7 +501,7 @@ export default function PterodactylImporterPage() {
                                         </div>
                                     ))}
 
-                                    <div className='bg-card/50 hover:bg-card/80 flex items-center justify-between rounded-lg border border-[var(--fp-surface-border)] box-decoration-clone p-3 transition-all sm:col-span-2'>
+                                    <div className='fp-surface-inset hover:bg-card/80 flex items-center justify-between rounded-lg border border-[var(--fp-surface-border)] box-decoration-clone p-3 transition-all sm:col-span-2'>
                                         <span className='text-sm font-medium'>
                                             {t('admin.pterodactyl_importer.prerequisites.items.panel_status')}
                                         </span>
@@ -509,7 +509,7 @@ export default function PterodactylImporterPage() {
                                             <span
                                                 className={`rounded px-2 py-0.5 text-xs font-medium ${
                                                     prerequisites.panel_clean
-                                                        ? 'bg-green-500/10 text-green-500'
+                                                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                         : 'bg-destructive/10 text-destructive'
                                                 }`}
                                             >
@@ -542,7 +542,7 @@ export default function PterodactylImporterPage() {
                                 title={t('admin.pterodactyl_importer.cli.step1.title')}
                                 description={t('admin.pterodactyl_importer.cli.step1.description')}
                             >
-                                <div className='border-primary/20 bg-primary/5 rounded-xl border p-4 backdrop-blur-sm'>
+                                <div className='border-primary/20 bg-primary/5 rounded-lg border p-4'>
                                     <code className='text-primary-foreground block font-mono text-sm whitespace-pre-wrap'>
                                         curl -sSL https://get.featherpanel.com/stable.sh | bash
                                     </code>
@@ -555,7 +555,7 @@ export default function PterodactylImporterPage() {
                             >
                                 <div className='flex flex-col gap-4 sm:flex-row'>
                                     <div className='flex-1 space-y-2'>
-                                        <Label className='text-muted-foreground text-xs font-medium uppercase'>
+                                        <Label className='text-muted-foreground text-xs font-medium'>
                                             {t('admin.pterodactyl_importer.cli.step2.select_label')}
                                         </Label>
                                         <Select
@@ -592,7 +592,7 @@ export default function PterodactylImporterPage() {
                             </PageCard>
 
                             {selectedApiKey && (
-                                <div className=''>
+                                <div>
                                     <PageCard
                                         title={t('admin.pterodactyl_importer.cli.step3.title')}
                                         description={t('admin.pterodactyl_importer.cli.step3.description')}
@@ -600,20 +600,20 @@ export default function PterodactylImporterPage() {
                                     >
                                         <div className='space-y-6'>
                                             <div className='fp-surface-inset rounded-lg border p-4'>
-                                                <code className='font-mono text-sm text-green-400'>
+                                                <code className='font-mono text-sm text-emerald-400'>
                                                     feathercli config setup
                                                 </code>
                                             </div>
 
                                             <div className='grid gap-4 sm:grid-cols-2'>
                                                 <div className='fp-surface-inset space-y-1 rounded-lg border p-3'>
-                                                    <span className='text-muted-foreground text-xs font-medium uppercase'>
+                                                    <span className='text-muted-foreground text-xs font-medium'>
                                                         {t('admin.pterodactyl_importer.cli.step2.panel_url')}
                                                     </span>
                                                     <div className='font-mono text-sm break-all'>{panelUrl}</div>
                                                 </div>
                                                 <div className='fp-surface-inset space-y-1 rounded-lg border p-3'>
-                                                    <span className='text-muted-foreground text-xs font-medium uppercase'>
+                                                    <span className='text-muted-foreground text-xs font-medium'>
                                                         {t('admin.pterodactyl_importer.cli.step2.api_key')}
                                                     </span>
                                                     <div className='cursor-pointer font-mono text-sm break-all blur-[2px] transition-all hover:blur-none'>
@@ -630,7 +630,7 @@ export default function PterodactylImporterPage() {
                                                     {t('admin.pterodactyl_importer.cli.step4.description')}
                                                 </p>
                                                 <div className='fp-surface-inset rounded-lg border p-4'>
-                                                    <code className='font-mono text-sm text-green-400'>
+                                                    <code className='font-mono text-sm text-emerald-400'>
                                                         feathercli migrate
                                                     </code>
                                                 </div>
@@ -654,7 +654,7 @@ export default function PterodactylImporterPage() {
                                 href='https://docs.mythical.systems/docs/featherpanel/migration'
                                 target='_blank'
                                 rel='noopener noreferrer'
-                                className='flex items-center gap-3 rounded-lg border border-transparent p-3 transition-colors hover:border-[var(--fp-surface-border)] hover:bg-white/5'
+                                className='hover:bg-foreground/[0.04] flex items-center gap-3 rounded-lg border border-transparent p-3 transition-colors hover:border-[var(--fp-surface-border)]'
                             >
                                 <div className='bg-primary/10 text-primary rounded-lg p-2'>
                                     <BookOpen className='h-5 w-5' />
@@ -673,7 +673,7 @@ export default function PterodactylImporterPage() {
                                 href='https://discord.mythical.systems'
                                 target='_blank'
                                 rel='noopener noreferrer'
-                                className='flex items-center gap-3 rounded-lg border border-transparent p-3 transition-colors hover:border-[var(--fp-surface-border)] hover:bg-white/5'
+                                className='hover:bg-foreground/[0.04] flex items-center gap-3 rounded-lg border border-transparent p-3 transition-colors hover:border-[var(--fp-surface-border)]'
                             >
                                 <div className='rounded-lg bg-[#5865F2]/10 p-2 text-[#5865F2]'>
                                     <MessageCircle className='h-5 w-5' />
@@ -749,7 +749,7 @@ export default function PterodactylImporterPage() {
                             </div>
                         </div>
                     </div>
-                    <DialogFooter className='flex gap-2'>
+                    <DialogFooter className='gap-2'>
                         <Button
                             variant='outline'
                             disabled={isCreatingApiKey}

@@ -344,7 +344,7 @@ export function BackupCreateDialog({ uuidShort, open, onOpenChange, initialKind,
             {(kind === 'files' || kind === 'full') && (
                 <>
                     {(filesBlocked || limitOnlyForHost) && (
-                        <p className='text-foreground rounded-lg border border-yellow-500/30 bg-yellow-500/[0.04] px-3 py-2 text-sm [&_svg]:text-yellow-500'>
+                        <p className='text-foreground rounded-lg border border-amber-500/30 bg-amber-500/[0.04] px-3 py-2 text-sm [&_svg]:text-amber-500'>
                             {backupsDisabled
                                 ? t('serverBackups.noBackupsNoLimit')
                                 : filesBlocked
@@ -391,7 +391,7 @@ export function BackupCreateDialog({ uuidShort, open, onOpenChange, initialKind,
                                     type='button'
                                     variant='outline'
                                     size='icon'
-                                    className='h-10 w-10 shrink-0'
+                                    className='h-9 w-9 shrink-0'
                                     onClick={addIgnorePattern}
                                     disabled={saving || filesBlocked}
                                     aria-label={t('serverBackups.ignoreFiles')}

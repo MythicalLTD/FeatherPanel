@@ -19,7 +19,7 @@ import { AdminWidgetLoading } from './AdminWidgetLoading';
 
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowRight, BellRing, CheckCircle2, Clock, Database, Download, HardDrive, Server } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, Database, Download, HardDrive, Server } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
 import type { GlobalStats, SelfTestResponse } from '@/hooks/useSystemHealth';
@@ -120,23 +120,22 @@ export function AttentionWidget({
     }
 
     const toneStyles = {
-        danger: { dot: 'bg-red-500', tile: 'bg-red-500/10 text-red-600 dark:text-red-400' },
+        danger: { dot: 'bg-red-500', tile: 'bg-red-500/10 text-red-700 dark:text-red-400' },
         warn: { dot: 'bg-amber-500', tile: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
         info: { dot: 'bg-sky-500', tile: 'bg-sky-500/10 text-sky-700 dark:text-sky-400' },
     };
 
     return (
         <section className='fp-surface min-w-0 rounded-lg border p-4 sm:p-5'>
-            <header className='flex items-center gap-3'>
-                <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
-                    <BellRing className='h-4 w-4' aria-hidden />
-                </span>
-                <div className='min-w-0 flex-1'>
-                    <h2 className='text-sm font-semibold'>{t('admin.attention.title')}</h2>
-                    <p className='text-muted-foreground truncate text-xs'>{t('admin.attention.description')}</p>
+            <header className='flex items-start gap-3 border-b border-[var(--fp-surface-border)] pb-3.5'>
+                <div className='min-w-0 flex-1 space-y-0.5'>
+                    <h2 className='text-sm leading-5 font-semibold'>{t('admin.attention.title')}</h2>
+                    <p className='text-muted-foreground truncate text-[13px] leading-snug'>
+                        {t('admin.attention.description')}
+                    </p>
                 </div>
                 {items.length > 0 && (
-                    <span className='shrink-0 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-600 dark:text-red-400'>
+                    <span className='shrink-0 rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400'>
                         {t('admin.attention.count_badge', { count: String(items.length) })}
                     </span>
                 )}
@@ -157,7 +156,7 @@ export function AttentionWidget({
                     </div>
                 ) : items.length === 0 ? (
                     <div className='fp-surface-inset flex items-center gap-3 rounded-lg border p-3'>
-                        <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'>
+                        <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'>
                             <CheckCircle2 className='h-4.5 w-4.5' aria-hidden />
                         </span>
                         <div className='min-w-0'>

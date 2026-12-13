@@ -140,15 +140,19 @@ export function PanelUpdateDialog({ open, onOpenChange, onStarted }: PanelUpdate
             submitDisabled={!shaValid || (channel === 'dev' && !branch)}
         >
             {statusError ? (
-                <p className='rounded-md border border-amber-500/25 bg-amber-500/[0.06] p-3 text-sm'>{statusError}</p>
+                <p className='flex gap-2 rounded-md border border-amber-500/30 px-3 py-2.5 text-sm'>
+                    <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
+                    {statusError}
+                </p>
             ) : null}
             {legacy ? (
-                <p className='rounded-md border border-amber-500/25 bg-amber-500/[0.06] p-3 text-sm'>
+                <p className='flex gap-2 rounded-md border border-amber-500/30 px-3 py-2.5 text-sm'>
+                    <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                     {t('admin_updates.updater.legacy_notice')}
                 </p>
             ) : null}
             {status?.rollback_pinned ? (
-                <p className='flex gap-2 rounded-md border border-amber-500/25 bg-amber-500/[0.06] p-3 text-sm'>
+                <p className='flex gap-2 rounded-md border border-amber-500/30 px-3 py-2.5 text-sm'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                     {t('admin_updates.updater.rollback_pinned')}
                 </p>
@@ -167,7 +171,7 @@ export function PanelUpdateDialog({ open, onOpenChange, onStarted }: PanelUpdate
                             className={cn(
                                 'rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                                 channel === value
-                                    ? 'border-primary/60 bg-primary/[0.06]'
+                                    ? 'border-primary bg-primary/[0.04] ring-primary/20 ring-2'
                                     : 'hover:border-foreground/20 border-[var(--fp-surface-border)]',
                             )}
                         >
@@ -341,18 +345,18 @@ export function PanelUpdateProgress({ startedJob, startedAt }: PanelUpdateProgre
     const tone = running
         ? { icon: <Loader2 className='h-5 w-5 animate-spin' />, cls: 'fp-icon-tile' }
         : job.state === 'succeeded'
-          ? { icon: <CheckCircle2 className='h-5 w-5' />, cls: 'bg-emerald-500/10 text-emerald-500' }
-          : { icon: <XCircle className='h-5 w-5' />, cls: 'bg-rose-500/10 text-rose-500' };
+          ? { icon: <CheckCircle2 className='h-5 w-5' />, cls: 'fp-icon-tile !text-emerald-500' }
+          : { icon: <XCircle className='h-5 w-5' />, cls: 'fp-icon-tile !text-red-500' };
 
     return (
         <section className='fp-surface space-y-4 rounded-lg border p-5' aria-live='polite'>
             <div className='flex flex-wrap items-start justify-between gap-3'>
                 <div className='flex min-w-0 gap-3'>
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tone.cls)}>
+                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', tone.cls)}>
                         {tone.icon}
                     </span>
                     <div className='min-w-0'>
-                        <h3 className='font-semibold'>
+                        <h3 className='text-[15px] font-semibold'>
                             {running
                                 ? t('admin_updates.updater.job_running')
                                 : t(`admin_updates.updater.job_${job.state}`)}

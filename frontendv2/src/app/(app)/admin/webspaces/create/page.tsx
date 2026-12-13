@@ -57,7 +57,7 @@ function BlockingChecksList({ checks, title }: { checks: InfrastructureCheck[]; 
     if (checks.length === 0) return null;
 
     return (
-        <div className='border-destructive/30 bg-destructive/5 mt-3 rounded-xl border p-4'>
+        <div className='border-destructive/30 bg-destructive/5 mt-3 rounded-lg border p-4'>
             <p className='text-destructive mb-2 text-sm font-semibold'>{title}</p>
             <ul className='space-y-2 text-sm'>
                 {checks.map((check) => (
@@ -563,7 +563,7 @@ export default function CreateWebSpacePage() {
                                 <div className='min-w-0 space-y-3'>
                                     <Label className='flex items-center gap-1.5'>
                                         {t('admin.webSpaces.form.web_node')}
-                                        <span className='font-bold text-red-500'>*</span>
+                                        <span className='font-semibold text-red-500'>*</span>
                                     </Label>
                                     <PickerTrigger
                                         value={selectedNode?.name}
@@ -579,7 +579,7 @@ export default function CreateWebSpacePage() {
                                     <Label className='flex items-center gap-1.5'>
                                         <LayoutTemplate className='h-4 w-4' />
                                         {t('admin.webSpaces.form.webplate')}
-                                        <span className='font-bold text-red-500'>*</span>
+                                        <span className='font-semibold text-red-500'>*</span>
                                     </Label>
                                     <PickerTrigger
                                         value={selectedPlate?.name}
@@ -592,7 +592,7 @@ export default function CreateWebSpacePage() {
                                         {t('admin.webSpaces.webplate_help')}
                                     </p>
                                     {plates.length === 0 && !loadingOptions && (
-                                        <div className='rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4'>
+                                        <div className='rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
                                             <p className='text-sm font-medium text-amber-700 dark:text-amber-300'>
                                                 {t('admin.webSpaces.create_webplate_first')}
                                             </p>
@@ -614,7 +614,7 @@ export default function CreateWebSpacePage() {
                                         value={form.document_root}
                                         onChange={(e) => setForm({ ...form, document_root: e.target.value })}
                                         placeholder={selectedPlate?.document_root || 'public'}
-                                        className='bg-muted/30 h-11'
+                                        className='bg-muted/30'
                                     />
                                     <p className='text-muted-foreground text-xs'>
                                         {t('admin.webSpaces.form.document_root_help')}
@@ -674,7 +674,7 @@ export default function CreateWebSpacePage() {
                                         step={0.1}
                                         value={form.cpu_limit}
                                         onChange={(e) => setForm({ ...form, cpu_limit: e.target.value })}
-                                        className='bg-muted/30 h-11'
+                                        className='bg-muted/30'
                                     />
                                     <p className='text-muted-foreground text-xs'>
                                         {t('admin.webSpaces.form.cpu_limit_help')}
@@ -724,7 +724,7 @@ export default function CreateWebSpacePage() {
                                         min={0}
                                         value={form.database_limit}
                                         onChange={(e) => setForm({ ...form, database_limit: e.target.value })}
-                                        className='bg-muted/30 h-11'
+                                        className='bg-muted/30'
                                     />
                                 </div>
                                 <div className='space-y-3'>
@@ -734,7 +734,7 @@ export default function CreateWebSpacePage() {
                                         min={0}
                                         value={form.mailbox_limit}
                                         onChange={(e) => setForm({ ...form, mailbox_limit: e.target.value })}
-                                        className='bg-muted/30 h-11'
+                                        className='bg-muted/30'
                                     />
                                 </div>
                             </div>
@@ -772,13 +772,13 @@ export default function CreateWebSpacePage() {
                                 <div className='space-y-3'>
                                     <Label className='flex items-center gap-1.5'>
                                         {t('admin.webSpaces.form.name')}
-                                        <span className='font-bold text-red-500'>*</span>
+                                        <span className='font-semibold text-red-500'>*</span>
                                     </Label>
                                     <Input
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
                                         placeholder={t('admin.webSpaces.form.name_placeholder')}
-                                        className='bg-muted/30 h-11'
+                                        className='bg-muted/30'
                                     />
                                 </div>
 
@@ -795,7 +795,7 @@ export default function CreateWebSpacePage() {
                                 <div className='space-y-3'>
                                     <Label className='flex items-center gap-1.5'>
                                         {t('admin.webSpaces.form.owner_id')}
-                                        <span className='font-bold text-red-500'>*</span>
+                                        <span className='font-semibold text-red-500'>*</span>
                                     </Label>
                                     <div className='flex gap-2'>
                                         <PickerTrigger
@@ -868,7 +868,7 @@ export default function CreateWebSpacePage() {
                                 return (
                                     <section
                                         key={group.step}
-                                        className='border-border/50 bg-muted/15 rounded-xl border p-5'
+                                        className='border-border/50 bg-muted/15 rounded-lg border p-5'
                                     >
                                         <div className='mb-4 flex items-center justify-between gap-3'>
                                             <h3 className='flex items-center gap-2 text-base font-semibold'>
@@ -884,7 +884,7 @@ export default function CreateWebSpacePage() {
                                                 {t('common.edit')}
                                             </Button>
                                         </div>
-                                        <dl className='grid gap-4 sm:grid-cols-2'>
+                                        <dl className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
                                             {group.items.map((item) => (
                                                 <div key={item.label} className='min-w-0'>
                                                     <dt className='text-muted-foreground text-xs font-medium'>

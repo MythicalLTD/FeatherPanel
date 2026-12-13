@@ -399,15 +399,15 @@ export default function NotificationsPage() {
     const getTypeColor = (type: string) => {
         switch (type) {
             case 'info':
-                return 'text-blue-500 bg-blue-500/10 border-blue-500/20';
+                return 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400';
             case 'warning':
-                return 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20';
+                return 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
             case 'danger':
-                return 'text-red-500 bg-red-500/10 border-red-500/20';
+                return 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
             case 'error':
-                return 'text-red-500 bg-red-500/10 border-red-500/20';
+                return 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
             case 'success':
-                return 'text-green-500 bg-green-500/10 border-green-500/20';
+                return 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400';
             default:
                 return 'text-muted-foreground bg-secondary';
         }
@@ -487,12 +487,12 @@ export default function NotificationsPage() {
                                 label: notification.server_id
                                     ? t('admin.notifications.target.server')
                                     : t('admin.notifications.target.user'),
-                                className: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
+                                className: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                             });
                         } else {
                             badges.push({
                                 label: t('admin.notifications.target.global'),
-                                className: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
+                                className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                             });
                         }
 
@@ -621,7 +621,7 @@ export default function NotificationsPage() {
                             <Label htmlFor='create-type'>{t('admin.notifications.form.type')}</Label>
                             <select
                                 id='create-type'
-                                className='border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+                                className='fp-field w-full'
                                 value={newNotification.type}
                                 onChange={(e) =>
                                     setNewNotification({
@@ -641,7 +641,7 @@ export default function NotificationsPage() {
                             <Label htmlFor='create-audience'>{t('admin.notifications.form.audience')}</Label>
                             <select
                                 id='create-audience'
-                                className='border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+                                className='fp-field w-full'
                                 value={newNotification.audience}
                                 onChange={(e) =>
                                     setNewNotification({
@@ -714,7 +714,7 @@ export default function NotificationsPage() {
                                     <Label htmlFor='create-server'>{t('admin.notifications.form.target_server')}</Label>
                                     <select
                                         id='create-server'
-                                        className='border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+                                        className='fp-field w-full'
                                         value={newNotification.server_id ?? ''}
                                         disabled={!newNotification.user_id || loadingServers}
                                         onChange={(e) =>
@@ -822,7 +822,7 @@ export default function NotificationsPage() {
                                 <Label htmlFor='edit-type'>{t('admin.notifications.form.type')}</Label>
                                 <select
                                     id='edit-type'
-                                    className='border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+                                    className='fp-field w-full'
                                     value={editingNotification.type}
                                     onChange={(e) =>
                                         setEditingNotification({

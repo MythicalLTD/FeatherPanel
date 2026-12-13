@@ -90,10 +90,10 @@ function readStorageRows(store: Storage): StorageRow[] {
 
 function MetricCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
     return (
-        <div className='border-border/60 bg-card hover:border-primary/30 rounded-xl border p-3 transition-colors'>
-            <p className='text-muted-foreground text-[10px] font-medium'>{label}</p>
+        <div className='fp-surface hover:border-primary/30 rounded-lg border p-3 transition-colors'>
+            <p className='text-muted-foreground text-xs font-medium'>{label}</p>
             <p className='text-foreground mt-1 truncate text-lg font-semibold tabular-nums'>{value}</p>
-            {hint ? <p className='text-muted-foreground mt-1 truncate text-[11px]'>{hint}</p> : null}
+            {hint ? <p className='text-muted-foreground mt-1 truncate text-xs'>{hint}</p> : null}
         </div>
     );
 }
@@ -270,8 +270,8 @@ export default function PanelDebugConsole() {
             <div className='border-border/60 relative shrink-0 overflow-hidden border-b px-5 py-4'>
                 <div className='flex items-start justify-between gap-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='border-primary/30 bg-primary/10 animate-in zoom-in-75 flex h-10 w-10 items-center justify-center rounded-xl border duration-500 motion-reduce:animate-none'>
-                            <Terminal className='text-primary h-5 w-5' />
+                        <div className='fp-icon-tile animate-in zoom-in-75 flex h-9 w-9 items-center justify-center rounded-lg duration-500 motion-reduce:animate-none'>
+                            <Terminal className='h-4 w-4' />
                         </div>
                         <div>
                             <p className='text-foreground text-base font-semibold'>{t('globalSearch.debug.title')}</p>
@@ -309,7 +309,7 @@ export default function PanelDebugConsole() {
                     </aside>
 
                     <div className='custom-scrollbar motion-content min-h-0 overflow-y-auto p-4 sm:p-5'>
-                        <div className='mb-4 flex gap-2 overflow-x-auto lg:hidden'>
+                        <div className='mb-4 flex flex-wrap gap-2 lg:hidden'>
                             {navItems.map((item) => (
                                 <button
                                     key={item.id}
@@ -349,7 +349,7 @@ export default function PanelDebugConsole() {
                                         />
                                         <MetricCard label={t('globalSearch.debug.fields.developerMode')} value='on' />
                                     </div>
-                                    <div className='border-border/60 bg-muted/15 rounded-xl border'>
+                                    <div className='border-border/60 bg-muted/15 rounded-lg border'>
                                         <div className='border-border/60 flex items-center justify-between border-b px-3 py-2'>
                                             <p className='text-muted-foreground text-xs font-medium'>
                                                 {t('globalSearch.debug.snapshotLabel')}
@@ -364,7 +364,7 @@ export default function PanelDebugConsole() {
                                                 {t('common.copy')}
                                             </Button>
                                         </div>
-                                        <pre className='text-muted-foreground custom-scrollbar max-h-48 overflow-auto p-3 font-mono text-[11px] leading-relaxed'>
+                                        <pre className='text-muted-foreground custom-scrollbar max-h-48 overflow-auto p-3 font-mono text-xs leading-relaxed'>
                                             {JSON.stringify(snapshot, null, 2)}
                                         </pre>
                                     </div>
@@ -393,11 +393,9 @@ export default function PanelDebugConsole() {
                             {section === 'diagnostics' ? (
                                 <div className='grid gap-3 sm:grid-cols-2'>
                                     {Object.entries(snapshot.client as Record<string, unknown>).map(([key, value]) => (
-                                        <div key={key} className='border-border/60 bg-card rounded-xl border p-3'>
-                                            <p className='text-muted-foreground text-[10px] font-medium uppercase'>
-                                                {key}
-                                            </p>
-                                            <pre className='text-foreground mt-2 overflow-x-auto font-mono text-[11px] whitespace-pre-wrap'>
+                                        <div key={key} className='fp-surface rounded-lg border p-3'>
+                                            <p className='text-muted-foreground text-xs font-medium'>{key}</p>
+                                            <pre className='text-foreground mt-2 font-mono text-xs break-words whitespace-pre-wrap'>
                                                 {typeof value === 'object'
                                                     ? JSON.stringify(value, null, 2)
                                                     : String(value ?? '-')}
@@ -431,7 +429,7 @@ export default function PanelDebugConsole() {
                                         )}
                                         {t('globalSearch.debug.runBenchmark')}
                                     </Button>
-                                    <div className='border-border/60 overflow-hidden rounded-xl border'>
+                                    <div className='border-border/60 overflow-hidden rounded-lg border'>
                                         <table className='w-full text-sm'>
                                             <thead className='bg-muted/30 text-muted-foreground border-border/60 border-b text-left text-xs'>
                                                 <tr>
@@ -494,7 +492,7 @@ export default function PanelDebugConsole() {
                                             {t('globalSearch.debug.runProbes')}
                                         </Button>
                                     </div>
-                                    <div className='border-border/60 overflow-hidden rounded-xl border'>
+                                    <div className='border-border/60 overflow-hidden rounded-lg border'>
                                         <table className='w-full text-sm'>
                                             <thead className='bg-muted/30 text-muted-foreground border-border/60 border-b text-left text-xs'>
                                                 <tr>
@@ -536,7 +534,7 @@ export default function PanelDebugConsole() {
                                                                 <p className='text-foreground font-medium'>
                                                                     {probe.label}
                                                                 </p>
-                                                                <p className='text-muted-foreground font-mono text-[11px]'>
+                                                                <p className='text-muted-foreground font-mono text-xs'>
                                                                     {probe.url}
                                                                 </p>
                                                             </td>
@@ -584,19 +582,17 @@ export default function PanelDebugConsole() {
                                         {storageRows.map((row) => (
                                             <li
                                                 key={`${row.store}-${row.key}`}
-                                                className='border-border/60 bg-card rounded-xl border px-3 py-2.5'
+                                                className='fp-surface rounded-lg border px-3 py-2.5'
                                             >
                                                 <div className='flex items-center justify-between gap-2'>
                                                     <div className='min-w-0'>
                                                         <p className='text-foreground truncate text-xs font-medium'>
                                                             {row.key}
                                                         </p>
-                                                        <p className='text-muted-foreground text-[10px] uppercase'>
-                                                            {row.store}
-                                                        </p>
+                                                        <p className='text-muted-foreground text-xs'>{row.store}</p>
                                                     </div>
                                                     <div className='flex shrink-0 items-center gap-2'>
-                                                        <span className='text-muted-foreground text-[10px]'>
+                                                        <span className='text-muted-foreground text-xs'>
                                                             {formatBytes(row.size)}
                                                         </span>
                                                         <Button
@@ -615,7 +611,7 @@ export default function PanelDebugConsole() {
                                                         </Button>
                                                     </div>
                                                 </div>
-                                                <p className='text-muted-foreground mt-1 truncate font-mono text-[10px]'>
+                                                <p className='text-muted-foreground mt-1 truncate font-mono text-xs'>
                                                     {row.preview || '-'}
                                                 </p>
                                             </li>
@@ -699,7 +695,7 @@ export default function PanelDebugConsole() {
                 </div>
             )}
 
-            <div className='border-border/60 bg-muted/15 text-muted-foreground shrink-0 border-t px-4 py-2.5 text-[11px]'>
+            <div className='border-border/60 bg-muted/15 text-muted-foreground shrink-0 border-t px-4 py-2.5 text-xs'>
                 {t('globalSearch.debug.footer')}
             </div>
         </Dialog>

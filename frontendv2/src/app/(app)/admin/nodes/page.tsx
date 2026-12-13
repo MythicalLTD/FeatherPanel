@@ -114,7 +114,7 @@ function NodeHealth({ node, health, daemon }: { node: Node; health: string; daem
             <StatusDot tone={tone}>{t(`admin.node.health.${health}`)}</StatusDot>
             {daemon ? <DaemonHealthBadge status={daemon.status} failingChecks={daemon.failing_checks} /> : null}
             {node.maintenance_mode ? (
-                <span className='text-foreground rounded-md border border-yellow-500/25 bg-yellow-500/[0.04] px-1.5 py-0.5 text-[11px] font-medium [&_svg]:text-yellow-500'>
+                <span className='text-foreground rounded-md border border-amber-500/25 bg-amber-500/[0.04] px-1.5 py-0.5 text-xs font-medium [&_svg]:text-amber-500'>
                     {t('ui.admin.nodes.maintenance')}
                 </span>
             ) : null}
@@ -367,7 +367,7 @@ export default function NodesPage() {
                 {locationIdFilter ? (
                     <Button
                         variant='outline'
-                        className='h-11 shrink-0 gap-2'
+                        className='shrink-0 gap-2'
                         onClick={() => {
                             patchFilters({ page: 1 });
                             router.replace('/admin/nodes');

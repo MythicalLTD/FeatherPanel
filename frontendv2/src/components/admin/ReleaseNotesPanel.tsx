@@ -218,7 +218,7 @@ export function ReleaseNotesPanel({
                                 </span>
                             ) : null}
                             {data?.is_security_release ? (
-                                <span className='inline-flex items-center gap-1 rounded-full border border-rose-500/25 bg-rose-500/[0.06] px-2 py-0.5 text-xs font-medium text-rose-500'>
+                                <span className='inline-flex items-center gap-1 rounded-full border border-red-500/25 bg-red-500/[0.06] px-2 py-0.5 text-xs font-medium text-red-500'>
                                     <ShieldAlert className='h-3 w-3' />
                                     {t('admin.version.security_release')}
                                 </span>

@@ -455,7 +455,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                         <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                         <Input
                             placeholder={t('admin.knowledgebase.articles.search_placeholder')}
-                            className='h-11 pl-10'
+                            className='pl-9'
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -491,7 +491,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                 // Reorder Mode UI - Improved styling
                 <div className='space-y-6'>
                     {hasOrderChanges && (
-                        <div className='text-foreground flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm [&_svg]:text-amber-500'>
+                        <div className='text-foreground flex items-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm [&_svg]:text-amber-500'>
                             <AlertCircle className='h-4 w-4' />
                             {t('admin.knowledgebase.order.unsaved_changes')}
                         </div>
@@ -536,7 +536,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                     </div>
 
                                     {/* Article Icon */}
-                                    <div className='bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
+                                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
                                         {article.icon ? (
                                             <Image
                                                 src={article.icon}
@@ -564,10 +564,10 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                             <span
                                                 className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
                                                     article.status === 'published'
-                                                        ? 'bg-green-500/10 text-green-600'
+                                                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                         : article.status === 'draft'
-                                                          ? 'bg-yellow-500/10 text-yellow-600'
-                                                          : 'bg-gray-500/10 text-gray-600'
+                                                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                                          : 'bg-zinc-500/10 text-zinc-600'
                                                 }`}
                                             >
                                                 {t(`admin.knowledgebase.articles.status.${article.status}`)}
@@ -585,7 +585,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                     {articles.map((article) => {
                         const IconComponent = ({ className }: { className?: string }) => (
                             <div
-                                className={`bg-primary/10 flex items-center justify-center overflow-hidden rounded-xl ${className}`}
+                                className={`bg-primary/10 flex items-center justify-center overflow-hidden rounded-lg ${className}`}
                             >
                                 {article.icon ? (
                                     <Image
@@ -607,8 +607,8 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                 label: t(`admin.knowledgebase.articles.status.${article.status}`),
                                 className:
                                     article.status === 'published'
-                                        ? 'bg-green-500/10 text-green-600 border-green-500/20'
-                                        : 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
+                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+                                        : 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                             },
                         ];
 
@@ -735,7 +735,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                         <div className='space-y-2'>
                             <Label htmlFor='create-icon'>{t('admin.knowledgebase.articles.form.icon')}</Label>
                             <div className='flex items-center gap-4'>
-                                <div className='bg-primary/10 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border'>
+                                <div className='bg-primary/10 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border'>
                                     {iconPreview ? (
                                         <Image
                                             src={iconPreview}
@@ -782,7 +782,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                             </Select>
                         </div>
 
-                        <div className='bg-muted/30 flex items-center gap-2 rounded-xl p-4'>
+                        <div className='bg-muted/30 flex items-center gap-2 rounded-lg p-4'>
                             <Checkbox
                                 id='create-pinned'
                                 checked={form.pinned}
@@ -817,7 +817,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
 
                     <div className='mt-8 flex-1 space-y-6'>
                         <div className='flex justify-center'>
-                            <div className='bg-primary/5 border-border/50 flex h-32 w-32 items-center justify-center overflow-hidden rounded-xl border'>
+                            <div className='bg-primary/5 border-border/50 flex h-32 w-32 items-center justify-center overflow-hidden rounded-lg border'>
                                 {selectedArticle?.icon ? (
                                     <Image
                                         src={selectedArticle?.icon}
@@ -834,17 +834,17 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                         </div>
 
                         <div className='grid grid-cols-2 gap-4'>
-                            <div className='bg-muted/50 rounded-xl p-4'>
+                            <div className='bg-muted/50 rounded-lg p-4'>
                                 <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.knowledgebase.articles.form.status')}
                                 </p>
-                                <p className='text-sm font-bold'>
+                                <p className='text-sm font-semibold'>
                                     {selectedArticle?.status
                                         ? t(`admin.knowledgebase.articles.status.${selectedArticle.status}`)
                                         : '-'}
                                 </p>
                             </div>
-                            <div className='bg-muted/50 rounded-xl p-4'>
+                            <div className='bg-muted/50 rounded-lg p-4'>
                                 <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.roles.labels.created')}
                                 </p>

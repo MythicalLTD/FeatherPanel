@@ -372,14 +372,14 @@ const HashesTab = () => {
         <div className='space-y-6'>
             <div className='flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between'>
                 <div className='flex flex-wrap gap-2'>
-                    <Button size='sm' className='h-11' onClick={() => setAddHashDialogOpen(true)}>
+                    <Button size='sm' onClick={() => setAddHashDialogOpen(true)}>
                         <Plus className='mr-2 h-4 w-4' />
                         {t('admin.featherzerotrust.hashes.addHash')}
                     </Button>
                     <Button
                         size='sm'
                         variant='outline'
-                        className='h-11'
+
                         onClick={handleImportMalwareBazaar}
                         disabled={importingMalwareBazaar}
                     >
@@ -390,7 +390,7 @@ const HashesTab = () => {
                         )}
                         {t('admin.featherzerotrust.hashes.importMalwareBazaar')}
                     </Button>
-                    <Button size='sm' variant='outline' className='h-11' onClick={() => setCheckHashesDialogOpen(true)}>
+                    <Button size='sm' variant='outline' onClick={() => setCheckHashesDialogOpen(true)}>
                         <Search className='mr-2 h-4 w-4' />
                         {t('admin.featherzerotrust.hashes.checkHashes')}
                     </Button>
@@ -403,7 +403,7 @@ const HashesTab = () => {
                     <Button
                         size='sm'
                         variant='outline'
-                        className='h-11'
+
                         onClick={() => void fetchHashes()}
                         disabled={loading}
                     >
@@ -428,7 +428,7 @@ const HashesTab = () => {
                     <Input
                         placeholder={t('admin.featherzerotrust.hashes.searchPlaceholder')}
                         variant='surface'
-                        className='h-11 pl-10'
+                        className='pl-9'
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -490,7 +490,7 @@ const HashesTab = () => {
                             key={h.hash}
                             icon={Database}
                             title={h.file_name}
-                            subtitle={<span className='font-mono text-[10px] sm:text-xs'>{h.hash}</span>}
+                            subtitle={<span className='font-mono text-xs sm:text-xs'>{h.hash}</span>}
                             badges={[
                                 {
                                     label: h.detection_type.toUpperCase(),
@@ -510,13 +510,13 @@ const HashesTab = () => {
                             description={
                                 <div className='grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4'>
                                     <div className='flex flex-col'>
-                                        <span className='text-muted-foreground text-[10px] tracking-tight uppercase'>
+                                        <span className='text-muted-foreground text-xs'>
                                             {t('admin.featherzerotrust.hashes.detections')}
                                         </span>
                                         <span className='text-xs font-medium'>{h.times_detected}</span>
                                     </div>
                                     <div className='flex flex-col'>
-                                        <span className='text-muted-foreground text-[10px] tracking-tight uppercase'>
+                                        <span className='text-muted-foreground text-xs'>
                                             {t('admin.featherzerotrust.hashes.lastServer')}
                                         </span>
                                         <span className='text-xs'>
@@ -524,7 +524,7 @@ const HashesTab = () => {
                                         </span>
                                     </div>
                                     <div className='flex flex-col'>
-                                        <span className='text-muted-foreground text-[10px] tracking-tight uppercase'>
+                                        <span className='text-muted-foreground text-xs'>
                                             {t('admin.featherzerotrust.hashes.firstSeen')}
                                         </span>
                                         <span className='text-muted-foreground text-xs'>
@@ -532,7 +532,7 @@ const HashesTab = () => {
                                         </span>
                                     </div>
                                     <div className='flex flex-col'>
-                                        <span className='text-muted-foreground text-[10px] tracking-tight uppercase'>
+                                        <span className='text-muted-foreground text-xs'>
                                             {t('admin.featherzerotrust.hashes.lastSeen')}
                                         </span>
                                         <span className='text-muted-foreground text-xs'>
@@ -595,7 +595,7 @@ const HashesTab = () => {
                                 onChange={(e) => setNewHash({ ...newHash, hash: e.target.value })}
                                 placeholder='64 character hex string'
                                 variant='surface'
-                                className='h-11 font-mono text-xs'
+                                className='font-mono text-sm'
                             />
                         </div>
                         <div className='space-y-2'>
@@ -605,14 +605,13 @@ const HashesTab = () => {
                                 onChange={(e) => setNewHash({ ...newHash, file_name: e.target.value })}
                                 placeholder='malicious.exe'
                                 variant='surface'
-                                className='h-11'
                             />
                         </div>
                         <div className='grid grid-cols-2 gap-4'>
                             <div className='space-y-2'>
                                 <Label>{t('admin.featherzerotrust.hashes.detectionType')}</Label>
                                 <select
-                                    className='border-border bg-background flex h-9 w-full rounded-md border px-3 text-sm'
+                                    className='fp-field w-full'
                                     value={newHash.detection_type}
                                     onChange={(e) => setNewHash({ ...newHash, detection_type: e.target.value })}
                                 >
@@ -635,7 +634,6 @@ const HashesTab = () => {
                                     value={newHash.file_size}
                                     onChange={(e) => setNewHash({ ...newHash, file_size: e.target.value })}
                                     variant='surface'
-                                    className='h-11'
                                 />
                             </div>
                         </div>
@@ -681,7 +679,7 @@ const HashesTab = () => {
                                 placeholder='...'
                             />
                         </div>
-                        <Button className='h-11 w-full' onClick={handleCheckHashes} disabled={checkingHashes}>
+                        <Button className='w-full' onClick={handleCheckHashes} disabled={checkingHashes}>
                             {checkingHashes ? (
                                 <RefreshCw className='mr-2 h-4 w-4 animate-spin' />
                             ) : (

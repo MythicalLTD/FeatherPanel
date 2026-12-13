@@ -153,11 +153,11 @@ export default function LanguageAnalyticsPage() {
             {/* Stats Overview */}
             <div className='grid grid-cols-1 gap-4 md:grid-cols-3'>
                 <PageCard className='flex items-center gap-4'>
-                    <div className='bg-primary/10 rounded-xl p-3'>
+                    <div className='bg-primary/10 rounded-lg p-3'>
                         <Users className='text-primary h-6 w-6' />
                     </div>
                     <div>
-                        <div className='text-2xl font-bold'>{totalUsers.toLocaleString()}</div>
+                        <div className='text-2xl font-semibold'>{totalUsers.toLocaleString()}</div>
                         <div className='text-muted-foreground text-sm'>
                             {t('admin.analytics.languages.total_users')}
                         </div>
@@ -165,11 +165,11 @@ export default function LanguageAnalyticsPage() {
                 </PageCard>
 
                 <PageCard className='flex items-center gap-4'>
-                    <div className='bg-primary/10 rounded-xl p-3'>
+                    <div className='bg-primary/10 rounded-lg p-3'>
                         <Languages className='text-primary h-6 w-6' />
                     </div>
                     <div>
-                        <div className='text-2xl font-bold'>{languages.length}</div>
+                        <div className='text-2xl font-semibold'>{languages.length}</div>
                         <div className='text-muted-foreground text-sm'>
                             {t('admin.analytics.languages.total_languages')}
                         </div>
@@ -177,11 +177,11 @@ export default function LanguageAnalyticsPage() {
                 </PageCard>
 
                 <PageCard className='flex items-center gap-4'>
-                    <div className='bg-primary/10 rounded-xl p-3'>
+                    <div className='bg-primary/10 rounded-lg p-3'>
                         <TrendingUp className='text-primary h-6 w-6' />
                     </div>
                     <div>
-                        <div className='text-2xl font-bold'>{languages[0]?.name || '-'}</div>
+                        <div className='text-2xl font-semibold'>{languages[0]?.name || '-'}</div>
                         <div className='text-muted-foreground text-sm'>
                             {t('admin.analytics.languages.top_language')}
                         </div>

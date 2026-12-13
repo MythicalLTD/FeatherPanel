@@ -82,7 +82,9 @@ export function WhitelistEditor({
             <CardHeader className='border-border/10 shrink-0 border-b pb-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='space-y-2'>
-                        <CardTitle className='text-2xl font-bold'>{t('files.editors.whitelistConfig.title')}</CardTitle>
+                        <CardTitle className='text-lg font-semibold tracking-tight'>
+                            {t('files.editors.whitelistConfig.title')}
+                        </CardTitle>
                         <CardDescription className='text-muted-foreground text-sm'>
                             {t('files.editors.whitelistConfig.description')}
                         </CardDescription>
@@ -113,14 +115,14 @@ export function WhitelistEditor({
                         </Button>
                     </div>
                     {entries.length === 0 && (
-                        <div className='border-border/30 text-muted-foreground bg-muted/10 rounded-xl border border-dashed p-8 text-center text-sm'>
+                        <div className='border-border/30 text-muted-foreground bg-muted/10 rounded-lg border border-dashed p-8 text-center text-sm'>
                             {t('files.editors.whitelistConfig.emptyState')}
                         </div>
                     )}
                     {entries.map((entry, index) => (
                         <div
                             key={`whitelist-${index}`}
-                            className='bg-muted/10 border-border/20 hover:border-border/40 space-y-4 rounded-xl border p-5 transition-all'
+                            className='fp-surface-inset hover:border-border/40 space-y-4 rounded-lg border p-5 transition-all'
                         >
                             <div className='flex items-start justify-between gap-4'>
                                 <div className='flex-1 space-y-2'>

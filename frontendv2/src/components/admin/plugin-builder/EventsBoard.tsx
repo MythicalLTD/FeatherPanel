@@ -176,7 +176,7 @@ export function EventsBoard({ spec, catalog, onChange }: EventsBoardProps) {
                                 >
                                     <Workflow className='h-3.5 w-3.5 shrink-0 opacity-70' />
                                     <span className='min-w-0 flex-1 truncate'>{friendly(listener.event)}</span>
-                                    <span className='fp-builder-muted shrink-0 text-[10px] uppercase'>
+                                    <span className='fp-builder-muted shrink-0 text-xs'>
                                         {listener.action || 'listen'}
                                     </span>
                                 </button>

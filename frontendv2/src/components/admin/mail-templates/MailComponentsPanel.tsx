@@ -285,7 +285,7 @@ export function MailComponentsPanel({
                 <div className='group relative w-full'>
                     <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input
-                        className='h-11 w-full pl-10'
+                        className='w-full pl-9'
                         placeholder={t('admin.mail_templates.components.search')}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}

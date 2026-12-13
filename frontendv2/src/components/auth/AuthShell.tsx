@@ -91,7 +91,6 @@ export default function AuthShell({ children }: { children: ReactNode }) {
                 <div aria-hidden className='pointer-events-none absolute inset-0 overflow-hidden'>
                     <div className='animate-auth-blob-1 bg-primary/25 dark:bg-primary/20 absolute -top-40 -left-32 h-[30rem] w-[30rem] rounded-full blur-3xl will-change-transform motion-reduce:animate-none' />
                     <div className='animate-auth-blob-2 bg-primary/15 absolute -right-40 -bottom-48 h-[34rem] w-[34rem] rounded-full blur-3xl will-change-transform motion-reduce:animate-none' />
-                    <div className='animate-auth-blob-3 absolute top-1/2 left-1/2 h-[22rem] w-[22rem] rounded-full bg-sky-400/10 blur-3xl will-change-transform motion-reduce:animate-none dark:bg-sky-400/[0.07]' />
                     <div className='fp-auth-grid absolute inset-0' />
                 </div>
             ) : null}

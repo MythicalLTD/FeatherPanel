@@ -245,14 +245,14 @@ export default function CreateProxyPage() {
                 <div className='space-y-8 lg:col-span-8'>
                     <FormSection>
                         <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-                            <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                                <Globe className='text-primary h-5 w-5' />
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                <Globe className='h-4 w-4' />
                             </div>
                             <div className='space-y-0.5'>
                                 <h2 className='text-xl font-semibold tracking-tight'>
                                     {t('serverProxy.domain')} & {t('serverProxy.targetPort')}
                                 </h2>
-                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('serverProxy.configuration')}
                                 </p>
                             </div>
@@ -260,7 +260,7 @@ export default function CreateProxyPage() {
 
                         <div className='space-y-6'>
                             <div className='space-y-2.5'>
-                                <label className='text-muted-foreground ml-1 text-xs font-semibold'>
+                                <label className='text-sm font-medium'>
                                     {t('serverProxy.domain')} <span className='text-primary'>*</span>
                                 </label>
                                 <Input
@@ -272,7 +272,7 @@ export default function CreateProxyPage() {
                                     }}
                                     placeholder='play.example.com'
                                     disabled={saving}
-                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-9 rounded-md text-sm font-medium transition-all'
+                                    className='bg-secondary/50 border-border/10 h-9 text-sm font-medium transition-all'
                                 />
                                 <p className='text-muted-foreground ml-1 text-xs'>
                                     {t('serverProxy.domainDescription')}
@@ -280,7 +280,7 @@ export default function CreateProxyPage() {
                             </div>
 
                             <div className='space-y-2.5'>
-                                <label className='text-muted-foreground ml-1 text-xs font-semibold'>
+                                <label className='text-sm font-medium'>
                                     {t('serverProxy.targetPort')} <span className='text-primary'>*</span>
                                 </label>
                                 <HeadlessSelect
@@ -295,11 +295,11 @@ export default function CreateProxyPage() {
                                     }))}
                                     placeholder={t('serverProxy.selectPort')}
                                     disabled={saving}
-                                    buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-semibold transition-all'
+                                    buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-lg text-sm font-semibold transition-all'
                                 />
                             </div>
 
-                            <div className='border-primary/20 bg-primary/5 space-y-4 rounded-xl border p-5'>
+                            <div className='border-primary/20 bg-primary/5 space-y-4 rounded-lg border p-5'>
                                 <div className='flex items-start gap-4'>
                                     <div className='bg-primary/20 border-primary/30 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border'>
                                         <Info className='text-primary h-4 w-4' />
@@ -315,10 +315,12 @@ export default function CreateProxyPage() {
                                 </div>
 
                                 {targetIp && (
-                                    <div className='bg-background/50 border-primary/30 mx-1 flex items-center gap-2 rounded-xl border border-dashed p-3 text-xs'>
+                                    <div className='fp-surface-inset border-primary/30 mx-1 flex items-center gap-2 rounded-lg border border-dashed p-3 text-xs'>
                                         <Server className='text-primary h-3 w-3 opacity-50' />
-                                        <span className='text-primary/80 font-bold'>{t('serverProxy.aRecord')}</span>
-                                        <span className='text-foreground bg-secondary/50 rounded px-2 py-0.5 font-mono font-bold'>
+                                        <span className='text-primary/80 font-semibold'>
+                                            {t('serverProxy.aRecord')}
+                                        </span>
+                                        <span className='text-foreground bg-secondary/50 rounded px-2 py-0.5 font-mono font-semibold'>
                                             {targetIp}
                                         </span>
                                     </div>
@@ -332,7 +334,7 @@ export default function CreateProxyPage() {
                                         }
                                         size='sm'
                                         className={cn(
-                                            'h-10 w-full rounded-xl text-[10px] font-medium transition-all',
+                                            'w-full text-[11px] font-medium transition-all',
                                             dnsVerified
                                                 ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                                                 : 'bg-primary hover:bg-primary/90',
@@ -354,9 +356,9 @@ export default function CreateProxyPage() {
                                     </Button>
 
                                     {dnsError && (
-                                        <div className='flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-red-400'>
+                                        <div className='flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-red-700 dark:text-red-400'>
                                             <XCircle className='h-4 w-4 shrink-0' />
-                                            <p className='text-xs font-bold'>{dnsError}</p>
+                                            <p className='text-xs font-semibold'>{dnsError}</p>
                                         </div>
                                     )}
                                 </div>
@@ -366,12 +368,12 @@ export default function CreateProxyPage() {
 
                     <FormSection>
                         <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-                            <div className='flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10'>
+                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10'>
                                 <ShieldCheck className='h-5 w-5 text-emerald-500' />
                             </div>
                             <div className='space-y-0.5'>
                                 <h2 className='text-xl font-semibold tracking-tight'>{t('serverProxy.enableSsl')}</h2>
-                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('serverProxy.secureWithHttps')}
                                 </p>
                             </div>
@@ -381,7 +383,7 @@ export default function CreateProxyPage() {
                                     variant={formData.ssl ? 'default' : 'secondary'}
                                     onClick={() => setFormData({ ...formData, ssl: !formData.ssl })}
                                     className={cn(
-                                        'rounded-lg font-bold',
+                                        'rounded-lg font-semibold',
                                         formData.ssl && 'bg-emerald-600 text-white hover:bg-emerald-700',
                                     )}
                                     disabled={saving}
@@ -393,12 +395,12 @@ export default function CreateProxyPage() {
 
                         {formData.ssl && (
                             <div className='space-y-6 duration-500'>
-                                <div className='bg-secondary/30 border-border/20 flex items-center justify-between rounded-xl border p-4'>
+                                <div className='fp-surface-inset flex items-center justify-between rounded-lg border p-4'>
                                     <div className='space-y-0.5'>
-                                        <h4 className='text-foreground text-sm font-bold'>
+                                        <h4 className='text-foreground text-sm font-semibold'>
                                             {t('serverProxy.letsEncrypt')}
                                         </h4>
-                                        <p className='text-muted-foreground text-[10px] font-medium'>
+                                        <p className='text-muted-foreground text-xs font-medium'>
                                             {t('serverProxy.autoGenerate')}
                                         </p>
                                     </div>
@@ -410,8 +412,8 @@ export default function CreateProxyPage() {
                                         }
                                         disabled={saving}
                                         className={cn(
-                                            'rounded-lg font-bold',
-                                            formData.use_lets_encrypt && 'bg-blue-600 text-white hover:bg-blue-700',
+                                            'rounded-lg font-semibold',
+                                            formData.use_lets_encrypt && 'bg-sky-600 text-white hover:bg-sky-700',
                                         )}
                                     >
                                         {formData.use_lets_encrypt ? t('serverProxy.on') : t('serverProxy.off')}
@@ -420,7 +422,7 @@ export default function CreateProxyPage() {
 
                                 {formData.use_lets_encrypt ? (
                                     <div className='space-y-2.5'>
-                                        <label className='text-muted-foreground ml-1 text-xs font-semibold'>
+                                        <label className='text-sm font-medium'>
                                             {t('serverProxy.email')} <span className='text-primary'>*</span>
                                         </label>
                                         <div className='group relative'>
@@ -434,7 +436,7 @@ export default function CreateProxyPage() {
                                                     setFormData({ ...formData, client_email: e.target.value })
                                                 }
                                                 placeholder='admin@example.com'
-                                                className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl pl-11 text-sm font-semibold transition-all'
+                                                className='bg-secondary/50 border-border/10 pl-9 text-sm font-semibold transition-all'
                                                 disabled={saving}
                                                 required
                                             />
@@ -443,26 +445,24 @@ export default function CreateProxyPage() {
                                 ) : (
                                     <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                                         <div className='space-y-2.5'>
-                                            <label className='text-muted-foreground ml-1 text-xs font-semibold'>
+                                            <label className='text-sm font-medium'>
                                                 {t('serverProxy.certificate')}
                                             </label>
                                             <Textarea
                                                 value={formData.ssl_cert || ''}
                                                 onChange={(e) => setFormData({ ...formData, ssl_cert: e.target.value })}
                                                 disabled={saving}
-                                                className='bg-secondary/50 border-border/10 focus:border-primary/50 min-h-[150px] rounded-xl font-mono text-xs leading-relaxed'
+                                                className='bg-secondary/50 border-border/10 focus:border-primary/50 min-h-[150px] rounded-lg font-mono text-xs leading-relaxed'
                                                 placeholder='-----BEGIN CERTIFICATE-----...'
                                             />
                                         </div>
                                         <div className='space-y-2.5'>
-                                            <label className='text-muted-foreground ml-1 text-xs font-semibold'>
-                                                {t('serverProxy.privateKey')}
-                                            </label>
+                                            <label className='text-sm font-medium'>{t('serverProxy.privateKey')}</label>
                                             <Textarea
                                                 value={formData.ssl_key || ''}
                                                 onChange={(e) => setFormData({ ...formData, ssl_key: e.target.value })}
                                                 disabled={saving}
-                                                className='bg-secondary/50 border-border/10 focus:border-primary/50 min-h-[150px] rounded-xl font-mono text-xs leading-relaxed'
+                                                className='bg-secondary/50 border-border/10 focus:border-primary/50 min-h-[150px] rounded-lg font-mono text-xs leading-relaxed'
                                                 placeholder='-----BEGIN PRIVATE KEY-----...'
                                             />
                                         </div>
@@ -474,10 +474,10 @@ export default function CreateProxyPage() {
                 </div>
 
                 <div className='space-y-8 lg:col-span-4'>
-                    <FormSection className='space-y-2 border-blue-500/30'>
+                    <FormSection className='space-y-2 border-sky-500/30'>
                         <div className='space-y-1'>
                             <h3 className='text-foreground flex items-center gap-2 text-sm font-medium'>
-                                <Info className='h-4 w-4 text-blue-500' />
+                                <Info className='h-4 w-4 text-sky-500' />
                                 {t('serverProxy.infoTitle')}
                             </h3>
                             <p className='text-muted-foreground text-sm'>{t('serverProxy.infoDescription')}</p>
@@ -486,14 +486,12 @@ export default function CreateProxyPage() {
 
                     <FormSection className='relative overflow-hidden'>
                         <div className='border-border/10 relative z-10 flex items-center gap-4 border-b pb-6'>
-                            <div className='bg-secondary/50 border-border/10 flex h-10 w-10 items-center justify-center rounded-xl border'>
+                            <div className='bg-secondary/50 border-border/10 flex h-10 w-10 items-center justify-center rounded-lg border'>
                                 <Settings2 className='text-muted-foreground h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
                                 <h2 className='text-xl font-semibold tracking-tight'>{t('serverProxy.helpfulTips')}</h2>
-                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
-                                    {t('serverProxy.guide')}
-                                </p>
+                                <p className='text-muted-foreground text-xs font-medium'>{t('serverProxy.guide')}</p>
                             </div>
                         </div>
                         <ul className='relative z-10 space-y-4'>

@@ -107,9 +107,7 @@ export function WebSpaceCard({
                             </h3>
                             <div className='flex flex-wrap items-center gap-2'>
                                 {isSuspended ? (
-                                    <span className='rounded-lg border border-red-500/30 bg-red-500/20 px-2 py-0.5 text-[10px] font-medium text-red-600 sm:text-xs dark:text-red-400'>
-                                        {t('servers.status.suspended')}
-                                    </span>
+                                    <StatusBadge status='suspended' t={t} />
                                 ) : (
                                     <StatusBadge status={status} t={t} />
                                 )}
@@ -169,7 +167,7 @@ export function WebSpaceCard({
 
             <div className='space-y-4 p-4 sm:p-6'>
                 <Link href={webspaceUrl} className='block min-w-0 cursor-pointer'>
-                    <h3 className='mb-1 text-xl font-semibold'>
+                    <h3 className='mb-1 text-base font-semibold'>
                         <OverflowText>{webspace.name}</OverflowText>
                     </h3>
                     <p className='text-muted-foreground line-clamp-2 text-sm'>
@@ -178,13 +176,7 @@ export function WebSpaceCard({
                 </Link>
 
                 <Link href={webspaceUrl} className='flex cursor-pointer flex-wrap items-center gap-2'>
-                    {isSuspended ? (
-                        <span className='rounded-lg border border-red-500/30 bg-red-500/20 px-2 py-1 text-xs font-bold text-red-600 uppercase dark:text-red-400'>
-                            {t('servers.status.suspended')}
-                        </span>
-                    ) : (
-                        <StatusBadge status={status} t={t} />
-                    )}
+                    {isSuspended ? <StatusBadge status='suspended' t={t} /> : <StatusBadge status={status} t={t} />}
                 </Link>
 
                 <Link href={webspaceUrl} className='grid cursor-pointer grid-cols-1 gap-3 pt-2 min-[400px]:grid-cols-2'>

@@ -62,7 +62,7 @@ export function DockerTab({ nodeId, loading, data, error, onRefresh }: DockerTab
     if (error) {
         return (
             <PageCard title={t('admin.node.view.docker.error_title')} icon={AlertTriangle}>
-                <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-xl border p-6 text-center'>
+                <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-lg border p-6 text-center'>
                     <p className='text-destructive'>{error}</p>
                     <Button variant='outline' onClick={onRefresh}>
                         {t('common.retry')}
@@ -124,9 +124,9 @@ export function DockerTab({ nodeId, loading, data, error, onRefresh }: DockerTab
             >
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3'>
                     {stats.map((stat, index) => (
-                        <div key={index} className='bg-muted/30 border-border/50 rounded-xl border p-6'>
+                        <div key={index} className='fp-surface-inset rounded-lg border p-6'>
                             <p className='text-muted-foreground mb-2 text-xs font-medium'>{stat.label}</p>
-                            <h3 className='mb-1 text-lg font-semibold'>{stat.value}</h3>
+                            <h3 className='mb-1 text-base font-semibold'>{stat.value}</h3>
                             <p className='text-muted-foreground text-xs leading-relaxed'>{stat.description}</p>
                         </div>
                     ))}

@@ -125,9 +125,7 @@ export function ServerCard({
                             </h3>
                             <div className='flex flex-wrap items-center gap-2'>
                                 {isSuspended ? (
-                                    <span className='rounded-md border border-red-500/30 px-1.5 py-0.5 text-xs font-medium text-red-600 dark:text-red-400'>
-                                        {t('servers.status.suspended')}
-                                    </span>
+                                    <StatusBadge status='suspended' t={t} />
                                 ) : (
                                     <StatusBadge status={status} t={t} liveConnected={isConnected && !isSuspended} />
                                 )}
@@ -299,13 +297,13 @@ export function ServerCard({
                                 ),
                             }}
                         />
-                        <div className='from-card via-card/60 absolute inset-0 bg-linear-to-t to-transparent' />
+                        <div className='fp-fade-t absolute inset-0' />
                     </div>
                 )}
                 {isConnected && status === 'running' && (
                     <div className='absolute top-3 left-3'>
-                        <span className='flex items-center gap-1.5 rounded-md bg-black/50 px-1.5 py-0.5 text-xs font-medium text-white'>
-                            <span className='h-1.5 w-1.5 rounded-full bg-green-400' />
+                        <span className='inline-flex h-6 items-center gap-1.5 rounded-md bg-black/50 px-2 text-xs font-medium text-white'>
+                            <span className='h-1.5 w-1.5 rounded-full bg-emerald-400' />
                             {t('servers.live')}
                         </span>
                     </div>
@@ -414,16 +412,10 @@ export function ServerCard({
                 </div>
 
                 <Link href={serverUrl} className='flex cursor-pointer flex-wrap items-center gap-1.5'>
-                    {isSuspended ? (
-                        <span className='rounded-md border border-red-500/30 px-1.5 py-0.5 text-xs font-medium text-red-600 dark:text-red-400'>
-                            {t('servers.status.suspended')}
-                        </span>
-                    ) : (
-                        <StatusBadge status={status} t={t} />
-                    )}
+                    {isSuspended ? <StatusBadge status='suspended' t={t} /> : <StatusBadge status={status} t={t} />}
                     {(server.team_access?.length ?? 0) > 0 ? (
                         <span
-                            className='border-border text-muted-foreground rounded-md border px-1.5 py-0.5 text-xs'
+                            className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs'
                             title={server.team_access?.map((team) => team.name).join(', ')}
                             data-testid='server-team-badge'
                         >
@@ -431,7 +423,7 @@ export function ServerCard({
                         </span>
                     ) : (
                         server.is_subuser && (
-                            <span className='border-border text-muted-foreground rounded-md border px-1.5 py-0.5 text-xs'>
+                            <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs'>
                                 {t('servers.subuser')}
                             </span>
                         )

@@ -15,12 +15,13 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { WebSpaceResourceGraphs } from '@/components/webspace/WebSpaceResourceGraphs';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
-import { Activity, AlertTriangle, BarChart3, Globe, Loader2, RefreshCw, TrendingUp } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, Globe, RefreshCw, TrendingUp } from 'lucide-react';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
 import { HeadlessSelect } from '@/components/ui/headless-select';
 import { Button } from '@/components/featherui/Button';
@@ -116,7 +117,7 @@ function StatCard({
 }) {
     return (
         <div className={cn('fp-surface rounded-lg border p-5', className)}>
-            <p className='text-3xl font-semibold tracking-tight'>{value}</p>
+            <p className='text-2xl font-semibold tracking-tight tabular-nums'>{value}</p>
             <p className='text-muted-foreground mt-1 text-sm'>{label}</p>
             {hint ? <p className='text-muted-foreground/80 mt-2 text-xs'>{hint}</p> : null}
         </div>
@@ -152,7 +153,7 @@ function DayBars({
                                 title={`${row.date}: ${value.toLocaleString()}`}
                             />
                         </div>
-                        <span className='text-muted-foreground hidden truncate font-mono text-[10px] sm:block'>
+                        <span className='text-muted-foreground hidden truncate font-mono text-xs sm:block'>
                             {label}
                         </span>
                     </div>
@@ -326,18 +327,15 @@ export default function WebSpaceAnalyticsPage() {
                 />
 
                 {loading ? (
-                    <div className='flex flex-col items-center justify-center py-24'>
-                        <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                        <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-                    </div>
+                    <PageLoading />
                 ) : (
                     <>
                         {trafficError ? (
-                            <div className='text-foreground flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.04] px-4 py-3 text-sm [&_svg]:text-amber-500'>
+                            <div className='text-foreground flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] px-4 py-3 text-sm [&_svg]:text-amber-500'>
                                 <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                                 <div>
                                     <p className='font-medium'>{t('webSpaces.analytics.trafficUnavailable')}</p>
-                                    <p className='opacity-80'>{trafficError}</p>
+                                    <p className='text-muted-foreground'>{trafficError}</p>
                                 </div>
                             </div>
                         ) : null}
@@ -519,7 +517,7 @@ export default function WebSpaceAnalyticsPage() {
                             </div>
 
                             {!hasActivity ? (
-                                <div className='border-border/50 bg-card/50 text-muted-foreground rounded-xl border p-8 text-center text-sm'>
+                                <div className='border-border/50 bg-card/50 text-muted-foreground rounded-lg border p-8 text-center text-sm'>
                                     {t('webSpaces.analytics.noData')}
                                 </div>
                             ) : (

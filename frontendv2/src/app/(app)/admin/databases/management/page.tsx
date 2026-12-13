@@ -233,8 +233,8 @@ export default function DatabaseManagementPage() {
             <section className='fp-surface relative overflow-hidden rounded-lg border p-5 sm:p-6'>
                 <div className='flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between'>
                     <div className='flex min-w-0 gap-4'>
-                        <div className='fp-icon-tile flex h-12 w-12 shrink-0 items-center justify-center rounded-lg'>
-                            <TableProperties className='h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                            <TableProperties className='h-4 w-4' />
                         </div>
                         <div className='min-w-0 space-y-2'>
                             <div className='flex flex-wrap items-center gap-2'>

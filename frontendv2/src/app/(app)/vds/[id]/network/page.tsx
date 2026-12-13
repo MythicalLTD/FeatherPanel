@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -26,7 +27,7 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Globe, Loader2, Lock, Network, RefreshCw, Server, ShieldCheck } from 'lucide-react';
+import { Globe, Loader2, Network, RefreshCw, Server, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -122,18 +123,12 @@ export default function VdsNetworkingPage() {
 
     if (!instance) {
         return (
-            <div className='flex flex-col items-center justify-center space-y-6 py-24 text-center'>
-                <div className='flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-400' />
-                </div>
-                <div>
-                    <h2 className='text-2xl font-semibold'>{t('vds.console.not_found_title')}</h2>
-                    <p className='text-muted-foreground mt-2'>{t('vds.console.not_found_description')}</p>
-                </div>
-                <Button variant='outline' onClick={() => router.push('/dashboard')}>
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                title={t('vds.console.not_found_title')}
+                description={t('vds.console.not_found_description')}
+                actionLabel={t('common.goBack')}
+                onAction={() => router.push('/dashboard')}
+            />
         );
     }
 
@@ -165,7 +160,7 @@ export default function VdsNetworkingPage() {
             <div className='grid grid-cols-1 gap-6 xl:grid-cols-3'>
                 <Card className='xl:col-span-2'>
                     <CardHeader>
-                        <CardTitle className='flex items-center gap-2 text-base font-semibold tracking-tight'>
+                        <CardTitle className='flex items-center gap-2 text-sm font-semibold'>
                             <Network className='text-primary h-4 w-4' />
                             {t('vds.networking.assigned_ips.title')}
                         </CardTitle>
@@ -183,7 +178,7 @@ export default function VdsNetworkingPage() {
                             networking.assigned_ips.map((ip) => (
                                 <div
                                     key={`${ip.network_key}-${ip.vm_ip_id}`}
-                                    className='border-border/30 bg-muted/20 space-y-3 rounded-xl border p-4'
+                                    className='fp-surface-inset space-y-3 rounded-lg border p-4'
                                 >
                                     <div className='flex flex-wrap items-center justify-between gap-2'>
                                         <div className='flex items-center gap-2'>
@@ -191,7 +186,7 @@ export default function VdsNetworkingPage() {
                                                 {ip.network_key}
                                             </span>
                                             {Boolean(ip.is_primary) && (
-                                                <span className='inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400'>
+                                                <span className='inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
                                                     <ShieldCheck className='h-3 w-3' />
                                                     {t('vds.networking.assigned_ips.primary_badge')}
                                                 </span>
@@ -205,22 +200,22 @@ export default function VdsNetworkingPage() {
                                         <Sensitive>{ip.ip}</Sensitive>
                                     </div>
                                     <div className='grid grid-cols-1 gap-3 text-sm sm:grid-cols-3'>
-                                        <div className='border-border/20 bg-background/30 rounded-xl border px-3 py-2'>
-                                            <div className='text-muted-foreground/60 text-[10px] font-medium'>
+                                        <div className='border-border/20 bg-background/30 rounded-lg border px-3 py-2'>
+                                            <div className='text-muted-foreground/60 text-xs font-medium'>
                                                 {t('vds.networking.assigned_ips.cidr')}
                                             </div>
                                             <div className='mt-1 font-mono'>{ip.cidr ?? '-'}</div>
                                         </div>
-                                        <div className='border-border/20 bg-background/30 rounded-xl border px-3 py-2'>
-                                            <div className='text-muted-foreground/60 text-[10px] font-medium'>
+                                        <div className='border-border/20 bg-background/30 rounded-lg border px-3 py-2'>
+                                            <div className='text-muted-foreground/60 text-xs font-medium'>
                                                 {t('vds.networking.assigned_ips.gateway')}
                                             </div>
                                             <div className='mt-1 font-mono'>
                                                 <Sensitive>{ip.gateway || '-'}</Sensitive>
                                             </div>
                                         </div>
-                                        <div className='border-border/20 bg-background/30 rounded-xl border px-3 py-2'>
-                                            <div className='text-muted-foreground/60 text-[10px] font-medium'>
+                                        <div className='border-border/20 bg-background/30 rounded-lg border px-3 py-2'>
+                                            <div className='text-muted-foreground/60 text-xs font-medium'>
                                                 {t('vds.networking.assigned_ips.bridge')}
                                             </div>
                                             <div className='mt-1 font-mono'>{ip.bridge || 'vmbr0'}</div>
@@ -229,7 +224,7 @@ export default function VdsNetworkingPage() {
                                 </div>
                             ))
                         ) : (
-                            <div className='border-border/40 bg-muted/10 text-muted-foreground rounded-xl border border-dashed p-6 text-sm'>
+                            <div className='fp-surface-inset text-muted-foreground rounded-lg border border-dashed p-6 text-sm'>
                                 {t('vds.networking.assigned_ips.empty')}
                             </div>
                         )}
@@ -238,7 +233,7 @@ export default function VdsNetworkingPage() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className='flex items-center gap-2 text-base font-semibold tracking-tight'>
+                        <CardTitle className='flex items-center gap-2 text-sm font-semibold'>
                             <Globe className='text-primary h-4 w-4' />
                             {t('vds.networking.dns.title')}
                         </CardTitle>
@@ -275,8 +270,8 @@ export default function VdsNetworkingPage() {
                             </div>
                         )}
 
-                        <div className='border-border/20 bg-muted/10 space-y-2 rounded-xl border px-4 py-3'>
-                            <div className='text-muted-foreground/60 text-[10px] font-medium'>
+                        <div className='fp-surface-inset space-y-2 rounded-lg border px-4 py-3'>
+                            <div className='text-muted-foreground/60 text-xs font-medium'>
                                 {t('vds.networking.primary_ip_label')}
                             </div>
                             <div className='font-mono text-sm'>{networking?.primary_ip ?? '-'}</div>
@@ -290,7 +285,7 @@ export default function VdsNetworkingPage() {
                                 </Button>
                             </div>
                         ) : (
-                            <div className='border-border/20 bg-muted/10 text-muted-foreground rounded-xl border px-4 py-3 text-sm'>
+                            <div className='fp-surface-inset text-muted-foreground rounded-lg border px-4 py-3 text-sm'>
                                 {t('vds.networking.dns.readonly_notice')}
                             </div>
                         )}
@@ -300,17 +295,17 @@ export default function VdsNetworkingPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className='flex items-center gap-2 text-base font-semibold tracking-tight'>
+                    <CardTitle className='flex items-center gap-2 text-sm font-semibold'>
                         <Server className='text-primary h-4 w-4' />
                         {t('vds.networking.notes.title')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent className='text-muted-foreground grid grid-cols-1 gap-4 text-sm md:grid-cols-2'>
-                    <div className='border-border/20 bg-muted/10 rounded-xl border p-4'>
+                    <div className='fp-surface-inset rounded-lg border p-4'>
                         <div className='text-foreground mb-1 font-semibold'>QEMU / KVM</div>
                         <p>{t('vds.networking.notes.qemu')}</p>
                     </div>
-                    <div className='border-border/20 bg-muted/10 rounded-xl border p-4'>
+                    <div className='fp-surface-inset rounded-lg border p-4'>
                         <div className='text-foreground mb-1 font-semibold'>LXC</div>
                         <p>{t('vds.networking.notes.lxc')}</p>
                     </div>

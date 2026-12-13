@@ -604,7 +604,7 @@ export default function SpellsPage() {
             ) : isReorderMode ? (
                 <div className='space-y-6'>
                     {hasOrderChanges && (
-                        <div className='text-foreground flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm [&_svg]:text-amber-500'>
+                        <div className='text-foreground flex items-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm [&_svg]:text-amber-500'>
                             <AlertCircle className='h-4 w-4' />
                             {t('admin.spells.order.unsaved_changes')}
                         </div>
@@ -640,7 +640,7 @@ export default function SpellsPage() {
                                         </Button>
                                     </div>
                                     <div className='min-w-0 flex-1'>
-                                        <p className='truncate font-bold'>{spell.name}</p>
+                                        <p className='truncate font-semibold'>{spell.name}</p>
                                         {spell.author ? (
                                             <p className='text-muted-foreground truncate text-xs'>{spell.author}</p>
                                         ) : null}
@@ -664,7 +664,8 @@ export default function SpellsPage() {
                                     ? [
                                           {
                                               label: spell.author,
-                                              className: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
+                                              className:
+                                                  'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                           },
                                       ]
                                     : []),
@@ -680,7 +681,7 @@ export default function SpellsPage() {
                                             {
                                                 label: t('admin.spells.versions.update_available'),
                                                 className:
-                                                    'bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-300',
+                                                    'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                             },
                                         ]
                                       : []),

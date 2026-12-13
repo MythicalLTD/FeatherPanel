@@ -315,13 +315,13 @@ export default function SpellRepositoriesPage() {
         if (repo.last_sync_status === 'ok') {
             return {
                 label: t('admin.spellRepositories.status.ok'),
-                className: 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                className: 'border bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
             };
         }
         if (repo.last_sync_status === 'error') {
             return {
                 label: t('admin.spellRepositories.status.error'),
-                className: 'border border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300',
+                className: 'border bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
             };
         }
         return {
@@ -345,7 +345,7 @@ export default function SpellRepositoriesPage() {
         if (repo.auto_sync) {
             badges.push({
                 label: t('admin.spellRepositories.badges.autoSync', { minutes: String(repo.sync_interval_minutes) }),
-                className: 'border border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+                className: 'border bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
             });
         }
         return badges;
@@ -353,9 +353,9 @@ export default function SpellRepositoriesPage() {
 
     const eggStatusClass: Record<RepoEgg['status'], string> = {
         new: 'border-border/60 bg-muted/60 text-muted-foreground',
-        matched: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
-        imported: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-        update_available: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+        matched: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
+        imported: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
+        update_available: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
     };
 
     const resultByEntry = useMemo(() => new Map(results.map((r) => [r.entry_id, r])), [results]);
@@ -514,7 +514,7 @@ export default function SpellRepositoriesPage() {
                                 <Label htmlFor='repo-url'>{t('admin.spellRepositories.form.url')}</Label>
                                 <Input
                                     id='repo-url'
-                                    className='font-mono text-xs'
+                                    className='font-mono text-sm'
                                     value={form.git_url}
                                     onChange={(e) => setField('git_url', e.target.value)}
                                     required
@@ -529,14 +529,14 @@ export default function SpellRepositoriesPage() {
                                 <Label htmlFor='repo-branch'>{t('admin.spellRepositories.form.branch')}</Label>
                                 <Input
                                     id='repo-branch'
-                                    className='font-mono text-xs'
+                                    className='font-mono text-sm'
                                     value={form.branch}
                                     onChange={(e) => setField('branch', e.target.value)}
                                 />
                             </div>
                         </div>
 
-                        <div className='border-border/60 space-y-3 rounded-xl border p-4'>
+                        <div className='border-border/60 space-y-3 rounded-lg border p-4'>
                             <div className='flex items-center gap-2'>
                                 <KeyRound className='text-primary h-4 w-4' />
                                 <h3 className='text-sm font-semibold'>{t('admin.spellRepositories.form.authTitle')}</h3>
@@ -551,7 +551,7 @@ export default function SpellRepositoriesPage() {
                                         data-testid={`auth-${type}`}
                                         onClick={() => setField('auth_type', type)}
                                         className={cn(
-                                            'rounded-xl border px-3 py-2 text-xs font-medium transition-colors',
+                                            'rounded-lg border px-3 py-2 text-xs font-medium transition-colors',
                                             form.auth_type === type
                                                 ? 'border-primary bg-primary/10 text-primary'
                                                 : 'border-border/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -629,7 +629,7 @@ export default function SpellRepositoriesPage() {
                             )}
                         </div>
 
-                        <div className='border-border/60 space-y-3 rounded-xl border p-4'>
+                        <div className='border-border/60 space-y-3 rounded-lg border p-4'>
                             <div className='flex items-center justify-between gap-3'>
                                 <div>
                                     <Label htmlFor='repo-auto'>{t('admin.spellRepositories.form.autoSync')}</Label>
@@ -701,11 +701,11 @@ export default function SpellRepositoriesPage() {
                     {eggsLoading ? (
                         <TableSkeleton count={3} />
                     ) : eggs.length === 0 ? (
-                        <p className='text-muted-foreground border-border/60 rounded-xl border border-dashed p-6 text-center text-sm'>
+                        <p className='text-muted-foreground border-border/60 rounded-lg border border-dashed p-6 text-center text-sm'>
                             {t('admin.spellRepositories.browser.empty')}
                         </p>
                     ) : (
-                        <div className='border-border/60 overflow-hidden rounded-xl border'>
+                        <div className='border-border/60 overflow-hidden rounded-lg border'>
                             <label className='bg-muted/50 flex items-center gap-3 px-3 py-2 text-xs font-semibold'>
                                 <Checkbox
                                     checked={allSelected}
@@ -743,9 +743,7 @@ export default function SpellRepositoriesPage() {
                                                     {t(`admin.spellRepositories.eggStatus.${egg.status}`)}
                                                 </span>
                                                 {egg.format && (
-                                                    <span className='text-muted-foreground text-[11px]'>
-                                                        {egg.format}
-                                                    </span>
+                                                    <span className='text-muted-foreground text-xs'>{egg.format}</span>
                                                 )}
                                             </div>
                                             <div className='text-muted-foreground font-mono text-xs break-all'>

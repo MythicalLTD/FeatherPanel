@@ -196,7 +196,7 @@ export function FileHistorySheet({
                                             type='button'
                                             onClick={() => setSelectedId(rev.id)}
                                             className={cn(
-                                                'w-full rounded-xl border px-3 py-2 text-left text-sm transition-colors',
+                                                'w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors',
                                                 rev.id === selectedId
                                                     ? 'border-primary/50 bg-primary/10'
                                                     : 'border-border/60 bg-muted/20 hover:bg-muted/50',
@@ -205,7 +205,7 @@ export function FileHistorySheet({
                                             <div className='flex items-center justify-between gap-2'>
                                                 <span className='font-mono text-xs font-semibold'>#{rev.id}</span>
                                                 {rev.is_snapshot && (
-                                                    <Badge variant='secondary' className='gap-1 text-[10px]'>
+                                                    <Badge variant='secondary' className='gap-1 text-xs'>
                                                         <Camera className='h-3 w-3' />
                                                         {t('files.history.snapshot')}
                                                     </Badge>

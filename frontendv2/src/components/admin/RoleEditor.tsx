@@ -426,7 +426,7 @@ export function RoleEditor({
                             {isYourRole && <Badge variant='secondary'>{t('admin.roles.labels.your_role')}</Badge>}
                             {hasAdminRoot && (
                                 <Badge
-                                    className='gap-1 border-amber-500/30 bg-amber-500/15 text-amber-200'
+                                    className='gap-1 border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
                                     variant='outline'
                                 >
                                     <Crown className='h-3 w-3' />
@@ -456,7 +456,7 @@ export function RoleEditor({
             </div>
 
             <Tabs value={activeTab} onValueChange={(value) => onTabChange(value as 'details' | 'permissions')}>
-                <TabsList className='grid h-11 w-full max-w-md grid-cols-2'>
+                <TabsList className='grid w-full max-w-md grid-cols-2'>
                     <TabsTrigger value='details' className='gap-2'>
                         <Settings2 className='h-4 w-4' />
                         {t('admin.roles.tabs.details')}
@@ -465,7 +465,7 @@ export function RoleEditor({
                         <KeyRound className='h-4 w-4' />
                         {t('admin.roles.tabs.permissions')}
                         {canEditPermissions && (
-                            <Badge variant='secondary' className='h-5 px-1.5 text-[10px]'>
+                            <Badge variant='secondary' className='h-5 px-1.5 text-[11px]'>
                                 {assignedCount}
                             </Badge>
                         )}
@@ -484,7 +484,6 @@ export function RoleEditor({
                                         onChange={(e) => onDisplayNameChange(e.target.value)}
                                         required
                                         placeholder={t('ui.components.admin.roleEditor.supportTeam')}
-                                        className='h-11'
                                     />
                                 </div>
 
@@ -499,7 +498,7 @@ export function RoleEditor({
                                         }}
                                         required
                                         placeholder='support_team'
-                                        className='h-11 font-mono'
+                                        className='font-mono'
                                     />
                                     <p className='text-muted-foreground text-xs'>
                                         {t('admin.roles.form.auto_name_hint')}
@@ -515,7 +514,6 @@ export function RoleEditor({
                                     onChange={(e) => onFormChange({ ...form, custom_badge: e.target.value })}
                                     placeholder='VIP'
                                     maxLength={64}
-                                    className='h-11'
                                 />
                                 <p className='text-muted-foreground text-xs'>
                                     {t('admin.roles.form.custom_badge_hint')}
@@ -526,7 +524,7 @@ export function RoleEditor({
                                 <Label>{t('admin.roles.form.badge_icon')}</Label>
                                 <div className='flex flex-wrap items-center gap-4'>
                                     <div
-                                        className='bg-primary/10 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border'
+                                        className='bg-primary/10 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border'
                                         style={form.badge_icon ? undefined : { backgroundColor: `${form.color}22` }}
                                     >
                                         {form.badge_icon ? (
@@ -596,7 +594,7 @@ export function RoleEditor({
                                             title={preset}
                                             onClick={() => onFormChange({ ...form, color: preset })}
                                             className={cn(
-                                                'aspect-square rounded-xl border-2 transition-all',
+                                                'aspect-square rounded-lg border-2 transition-all',
                                                 form.color.toLowerCase() === preset.toLowerCase()
                                                     ? 'scale-105 border-[var(--fp-surface-border)] shadow-md'
                                                     : 'border-transparent opacity-90 hover:opacity-100',
@@ -610,19 +608,19 @@ export function RoleEditor({
                                         type='color'
                                         value={form.color}
                                         onChange={(e) => onFormChange({ ...form, color: e.target.value })}
-                                        className='h-10 w-10 cursor-pointer rounded-lg p-1'
+                                        className='w-10 cursor-pointer p-1'
                                     />
                                     <Input
                                         value={form.color}
                                         onChange={(e) => onFormChange({ ...form, color: e.target.value })}
                                         required
-                                        className='h-11 flex-1 font-mono uppercase'
+                                        className='flex-1 font-mono uppercase'
                                     />
                                 </div>
                             </div>
 
                             <div
-                                className='bg-muted/20 flex items-center gap-4 rounded-xl border p-4'
+                                className='fp-surface-inset flex items-center gap-4 rounded-lg border p-4'
                                 style={{ borderColor: `${form.color}55` }}
                             >
                                 <div
@@ -662,7 +660,7 @@ export function RoleEditor({
                             </div>
 
                             {!hasAdminRoot && (
-                                <div className='border-border/50 bg-muted/20 space-y-2 rounded-xl border p-3'>
+                                <div className='fp-surface-inset space-y-2 rounded-lg border p-3'>
                                     <div>
                                         <p className='text-sm font-semibold'>{t('admin.roles.presets.title')}</p>
                                         <p className='text-muted-foreground text-xs'>
@@ -694,7 +692,7 @@ export function RoleEditor({
                                         type='button'
                                         onClick={() => setPermissionFilter(filter)}
                                         className={cn(
-                                            'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                                            'inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium transition-colors',
                                             permissionFilter === filter
                                                 ? 'border-primary bg-primary/15 text-primary'
                                                 : 'border-border text-muted-foreground hover:text-foreground',
@@ -732,7 +730,7 @@ export function RoleEditor({
                                     value={permissionSearch}
                                     onChange={(e) => setPermissionSearch(e.target.value)}
                                     variant='surface'
-                                    className='h-11 pl-10'
+                                    className='pl-9'
                                 />
                             </div>
 
@@ -745,7 +743,7 @@ export function RoleEditor({
                                         </span>
                                     </div>
                                 ) : permissionsByCategory.length === 0 ? (
-                                    <div className='text-muted-foreground flex h-32 items-center justify-center rounded-xl border border-dashed p-8 text-center text-sm'>
+                                    <div className='text-muted-foreground flex h-32 items-center justify-center rounded-lg border border-dashed p-8 text-center text-sm'>
                                         {t('admin.roles.no_results')}
                                     </div>
                                 ) : (
@@ -845,7 +843,7 @@ export function RoleEditor({
                                                                                     {perm.value}
                                                                                 </code>
                                                                                 {locked && (
-                                                                                    <span className='inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200'>
+                                                                                    <span className='inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400'>
                                                                                         <Lock className='h-3 w-3' />
                                                                                         {t(
                                                                                             'admin.roles.permissions.locked',

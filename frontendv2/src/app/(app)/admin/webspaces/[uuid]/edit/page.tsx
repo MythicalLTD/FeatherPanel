@@ -440,7 +440,7 @@ export default function AdminWebSpaceEditPage() {
                         <div className='space-y-2'>
                             <Label>{t('admin.webSpaces.form.domains')}</Label>
                             <WebSpaceDomainsManager value={domainRoutes} onChange={setDomainRoutes} />
-                            <div className='border-border/50 mt-4 rounded-xl border p-4'>
+                            <div className='border-border/50 mt-4 rounded-lg border p-4'>
                                 <WebSpaceDnsZoneEditor apiBase={`/api/admin/webspaces/${uuid}`} canRead canManage />
                             </div>
                         </div>

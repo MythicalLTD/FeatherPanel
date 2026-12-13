@@ -186,7 +186,7 @@ export default function ServerCrashHistoryPage() {
             />
 
             {error && (
-                <div className='bg-destructive/10 border-destructive/20 flex items-center gap-2 rounded-xl border p-4'>
+                <div className='bg-destructive/10 border-destructive/20 flex items-center gap-2 rounded-lg border p-4'>
                     <AlertCircle className='text-destructive h-5 w-5' />
                     <p className='text-destructive text-sm font-medium'>{error}</p>
                 </div>
@@ -236,7 +236,7 @@ export default function ServerCrashHistoryPage() {
                                         </span>
                                         {row.oom_killed && (
                                             <span
-                                                className='inline-flex items-center gap-1 rounded-full border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400'
+                                                className='inline-flex items-center gap-1 rounded-full border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400'
                                                 data-testid='crash-oom-badge'
                                             >
                                                 <MemoryStick className='h-3 w-3' />
@@ -244,7 +244,7 @@ export default function ServerCrashHistoryPage() {
                                             </span>
                                         )}
                                         {row.auto_restarted && (
-                                            <span className='inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400'>
+                                            <span className='inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
                                                 <RotateCw className='h-3 w-3' />
                                                 {t('serverCrashes.restartedBadge')}
                                             </span>
@@ -300,7 +300,7 @@ export default function ServerCrashHistoryPage() {
                     ) : detail?.log && detail.log.length > 0 ? (
                         <pre
                             className={cn(
-                                'bg-muted/50 border-border/50 max-h-[60vh] overflow-auto rounded-lg border p-3',
+                                'fp-surface-inset max-h-[60vh] overflow-auto rounded-lg border p-3',
                                 'font-mono text-xs leading-relaxed whitespace-pre-wrap',
                             )}
                         >

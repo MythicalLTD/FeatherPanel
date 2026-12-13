@@ -275,7 +275,7 @@ export default function TicketViewPage() {
         return (
             <div className='flex h-[50vh] flex-col items-center justify-center space-y-4'>
                 <AlertCircle className='text-destructive h-12 w-12 opacity-50' />
-                <h3 className='text-xl font-medium'>{error || t('tickets.ticketNotFound')}</h3>
+                <h3 className='text-base font-medium'>{error || t('tickets.ticketNotFound')}</h3>
                 <Link href='/dashboard/tickets'>
                     <Button variant='outline'>{t('tickets.backToTickets')}</Button>
                 </Link>
@@ -290,12 +290,12 @@ export default function TicketViewPage() {
             <div className='fp-surface mb-4 flex shrink-0 items-center justify-between rounded-lg border p-3 px-1 sm:p-4'>
                 <div className='flex min-w-0 items-center gap-3'>
                     <Link href='/dashboard/tickets'>
-                        <Button variant='ghost' size='icon' className='h-9 w-9 rounded-full'>
+                        <Button variant='ghost' size='icon' className='h-9 w-9'>
                             <ArrowLeft className='h-4 w-4' />
                         </Button>
                     </Link>
                     <div className='min-w-0'>
-                        <h1 className='line-clamp-1 text-lg font-bold tracking-tight sm:text-xl'>{ticket.title}</h1>
+                        <h1 className='line-clamp-1 text-lg font-semibold tracking-tight sm:text-xl'>{ticket.title}</h1>
                         <div className='text-muted-foreground flex items-center gap-2 text-xs'>
                             <span className='font-mono'>#{ticket.id}</span>
                             <span>•</span>
@@ -305,7 +305,7 @@ export default function TicketViewPage() {
                 </div>
                 <div className='hidden items-center gap-2 sm:flex'>
                     <Badge
-                        className='h-6 px-2.5 text-xs uppercase'
+                        className='h-6 px-2.5 text-xs'
                         style={{
                             backgroundColor: ticket.status?.color ? `${ticket.status.color}20` : undefined,
                             color: ticket.status?.color,
@@ -335,7 +335,7 @@ export default function TicketViewPage() {
                                         {formatDateTimeInTz(ticket.created_at, dateOpts)}
                                     </span>
                                 </div>
-                                <div className='bg-card/70 border-border/50 rounded-xl rounded-tl-sm border p-4 text-sm leading-relaxed whitespace-pre-wrap'>
+                                <div className='bg-card/70 border-border/50 rounded-lg rounded-tl-sm border p-4 text-sm leading-relaxed whitespace-pre-wrap'>
                                     <ReactMarkdown>{ticket.description}</ReactMarkdown>
                                 </div>
                             </div>
@@ -344,7 +344,7 @@ export default function TicketViewPage() {
                         {messages.length > 0 && (
                             <div className='relative flex items-center py-2'>
                                 <div className='border-border/50 grow border-t'></div>
-                                <span className='text-muted-foreground mx-4 shrink-0 text-xs font-medium uppercase'>
+                                <span className='text-muted-foreground mx-4 shrink-0 text-xs font-medium'>
                                     {t('tickets.conversation')}
                                 </span>
                                 <div className='border-border/50 grow border-t'></div>
@@ -378,7 +378,7 @@ export default function TicketViewPage() {
                                                 {msg.user?.role && (
                                                     <RoleBadge
                                                         role={msg.user.role}
-                                                        className='h-4 px-1 text-[10px] leading-none'
+                                                        className='h-4 px-1 text-[11px] leading-none'
                                                     />
                                                 )}
                                             </div>
@@ -388,12 +388,12 @@ export default function TicketViewPage() {
                                             className={clsx(
                                                 'relative w-fit min-w-[150px] px-4 py-3 text-sm shadow-sm',
                                                 isInternal
-                                                    ? 'rounded-xl border border-dashed border-yellow-500/20 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400'
-                                                    : 'bg-card/75 text-foreground border-border/50 rounded-xl border',
+                                                    ? 'rounded-lg border border-dashed border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                                    : 'bg-card/75 text-foreground border-border/50 rounded-lg border',
                                             )}
                                         >
                                             {isInternal && (
-                                                <div className='mb-2 flex items-center gap-1.5 border-b border-yellow-500/20 pb-2 text-xs font-medium opacity-80'>
+                                                <div className='text-muted-foreground mb-2 flex items-center gap-1.5 border-b border-amber-500/20 pb-2 text-xs font-medium'>
                                                     <AlertCircle className='h-3 w-3' />
                                                     {t('tickets.internalNote')}
                                                 </div>
@@ -446,7 +446,7 @@ export default function TicketViewPage() {
                                                     'text-muted-foreground/70 mt-1 flex items-center justify-end gap-2 select-none',
                                                 )}
                                             >
-                                                <span className='text-[10px]'>
+                                                <span className='text-xs'>
                                                     {formatTimeInTz(msg.created_at, dateOpts)}
                                                 </span>
                                             </div>
@@ -455,7 +455,7 @@ export default function TicketViewPage() {
                                                 <button
                                                     onClick={() => deleteMessage(msg.id)}
                                                     className={clsx(
-                                                        'absolute top-2 -right-8 p-1.5 opacity-0 transition-all group-hover:opacity-100',
+                                                        'absolute top-2 -right-8 p-1.5 opacity-0 transition-all group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100',
                                                         'text-muted-foreground hover:text-destructive',
                                                     )}
                                                     title={t('tickets.deleteMessage')}
@@ -482,7 +482,7 @@ export default function TicketViewPage() {
                                                             <span className='max-w-[120px] truncate font-medium'>
                                                                 {att.file_name}
                                                             </span>
-                                                            <span className='text-muted-foreground text-[10px]'>
+                                                            <span className='text-muted-foreground text-xs'>
                                                                 {formatFileSize(att.file_size)}
                                                             </span>
                                                         </div>
@@ -497,9 +497,9 @@ export default function TicketViewPage() {
                         <div ref={messagesEndRef} />
                     </div>
 
-                    <div className='bg-card/70 border-border/50 border-t p-4 backdrop-blur-md'>
+                    <div className='bg-card border-border/50 border-t p-4'>
                         {ticket.closed_at ? (
-                            <div className='bg-muted/50 text-muted-foreground flex items-center justify-center gap-2 rounded-xl border border-dashed p-4'>
+                            <div className='fp-surface-inset text-muted-foreground flex items-center justify-center gap-2 rounded-lg border border-dashed p-4'>
                                 <XCircle className='h-5 w-5' />
                                 <span className='font-medium'>{t('tickets.ticketClosed')}</span>
                             </div>
@@ -532,7 +532,7 @@ export default function TicketViewPage() {
                                         variant='ghost'
                                         size='icon'
                                         className={clsx(
-                                            'text-muted-foreground hover:bg-card/80 border-border/40 h-[44px] w-[44px] shrink-0 rounded-xl border font-normal',
+                                            'text-muted-foreground hover:bg-card/80 border-border/40 h-[44px] w-[44px] shrink-0 rounded-lg border font-normal',
                                             isDragging && 'bg-primary/10 text-primary',
                                         )}
                                         onClick={() => fileInputRef.current?.click()}
@@ -559,7 +559,7 @@ export default function TicketViewPage() {
                                             value={replyMessage}
                                             onChange={(e) => setReplyMessage(e.target.value)}
                                             placeholder={t('tickets.typeReply')}
-                                            className='border-border/60 bg-card/85 hover:border-primary/50 focus:border-primary focus:ring-primary/20 max-h-[220px] min-h-[46px] resize-none rounded-xl py-3 pr-12'
+                                            className='border-border/60 bg-card/85 hover:border-primary/50 focus:border-primary focus:ring-primary/20 max-h-[220px] min-h-[46px] resize-none rounded-lg py-3 pr-12'
                                             rows={1}
                                             style={{ height: '46px' }}
                                             onInput={(e) => {
@@ -577,7 +577,7 @@ export default function TicketViewPage() {
                                         <Button
                                             type='submit'
                                             size='icon'
-                                            className='bg-primary text-primary-foreground hover:bg-primary/90 absolute top-1.5 right-1.5 h-8.5 w-8.5 rounded-lg shadow-sm transition-all'
+                                            className='bg-primary text-primary-foreground hover:bg-primary/90 shadow-primary/30 absolute top-1.5 right-1.5 h-8.5 w-8.5 shadow-sm transition-all'
                                             loading={replying}
                                             disabled={!replyMessage.trim() && files.length === 0}
                                         >
@@ -611,7 +611,7 @@ export default function TicketViewPage() {
                             <div className='bg-card/75 border-border/50 flex items-center justify-between rounded-lg border p-3'>
                                 <span className='text-sm font-medium'>{t('tickets.statusLabel')}</span>
                                 <Badge
-                                    className='h-6 px-2.5 text-xs uppercase'
+                                    className='h-6 px-2.5 text-xs'
                                     style={{
                                         backgroundColor: ticket.status?.color ? `${ticket.status.color}20` : undefined,
                                         color: ticket.status?.color,

@@ -15,10 +15,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios, { isAxiosError } from 'axios';
-import { Globe, Loader2, Save, Shield } from 'lucide-react';
+import { Globe, Save, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
 import { WebSpacePageTips } from '@/components/webspace/WebSpacePageTips';
@@ -241,17 +242,12 @@ export default function WebSpaceDomainsPage() {
     };
 
     if (loading || permissionsLoading || !space) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     return (
         <WebSpacePageWidgets pageId='webspace-domains'>
-            <div className='mx-auto max-w-4xl space-y-8 pb-16'>
+            <div className='space-y-6 pb-16'>
                 <PageHeader
                     title={t('webSpaces.domainsPage.title')}
                     description={t('webSpaces.domainsPage.description')}
@@ -280,9 +276,7 @@ export default function WebSpaceDomainsPage() {
                         </label>
                         <p className='text-muted-foreground text-xs'>{t('webSpaces.settings.forceHttpsHelp')}</p>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-xs font-medium'>
-                                {t('webSpaces.settings.wwwPreference')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('webSpaces.settings.wwwPreference')}</Label>
                             <Select
                                 value={form.wwwPreference}
                                 onChange={(e) =>

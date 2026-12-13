@@ -99,7 +99,7 @@ export function ImageAttachmentField({
             {label && <Label htmlFor={id}>{label}</Label>}
 
             <div className='flex flex-wrap items-start gap-4'>
-                <div className='border-border bg-muted/40 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border'>
+                <div className='border-border bg-muted/40 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border'>
                     {encodedPreviewUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img

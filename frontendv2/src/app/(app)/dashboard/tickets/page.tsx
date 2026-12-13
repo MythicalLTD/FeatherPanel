@@ -284,13 +284,13 @@ export default function TicketsPage() {
                     <>
                         <p>{isAdminView ? t('tickets.adminViewAndManage') : t('tickets.viewAndManage')}</p>
                         {isAdminView && openTicketsCount > 0 && (
-                            <div className='text-foreground mt-2 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/[0.04] px-3 py-1 text-xs font-medium [&_svg]:text-amber-500'>
+                            <div className='text-foreground mt-2 inline-flex h-6 items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/[0.04] px-2 text-xs font-medium [&_svg]:text-amber-500'>
                                 <span className='h-2 w-2 animate-pulse rounded-full bg-amber-500' />
                                 {t('tickets.adminOpenTicketsInline').replace('{count}', String(openTicketsCount))}
                             </div>
                         )}
                         {unreadTicketsCount > 0 && (
-                            <div className='mt-2 inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-xs font-medium text-red-600 dark:text-red-300'>
+                            <div className='mt-2 inline-flex h-6 items-center gap-2 rounded-md border border-red-500/25 bg-red-500/10 px-2 text-xs font-medium text-red-700 dark:text-red-400'>
                                 <span className='h-2 w-2 animate-pulse rounded-full bg-red-500' />
                                 {unreadTicketsCount} ticket{unreadTicketsCount > 1 ? 's' : ''} with new replies (
                                 {unreadMessagesCount})
@@ -310,7 +310,7 @@ export default function TicketsPage() {
             <WidgetRenderer widgets={getWidgets('dashboard-tickets', 'after-header')} />
 
             {canViewAllTickets && (
-                <div className='bg-card/50 border-border/50 flex flex-wrap gap-2 rounded-xl border p-2'>
+                <div className='flex flex-wrap gap-1'>
                     {(
                         [
                             ['all_open', t('tickets.adminScopeOpen')],
@@ -334,38 +334,33 @@ export default function TicketsPage() {
                 </div>
             )}
 
-            <div className='fp-surface rounded-lg border p-1'>
-                <div className='flex flex-col gap-4 p-4 md:flex-row'>
-                    <div className='flex w-full flex-1 flex-col gap-4 md:flex-row'>
-                        <div className='z-20 w-full md:w-56'>
-                            <HeadlessSelect
-                                value={filterStatus}
-                                onChange={setFilterStatus}
-                                options={statusOptions}
-                                placeholder={t('tickets.allStatuses')}
-                            />
-                        </div>
-                        <div className='z-10 w-full md:w-56'>
-                            <HeadlessSelect
-                                value={filterCategory}
-                                onChange={setFilterCategory}
-                                options={categoryOptions}
-                                placeholder={t('tickets.allCategories')}
-                            />
-                        </div>
-                    </div>
-                    <form onSubmit={handleSearch} className='relative flex w-full gap-2 md:w-auto'>
-                        <Input
-                            placeholder={t('tickets.searchTickets')}
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            variant='surface'
-                            className='w-full pr-10 md:w-72'
+            <div className='flex flex-col gap-2 md:flex-row md:items-center'>
+                <form onSubmit={handleSearch} className='min-w-0 flex-1'>
+                    <Input
+                        placeholder={t('tickets.searchTickets')}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        icon={<Search className='h-4 w-4' />}
+                        aria-label={t('tickets.searchTickets')}
+                    />
+                </form>
+                <div className='grid grid-cols-2 gap-2 md:flex'>
+                    <div className='z-20 min-w-0 md:w-48'>
+                        <HeadlessSelect
+                            value={filterStatus}
+                            onChange={setFilterStatus}
+                            options={statusOptions}
+                            placeholder={t('tickets.allStatuses')}
                         />
-                        <Button type='submit' variant='ghost' size='icon' className='absolute top-1 right-1'>
-                            <Search className='text-muted-foreground h-4 w-4' />
-                        </Button>
-                    </form>
+                    </div>
+                    <div className='z-10 min-w-0 md:w-48'>
+                        <HeadlessSelect
+                            value={filterCategory}
+                            onChange={setFilterCategory}
+                            options={categoryOptions}
+                            placeholder={t('tickets.allCategories')}
+                        />
+                    </div>
                 </div>
             </div>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets', 'after-filters')} />
@@ -405,7 +400,7 @@ export default function TicketsPage() {
                         {tickets.map((ticket) => (
                             <div
                                 key={ticket.uuid}
-                                className={`group flex cursor-pointer flex-col justify-between gap-4 border-l-2 p-5 transition-all duration-200 hover:bg-white/2 sm:flex-row sm:items-center ${
+                                className={`group hover:bg-muted/40 flex cursor-pointer flex-col justify-between gap-4 border-l-2 p-4 transition-colors sm:flex-row sm:items-center ${
                                     ticket.has_unread_messages_since_last_reply
                                         ? 'border-l-red-500 bg-red-500/5'
                                         : 'hover:border-l-primary border-l-transparent'
@@ -423,9 +418,7 @@ export default function TicketsPage() {
                                         {ticket.has_unread_messages_since_last_reply && (
                                             <span className='inline-flex h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-500' />
                                         )}
-                                        <h3 className='text-foreground group-hover:text-primary text-lg font-semibold transition-colors'>
-                                            {ticket.title}
-                                        </h3>
+                                        <h3 className='text-foreground text-sm font-semibold'>{ticket.title}</h3>
                                         <div className='flex gap-2'>
                                             {ticket.has_unread_messages_since_last_reply && (
                                                 <Badge
@@ -465,7 +458,7 @@ export default function TicketsPage() {
                                         </div>
                                     </div>
                                     <div className='text-muted-foreground flex flex-wrap items-center gap-3 text-sm'>
-                                        <span className='font-mono text-xs opacity-50'>#{ticket.id}</span>
+                                        <span className='font-mono text-xs'>#{ticket.id}</span>
                                         {isAdminView && ticket.user && (
                                             <>
                                                 <span className='bg-muted-foreground/30 h-1 w-1 rounded-full' />
@@ -495,14 +488,14 @@ export default function TicketsPage() {
                                 </div>
                                 <div className='flex items-center gap-2'>
                                     {ticket.has_unread_messages_since_last_reply && (
-                                        <div className='mr-2 rounded-full bg-red-500/15 px-2 py-1 text-xs font-semibold text-red-600 dark:text-red-300'>
+                                        <div className='mr-2 inline-flex h-6 items-center rounded-md border border-red-500/30 px-2 text-xs font-medium text-red-600 dark:text-red-400'>
                                             {t('ui.dashboard.tickets.nEW')}
                                         </div>
                                     )}
                                     <Button
                                         variant='ghost'
                                         size='icon'
-                                        className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8 rounded-full'
+                                        className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8'
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setTicketToDelete(ticket);
@@ -512,7 +505,7 @@ export default function TicketsPage() {
                                         <Trash2 className='h-4 w-4' />
                                     </Button>
                                     <div className='border-border/50 ml-2 border-l pl-4'>
-                                        <ChevronRight className='text-muted-foreground/50 h-5 w-5' />
+                                        <ChevronRight className='text-muted-foreground h-4 w-4' />
                                     </div>
                                 </div>
                             </div>

@@ -15,8 +15,8 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-'use client';
-
+import { filterChipClass } from '@/components/ui/filter-chip';
+import { PageLoading } from '@/components/featherui/PageLoading';
 import React, { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -146,7 +146,7 @@ function BlurredIp({ ip, className }: { ip: string; className?: string }) {
     // so a screen recording cannot pick the value up again.
     if (hideIps) {
         return (
-            <span className={cn('text-muted-foreground font-mono text-xs font-bold opacity-70', className)}>
+            <span className={cn('text-muted-foreground font-mono text-xs font-semibold opacity-70', className)}>
                 {HIDDEN_IP_PLACEHOLDER}
             </span>
         );
@@ -155,7 +155,7 @@ function BlurredIp({ ip, className }: { ip: string; className?: string }) {
     return (
         <span
             className={cn(
-                'font-mono font-bold blur-sm transition-all duration-200 hover:blur-none',
+                'font-mono font-semibold blur-sm transition-all duration-200 hover:blur-none',
                 'text-xs opacity-60',
                 className,
             )}
@@ -166,17 +166,7 @@ function BlurredIp({ ip, className }: { ip: string; className?: string }) {
 }
 function CategoryChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
     return (
-        <button
-            type='button'
-            aria-pressed={active}
-            onClick={onClick}
-            className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors',
-                active
-                    ? 'border-primary/50 bg-primary/15 text-primary'
-                    : 'border-border/60 bg-background/40 text-muted-foreground hover:text-foreground hover:border-border',
-            )}
-        >
+        <button type='button' aria-pressed={active} onClick={onClick} className={filterChipClass(active)}>
             {children}
         </button>
     );
@@ -458,12 +448,13 @@ export default function ServerActivityPage() {
 
     function getEventTone(event: string) {
         const e = event.toLowerCase();
-        if (['stop', 'kill', 'delete', 'abort', 'wipe'].some((x) => e.includes(x))) return 'text-red-500 bg-red-500/10';
+        if (['stop', 'kill', 'delete', 'abort', 'wipe'].some((x) => e.includes(x)))
+            return 'bg-red-500/10 text-red-700 dark:text-red-400';
         if (e.includes('restart') || e.includes('reinstall'))
-            return 'text-amber-600 dark:text-amber-400 bg-amber-500/10';
+            return 'bg-amber-500/10 text-amber-700 dark:text-amber-400';
         if (e.includes('power') || e.includes('start') || e.includes('created') || e.includes('restored'))
-            return 'text-emerald-500 bg-emerald-500/10';
-        if (e.includes('backup')) return 'text-sky-500 bg-sky-500/10';
+            return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+        if (e.includes('backup')) return 'bg-sky-500/10 text-sky-700 dark:text-sky-400';
         if (e.includes('console') || e === 'command_sent') return 'text-violet-500 bg-violet-500/10';
         return 'text-primary bg-primary/10';
     }
@@ -483,12 +474,7 @@ export default function ServerActivityPage() {
     const today = new Date().toISOString().slice(0, 10);
 
     if (permissionsLoading) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     return (
@@ -528,7 +514,7 @@ export default function ServerActivityPage() {
                         <Input
                             placeholder={t('serverActivities.searchPlaceholder')}
                             aria-label={t('serverActivities.searchPlaceholder')}
-                            className='h-10 pl-9 text-sm'
+                            className='pl-9 text-sm'
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -569,10 +555,24 @@ export default function ServerActivityPage() {
                     </div>
                 </div>
                 <div className='flex items-center gap-2'>
+                    {/* Phones: one dropdown instead of a wall of thirteen chips above the list. */}
+                    <select
+                        aria-label={t('serverActivities.filters.category')}
+                        className={cn(fieldClass, 'min-w-0 flex-1 sm:hidden')}
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                    >
+                        <option value=''>{t('serverActivities.allEvents')}</option>
+                        {CATEGORIES.map(({ id }) => (
+                            <option key={id} value={id}>
+                                {t(`serverActivities.categories.${id}`)}
+                            </option>
+                        ))}
+                    </select>
                     <div
                         role='group'
                         aria-label={t('serverActivities.filters.category')}
-                        className='-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0'
+                        className='hidden min-w-0 flex-1 flex-wrap gap-1.5 sm:flex'
                     >
                         <CategoryChip active={category === ''} onClick={() => setCategory('')}>
                             {t('serverActivities.allEvents')}
@@ -651,7 +651,7 @@ export default function ServerActivityPage() {
                                                 <span className='truncate text-sm font-medium'>
                                                     {formatEvent(activity.event)}
                                                 </span>
-                                                <span className='text-muted-foreground hidden font-mono text-[11px] md:inline'>
+                                                <span className='text-muted-foreground hidden font-mono text-xs md:inline'>
                                                     {activity.event}
                                                 </span>
                                             </span>
@@ -725,21 +725,19 @@ export default function ServerActivityPage() {
                     <div className='space-y-6 p-2'>
                         <DialogHeader className='mb-0'>
                             <div className='flex items-start gap-4'>
-                                <div className='bg-primary/10 border-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border'>
+                                <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                                     {React.createElement(getEventIcon(selectedItem.event), {
                                         className: 'h-5 w-5 text-primary',
                                     })}
                                 </div>
                                 <div className='min-w-0 flex-1 space-y-1'>
                                     <div className='flex flex-wrap items-baseline gap-x-2 gap-y-1'>
-                                        <DialogTitle className='text-foreground text-xl leading-tight font-bold'>
-                                            {formatEvent(selectedItem.event)}
-                                        </DialogTitle>
+                                        <DialogTitle>{formatEvent(selectedItem.event)}</DialogTitle>
                                         <span className='text-muted-foreground text-xs font-medium tabular-nums'>
                                             #{selectedItem.id}
                                         </span>
                                     </div>
-                                    <DialogDescription className='text-sm'>
+                                    <DialogDescription>
                                         {selectedItem.message || t('serverActivities.details.description')}
                                     </DialogDescription>
                                 </div>
@@ -747,17 +745,17 @@ export default function ServerActivityPage() {
                         </DialogHeader>
 
                         <div className='space-y-4 px-1'>
-                            <div className='border-border/50 bg-card/40 space-y-4 rounded-xl border p-5'>
+                            <div className='fp-surface-inset space-y-4 rounded-lg border p-5'>
                                 <h3 className='text-muted-foreground text-xs font-semibold'>
                                     {t('serverActivities.details.eventSummary')}
                                 </h3>
                                 <dl className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-xs font-bold'>
+                                        <dt className='text-muted-foreground text-xs font-semibold'>
                                             {t('serverActivities.details.executingUser')}
                                         </dt>
                                         <dd className='flex items-center gap-2 text-sm font-semibold'>
-                                            <div className='fp-icon-tile flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-bold'>
+                                            <div className='fp-icon-tile flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-semibold'>
                                                 {selectedItem.user?.username?.substring(0, 2).toUpperCase() || 'S'}
                                             </div>
                                             <span className='truncate'>
@@ -766,7 +764,7 @@ export default function ServerActivityPage() {
                                         </dd>
                                     </div>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-xs font-bold'>
+                                        <dt className='text-muted-foreground text-xs font-semibold'>
                                             {t('serverActivities.details.timestamp')}
                                         </dt>
                                         <dd className='flex items-center gap-2 text-sm font-semibold'>
@@ -780,7 +778,7 @@ export default function ServerActivityPage() {
                                     </div>
                                     {selectedItem.ip ? (
                                         <div className='space-y-1.5 sm:col-span-2'>
-                                            <dt className='text-muted-foreground text-xs font-bold'>
+                                            <dt className='text-muted-foreground text-xs font-semibold'>
                                                 {t('serverActivities.details.ipAddress')}
                                             </dt>
                                             <dd className='flex items-center gap-2 text-sm'>
@@ -793,12 +791,12 @@ export default function ServerActivityPage() {
                             </div>
 
                             {detailsPairs.length > 0 ? (
-                                <div className='border-border/50 bg-card/40 space-y-3 rounded-xl border p-5'>
+                                <div className='fp-surface-inset space-y-3 rounded-lg border p-5'>
                                     <div className='flex items-center justify-between gap-2'>
                                         <h3 className='text-muted-foreground text-xs font-semibold'>
                                             {t('serverActivities.details.metadataPayload')}
                                         </h3>
-                                        <span className='text-muted-foreground text-[10px] tabular-nums'>
+                                        <span className='text-muted-foreground text-xs tabular-nums'>
                                             {t('serverActivities.details.fieldsCount', {
                                                 count: String(detailsPairs.length),
                                             })}
@@ -810,7 +808,7 @@ export default function ServerActivityPage() {
                                                 key={pair.key}
                                                 className='border-border/30 space-y-1.5 border-b pb-4 last:border-0 last:pb-0'
                                             >
-                                                <dt className='text-muted-foreground text-xs font-bold wrap-break-word'>
+                                                <dt className='text-muted-foreground text-xs font-semibold wrap-break-word'>
                                                     {pair.key}
                                                 </dt>
                                                 <dd
@@ -829,7 +827,7 @@ export default function ServerActivityPage() {
                                 </div>
                             ) : null}
 
-                            <div className='border-border/50 bg-muted/30 space-y-3 rounded-xl border p-4'>
+                            <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
                                 <div className='flex items-center justify-between gap-2'>
                                     <h3 className='text-muted-foreground text-xs font-semibold'>
                                         {t('serverActivities.details.diagnosticOutput')}
@@ -838,7 +836,7 @@ export default function ServerActivityPage() {
                                         type='button'
                                         variant='glass'
                                         size='sm'
-                                        className='h-8 shrink-0 rounded-lg font-medium'
+                                        className='h-8 shrink-0 font-medium'
                                         onClick={() => {
                                             navigator.clipboard.writeText(rawJson || '');
                                             toast.success(t('serverActivities.details.payloadCopied'));
@@ -848,13 +846,13 @@ export default function ServerActivityPage() {
                                         {t('serverActivities.details.copyPayload')}
                                     </Button>
                                 </div>
-                                <pre className='border-border/40 bg-background/80 text-muted-foreground custom-scrollbar max-h-56 overflow-auto rounded-xl border px-3 py-3 font-mono text-xs leading-relaxed'>
+                                <pre className='border-border/40 bg-background/80 text-muted-foreground custom-scrollbar max-h-56 overflow-auto rounded-lg border px-3 py-3 font-mono text-xs leading-relaxed'>
                                     {displayRawJson || t('serverActivities.details.noMetadata')}
                                 </pre>
                             </div>
                         </div>
 
-                        <DialogFooter className='border-border/40 mt-2 border-t px-1 pt-6'>
+                        <DialogFooter className='mt-2'>
                             <Button
                                 type='button'
                                 variant='ghost'

@@ -67,7 +67,7 @@ export function TeamPermissionPicker({
                                 </button>
                             )}
                         </div>
-                        <div className='grid gap-2 sm:grid-cols-2'>
+                        <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
                             {data.permissions.map((permission) => {
                                 const on = selected.includes(permission);
                                 const locked = !grantable.includes(permission);
@@ -84,7 +84,7 @@ export function TeamPermissionPicker({
                                             locked ? t('teams.permissionLocked') : permissionDescription(t, permission)
                                         }
                                         className={cn(
-                                            'flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
+                                            'flex items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors',
                                             on ? 'border-primary/30 bg-primary/5' : 'border-border/60 bg-muted/10',
                                             locked ? 'cursor-not-allowed opacity-60' : 'hover:border-primary/30',
                                         )}
@@ -104,7 +104,7 @@ export function TeamPermissionPicker({
                                                 {permissionName(t, permission)}
                                                 {locked && <Lock className='text-muted-foreground h-3 w-3' />}
                                             </span>
-                                            <span className='text-muted-foreground block font-mono text-[10px]'>
+                                            <span className='text-muted-foreground block font-mono text-xs'>
                                                 {permission}
                                             </span>
                                         </span>

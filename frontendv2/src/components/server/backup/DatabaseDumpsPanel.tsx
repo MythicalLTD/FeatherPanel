@@ -24,12 +24,12 @@ import {
     FolderOpen,
     HardDrive,
     Info,
-    Loader2,
     MoreVertical,
     Plus,
     RefreshCw,
     Search,
     Trash2,
+    Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -236,9 +236,8 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
 
     if (permissionsLoading || (loading && dumps.length === 0 && canList)) {
         return (
-            <div className='flex flex-col items-center justify-center py-20'>
-                <Loader2 className='text-primary h-10 w-10 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse text-sm font-medium'>{t('common.loading')}</p>
+            <div className='flex justify-center py-10' role='status' aria-busy='true'>
+                <Loader2 className='text-muted-foreground h-5 w-5 animate-spin' aria-hidden />
             </div>
         );
     }
@@ -271,11 +270,11 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
 
             <div className='flex flex-col gap-4 sm:flex-row sm:items-center'>
                 <div className='group relative w-full min-w-0 flex-1'>
-                    <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                    <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('serverBackups.dumpsSearchPlaceholder')}
                         variant='surface'
-                        className='h-14 pl-12 text-base'
+                        className='pl-9'
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -298,7 +297,6 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                             size='default'
                             onClick={handleDeleteAll}
                             disabled={loading || actionLoading}
-                            className='h-14'
                         >
                             <Trash2 className='mr-2 h-4 w-4' />
                             {t('serverBackups.deleteAll')}
@@ -428,10 +426,10 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                                                     {canDownload && (
                                                         <DropdownMenuItem
                                                             onClick={() => handleDownload(file)}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                            className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                         >
-                                                            <Download className='h-4 w-4 text-blue-500' />
-                                                            <span className='font-bold'>
+                                                            <Download className='h-4 w-4 text-sky-500' />
+                                                            <span className='font-semibold'>
                                                                 {t('serverBackups.download')}
                                                             </span>
                                                         </DropdownMenuItem>
@@ -439,10 +437,10 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                                                     {canDelete && (
                                                         <DropdownMenuItem
                                                             onClick={() => handleDeleteOne(file)}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-xl p-3 text-red-500 focus:bg-red-500/10 focus:text-red-500'
+                                                            className='flex cursor-pointer items-center gap-3 rounded-lg p-3 text-red-500 focus:bg-red-500/10 focus:text-red-500'
                                                         >
                                                             <Trash2 className='h-4 w-4' />
-                                                            <span className='font-bold'>
+                                                            <span className='font-semibold'>
                                                                 {t('serverBackups.delete')}
                                                             </span>
                                                         </DropdownMenuItem>
@@ -461,10 +459,8 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
             <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} className='max-w-lg'>
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
-                        <DialogTitle className='text-xl font-bold'>{confirmAction?.title}</DialogTitle>
-                        <DialogDescription className='text-sm opacity-70'>
-                            {confirmAction?.description}
-                        </DialogDescription>
+                        <DialogTitle>{confirmAction?.title}</DialogTitle>
+                        <DialogDescription>{confirmAction?.description}</DialogDescription>
                     </DialogHeader>
                     <DialogFooter className='gap-2'>
                         <Button variant='glass' onClick={() => setConfirmOpen(false)} disabled={actionLoading}>

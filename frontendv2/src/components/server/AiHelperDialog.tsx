@@ -123,7 +123,7 @@ export function AiHelperDialog({ uuidShort, open, onOpenChange, request, onApply
                         {result.unified_diff && (
                             <div>
                                 <p className='mb-2 text-sm font-medium'>{t('servers.aiHelper.suggestedDiff')}</p>
-                                <pre className='bg-muted/50 border-border/50 max-h-64 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
+                                <pre className='fp-surface-inset max-h-64 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
                                     {result.unified_diff}
                                 </pre>
                             </div>

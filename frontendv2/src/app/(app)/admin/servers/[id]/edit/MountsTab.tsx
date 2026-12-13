@@ -66,10 +66,7 @@ export function MountsTab({ form, setForm, assignableMounts, loading }: MountsTa
                 ) : (
                     <div className='space-y-3'>
                         {assignableMounts.map((m) => (
-                            <div
-                                key={m.id}
-                                className='border-border/60 bg-muted/20 flex items-start gap-3 rounded-xl border p-4'
-                            >
+                            <div key={m.id} className='fp-surface-inset flex items-start gap-3 rounded-lg border p-4'>
                                 <Checkbox
                                     id={`mount-${m.id}`}
                                     checked={form.mount_ids.includes(m.id)}

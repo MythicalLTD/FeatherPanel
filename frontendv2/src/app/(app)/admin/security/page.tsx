@@ -68,7 +68,7 @@ function Section({
     return (
         <section className='fp-surface rounded-lg border p-5'>
             <div className='mb-4 flex items-start gap-3'>
-                <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                     <Icon className='h-4 w-4' />
                 </div>
                 <div>

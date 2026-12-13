@@ -324,9 +324,9 @@ export default function WebNodesPage() {
                                           : t('admin.webNodes.status.checking'),
                                 className:
                                     health === 'online'
-                                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
                                         : health === 'offline'
-                                          ? 'bg-red-500/10 text-red-500 border-red-500/20'
+                                          ? 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
                                           : 'bg-muted text-muted-foreground border-border',
                             },
                             ...(daemonHealth[node.id]
@@ -345,7 +345,8 @@ export default function WebNodesPage() {
                                 ? [
                                       {
                                           label: t('admin.webNodes.form.maintenance_enabled'),
-                                          className: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+                                          className:
+                                              'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                       },
                                   ]
                                 : []),

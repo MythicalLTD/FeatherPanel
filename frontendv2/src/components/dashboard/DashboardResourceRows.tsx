@@ -353,7 +353,7 @@ export function DashboardServerRow({
                                 {[server.spell?.name, server.node?.name].filter(Boolean).join(' · ')}
                             </span>
                         )}
-                        <ServiceExpiryChip expiresAt={server.expires_at} compact className='h-5 px-2 text-[10px]' />
+                        <ServiceExpiryChip expiresAt={server.expires_at} compact className='h-5 px-2 text-[11px]' />
                     </span>
                 </span>
             </Link>
@@ -425,7 +425,7 @@ function Gauge({
                 <Icon className='text-muted-foreground h-4 w-4' aria-hidden />
             </span>
             <span className='mt-1.5 max-w-full truncate text-xs font-semibold tabular-nums'>{value}</span>
-            <span className='text-muted-foreground max-w-full truncate text-[10px]'>{limit}</span>
+            <span className='text-muted-foreground max-w-full truncate text-xs'>{limit}</span>
         </div>
     );
 }
@@ -505,10 +505,10 @@ export function DashboardServerGaugeCard({
                 }
             >
                 {images && banner ? (
-                    <span className='from-card/90 absolute inset-0 bg-linear-to-t to-transparent' aria-hidden />
+                    <span className='fp-fade-t absolute inset-0 [--fp-fade-from:0.9]' aria-hidden />
                 ) : null}
                 {tag && (
-                    <span className='bg-background/70 absolute top-2.5 left-2.5 max-w-[60%] truncate rounded-md px-2 py-0.5 text-[11px] font-medium backdrop-blur-sm'>
+                    <span className='bg-background absolute top-2.5 left-2.5 max-w-[60%] truncate rounded-md px-2 py-0.5 text-[11px] font-medium'>
                         {tag}
                     </span>
                 )}
@@ -520,7 +520,7 @@ export function DashboardServerGaugeCard({
                             aria-pressed={selected}
                             aria-label={t('dashboard.home.select_server', { name: server.name })}
                             className={cn(
-                                'flex h-7 w-7 items-center justify-center rounded-lg border backdrop-blur-sm transition-colors',
+                                'flex h-7 w-7 items-center justify-center rounded-lg border transition-colors',
                                 selected
                                     ? 'bg-primary border-primary text-primary-foreground'
                                     : 'bg-background/70 border-border/70',
@@ -529,7 +529,7 @@ export function DashboardServerGaugeCard({
                             {selected && <Check className='h-4 w-4' strokeWidth={3} />}
                         </button>
                     ) : (
-                        <span className='bg-background/70 rounded-lg backdrop-blur-sm'>
+                        <span className='bg-background rounded-lg'>
                             <FavoriteButton isFavorite={isFavorite} onToggle={onToggleFavorite} />
                         </span>
                     )}
@@ -538,7 +538,7 @@ export function DashboardServerGaugeCard({
             <div className='relative flex min-w-0 flex-1 flex-col gap-3 px-4 pb-3'>
                 <div className='-mt-5 flex min-w-0 items-end gap-3'>
                     <span className='fp-icon-tile border-background flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2'>
-                        <ServerIcon className='h-5 w-5' aria-hidden />
+                        <ServerIcon className='h-4 w-4' aria-hidden />
                     </span>
                     <span className='mb-0.5 ml-auto'>
                         <span className='border-border/60 bg-background/60 inline-flex items-center rounded-full border px-2 py-0.5'>
@@ -549,7 +549,7 @@ export function DashboardServerGaugeCard({
                 <Link href={href} className='min-w-0 focus-visible:outline-none'>
                     <span className='block truncate text-sm font-semibold'>{server.name}</span>
                     {address && (
-                        <span className='text-muted-foreground block truncate font-mono text-[11px]'>{address}</span>
+                        <span className='text-muted-foreground block truncate font-mono text-xs'>{address}</span>
                     )}
                 </Link>
                 {server.description && (

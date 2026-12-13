@@ -118,7 +118,7 @@ export function UserLinkedAccounts({
                                 type='button'
                                 variant='outline'
                                 size='sm'
-                                className='h-6 px-2 text-[11px]'
+                                className='h-6 px-2 text-xs'
                                 onClick={onDisable2fa}
                             >
                                 {t('admin.users.edit.disable_2fa')}
@@ -146,7 +146,7 @@ export function UserLinkedAccounts({
                                 type='button'
                                 variant='outline'
                                 size='sm'
-                                className='h-6 px-2 text-[11px]'
+                                className='h-6 px-2 text-xs'
                                 loading={verifyingEmail}
                                 onClick={onVerifyEmail}
                             >
@@ -171,7 +171,7 @@ export function UserLinkedAccounts({
                                 type='button'
                                 variant='outline'
                                 size='sm'
-                                className='h-6 px-2 text-[11px]'
+                                className='h-6 px-2 text-xs'
                                 onClick={onUnlinkDiscord}
                             >
                                 <Trash2 className='mr-1 h-3 w-3' />

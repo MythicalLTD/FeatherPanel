@@ -302,7 +302,7 @@ export default function VdsNodesPage() {
                         placeholder={t('admin.vdsNodes.search_placeholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
-                        className='h-11 w-full pl-10'
+                        className='w-full pl-9'
                     />
                 </div>
             </div>
@@ -343,14 +343,14 @@ export default function VdsNodesPage() {
                                 label: t(`admin.vdsNodes.connection.${status}`),
                                 className:
                                     status === 'online'
-                                        ? 'bg-green-500/10 text-green-500 border-green-500/20'
+                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
                                         : status === 'offline'
-                                          ? 'bg-red-500/10 text-red-500 border-red-500/20'
+                                          ? 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
                                           : 'bg-muted text-muted-foreground',
                             },
                             {
                                 label: getLocationName(node.location_id),
-                                className: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+                                className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                             },
                         ];
 

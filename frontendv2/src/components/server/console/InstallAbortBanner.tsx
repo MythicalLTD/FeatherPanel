@@ -51,12 +51,12 @@ export function InstallAbortBanner({ uuidShort, onAborted }: InstallAbortBannerP
 
     return (
         <div
-            className='flex flex-wrap items-center gap-3 rounded-xl border border-orange-500/30 bg-orange-500/10 px-4 py-3'
+            className='flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3'
             data-testid='install-abort-banner'
         >
-            <Loader2 className='h-4 w-4 shrink-0 animate-spin text-orange-600 dark:text-orange-400' />
+            <Loader2 className='h-4 w-4 shrink-0 animate-spin text-amber-600 dark:text-amber-400' />
             <div className='min-w-0 flex-1'>
-                <p className='text-sm font-semibold text-orange-700 dark:text-orange-300'>
+                <p className='text-sm font-semibold text-amber-700 dark:text-amber-300'>
                     {t('servers.console.install_abort.title')}
                 </p>
                 <p className='text-muted-foreground text-xs'>{t('servers.console.install_abort.description')}</p>

@@ -31,7 +31,7 @@ export default function AppearanceMenuLink() {
     const swatch = resolveAccentSwatchCss(accentColor);
 
     if (!mounted) {
-        return <div className='bg-muted/25 size-9 animate-pulse rounded-lg sm:rounded-xl' />;
+        return <div className='bg-muted/25 size-9 animate-pulse rounded-lg sm:rounded-lg' />;
     }
 
     return (
@@ -39,7 +39,7 @@ export default function AppearanceMenuLink() {
             href='/dashboard/preferences'
             title={t('appearance.settingsMenuTitle')}
             className={cn(
-                'relative flex size-9 items-center justify-center rounded-lg transition-colors sm:rounded-xl',
+                'relative flex size-9 items-center justify-center rounded-lg transition-colors sm:rounded-lg',
                 active ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-muted/45 hover:text-foreground',
             )}
         >

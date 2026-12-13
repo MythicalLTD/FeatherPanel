@@ -172,7 +172,7 @@ export function TeamMembersTab({ detail, reload }: { detail: TeamDetail; reload:
                             label: t('teams.members.customCount', {
                                 count: String(member.custom_permissions?.length ?? 0),
                             }),
-                            className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+                            className: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
                         });
                     }
                     if (member.is_self) {

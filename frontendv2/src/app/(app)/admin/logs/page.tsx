@@ -108,11 +108,11 @@ function formatDate(timestamp: number): string {
 
 function ansiLineClass(line: string): string {
     if (/\x1b\[31m|ERROR|❌|panic|fatal/i.test(line)) return 'text-red-400';
-    if (/\x1b\[33m|WARN|⚠|warning/i.test(line)) return 'text-yellow-400';
-    if (/\x1b\[32m|INFO|✅|🚀|📡|✨|💾|🔄|connected|started/i.test(line)) return 'text-green-400';
-    if (/\x1b\[36m|DEBUG/i.test(line)) return 'text-cyan-400';
+    if (/\x1b\[33m|WARN|⚠|warning/i.test(line)) return 'text-amber-400';
+    if (/\x1b\[32m|INFO|✅|🚀|📡|✨|💾|🔄|connected|started/i.test(line)) return 'text-emerald-400';
+    if (/\x1b\[36m|DEBUG/i.test(line)) return 'text-sky-400';
     if (/\x1b\[35m/.test(line)) return 'text-primary';
-    return 'text-slate-300';
+    return 'text-zinc-300';
 }
 
 function stripAnsi(str: string): string {
@@ -122,7 +122,7 @@ function stripAnsi(str: string): string {
 // Constants
 
 const LOG_TYPE_META: Record<LogType, { label: string; icon: React.FC<{ className?: string }>; color: string }> = {
-    app: { label: 'App', icon: Terminal, color: 'text-blue-400' },
+    app: { label: 'App', icon: Terminal, color: 'text-sky-400' },
     web: { label: 'Web', icon: Globe, color: 'text-emerald-400' },
     runner: { label: 'Runner', icon: Cpu, color: 'text-primary' },
 };
@@ -160,12 +160,12 @@ function TerminalOutput({
             style={{ fontFamily: APP_MONO_FONT_STACK }}
         >
             {loading ? (
-                <div className='flex items-center gap-3 py-4 text-slate-500'>
+                <div className='flex items-center gap-3 py-4 text-zinc-500'>
                     <Loader2 className='h-4 w-4 animate-spin' />
                     <span>{t('admin.logs.loading')}</span>
                 </div>
             ) : isEmpty ? (
-                <div className='flex h-40 flex-col items-center justify-center gap-3 text-slate-600'>
+                <div className='flex h-40 flex-col items-center justify-center gap-3 text-zinc-600'>
                     <EmptyIcon className={cn('h-8 w-8 opacity-50', emptyIconColor)} />
                     <span className='text-sm'>{searchQuery ? t('admin.logs.filter_no_match') : emptyLabel}</span>
                 </div>
@@ -178,10 +178,10 @@ function TerminalOutput({
                             key={i}
                             className={cn(
                                 'group flex rounded-sm',
-                                highlighted ? 'bg-yellow-500/10 ring-1 ring-yellow-500/30' : '',
+                                highlighted ? 'bg-amber-500/10 ring-1 ring-amber-500/30' : '',
                             )}
                         >
-                            <span className='w-10 shrink-0 pt-px pr-3 text-right text-[11px] text-slate-600 transition-colors select-none group-hover:text-slate-500'>
+                            <span className='w-10 shrink-0 pt-px pr-3 text-right text-xs text-zinc-600 transition-colors select-none group-hover:text-zinc-500'>
                                 {i + 1}
                             </span>
                             <span className={cn('flex-1 break-all whitespace-pre-wrap', ansiLineClass(line))}>
@@ -191,14 +191,14 @@ function TerminalOutput({
                                           return (
                                               <>
                                                   {clean.slice(0, idx)}
-                                                  <mark className='rounded-sm bg-yellow-400/30 text-yellow-200'>
+                                                  <mark className='rounded-sm bg-amber-400/30 text-amber-200'>
                                                       {clean.slice(idx, idx + searchQuery.length)}
                                                   </mark>
                                                   {clean.slice(idx + searchQuery.length)}
                                               </>
                                           );
                                       })()
-                                    : clean || <span className='text-slate-700'>&middot;</span>}
+                                    : clean || <span className='text-zinc-700'>&middot;</span>}
                             </span>
                         </div>
                     );
@@ -256,7 +256,7 @@ function SearchBar({
                 )}
             </div>
             {searchQuery && (
-                <span className='text-muted-foreground text-[11px] font-medium whitespace-nowrap'>
+                <span className='text-muted-foreground text-xs font-medium whitespace-nowrap'>
                     {t('admin.logs.filter_matches', { filtered: String(filteredCount), total: String(totalCount) })}
                 </span>
             )}
@@ -278,7 +278,7 @@ function SearchBar({
             <button
                 onClick={onCopy}
                 disabled={logsEmpty}
-                className='border-border/40 text-muted-foreground hover:text-foreground flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-all disabled:opacity-40'
+                className='border-border/40 text-muted-foreground hover:text-foreground flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-all disabled:opacity-40'
                 title={t('admin.logs.copy')}
             >
                 {copied ? <Check className='h-3 w-3 text-emerald-400' /> : <Copy className='h-3 w-3' />}
@@ -748,7 +748,7 @@ export default function AdminLogsPage() {
                     <button
                         onClick={() => setViewMode('panel')}
                         className={cn(
-                            'flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+                            'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all',
                             viewMode === 'panel'
                                 ? 'bg-foreground/[0.08] text-foreground'
                                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
@@ -761,7 +761,7 @@ export default function AdminLogsPage() {
                         <button
                             onClick={() => setViewMode('wings')}
                             className={cn(
-                                'flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+                                'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all',
                                 viewMode === 'wings'
                                     ? 'bg-foreground/[0.08] text-foreground'
                                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
@@ -779,7 +779,7 @@ export default function AdminLogsPage() {
                         {/* Panel toolbar */}
                         <div className='border-border/40 bg-muted/20 flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center'>
                             {/* Log type pills */}
-                            <div className='bg-background/60 border-border/40 flex items-center gap-1 rounded-xl border p-1'>
+                            <div className='bg-background/60 border-border/40 flex items-center gap-1 rounded-lg border p-1'>
                                 {(Object.entries(LOG_TYPE_META) as [LogType, (typeof LOG_TYPE_META)[LogType]][]).map(
                                     ([type, meta]) => {
                                         const Icon = meta.icon;
@@ -813,7 +813,7 @@ export default function AdminLogsPage() {
                                     <ChevronDown className='h-3 w-3' />
                                 </button>
                                 {panelLineDropdownOpen && (
-                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-xl border shadow-sm'>
+                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-lg border shadow-sm'>
                                         {LINE_OPTIONS.map((n) => (
                                             <button
                                                 key={n}
@@ -839,7 +839,7 @@ export default function AdminLogsPage() {
 
                             {/* Panel file stats */}
                             {panelCurrentFileInfo && (
-                                <div className='text-muted-foreground/70 hidden items-center gap-3 text-[11px] font-medium lg:flex'>
+                                <div className='text-muted-foreground/70 hidden items-center gap-3 text-xs font-medium lg:flex'>
                                     <span className='flex items-center gap-1'>
                                         <HardDrive className='h-3 w-3' />
                                         {formatFileSize(panelCurrentFileInfo.size)}
@@ -851,7 +851,7 @@ export default function AdminLogsPage() {
                                 </div>
                             )}
 
-                            <Badge variant='secondary' className='hidden text-[11px] sm:inline-flex'>
+                            <Badge variant='secondary' className='hidden text-xs sm:inline-flex'>
                                 {t('admin.logs.n_lines', { n: String(panelFilteredLines.length) })}
                             </Badge>
                         </div>
@@ -884,7 +884,7 @@ export default function AdminLogsPage() {
                         />
 
                         {/* Status bar */}
-                        <div className='border-border/30 bg-muted/10 text-muted-foreground/60 flex items-center gap-4 border-t px-4 py-2 text-[11px] font-medium'>
+                        <div className='border-border/30 bg-muted/10 text-muted-foreground/60 flex items-center gap-4 border-t px-4 py-2 text-xs font-medium'>
                             <div className='flex items-center gap-1.5'>
                                 <PanelTypeIcon className={cn('h-3 w-3', panelTypeColor) as string} />
                                 <span>{safePanelMeta.label}</span>
@@ -928,7 +928,7 @@ export default function AdminLogsPage() {
                             {logFiles.map((file) => {
                                 const meta = LOG_TYPE_META[file.type as LogType];
                                 const Icon = meta?.icon ?? FileText;
-                                const color = meta?.color ?? 'text-slate-400';
+                                const color = meta?.color ?? 'text-zinc-400';
                                 const isActive = file.type === currentLogType;
                                 return (
                                     <button
@@ -944,12 +944,12 @@ export default function AdminLogsPage() {
                                             <div className='flex items-center gap-2'>
                                                 <span className='text-foreground text-xs font-medium'>{file.type}</span>
                                                 {isActive && (
-                                                    <span className='text-primary bg-primary/10 rounded-full px-1.5 py-0.5 text-[10px] font-medium'>
+                                                    <span className='text-primary bg-primary/10 rounded-full px-1.5 py-0.5 text-xs font-medium'>
                                                         {t('admin.logs.active')}
                                                     </span>
                                                 )}
                                             </div>
-                                            <div className='text-muted-foreground/60 mt-0.5 truncate text-[11px]'>
+                                            <div className='text-muted-foreground/60 mt-0.5 truncate text-xs'>
                                                 {file.name}
                                             </div>
                                         </div>
@@ -957,7 +957,7 @@ export default function AdminLogsPage() {
                                             <div className='text-muted-foreground text-xs font-semibold'>
                                                 {formatFileSize(file.size)}
                                             </div>
-                                            <div className='text-muted-foreground/50 mt-0.5 text-[10px]'>
+                                            <div className='text-muted-foreground/50 mt-0.5 text-xs'>
                                                 {formatDate(file.modified)}
                                             </div>
                                         </div>
@@ -989,7 +989,7 @@ export default function AdminLogsPage() {
                                     <ChevronDown className='h-3 w-3 shrink-0' />
                                 </button>
                                 {wingsNodeDropdownOpen && nodes.length > 0 && (
-                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 max-h-60 min-w-50 overflow-hidden overflow-y-auto rounded-xl border shadow-sm'>
+                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 max-h-60 min-w-50 overflow-hidden overflow-y-auto rounded-lg border shadow-sm'>
                                         {nodes.map((node) => (
                                             <button
                                                 key={node.id}
@@ -1009,7 +1009,7 @@ export default function AdminLogsPage() {
                                                     <div className='truncate'>{node.name}</div>
                                                     <div
                                                         className={cn(
-                                                            'truncate text-[10px]',
+                                                            'truncate text-[11px]',
                                                             selectedNodeId === node.id
                                                                 ? 'opacity-70'
                                                                 : 'text-muted-foreground/50',
@@ -1023,7 +1023,7 @@ export default function AdminLogsPage() {
                                     </div>
                                 )}
                                 {wingsNodeDropdownOpen && !nodesLoading && nodes.length === 0 && (
-                                    <div className='fp-menu-surface text-muted-foreground absolute top-full left-0 z-50 mt-1 min-w-45 rounded-xl border p-3 text-xs shadow-sm'>
+                                    <div className='fp-menu-surface text-muted-foreground absolute top-full left-0 z-50 mt-1 min-w-45 rounded-lg border p-3 text-xs shadow-sm'>
                                         {t('admin.logs.wings_no_nodes')}
                                     </div>
                                 )}
@@ -1039,7 +1039,7 @@ export default function AdminLogsPage() {
                                     <ChevronDown className='h-3 w-3' />
                                 </button>
                                 {wingsLineDropdownOpen && (
-                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-xl border shadow-sm'>
+                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-lg border shadow-sm'>
                                         {LINE_OPTIONS.map((n) => (
                                             <button
                                                 key={n}
@@ -1065,7 +1065,7 @@ export default function AdminLogsPage() {
 
                             {/* Wings node quick info */}
                             {selectedNode && (
-                                <div className='text-muted-foreground/70 hidden items-center gap-3 text-[11px] font-medium lg:flex'>
+                                <div className='text-muted-foreground/70 hidden items-center gap-3 text-xs font-medium lg:flex'>
                                     <span className='flex items-center gap-1'>
                                         <Globe className='h-3 w-3' />
                                         <Sensitive>{selectedNode.fqdn}</Sensitive>
@@ -1077,14 +1077,14 @@ export default function AdminLogsPage() {
                                 </div>
                             )}
 
-                            <Badge variant='secondary' className='hidden text-[11px] sm:inline-flex'>
+                            <Badge variant='secondary' className='hidden text-xs sm:inline-flex'>
                                 {t('admin.logs.n_lines', { n: String(wingsFilteredLines.length) })}
                             </Badge>
                         </div>
 
                         {/* Upload URL banner */}
                         {wingsUploadUrl && (
-                            <div className='flex items-center gap-3 border-b border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-400'>
+                            <div className='flex items-center gap-3 border-b border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
                                 <Check className='h-3.5 w-3.5 shrink-0' />
                                 <span>{t('admin.logs.wings_uploaded')}</span>
                                 <a
@@ -1107,7 +1107,7 @@ export default function AdminLogsPage() {
 
                         {/* No node selected */}
                         {!selectedNodeId && !nodesLoading && (
-                            <div className='bg-muted flex h-48 flex-col items-center justify-center gap-3 text-slate-600'>
+                            <div className='bg-muted flex h-48 flex-col items-center justify-center gap-3 text-zinc-600'>
                                 <Server className='h-10 w-10 opacity-30' />
                                 <span className='text-sm'>{t('admin.logs.wings_no_node_selected')}</span>
                             </div>
@@ -1131,7 +1131,7 @@ export default function AdminLogsPage() {
                                     logsEmpty={!wingsLogs}
                                     extra={
                                         wingsLoading ? (
-                                            <span className='text-muted-foreground flex items-center gap-1.5 text-[11px]'>
+                                            <span className='text-muted-foreground flex items-center gap-1.5 text-xs'>
                                                 <Loader2 className='h-3 w-3 animate-spin' />
                                                 {t('admin.logs.wings_fetching')}
                                             </span>
@@ -1151,7 +1151,7 @@ export default function AdminLogsPage() {
                         )}
 
                         {/* Status bar */}
-                        <div className='border-border/30 bg-muted/10 text-muted-foreground/60 flex items-center gap-4 border-t px-4 py-2 text-[11px] font-medium'>
+                        <div className='border-border/30 bg-muted/10 text-muted-foreground/60 flex items-center gap-4 border-t px-4 py-2 text-xs font-medium'>
                             <div className='flex items-center gap-1.5'>
                                 <Server className='h-3 w-3 text-amber-400' />
                                 <span>{selectedNode?.name ?? t('admin.logs.wings_no_node_status')}</span>
@@ -1186,9 +1186,7 @@ export default function AdminLogsPage() {
                             <span className='text-muted-foreground text-xs font-medium'>
                                 {t('admin.logs.wings_nodes')}
                             </span>
-                            <span className='text-muted-foreground/50 text-[11px]'>
-                                {t('admin.logs.wings_nodes_hint')}
-                            </span>
+                            <span className='text-muted-foreground/50 text-xs'>{t('admin.logs.wings_nodes_hint')}</span>
                         </div>
                         <div className='divide-border/30 grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-3'>
                             {nodes.map((node) => {
@@ -1214,12 +1212,12 @@ export default function AdminLogsPage() {
                                                     {node.name}
                                                 </span>
                                                 {isActive && (
-                                                    <span className='text-primary bg-primary/10 shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium'>
+                                                    <span className='text-primary bg-primary/10 shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium'>
                                                         {t('admin.logs.active')}
                                                     </span>
                                                 )}
                                             </div>
-                                            <div className='text-muted-foreground/60 mt-0.5 truncate text-[11px]'>
+                                            <div className='text-muted-foreground/60 mt-0.5 truncate text-xs'>
                                                 <Sensitive>{node.fqdn}</Sensitive>
                                             </div>
                                         </div>

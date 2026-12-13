@@ -88,9 +88,9 @@ export default function WingsBackupPolicyRunsPage() {
 
     const statusClass = (status: string) => {
         if (status === 'failed') return 'bg-destructive/15 text-destructive';
-        if (status === 'partial') return 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
+        if (status === 'partial') return 'bg-amber-500/10 text-amber-700 dark:text-amber-400';
         if (status === 'completed' || status === 'ok' || status === 'success')
-            return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300';
+            return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
         return 'bg-muted text-muted-foreground';
     };
 

@@ -15,10 +15,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios, { isAxiosError } from 'axios';
-import { AlertTriangle, Code, Globe, Loader2, Save, Settings } from 'lucide-react';
+import { AlertTriangle, Code, Globe, Save, Settings } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSession } from '@/contexts/SessionContext';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
@@ -246,12 +247,7 @@ export default function WebSpaceSettingsPage() {
     };
 
     if (loading || !space) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     return (
@@ -274,27 +270,25 @@ export default function WebSpaceSettingsPage() {
                                     </p>
                                 )}
                                 <div className='space-y-2'>
-                                    <Label className='text-muted-foreground ml-1 text-xs font-medium'>
-                                        {t('webSpaces.settings.name')}
-                                    </Label>
+                                    <Label className='text-sm font-medium'>{t('webSpaces.settings.name')}</Label>
                                     <Input
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                        className='bg-secondary/50 border-border/10 focus:border-primary/50 h-9 rounded-md text-sm font-medium'
+                                        className='bg-secondary/50 border-border/10 h-9 text-sm font-medium'
                                     />
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <Label className='text-sm font-medium'>
                                         {t('webSpaces.settings.descriptionLabel')}
                                     </Label>
                                     <Input
                                         value={form.description}
                                         onChange={(e) => setForm({ ...form, description: e.target.value })}
-                                        className='bg-secondary/50 border-border/10 focus:border-primary/50 h-9 rounded-md text-sm font-medium'
+                                        className='bg-secondary/50 border-border/10 h-9 text-sm font-medium'
                                     />
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <Label className='text-sm font-medium'>
                                         {t('webSpaces.settings.bandwidthLimit')}
                                     </Label>
                                     <WebSpaceUsageBar
@@ -319,7 +313,7 @@ export default function WebSpaceSettingsPage() {
                                 </div>
                                 <div className='grid gap-4 sm:grid-cols-2'>
                                     <div className='space-y-1'>
-                                        <Label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                        <Label className='text-sm font-medium'>
                                             {t('webSpaces.settings.cpuLimit')}
                                         </Label>
                                         <p className='text-sm font-medium'>
@@ -329,7 +323,7 @@ export default function WebSpaceSettingsPage() {
                                         </p>
                                     </div>
                                     <div className='space-y-1'>
-                                        <Label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                        <Label className='text-sm font-medium'>
                                             {t('webSpaces.settings.memoryLimit')}
                                         </Label>
                                         <p className='text-sm font-medium'>
@@ -359,7 +353,7 @@ export default function WebSpaceSettingsPage() {
                                 <div className='space-y-4'>
                                     <p className='text-muted-foreground text-sm'>{t('webSpaces.settings.phpHelp')}</p>
                                     <div className='space-y-2'>
-                                        <Label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                        <Label className='text-sm font-medium'>
                                             {t('webSpaces.settings.phpVersion')}
                                         </Label>
                                         <Select
@@ -374,20 +368,18 @@ export default function WebSpaceSettingsPage() {
                                         </Select>
                                     </div>
                                     <div className='space-y-2'>
-                                        <Label className='text-muted-foreground ml-1 text-xs font-medium'>
-                                            php.ini
-                                        </Label>
+                                        <Label className='text-sm font-medium'>php.ini</Label>
                                         <textarea
                                             value={phpIni}
                                             onChange={(e) => setPhpIni(e.target.value)}
                                             rows={10}
                                             spellCheck={false}
-                                            className='bg-secondary/50 border-border/10 focus:border-primary/50 w-full rounded-xl border p-3 font-mono text-xs'
+                                            className='bg-secondary/50 border-border/10 focus:border-primary/50 w-full rounded-lg border p-3 font-mono text-xs'
                                         />
                                     </div>
                                     {phpExtCatalog.length > 0 && (
                                         <div className='space-y-2'>
-                                            <Label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                            <Label className='text-sm font-medium'>
                                                 {t('webSpaces.settings.phpExtensions')}
                                             </Label>
                                             <p className='text-muted-foreground text-xs'>

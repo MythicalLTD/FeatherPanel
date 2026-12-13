@@ -26,7 +26,7 @@ export function TutorialVM() {
         <PageCard title={t('admin.vdsNodes.tutorial.vm.title')} icon={Info} className='mt-6'>
             <div className='text-muted-foreground space-y-4 text-sm'>
                 <p className='font-medium'>{t('admin.vdsNodes.tutorial.vm.step1')}</p>
-                <pre className='bg-muted/60 overflow-x-auto rounded-md p-3 text-xs'>
+                <pre className='bg-muted/60 rounded-md p-3 text-xs break-words whitespace-pre-wrap'>
                     <code>{`cd /var/lib/vz/template/iso
 
 # Debian 13 (trixie)
@@ -89,7 +89,7 @@ wget https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.i
                     <code>&lt;storage&gt;</code> - replace it with your storage ID from <code>qm config</code>{' '}
                     {t('ui.admin.vdsNodes.edit.tutorialVM.forExample')} <code>local</code> or <code>local-lvm</code>).
                 </p>
-                <pre className='bg-muted/60 overflow-x-auto rounded-md p-3 text-xs'>
+                <pre className='bg-muted/60 rounded-md p-3 text-xs break-words whitespace-pre-wrap'>
                     <code>{`cd /var/lib/vz/template/iso
 
 # (Optional) rename to .qcow2 and resize to desired template size
@@ -178,7 +178,7 @@ qm set 9000 --serial0 socket --vga serial0`}</code>
                 <p className='text-xs'>
                     {t('ui.admin.vdsNodes.edit.tutorialVM.thenOnTheNodeShellImport')} <code>scsi0</code>:
                 </p>
-                <pre className='bg-muted/60 overflow-x-auto rounded-md p-3 text-xs'>
+                <pre className='bg-muted/60 rounded-md p-3 text-xs break-words whitespace-pre-wrap'>
                     <code>{`cd /var/lib/vz/template/iso
 
 mv noble-server-cloudimg-amd64.img noble-server-cloudimg-amd64.qcow2
@@ -245,7 +245,7 @@ qm set 9001 --serial0 socket --vga serial0`}</code>
                     metadata on your storage. On the Proxmox node, disable metadata preallocation for the storage that
                     holds VM disks (replace <code>raid1</code> with your storage ID from <code>pvesm status</code>):
                 </p>
-                <pre className='bg-muted/60 overflow-x-auto rounded-md p-3 text-xs'>
+                <pre className='bg-muted/60 rounded-md p-3 text-xs break-words whitespace-pre-wrap'>
                     <code>{`pvesm set raid1 --preallocation off`}</code>
                 </pre>
                 <p className='text-xs'>{t('ui.admin.vdsNodes.edit.tutorialVM.thisIsACommonFixFor')}</p>

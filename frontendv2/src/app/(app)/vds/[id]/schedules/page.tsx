@@ -65,9 +65,9 @@ interface Features {
 type Draft = Omit<Schedule, 'id' | 'next_run_at' | 'last_run_at' | 'last_status' | 'last_error'>;
 
 const STATUS_STYLE: Record<string, string> = {
-    ok: 'bg-green-500/10 text-green-600 dark:text-green-400',
-    failed: 'bg-red-500/10 text-red-600 dark:text-red-400',
-    skipped: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-300',
+    ok: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    failed: 'bg-red-500/10 text-red-700 dark:text-red-400',
+    skipped: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -280,7 +280,7 @@ export default function VdsSchedulesPage() {
                 {d && (
                     <div className='grid grid-cols-2 gap-3'>
                         <div className='col-span-2 space-y-1.5'>
-                            <label className='text-sm font-semibold'>{t('vds.schedules.name')}</label>
+                            <label className='text-sm font-medium'>{t('vds.schedules.name')}</label>
                             <Input value={d.name} maxLength={80} onChange={(e) => setDraft({ name: e.target.value })} />
                         </div>
                         <Select

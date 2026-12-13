@@ -97,7 +97,7 @@ export function TeamActivityTab({ teamUuid }: { teamUuid: string }) {
                         <li key={entry.id} className='flex flex-wrap items-start justify-between gap-2 px-4 py-3'>
                             <div className='min-w-0'>
                                 <p className='text-sm'>{describe(entry)}</p>
-                                <p className='text-muted-foreground font-mono text-[11px]'>
+                                <p className='text-muted-foreground font-mono text-xs'>
                                     {entry.event}
                                     {entry.ip_address ? ` · ${entry.ip_address}` : ''}
                                 </p>

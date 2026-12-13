@@ -342,7 +342,7 @@ export default function LoginQrPanel({ className, compact = false }: { className
                             )}
                         </div>
                         {status === 'approved' ? (
-                            <span className='bg-primary text-primary-foreground animate-qr-check ring-card absolute right-[12%] bottom-[12%] flex h-8 w-8 items-center justify-center rounded-full shadow-md ring-4'>
+                            <span className='bg-primary text-primary-foreground animate-qr-check ring-card shadow-primary/30 absolute right-[12%] bottom-[12%] flex h-8 w-8 items-center justify-center rounded-full shadow-md ring-4'>
                                 <Check className='h-4 w-4' strokeWidth={3} />
                             </span>
                         ) : null}

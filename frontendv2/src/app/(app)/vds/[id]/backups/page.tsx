@@ -324,8 +324,8 @@ export default function VdsBackupsPage() {
                 title={t('serverBackups.title')}
                 description={
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-                        <span>{t('serverBackups.description')}</span>
-                        <span className='bg-primary/5 text-muted-foreground border-primary/20 rounded-full border px-3 py-1 text-[10px] font-medium whitespace-nowrap'>
+                        <span>{t('vds.backups.description')}</span>
+                        <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium whitespace-nowrap tabular-nums'>
                             {backups.length} / {formatBackupLimitLabel(backupLimit, t('common.disabled'))}
                             {fifoRolling ? ' · FIFO' : ''}
                         </span>
@@ -340,7 +340,7 @@ export default function VdsBackupsPage() {
                                 onClick={() => setConfirmCreateOpen(true)}
                                 className='order-1 w-full transition-all active:scale-95 sm:order-2 sm:w-auto'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverBackups.createBackup')}
                             </Button>
                         )}
@@ -352,7 +352,7 @@ export default function VdsBackupsPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('serverBackups.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('serverBackups.refresh')}</span>
                         </Button>
                     </div>
@@ -376,17 +376,21 @@ export default function VdsBackupsPage() {
             )}
 
             {limitReached && (
-                <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
                     <div className='flex items-start gap-3'>
                         <div className='mt-0.5 shrink-0'>
-                            <AlertTriangle className='h-4 w-4 text-yellow-500' />
+                            <AlertTriangle className='h-4 w-4 text-amber-500' />
                         </div>
                         <div className='space-y-1'>
-                            <h3 className='text-foreground font-medium'>{t('serverBackups.backupLimitReached')}</h3>
+                            <h3 className='text-foreground font-medium'>
+                                {backupsDisabled
+                                    ? t('vds.backups.disabledTitle')
+                                    : t('serverBackups.backupLimitReached')}
+                            </h3>
                             <p className='text-muted-foreground'>
-                                {t('serverBackups.backupLimitReachedDescription', {
-                                    limit: String(backupLimit),
-                                })}
+                                {backupsDisabled
+                                    ? t('vds.backups.disabledDescription')
+                                    : t('vds.backups.limitReachedDescription', { limit: String(backupLimit) })}
                             </p>
                         </div>
                     </div>
@@ -404,11 +408,11 @@ export default function VdsBackupsPage() {
                         {t('serverBackups.recheckAction')}
                     </Button>
                     <div className='group relative w-full min-w-0 flex-1'>
-                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                         <Input
                             placeholder={t('serverBackups.searchPlaceholder')}
                             variant='surface'
-                            className='h-14 pl-12 text-base'
+                            className='pl-9'
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
@@ -444,15 +448,15 @@ export default function VdsBackupsPage() {
                                     key={backup.id}
                                     icon={Archive}
                                     iconWrapperClassName={cn(
-                                        isPending && 'bg-blue-500/10 border-blue-500/20 text-blue-500',
-                                        isFailed && 'bg-red-500/10 border-red-500/20 text-red-500',
+                                        isPending && 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
+                                        isFailed && 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
                                         !isPending && !isFailed && 'bg-primary/10 border-primary/20 text-primary',
                                     )}
                                     title={backup.volid || `Backup #${backup.id}`}
                                     description={
                                         <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
                                             {isPending ? (
-                                                <div className='flex items-center gap-2 text-blue-500'>
+                                                <div className='flex items-center gap-2 text-sky-500'>
                                                     <Loader2 className='h-4 w-4 animate-spin' />
                                                     <span className='text-sm font-semibold'>
                                                         {t('serverBackups.creating')}
@@ -486,12 +490,12 @@ export default function VdsBackupsPage() {
                                     badges={
                                         <div className='flex items-center gap-2'>
                                             {backup.storage && (
-                                                <span className='bg-background/50 border-border/40 rounded-full border px-3 py-1 text-[10px] leading-none font-medium'>
+                                                <span className='bg-background/50 border-border/40 inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'>
                                                     {backup.storage}
                                                 </span>
                                             )}
                                             {isPending && (
-                                                <span className='animate-pulse rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-[10px] leading-none font-medium text-blue-500'>
+                                                <span className='inline-flex h-6 animate-pulse items-center rounded-md border border-sky-500/25 bg-sky-500/10 px-2 text-xs font-medium text-sky-700 dark:text-sky-400'>
                                                     {t(
                                                         backup.is_stale
                                                             ? 'serverBackups.statusStale'
@@ -500,7 +504,7 @@ export default function VdsBackupsPage() {
                                                 </span>
                                             )}
                                             {isFailed && (
-                                                <span className='rounded-full border border-red-500/20 bg-red-500/10 px-3 py-1 text-[10px] leading-none font-medium text-red-500'>
+                                                <span className='inline-flex h-6 items-center rounded-md border border-red-500/25 bg-red-500/10 px-2 text-xs font-medium text-red-700 dark:text-red-400'>
                                                     {t('serverBackups.failed')}
                                                 </span>
                                             )}
@@ -526,7 +530,7 @@ export default function VdsBackupsPage() {
                                                     <Button
                                                         variant='outline'
                                                         size='sm'
-                                                        className='h-9 rounded-xl px-4'
+                                                        className='h-9 px-4'
                                                         onClick={() => {
                                                             setSelectedForRestore(backup);
                                                             setConfirmRestoreOpen(true);
@@ -539,7 +543,7 @@ export default function VdsBackupsPage() {
                                                 <Button
                                                     variant='destructive'
                                                     size='sm'
-                                                    className='h-9 rounded-xl px-4'
+                                                    className='h-9 px-4'
                                                     onClick={() => {
                                                         setSelectedForDelete(backup);
                                                         setConfirmDeleteOpen(true);
@@ -587,21 +591,16 @@ export default function VdsBackupsPage() {
                         <DialogTitle>{t('serverBackups.createBackup')}</DialogTitle>
                         <DialogDescription>{t('serverBackups.createBackupDescription')}</DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className='flex justify-end gap-3'>
+                    <DialogFooter className='gap-3'>
                         <Button
                             variant='outline'
                             onClick={() => setConfirmCreateOpen(false)}
                             disabled={creating}
-                            className='rounded-xl'
+                            className='rounded-lg'
                         >
                             {t('common.cancel')}
                         </Button>
-                        <Button
-                            variant='destructive'
-                            onClick={handleCreateBackup}
-                            disabled={creating}
-                            className='rounded-xl'
-                        >
+                        <Button variant='destructive' onClick={handleCreateBackup} disabled={creating}>
                             {creating ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : null}
                             {t('serverBackups.create')}
                         </Button>
@@ -616,21 +615,16 @@ export default function VdsBackupsPage() {
                         <DialogTitle>{t('serverBackups.confirmDeleteTitle')}</DialogTitle>
                         <DialogDescription>{t('serverBackups.deleteConfirm')}</DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className='flex justify-end gap-3'>
+                    <DialogFooter className='gap-3'>
                         <Button
                             variant='outline'
                             onClick={() => setConfirmDeleteOpen(false)}
                             disabled={deleting}
-                            className='rounded-xl'
+                            className='rounded-lg'
                         >
                             {t('common.cancel')}
                         </Button>
-                        <Button
-                            variant='destructive'
-                            onClick={handleDeleteBackup}
-                            disabled={deleting}
-                            className='rounded-xl'
-                        >
+                        <Button variant='destructive' onClick={handleDeleteBackup} disabled={deleting}>
                             {deleting ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : null}
                             {t('serverBackups.delete')}
                         </Button>
@@ -645,13 +639,13 @@ export default function VdsBackupsPage() {
                         <DialogTitle>{t('serverBackups.confirmRestoreTitle')}</DialogTitle>
                         <DialogDescription>
                             <div className='space-y-3'>
-                                <p className='flex items-center gap-2 font-semibold text-yellow-700 dark:text-yellow-400'>
+                                <p className='flex items-center gap-2 font-semibold text-amber-700 dark:text-amber-400'>
                                     <AlertTriangle className='h-4 w-4' />
                                     {t('serverBackups.restoreWarning')}
                                 </p>
                                 <p>{t('serverBackups.restoreConfirm')}</p>
                                 {selectedForRestore && (
-                                    <div className='bg-muted/50 border-border/50 mt-4 rounded-lg border p-3'>
+                                    <div className='fp-surface-inset mt-4 rounded-lg border p-3'>
                                         <p className='text-muted-foreground font-mono text-sm'>
                                             {selectedForRestore.volid}
                                         </p>
@@ -663,21 +657,16 @@ export default function VdsBackupsPage() {
                             </div>
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className='flex justify-end gap-3'>
+                    <DialogFooter className='gap-3'>
                         <Button
                             variant='outline'
                             onClick={() => setConfirmRestoreOpen(false)}
                             disabled={restoring}
-                            className='rounded-xl'
+                            className='rounded-lg'
                         >
                             {t('common.cancel')}
                         </Button>
-                        <Button
-                            variant='destructive'
-                            onClick={handleRestoreBackup}
-                            disabled={restoring}
-                            className='rounded-xl'
-                        >
+                        <Button variant='destructive' onClick={handleRestoreBackup} disabled={restoring}>
                             {restoring ? (
                                 <Loader2 className='mr-2 h-4 w-4 animate-spin' />
                             ) : (

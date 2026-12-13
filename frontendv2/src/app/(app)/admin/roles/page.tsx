@@ -296,21 +296,21 @@ export default function RolesPage() {
                                             <div className='flex items-center gap-2'>
                                                 <span className='truncate font-medium'>{role.display_name}</span>
                                                 {user?.role_id === role.id ? (
-                                                    <Badge variant='secondary' className='text-[10px]'>
+                                                    <Badge variant='secondary' className='text-xs'>
                                                         {t('admin.roles.labels.your_role')}
                                                     </Badge>
                                                 ) : null}
                                                 {role.is_default_registration ? (
                                                     <Badge
                                                         variant='outline'
-                                                        className='text-[10px]'
+                                                        className='text-xs'
                                                         data-testid='role-default-badge'
                                                     >
                                                         {t('admin.roles.labels.default_registration')}
                                                     </Badge>
                                                 ) : null}
                                                 {role.grants_root ? (
-                                                    <Badge variant='outline' className='text-[10px]'>
+                                                    <Badge variant='outline' className='text-xs'>
                                                         {t('admin.roles.labels.full_access')}
                                                     </Badge>
                                                 ) : null}
@@ -325,7 +325,7 @@ export default function RolesPage() {
                             {
                                 key: 'badge',
                                 header: t('admin.roles.table.badge'),
-                                cell: (role) => <RoleBadge role={role} variant='solid' className='text-[10px]' />,
+                                cell: (role) => <RoleBadge role={role} variant='solid' className='text-xs' />,
                             },
                             {
                                 key: 'permissions',
@@ -377,14 +377,14 @@ export default function RolesPage() {
                                     </div>
                                 </div>
                                 <div className='flex flex-wrap items-center gap-2'>
-                                    <RoleBadge role={role} variant='solid' className='text-[10px]' />
+                                    <RoleBadge role={role} variant='solid' className='text-xs' />
                                     {role.is_default_registration ? (
-                                        <Badge variant='outline' className='text-[10px]'>
+                                        <Badge variant='outline' className='text-xs'>
                                             {t('admin.roles.labels.default_registration')}
                                         </Badge>
                                     ) : null}
                                     {role.grants_root ? (
-                                        <Badge variant='outline' className='text-[10px]'>
+                                        <Badge variant='outline' className='text-xs'>
                                             {t('admin.roles.labels.full_access')}
                                         </Badge>
                                     ) : null}

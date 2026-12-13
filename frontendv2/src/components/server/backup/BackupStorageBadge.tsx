@@ -36,8 +36,8 @@ export function BackupStorageBadge({ backup }: { backup: BackupItem }) {
                 className={cn(
                     'inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium',
                     bad
-                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                        : 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400',
+                        ? 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                        : 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400',
                 )}
                 title={bad ? t(`serverBackups.storageTarget.state.${state}`) : undefined}
             >

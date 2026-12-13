@@ -41,7 +41,7 @@ interface ActivityFeedProps {
 function iconFor(name: string): { icon: LucideIcon; tone: string } {
     const n = name.toLowerCase();
     if (n.includes('delete') || n.includes('deletion')) {
-        return { icon: Trash2, tone: 'bg-rose-500/12 text-rose-600 dark:text-rose-400' };
+        return { icon: Trash2, tone: 'bg-red-500/12 text-red-600 dark:text-red-400' };
     }
     if (/login|logout|password|two_fa|ssh_key|api_key|api_client|register/.test(n)) {
         return { icon: KeyRound, tone: 'bg-amber-500/12 text-amber-600 dark:text-amber-400' };

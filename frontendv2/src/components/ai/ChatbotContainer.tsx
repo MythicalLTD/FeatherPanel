@@ -1175,7 +1175,7 @@ export default function ChatbotContainer({
                         leaveFrom='opacity-100'
                         leaveTo='opacity-0'
                     >
-                        <div className='fixed inset-0 bg-black/25 backdrop-blur-sm' />
+                        <div className='fp-scrim fixed inset-0' />
                     </Transition.Child>
 
                     <div className='fixed inset-0 overflow-hidden'>
@@ -1192,7 +1192,7 @@ export default function ChatbotContainer({
                                 >
                                     <Dialog.Panel className='pointer-events-auto w-screen max-w-full md:max-w-2xl lg:max-w-3xl'>
                                         <div className='bg-background/98 ring-border/70 dark:bg-background flex h-full flex-col shadow-sm ring-1'>
-                                            <div className='border-border/70 bg-card/95 supports-backdrop-filter:bg-card/85 flex items-center justify-between border-b px-4 py-3 shadow-sm backdrop-blur'>
+                                            <div className='border-border/70 bg-card flex items-center justify-between border-b px-4 py-3 shadow-sm'>
                                                 <div className='flex min-w-0 flex-1 items-center gap-3'>
                                                     <Button
                                                         variant='ghost'
@@ -1203,7 +1203,7 @@ export default function ChatbotContainer({
                                                         <Menu className='h-5 w-5' />
                                                         <span className='sr-only'>{t('chatbot.toggleSidebar')}</span>
                                                     </Button>
-                                                    <div className='bg-background ring-primary/15 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl p-1.5 shadow-sm ring-1'>
+                                                    <div className='bg-background ring-primary/15 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg p-1.5 shadow-sm ring-1'>
                                                         <Image
                                                             src={logoUrl}
                                                             alt={assistantName}
@@ -1226,7 +1226,7 @@ export default function ChatbotContainer({
                                                             )}
                                                         <div className='mt-1 flex items-center gap-1.5'>
                                                             <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
-                                                            <span className='text-muted-foreground text-[11px]'>
+                                                            <span className='text-muted-foreground text-xs'>
                                                                 {t('chatbot.readyToHelp')}
                                                             </span>
                                                         </div>
@@ -1247,7 +1247,7 @@ export default function ChatbotContainer({
                                                 {showSidebar && (
                                                     <>
                                                         <div
-                                                            className='fixed inset-0 z-40 bg-black/50 md:hidden'
+                                                            className='fp-scrim fixed inset-0 z-40 md:hidden'
                                                             onClick={() => setShowSidebar(false)}
                                                         />
 
@@ -1303,7 +1303,7 @@ export default function ChatbotContainer({
                                                                                 key={conv.id}
                                                                                 role='button'
                                                                                 tabIndex={0}
-                                                                                className={`group relative flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
+                                                                                className={`group relative flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors ${
                                                                                     currentConversationId === conv.id
                                                                                         ? 'border-primary/25 bg-primary/10 text-primary shadow-sm'
                                                                                         : 'text-foreground hover:border-border/70 hover:bg-muted/60 border-transparent'
@@ -1333,7 +1333,7 @@ export default function ChatbotContainer({
                                                                                         </span>
                                                                                         {conv.message_count &&
                                                                                             conv.message_count > 0 && (
-                                                                                                <span className='bg-background text-muted-foreground ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-medium shadow-sm'>
+                                                                                                <span className='bg-background text-muted-foreground ml-auto rounded-md px-1.5 py-0.5 text-xs font-medium shadow-sm'>
                                                                                                     {conv.message_count}
                                                                                                 </span>
                                                                                             )}
@@ -1342,7 +1342,7 @@ export default function ChatbotContainer({
                                                                                 <Button
                                                                                     variant='ghost'
                                                                                     size='icon'
-                                                                                    className='hover:bg-destructive/10 hover:text-destructive h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                                                    className='hover:bg-destructive/10 hover:text-destructive h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
                                                                                     onClick={(e) =>
                                                                                         handleDeleteConversation(
                                                                                             conv.id,
@@ -1372,8 +1372,8 @@ export default function ChatbotContainer({
                                                                             action.type === 'pending'
                                                                                 ? 'bg-primary/10 border-primary/30 text-primary'
                                                                                 : action.type === 'success'
-                                                                                  ? 'border-green-500/30 bg-green-500/10 text-green-600 dark:text-green-400'
-                                                                                  : 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
+                                                                                  ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                                                                  : 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400'
                                                                         }`}
                                                                     >
                                                                         <div className='flex items-center gap-2'>
@@ -1401,8 +1401,8 @@ export default function ChatbotContainer({
 
                                                         {messages.length === 0 && !isLoading ? (
                                                             <div className='flex h-full flex-col items-center justify-center py-12'>
-                                                                <div className='border-border/70 bg-card/80 max-w-md rounded-xl border px-6 py-8 text-center shadow-sm'>
-                                                                    <div className='bg-background ring-primary/15 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl p-3 shadow-sm ring-1'>
+                                                                <div className='border-border/70 bg-card/80 max-w-md rounded-lg border px-6 py-8 text-center shadow-sm'>
+                                                                    <div className='bg-background ring-primary/15 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-lg p-3 shadow-sm ring-1'>
                                                                         <Image
                                                                             src={logoUrl}
                                                                             alt={assistantName}
@@ -1412,13 +1412,13 @@ export default function ChatbotContainer({
                                                                             unoptimized
                                                                         />
                                                                     </div>
-                                                                    <h3 className='text-foreground mb-2 text-lg font-semibold'>
+                                                                    <h3 className='text-foreground mb-2 text-base font-semibold'>
                                                                         {assistantName}
                                                                     </h3>
                                                                     <p className='text-muted-foreground text-sm'>
                                                                         {t('chatbot.description')}
                                                                     </p>
-                                                                    <div className='border-border/70 bg-background/70 text-muted-foreground mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs'>
+                                                                    <div className='border-border/70 bg-background/70 text-muted-foreground mt-4 inline-flex h-6 items-center gap-2 rounded-md border px-2 text-xs'>
                                                                         <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
                                                                         {t('chatbot.online')}
                                                                     </div>
@@ -1432,7 +1432,7 @@ export default function ChatbotContainer({
                                                                         className={`flex gap-3 ${message.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
                                                                     >
                                                                         {message.role === 'assistant' ? (
-                                                                            <div className='bg-background ring-primary/15 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl p-1.5 shadow-sm ring-1'>
+                                                                            <div className='bg-background ring-primary/15 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg p-1.5 shadow-sm ring-1'>
                                                                                 <Image
                                                                                     src={logoUrl}
                                                                                     alt={assistantName}
@@ -1462,7 +1462,7 @@ export default function ChatbotContainer({
                                                                                 </span>
                                                                             </div>
                                                                             <div
-                                                                                className={`rounded-2xl px-4 py-2.5 shadow-sm ring-1 ${
+                                                                                className={`rounded-lg px-4 py-2.5 shadow-sm ring-1 ${
                                                                                     message.role === 'user'
                                                                                         ? 'bg-primary text-primary-foreground shadow-primary/20 ring-primary/20'
                                                                                         : 'bg-card text-foreground ring-border/70 dark:bg-card/95'
@@ -1480,7 +1480,7 @@ export default function ChatbotContainer({
                                                                                             remarkPlugins={[remarkGfm]}
                                                                                             components={{
                                                                                                 pre: ({ children }) => (
-                                                                                                    <pre className='my-3 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-4 text-sm text-slate-100 shadow-inner'>
+                                                                                                    <pre className='my-3 rounded-lg border border-zinc-800 bg-zinc-950 p-4 text-sm break-words whitespace-pre-wrap text-zinc-100 shadow-inner'>
                                                                                                         {children}
                                                                                                     </pre>
                                                                                                 ),
@@ -1498,7 +1498,7 @@ export default function ChatbotContainer({
                                                                                                         <code
                                                                                                             className={
                                                                                                                 isBlock
-                                                                                                                    ? `font-mono text-slate-100 ${className ?? ''}`
+                                                                                                                    ? `font-mono text-zinc-100 ${className ?? ''}`
                                                                                                                     : `rounded-md px-1.5 py-0.5 font-mono text-[0.9em] ${
                                                                                                                           message.role ===
                                                                                                                           'user'
@@ -1515,7 +1515,7 @@ export default function ChatbotContainer({
                                                                                                 table: ({
                                                                                                     children,
                                                                                                 }) => (
-                                                                                                    <div className='border-border/70 my-3 overflow-x-auto rounded-xl border'>
+                                                                                                    <div className='border-border/70 my-3 overflow-x-auto rounded-lg border'>
                                                                                                         <table className='w-full border-collapse text-sm'>
                                                                                                             {children}
                                                                                                         </table>
@@ -1579,7 +1579,7 @@ export default function ChatbotContainer({
                                                                                                     ) => (
                                                                                                         <div
                                                                                                             key={`${activity.tool}-${activity.iteration}-${index}`}
-                                                                                                            className='bg-muted/50 border-border/70 rounded-lg border px-3 py-2 text-xs'
+                                                                                                            className='fp-surface-inset rounded-lg border px-3 py-2 text-xs'
                                                                                                         >
                                                                                                             <div className='flex items-center justify-between gap-2'>
                                                                                                                 <span className='font-medium'>
@@ -1593,7 +1593,7 @@ export default function ChatbotContainer({
                                                                                                                         false
                                                                                                                             ? 'text-red-500'
                                                                                                                             : activity.success
-                                                                                                                              ? 'text-green-600 dark:text-green-400'
+                                                                                                                              ? 'text-emerald-600 dark:text-emerald-400'
                                                                                                                               : 'text-muted-foreground'
                                                                                                                     }
                                                                                                                 >
@@ -1628,7 +1628,7 @@ export default function ChatbotContainer({
                                                                             </div>
                                                                             {(message.toolActivity?.length || 0) > 0 &&
                                                                                 message.content && (
-                                                                                    <div className='border-border/70 bg-muted/20 mt-2 rounded-xl border text-xs'>
+                                                                                    <div className='border-border/70 bg-muted/20 mt-2 rounded-lg border text-xs'>
                                                                                         <button
                                                                                             type='button'
                                                                                             className='flex w-full items-center justify-between gap-2 px-3 py-2 text-left'
@@ -1657,7 +1657,7 @@ export default function ChatbotContainer({
                                                                                             message.id,
                                                                                         ) && (
                                                                                             <div className='border-border/70 border-t px-3 py-2'>
-                                                                                                <div className='text-muted-foreground mb-2 text-[11px] font-medium'>
+                                                                                                <div className='text-muted-foreground mb-2 text-xs font-medium'>
                                                                                                     {t(
                                                                                                         'chatbot.toolsUsed',
                                                                                                     )}
@@ -1684,7 +1684,7 @@ export default function ChatbotContainer({
                                                                                                                             false
                                                                                                                                 ? 'text-red-500'
                                                                                                                                 : activity.success
-                                                                                                                                  ? 'text-green-600 dark:text-green-400'
+                                                                                                                                  ? 'text-emerald-600 dark:text-emerald-400'
                                                                                                                                   : 'text-muted-foreground'
                                                                                                                         }
                                                                                                                     >
@@ -1759,14 +1759,14 @@ export default function ChatbotContainer({
                                                         <div ref={messagesEndRef} />
                                                     </div>
 
-                                                    <div className='border-border/70 bg-card border-t p-4 shadow-[0_-8px_24px_-20px_rgba(0,0,0,0.35)]'>
+                                                    <div className='border-border/70 bg-card border-t p-4 shadow-[0_-8px_24px_-20px_hsl(var(--fp-shadow)/0.35)]'>
                                                         {inputMessage.startsWith('/') && (
-                                                            <div className='border-border/70 bg-popover/95 ring-primary/10 mx-auto mb-3 max-w-4xl overflow-hidden rounded-xl border shadow-sm ring-1 backdrop-blur'>
+                                                            <div className='border-border/70 bg-popover ring-primary/10 mx-auto mb-3 max-w-4xl overflow-hidden rounded-lg border shadow-sm ring-1'>
                                                                 <div className='border-border/70 bg-muted/40 flex items-center justify-between border-b px-3 py-2'>
                                                                     <span className='text-foreground text-xs font-semibold'>
                                                                         {t('chatbot.slashCommands')}
                                                                     </span>
-                                                                    <span className='text-muted-foreground text-[11px]'>
+                                                                    <span className='text-muted-foreground text-xs'>
                                                                         {t('chatbot.commandsHint')}
                                                                     </span>
                                                                 </div>
@@ -1776,7 +1776,7 @@ export default function ChatbotContainer({
                                                                             <button
                                                                                 key={command.command}
                                                                                 type='button'
-                                                                                className='hover:bg-muted/70 focus:bg-muted/70 flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors focus:outline-none'
+                                                                                className='hover:bg-muted/70 focus:bg-muted/70 flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus:outline-none'
                                                                                 onMouseDown={(event) =>
                                                                                     event.preventDefault()
                                                                                 }
@@ -1816,7 +1816,7 @@ export default function ChatbotContainer({
                                                                 placeholder={`${t('chatbot.placeholder')} ${t('chatbot.commandsHint')}`}
                                                                 disabled={isLoading}
                                                                 rows={1}
-                                                                className='border-border/70 bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-primary max-h-32 min-h-11 flex-1 resize-none overflow-y-hidden rounded-xl border px-4 py-3 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+                                                                className='border-border/70 bg-background text-foreground placeholder:text-muted-foreground focus-visible:ring-primary max-h-32 min-h-11 flex-1 resize-none overflow-y-hidden rounded-lg border px-4 py-3 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
                                                                 style={{
                                                                     height: 'auto',
                                                                     minHeight: '44px',
@@ -1837,7 +1837,7 @@ export default function ChatbotContainer({
                                                             <Button
                                                                 disabled={isLoading || !inputMessage.trim()}
                                                                 size='icon'
-                                                                className='h-11 w-11 shrink-0 rounded-full'
+                                                                className='h-9 w-9 shrink-0 rounded-full'
                                                                 onClick={sendMessage}
                                                             >
                                                                 {isLoading ? (
@@ -1880,7 +1880,7 @@ export default function ChatbotContainer({
                         leaveFrom='opacity-100'
                         leaveTo='opacity-0'
                     >
-                        <div className='fixed inset-0 bg-black/25' />
+                        <div className='fp-scrim fixed inset-0' />
                     </Transition.Child>
 
                     <div className='fixed inset-0 overflow-y-auto'>
@@ -1894,7 +1894,7 @@ export default function ChatbotContainer({
                                 leaveFrom='opacity-100 scale-100'
                                 leaveTo='opacity-0 scale-95'
                             >
-                                <Dialog.Panel className='bg-background w-full max-w-md transform overflow-hidden rounded-xl p-6 text-left align-middle shadow-sm transition-all'>
+                                <Dialog.Panel className='bg-background w-full max-w-md transform overflow-hidden rounded-lg p-6 text-left align-middle shadow-sm transition-all'>
                                     <Dialog.Title as='div' className='mb-4 flex items-center gap-3'>
                                         <div
                                             className={`flex h-10 w-10 items-center justify-center rounded-lg ${confirmDialog.variant === 'destructive' ? 'bg-destructive/10' : 'bg-primary/10'}`}

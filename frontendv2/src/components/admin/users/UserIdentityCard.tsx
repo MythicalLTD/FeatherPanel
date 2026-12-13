@@ -111,7 +111,7 @@ export function UserIdentityCard({
                                 {sourceName ? ` · ${sourceName}` : ''}
                             </Badge>
                         ) : isOidc ? (
-                            <Badge className='border-cyan-500/20 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400'>
+                            <Badge className='border-sky-500/20 bg-sky-500/10 text-sky-600 dark:text-sky-400'>
                                 {t('admin.users.badges.oidc')}
                                 {sourceName ? ` · ${sourceName}` : ''}
                             </Badge>
@@ -155,7 +155,7 @@ export function UserIdentityCard({
 
             {ssoLink && (
                 <div className='flex items-center gap-2'>
-                    <Input value={ssoLink} readOnly className='h-9 rounded-lg font-mono text-xs' />
+                    <Input value={ssoLink} readOnly className='h-9 font-mono text-sm' />
                     <Button
                         size='icon'
                         variant='outline'

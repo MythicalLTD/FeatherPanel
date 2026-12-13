@@ -19,7 +19,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 
 function latencyTone(ms: number | null | undefined): string {
     if (ms == null) return 'text-muted-foreground';
-    if (ms < 80) return 'text-green-600 dark:text-green-400';
+    if (ms < 80) return 'text-emerald-600 dark:text-emerald-400';
     if (ms < 200) return 'text-amber-600 dark:text-amber-400';
     return 'text-red-600 dark:text-red-400';
 }

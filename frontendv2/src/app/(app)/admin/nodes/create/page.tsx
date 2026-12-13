@@ -325,7 +325,7 @@ export default function CreateNodePage() {
                         <PageCard title={t('admin.node.form.basic_details')} icon={Server}>
                             <div className='space-y-6'>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.name')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.name')}</Label>
                                     <Input
                                         placeholder={t('ui.admin.nodes.create.myProductionNode')}
                                         value={form.name}
@@ -334,7 +334,7 @@ export default function CreateNodePage() {
                                     />
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.description')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.description')}</Label>
                                     <Textarea
                                         placeholder={t('admin.node.form.description_placeholder')}
                                         value={form.description}
@@ -343,13 +343,13 @@ export default function CreateNodePage() {
                                     />
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.location')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.location')}</Label>
                                     <div className='flex gap-2'>
                                         <button
                                             type='button'
                                             onClick={openLocationPicker}
                                             aria-label={t('admin.node.form.select_location')}
-                                            className='bg-muted/30 border-border/50 hover:bg-muted/45 hover:border-border flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-left text-sm transition-colors'
+                                            className='fp-surface-inset hover:bg-muted/45 hover:border-border flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-left text-sm transition-colors'
                                         >
                                             {form.location_id && selectedLocationName ? (
                                                 <div className='flex items-center gap-2'>
@@ -369,13 +369,11 @@ export default function CreateNodePage() {
                                         </Button>
                                     </div>
                                     {errors.location_id && (
-                                        <p className='mt-1 text-[10px] font-medium text-red-500 uppercase'>
-                                            {errors.location_id}
-                                        </p>
+                                        <p className='text-destructive mt-1 text-xs'>{errors.location_id}</p>
                                     )}
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.visibility')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.visibility')}</Label>
                                     <Select
                                         value={form.public}
                                         onChange={(e) => setForm({ ...form, public: e.target.value })}
@@ -383,7 +381,7 @@ export default function CreateNodePage() {
                                         <option value='true'>{t('admin.node.form.visibility_public')}</option>
                                         <option value='false'>{t('admin.node.form.visibility_private')}</option>
                                     </Select>
-                                    <p className='text-muted-foreground/70 text-xs'>
+                                    <p className='text-muted-foreground text-xs'>
                                         {t('admin.node.form.visibility_help')}
                                     </p>
                                 </div>
@@ -394,7 +392,7 @@ export default function CreateNodePage() {
                             <div className='space-y-6'>
                                 <div className='grid grid-cols-2 gap-4'>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>{t('admin.node.form.memory')}</Label>
+                                        <Label className='text-sm font-medium'>{t('admin.node.form.memory')}</Label>
                                         <div className='relative'>
                                             <Input
                                                 type='number'
@@ -403,13 +401,13 @@ export default function CreateNodePage() {
                                                     setForm({ ...form, memory: parseInt(e.target.value) || 0 })
                                                 }
                                             />
-                                            <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                            <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                                 {t('admin.node.form.memory_mib')}
                                             </span>
                                         </div>
                                     </div>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>
+                                        <Label className='text-sm font-medium'>
                                             {t('admin.node.form.memory_overallocate')}
                                         </Label>
                                         <div className='relative'>
@@ -423,7 +421,7 @@ export default function CreateNodePage() {
                                                     })
                                                 }
                                             />
-                                            <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                            <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                                 %
                                             </span>
                                         </div>
@@ -431,7 +429,7 @@ export default function CreateNodePage() {
                                 </div>
                                 <div className='grid grid-cols-2 gap-4'>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>{t('admin.node.form.disk')}</Label>
+                                        <Label className='text-sm font-medium'>{t('admin.node.form.disk')}</Label>
                                         <div className='relative'>
                                             <Input
                                                 type='number'
@@ -440,13 +438,13 @@ export default function CreateNodePage() {
                                                     setForm({ ...form, disk: parseInt(e.target.value) || 0 })
                                                 }
                                             />
-                                            <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                            <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                                 {t('admin.node.form.memory_mib')}
                                             </span>
                                         </div>
                                     </div>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>
+                                        <Label className='text-sm font-medium'>
                                             {t('admin.node.form.disk_overallocate')}
                                         </Label>
                                         <div className='relative'>
@@ -460,7 +458,7 @@ export default function CreateNodePage() {
                                                     })
                                                 }
                                             />
-                                            <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                            <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                                 %
                                             </span>
                                         </div>
@@ -491,14 +489,14 @@ export default function CreateNodePage() {
                                     ) : null}
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.daemon_base')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.daemon_base')}</Label>
                                     <Input
                                         placeholder={defaultDaemonBase(form.daemon_type)}
                                         value={form.daemonBase}
                                         onChange={(e) => setForm({ ...form, daemonBase: e.target.value })}
                                         error={!!errors.daemonBase}
                                     />
-                                    <p className='text-muted-foreground/70 text-xs'>
+                                    <p className='text-muted-foreground text-xs'>
                                         {t('admin.node.form.daemon_base_help')}
                                     </p>
                                 </div>
@@ -510,7 +508,7 @@ export default function CreateNodePage() {
                         <PageCard title={t('admin.node.form.network')} icon={Server}>
                             <div className='space-y-6'>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.fqdn')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.fqdn')}</Label>
                                     <Input
                                         placeholder='node.example.com'
                                         data-fp-sensitive=''
@@ -518,10 +516,10 @@ export default function CreateNodePage() {
                                         onChange={(e) => setForm({ ...form, fqdn: e.target.value })}
                                         error={!!errors.fqdn}
                                     />
-                                    <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.fqdn_help')}</p>
+                                    <p className='text-muted-foreground text-xs'>{t('admin.node.form.fqdn_help')}</p>
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.ssl')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.ssl')}</Label>
                                     <Select
                                         value={form.scheme}
                                         onChange={(e) => setForm({ ...form, scheme: e.target.value })}
@@ -530,13 +528,13 @@ export default function CreateNodePage() {
                                         <option value='http'>{t('admin.node.form.ssl_http')}</option>
                                     </Select>
                                     {form.scheme === 'https' && (
-                                        <p className='text-xs font-medium text-yellow-500'>
+                                        <p className='text-xs font-medium text-amber-500'>
                                             {t('admin.node.form.ssl_warning')}
                                         </p>
                                     )}
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.proxy')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.proxy')}</Label>
                                     <Select
                                         value={form.behind_proxy}
                                         onChange={(e) => setForm({ ...form, behind_proxy: e.target.value })}
@@ -544,9 +542,7 @@ export default function CreateNodePage() {
                                         <option value='false'>{t('admin.node.form.proxy_none')}</option>
                                         <option value='true'>{t('admin.node.form.proxy_yes')}</option>
                                     </Select>
-                                    <p className='text-muted-foreground/70 text-xs'>
-                                        {t('admin.node.form.proxy_help')}
-                                    </p>
+                                    <p className='text-muted-foreground text-xs'>{t('admin.node.form.proxy_help')}</p>
                                 </div>
                             </div>
                         </PageCard>
@@ -555,7 +551,7 @@ export default function CreateNodePage() {
                             <div className='space-y-6'>
                                 <div className='grid grid-cols-2 gap-4'>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>
+                                        <Label className='text-sm font-medium'>
                                             {t('admin.node.form.daemon_port')}
                                         </Label>
                                         <Input
@@ -567,7 +563,7 @@ export default function CreateNodePage() {
                                         />
                                     </div>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>
+                                        <Label className='text-sm font-medium'>
                                             {t('admin.node.form.daemon_sftp_port')}
                                         </Label>
                                         <Input
@@ -580,7 +576,7 @@ export default function CreateNodePage() {
                                     </div>
                                     {supportsDaemonFeature(null, 'fastdl', form.daemon_type) ? (
                                         <div className='space-y-2'>
-                                            <Label className='text-sm font-semibold'>
+                                            <Label className='text-sm font-medium'>
                                                 {t('admin.node.form.fastdl_port')}
                                             </Label>
                                             <Input
@@ -598,7 +594,7 @@ export default function CreateNodePage() {
                                 </div>
                                 <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>{t('admin.node.form.ipv4')}</Label>
+                                        <Label className='text-sm font-medium'>{t('admin.node.form.ipv4')}</Label>
                                         <Input
                                             placeholder='127.0.0.1'
                                             value={form.public_ip_v4}
@@ -607,7 +603,7 @@ export default function CreateNodePage() {
                                         />
                                     </div>
                                     <div className='space-y-2'>
-                                        <Label className='text-sm font-semibold'>{t('admin.node.form.ipv6')}</Label>
+                                        <Label className='text-sm font-medium'>{t('admin.node.form.ipv6')}</Label>
                                         <Input
                                             placeholder='::1'
                                             value={form.public_ip_v6}
@@ -617,9 +613,7 @@ export default function CreateNodePage() {
                                     </div>
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>
-                                        {t('admin.node.form.sftp_subdomain')}
-                                    </Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.sftp_subdomain')}</Label>
                                     <Input
                                         placeholder={t('admin.node.form.sftp_subdomain_placeholder')}
                                         data-fp-sensitive=''
@@ -627,12 +621,12 @@ export default function CreateNodePage() {
                                         onChange={(e) => setForm({ ...form, sftp_subdomain: e.target.value })}
                                         error={!!errors.sftp_subdomain}
                                     />
-                                    <p className='text-muted-foreground/70 text-xs'>
+                                    <p className='text-muted-foreground text-xs'>
                                         {t('admin.node.form.sftp_subdomain_help')}
                                     </p>
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.maintenance')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.maintenance')}</Label>
                                     <Select
                                         value={form.maintenance_mode}
                                         onChange={(e) => setForm({ ...form, maintenance_mode: e.target.value })}
@@ -640,12 +634,12 @@ export default function CreateNodePage() {
                                         <option value='false'>{t('admin.node.form.maintenance_disabled')}</option>
                                         <option value='true'>{t('admin.node.form.maintenance_enabled')}</option>
                                     </Select>
-                                    <p className='text-muted-foreground/70 text-xs'>
+                                    <p className='text-muted-foreground text-xs'>
                                         {t('admin.node.form.maintenance_help')}
                                     </p>
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label className='text-sm font-semibold'>{t('admin.node.form.upload_size')}</Label>
+                                    <Label className='text-sm font-medium'>{t('admin.node.form.upload_size')}</Label>
                                     <div className='relative'>
                                         <Input
                                             type='number'
@@ -654,11 +648,11 @@ export default function CreateNodePage() {
                                                 setForm({ ...form, upload_size: parseInt(e.target.value) || 0 })
                                             }
                                         />
-                                        <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                        <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                             {t('admin.node.form.memory_mib')}
                                         </span>
                                     </div>
-                                    <p className='text-muted-foreground/70 text-xs'>
+                                    <p className='text-muted-foreground text-xs'>
                                         {t('admin.node.form.upload_size_help')}
                                     </p>
                                 </div>
@@ -671,7 +665,7 @@ export default function CreateNodePage() {
                     <Button
                         type='submit'
                         loading={loading}
-                        className='bg-primary hover:bg-primary/90 h-14 w-full min-w-[200px] text-lg transition-all sm:w-auto'
+                        className='bg-primary hover:bg-primary/90 w-full min-w-[200px] transition-all sm:w-auto'
                     >
                         <Save className='mr-3 h-5 w-5' />
                         {t('admin.node.form.submit_create')}
@@ -702,7 +696,7 @@ export default function CreateNodePage() {
                     </SheetHeader>
 
                     <div className='mt-6 space-y-4'>
-                        <div className='border-border/60 bg-muted/30 flex gap-1 rounded-xl border p-1'>
+                        <div className='border-border/60 bg-muted/30 flex gap-1 rounded-lg border p-1'>
                             <button
                                 type='button'
                                 onClick={() => setLocationPickerMode('select')}
@@ -798,7 +792,7 @@ export default function CreateNodePage() {
                                         placeholder={t('admin.node.form.search_locations')}
                                         value={locationSearch}
                                         onChange={(e) => setLocationSearch(e.target.value)}
-                                        className='pl-10'
+                                        className='pl-9'
                                     />
                                 </div>
 

@@ -120,7 +120,7 @@ export interface AttentionItem {
 const TONES: Record<AttentionTone, { icon: LucideIcon; className: string }> = {
     danger: {
         icon: AlertOctagon,
-        className: 'border-rose-500/30 text-foreground [&>svg:first-child]:text-rose-500',
+        className: 'border-red-500/30 text-foreground [&>svg:first-child]:text-red-500',
     },
     warning: {
         icon: AlertTriangle,
@@ -153,7 +153,7 @@ export function DashboardAttention({
     return (
         <section aria-label={title} className='space-y-2'>
             <h2 className='text-muted-foreground text-xs font-medium'>{title}</h2>
-            <div className='grid gap-2 sm:grid-cols-2'>
+            <div className='grid gap-2 sm:grid-cols-2 xl:grid-cols-3'>
                 {shown.map((item) => {
                     const tone = TONES[item.tone];
                     const Icon = tone.icon;

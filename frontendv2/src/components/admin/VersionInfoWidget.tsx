@@ -200,11 +200,11 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                         <p className='text-muted-foreground relative text-xs font-medium'>
                             {t('admin.version.current_build')}
                         </p>
-                        <h4 className='mt-1 text-xl font-semibold wrap-break-word'>
+                        <h4 className='mt-1 text-base font-semibold wrap-break-word'>
                             {loading ? '…' : current?.version || 'unknown'}
                         </h4>
                         {current?.release_name ? (
-                            <p className='text-muted-foreground mt-1 truncate text-[10px] font-medium md:text-xs'>
+                            <p className='text-muted-foreground mt-1 truncate text-xs font-medium md:text-xs'>
                                 {current.release_name}
                             </p>
                         ) : null}
@@ -222,7 +222,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                         <div className='mt-3 flex flex-wrap items-center gap-2'>
                             <span className='text-muted-foreground text-xs'>{current?.type || 'Stable'}</span>
                             {current?.is_security_release ? (
-                                <span className='inline-block rounded-full border border-rose-500/30 bg-rose-500/15 px-2 py-1 text-xs font-medium text-rose-500 md:px-3'>
+                                <span className='inline-block rounded-full border border-red-500/30 bg-red-500/15 px-2 py-1 text-xs font-medium text-red-500 md:px-3'>
                                     {t('admin.version.security_release')}
                                 </span>
                             ) : null}
@@ -233,11 +233,11 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                         <p className='text-muted-foreground relative text-xs font-medium'>
                             {t('admin.version.latest_build')}
                         </p>
-                        <h4 className='mt-1 text-xl font-semibold wrap-break-word'>
+                        <h4 className='mt-1 text-base font-semibold wrap-break-word'>
                             {loading ? '…' : latest?.version || current?.version || t('admin.version.no_releases_yet')}
                         </h4>
                         {latest?.release_name ? (
-                            <p className='text-muted-foreground mt-1 truncate text-[10px] font-medium md:text-xs'>
+                            <p className='text-muted-foreground mt-1 truncate text-xs font-medium md:text-xs'>
                                 {latest.release_name}
                             </p>
                         ) : null}
@@ -255,7 +255,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                         <div className='mt-3 flex flex-wrap items-center gap-2'>
                             {latest?.type ? <span className='text-muted-foreground text-xs'>{latest.type}</span> : null}
                             {latest?.is_security_release ? (
-                                <span className='inline-block rounded-full border border-rose-500/30 bg-rose-500/15 px-2 py-1 text-xs font-medium text-rose-500 md:px-3'>
+                                <span className='inline-block rounded-full border border-red-500/30 bg-red-500/15 px-2 py-1 text-xs font-medium text-red-500 md:px-3'>
                                     {t('admin.version.security_release')}
                                 </span>
                             ) : null}
@@ -265,13 +265,13 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
 
                 {version?.current_listed_on_update_server === false && Boolean(current?.version) ? (
                     <div
-                        className='text-foreground flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 md:rounded-xl md:p-4 [&_svg]:text-amber-500'
+                        className='text-foreground flex items-start gap-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3 md:rounded-lg md:p-4 [&_svg]:text-amber-500'
                         role='status'
                     >
                         <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0' aria-hidden />
                         <div className='min-w-0 space-y-1'>
                             <p className='text-xs font-medium'>{t('admin.version.unlisted_update_server_badge')}</p>
-                            <p className='text-[10px] leading-relaxed font-medium opacity-90 md:text-xs'>
+                            <p className='text-xs leading-relaxed font-medium opacity-90 md:text-xs'>
                                 {t('admin.version.unlisted_update_server_hint')}
                             </p>
                         </div>
@@ -332,7 +332,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                         <div className='flex flex-col gap-1.5 rounded-lg border p-3'>
                             <div className='flex items-center gap-2 md:gap-3'>
                                 <Cpu className='text-muted-foreground h-4 w-4 shrink-0' />
-                                <p className='text-muted-foreground text-[10px] font-medium wrap-break-word md:text-xs'>
+                                <p className='text-muted-foreground text-xs font-medium wrap-break-word md:text-xs'>
                                     {t('admin.version.recommended_php')}{' '}
                                     <span className='text-foreground'>
                                         {current?.php_version ||
@@ -344,7 +344,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                                 </p>
                             </div>
                             {version?.runtime_php ? (
-                                <p className='text-muted-foreground pl-6 text-[10px] font-medium md:text-xs'>
+                                <p className='text-muted-foreground pl-6 text-xs font-medium md:text-xs'>
                                     {t('admin.version.running_php')}{' '}
                                     <span className='text-foreground'>{version.runtime_php}</span>
                                 </p>
@@ -353,7 +353,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                     )}
 
                     {version?.project?.description ? (
-                        <p className='text-muted-foreground text-[10px] leading-relaxed md:text-xs'>
+                        <p className='text-muted-foreground text-xs leading-relaxed md:text-xs'>
                             {version.project.description}
                         </p>
                     ) : null}
@@ -419,8 +419,8 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
             <IntegrityCheckDialog open={integrityOpen} onOpenChange={setIntegrityOpen} />
 
             {showUpdateModal && !updateInProgress && (
-                <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm'>
-                    <div className='bg-background border-border animate-in fade-in zoom-in-95 w-full max-w-xl rounded-xl border shadow-sm duration-300 md:rounded-xl'>
+                <div className='fp-scrim fixed inset-0 z-50 flex items-center justify-center p-4'>
+                    <div className='bg-background border-border animate-in fade-in zoom-in-95 w-full max-w-xl rounded-lg border shadow-sm duration-300 md:rounded-lg'>
                         <div className='fp-surface border border-b p-4 md:p-6'>
                             <h2 className='text-lg font-semibold md:text-2xl'>
                                 {t('admin.settings.docker_update.confirm_modal.title')}
@@ -444,8 +444,8 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
             )}
 
             {showUpdateModal && updateInProgress && (
-                <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm'>
-                    <div className='bg-background border-border animate-in fade-in zoom-in-95 w-full max-w-xl rounded-xl border shadow-sm duration-300 md:rounded-xl'>
+                <div className='fp-scrim fixed inset-0 z-50 flex items-center justify-center p-4'>
+                    <div className='bg-background border-border animate-in fade-in zoom-in-95 w-full max-w-xl rounded-lg border shadow-sm duration-300 md:rounded-lg'>
                         <div className='fp-surface flex items-center justify-between border border-b p-4 md:p-6'>
                             <div>
                                 <h2 className='text-lg font-semibold md:text-2xl'>

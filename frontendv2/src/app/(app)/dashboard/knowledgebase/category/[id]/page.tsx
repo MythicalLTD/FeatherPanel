@@ -130,7 +130,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
             >
                 <div className='flex items-center gap-4'>
                     <Link href={knowledgebaseBasePath}>
-                        <Button variant='ghost' size='icon' className='h-9 w-9 rounded-full'>
+                        <Button variant='ghost' size='icon' className='h-9 w-9'>
                             <ChevronLeft className='h-4 w-4' />
                         </Button>
                     </Link>
@@ -211,11 +211,11 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                                 {article.title}
                                             </h3>
                                             {article.pinned === 'true' && (
-                                                <Badge className='bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 px-2 py-0.5 text-xs font-bold transition-colors'>
+                                                <Badge className='bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 px-2 py-0.5 text-xs font-semibold transition-colors'>
                                                     {t('dashboard.knowledgebase.pinned')}
                                                 </Badge>
                                             )}
-                                            <div className='text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px]'>
+                                            <div className='text-muted-foreground mt-0.5 flex items-center gap-2 text-xs'>
                                                 <span>{new Date(article.updated_at).toLocaleDateString()}</span>
                                                 {article.slug && (
                                                     <>

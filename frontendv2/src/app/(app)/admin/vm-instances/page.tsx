@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { TipCard, TipGrid } from '@/components/featherui/TipCard';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -331,30 +332,6 @@ export default function VmInstancesPage() {
         }
     };
 
-    const vmStatusStyles: Record<string, string> = {
-        running: 'bg-green-500/10 text-green-600 border-green-500/20',
-        stopped: 'bg-red-500/10 text-red-600 border-red-500/20',
-        starting: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
-        stopping: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
-        suspended: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
-        error: 'bg-red-500/10 text-red-600 border-red-500/20',
-        creating: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
-        deleting: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
-        unknown: 'bg-muted text-muted-foreground border-border/50',
-    };
-
-    const statusDotStyles: Record<string, string> = {
-        running: 'bg-green-500',
-        stopped: 'bg-red-500',
-        starting: 'bg-blue-500',
-        stopping: 'bg-orange-500',
-        suspended: 'bg-amber-500',
-        error: 'bg-red-500',
-        creating: 'bg-blue-500',
-        deleting: 'bg-orange-500',
-        unknown: 'bg-muted-foreground',
-    };
-
     return (
         <div className='space-y-6'>
             <WidgetRenderer widgets={getWidgets('admin-vm-instances', 'top-of-page')} />
@@ -380,7 +357,7 @@ export default function VmInstancesPage() {
                         placeholder={t('admin.vmInstances.search_placeholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
-                        className='h-11 w-full pl-10'
+                        className='w-full pl-9'
                     />
                 </div>
                 <div className='flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center'>
@@ -530,20 +507,7 @@ export default function VmInstancesPage() {
                                     badges={badges}
                                     description={
                                         <div className='mt-2 flex flex-wrap items-center gap-4'>
-                                            <span
-                                                className={cn(
-                                                    'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium',
-                                                    vmStatusStyles[inst.status] ?? vmStatusStyles.unknown,
-                                                )}
-                                            >
-                                                <span
-                                                    className={cn(
-                                                        'h-2 w-2 shrink-0 rounded-full',
-                                                        statusDotStyles[inst.status] ?? 'bg-muted-foreground',
-                                                    )}
-                                                />
-                                                {inst.status}
-                                            </span>
+                                            <StatusBadge status={inst.status} t={t} />
                                             {ip && (
                                                 <div className='text-muted-foreground flex items-center gap-1.5 text-xs'>
                                                     <Network className='h-3.5 w-3.5' />
@@ -764,7 +728,7 @@ export default function VmInstancesPage() {
                                         });
                                         setIsOwnerFilterModalOpen(false);
                                     }}
-                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-xl border p-3 text-left'
+                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-lg border p-3 text-left'
                                 >
                                     <div className='flex flex-col'>
                                         <span className='font-semibold'>{user.username}</span>
@@ -812,7 +776,7 @@ export default function VmInstancesPage() {
                                         });
                                         setIsNodeFilterModalOpen(false);
                                     }}
-                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-xl border p-3 text-left'
+                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-lg border p-3 text-left'
                                 >
                                     <div className='flex flex-col'>
                                         <span className='font-semibold'>{node.name}</span>
@@ -846,7 +810,7 @@ export default function VmInstancesPage() {
                                         variant='outline'
                                         size='sm'
                                         onClick={() => router.push(`/vds/${selectedInstance.id}`)}
-                                        className='rounded-xl border-dashed'
+                                        className='rounded-lg border-dashed'
                                     >
                                         <Eye className='mr-2 h-4 w-4' />
                                         {t('admin.vmInstances.details.view_client_area')}
@@ -856,7 +820,7 @@ export default function VmInstancesPage() {
 
                             <div className='mt-8 space-y-6'>
                                 <div className='grid grid-cols-1 gap-4'>
-                                    <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                    <div className='fp-surface-inset rounded-lg border p-5'>
                                         <h4 className='text-primary mb-4 text-xs font-semibold'>
                                             {t('admin.vmInstances.details.basic_info')}
                                         </h4>
@@ -883,24 +847,7 @@ export default function VmInstancesPage() {
                                             />
                                             <DetailItem
                                                 label={t('admin.vmInstances.details.labels.status')}
-                                                value={
-                                                    <span
-                                                        className={cn(
-                                                            'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium',
-                                                            vmStatusStyles[selectedInstance.status] ??
-                                                                vmStatusStyles.unknown,
-                                                        )}
-                                                    >
-                                                        <span
-                                                            className={cn(
-                                                                'h-2 w-2 shrink-0 rounded-full',
-                                                                statusDotStyles[selectedInstance.status] ??
-                                                                    'bg-muted-foreground',
-                                                            )}
-                                                        />
-                                                        {selectedInstance.status}
-                                                    </span>
-                                                }
+                                                value={<StatusBadge status={selectedInstance.status} t={t} />}
                                             />
                                             <DetailItem
                                                 label={t('admin.vmInstances.details.labels.created')}
@@ -913,7 +860,7 @@ export default function VmInstancesPage() {
                                         </div>
                                     </div>
 
-                                    <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                    <div className='fp-surface-inset rounded-lg border p-5'>
                                         <h4 className='text-primary mb-4 text-xs font-semibold'>
                                             {t('admin.vmInstances.details.ownership_node')}
                                         </h4>

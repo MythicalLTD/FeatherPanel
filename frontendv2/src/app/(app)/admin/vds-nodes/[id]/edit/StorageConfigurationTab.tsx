@@ -125,9 +125,7 @@ export function StorageConfigurationTab({ nodeId, form, setForm, errors }: Stora
                                     </option>
                                 ))}
                             </Select>
-                            <p className='text-muted-foreground/70 text-xs'>
-                                {t('admin.vdsNodes.form.efi_storage_help')}
-                            </p>
+                            <p className='text-muted-foreground text-xs'>{t('admin.vdsNodes.form.efi_storage_help')}</p>
                         </div>
 
                         <div className='space-y-2'>
@@ -144,14 +142,12 @@ export function StorageConfigurationTab({ nodeId, form, setForm, errors }: Stora
                                     </option>
                                 ))}
                             </Select>
-                            <p className='text-muted-foreground/70 text-xs'>
-                                {t('admin.vdsNodes.form.tpm_storage_help')}
-                            </p>
+                            <p className='text-muted-foreground text-xs'>{t('admin.vdsNodes.form.tpm_storage_help')}</p>
                         </div>
                     </div>
                 </TabSection>
 
-                <div className='border-border/40 bg-muted/30 rounded-lg border p-4'>
+                <div className='fp-surface-inset rounded-lg border p-4'>
                     <p className='text-foreground text-sm font-medium'>
                         {t('ui.admin.vdsNodes.edit.storageConfigurationTab.tipPreventQemuImgResizeTimeouts')}
                     </p>
@@ -162,7 +158,7 @@ export function StorageConfigurationTab({ nodeId, form, setForm, errors }: Stora
                         <code className='text-foreground'>raid1</code> with your storage ID from{' '}
                         <code className='text-foreground'>pvesm status</code>):
                     </p>
-                    <pre className='bg-muted/60 mt-2 overflow-x-auto rounded-md p-3 text-xs'>
+                    <pre className='bg-muted/60 mt-2 rounded-md p-3 text-xs break-words whitespace-pre-wrap'>
                         <code>pvesm set raid1 --preallocation off</code>
                     </pre>
                 </div>
@@ -190,7 +186,7 @@ export function StorageConfigurationTab({ nodeId, form, setForm, errors }: Stora
                                 </Select>
                                 {storagesLoading && <Loader2 className='text-muted-foreground h-4 w-4 animate-spin' />}
                             </div>
-                            <p className='text-muted-foreground/70 text-xs'>
+                            <p className='text-muted-foreground text-xs'>
                                 {t('admin.vdsNodes.form.backup_storage_help')}
                             </p>
                             {storagesError && <p className='mt-1 text-xs font-medium text-red-500'>{storagesError}</p>}
@@ -220,7 +216,7 @@ export function StorageConfigurationTab({ nodeId, form, setForm, errors }: Stora
                                     </option>
                                 ))}
                             </Select>
-                            <p className='text-muted-foreground/70 text-xs'>
+                            <p className='text-muted-foreground text-xs'>
                                 {t('admin.vdsNodes.form.iso_user_storage_help')}
                             </p>
                         </div>
@@ -258,7 +254,7 @@ export function StorageConfigurationTab({ nodeId, form, setForm, errors }: Stora
                                     })}
                                 </div>
                             )}
-                            <p className='text-muted-foreground/70 text-xs'>
+                            <p className='text-muted-foreground text-xs'>
                                 {t('admin.vdsNodes.form.iso_allowed_storages_help')}
                             </p>
                         </div>
@@ -277,9 +273,7 @@ export function StorageConfigurationTab({ nodeId, form, setForm, errors }: Stora
                                     </option>
                                 ))}
                             </Select>
-                            <p className='text-muted-foreground/70 text-xs'>
-                                {t('admin.vdsNodes.form.rescue_iso_help')}
-                            </p>
+                            <p className='text-muted-foreground text-xs'>{t('admin.vdsNodes.form.rescue_iso_help')}</p>
                         </div>
                     </div>
                 </TabSection>

@@ -60,10 +60,10 @@ function StatusBadge({ status }: { status: 'ready' | 'warning' | 'blocked' }) {
     const { t } = useTranslation();
     const styles =
         status === 'ready'
-            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 ring-emerald-500/20'
+            ? 'ring-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
             : status === 'warning'
-              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-amber-500/20'
-              : 'bg-red-500/15 text-red-700 dark:text-red-300 ring-red-500/20';
+              ? 'ring-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+              : 'ring-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400';
     const label =
         status === 'ready'
             ? t('webSpaces.infrastructure.statusReady')
@@ -141,7 +141,7 @@ export function WebSpaceInfrastructurePanel({
         return (
             <div
                 className={cn(
-                    'flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm',
+                    'flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm',
                     className,
                 )}
             >
@@ -159,7 +159,7 @@ export function WebSpaceInfrastructurePanel({
                 type='button'
                 onClick={() => setExpanded(true)}
                 className={cn(
-                    'flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors',
+                    'flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-colors',
                     data.status === 'blocked'
                         ? 'border-red-500/30 bg-red-500/10'
                         : 'border-amber-500/30 bg-amber-500/10',
@@ -184,7 +184,7 @@ export function WebSpaceInfrastructurePanel({
     return (
         <div
             className={cn(
-                !embedded && 'border-border/50 bg-muted/20 rounded-xl border',
+                !embedded && 'border-border/50 bg-muted/20 rounded-lg border',
                 data?.status === 'blocked' && !embedded && 'border-red-500/30 bg-red-500/5',
                 data?.status === 'warning' && !embedded && 'border-amber-500/30 bg-amber-500/5',
                 className,
@@ -258,7 +258,7 @@ export function WebSpaceInfrastructurePanel({
                         if (!items.length) return null;
                         return (
                             <div key={category}>
-                                <p className='text-muted-foreground mb-2 text-xs font-bold'>
+                                <p className='text-muted-foreground mb-2 text-xs font-semibold'>
                                     {t(`webSpaces.infrastructure.categories.${category}`)}
                                 </p>
                                 <ul className='divide-border divide-y overflow-hidden rounded-lg border text-sm'>
@@ -284,7 +284,7 @@ export function WebSpaceInfrastructurePanel({
                                                         asChild
                                                         variant='outline'
                                                         size='sm'
-                                                        className='mt-1 h-8 rounded-lg text-xs'
+                                                        className='mt-1 h-8 text-xs'
                                                     >
                                                         <Link href={check.action.href}>{check.action.label}</Link>
                                                     </Button>

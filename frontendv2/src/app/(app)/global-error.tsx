@@ -142,7 +142,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
                                 </p>
 
                                 {!staleVersion && error.digest && (
-                                    <p className='text-muted-foreground bg-muted/50 border-border/50 mb-6 rounded-lg border px-3 py-1.5 font-mono text-xs'>
+                                    <p className='fp-surface-inset text-muted-foreground mb-6 rounded-lg border px-3 py-1.5 font-mono text-xs'>
                                         Error ID: {error.digest}
                                     </p>
                                 )}

@@ -76,9 +76,9 @@ interface LogFileEntry {
 }
 
 function statusBadgeClass(status: string): string {
-    if (status === 'ok') return 'bg-emerald-500/15 text-emerald-600';
-    if (status === 'warn') return 'bg-amber-500/15 text-amber-600';
-    return 'bg-red-500/15 text-red-600';
+    if (status === 'ok') return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+    if (status === 'warn') return 'bg-amber-500/10 text-amber-700 dark:text-amber-400';
+    return 'bg-red-500/10 text-red-700 dark:text-red-400';
 }
 
 function formatBytes(bytes: number): string {
@@ -260,7 +260,7 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab, systemLogsEnabled = tr
             </div>
 
             {error && (
-                <div className='bg-destructive/10 border-destructive/20 flex items-start gap-3 rounded-xl border p-4'>
+                <div className='bg-destructive/10 border-destructive/20 flex items-start gap-3 rounded-lg border p-4'>
                     <AlertCircle className='text-destructive mt-0.5 h-5 w-5 shrink-0' />
                     <p className='text-destructive text-sm'>{error}</p>
                 </div>
@@ -270,23 +270,23 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab, systemLogsEnabled = tr
                 <div className='mb-4 flex flex-wrap items-center gap-2'>
                     {diagnostics?.version && <Badge variant='outline'>v{diagnostics.version}</Badge>}
                     {failCount > 0 && (
-                        <Badge className='bg-red-500/15 text-red-600'>
+                        <Badge className='bg-red-500/10 text-red-700 dark:text-red-400'>
                             {failCount} {t('admin.webNodes.diagnostics.failed')}
                         </Badge>
                     )}
                     {warnCount > 0 && (
-                        <Badge className='bg-amber-500/15 text-amber-600'>
+                        <Badge className='bg-amber-500/10 text-amber-700 dark:text-amber-400'>
                             {warnCount} {t('admin.webNodes.diagnostics.warnings')}
                         </Badge>
                     )}
                     {failCount === 0 && warnCount === 0 && checks.length > 0 && (
-                        <Badge className='bg-emerald-500/15 text-emerald-600'>
+                        <Badge className='bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'>
                             <CheckCircle2 className='mr-1 h-3.5 w-3.5' />
                             {t('admin.webNodes.diagnostics.all_clear')}
                         </Badge>
                     )}
                     {diagnostics?.panel_reachable === false && (
-                        <Badge className='bg-amber-500/15 text-amber-600'>
+                        <Badge className='bg-amber-500/10 text-amber-700 dark:text-amber-400'>
                             {t('admin.webNodes.status.unreachable')}
                         </Badge>
                     )}
@@ -345,7 +345,7 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab, systemLogsEnabled = tr
                             <div className='min-w-0 flex-1 space-y-2'>
                                 <Label>{t('admin.webNodes.diagnostics.log_file')}</Label>
                                 <select
-                                    className='border-input bg-background h-10 w-full rounded-md border px-3 text-sm'
+                                    className='fp-field w-full'
                                     value={selectedFile}
                                     onChange={(e) => setSelectedFile(e.target.value)}
                                 >
@@ -371,7 +371,7 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab, systemLogsEnabled = tr
                                     onChange={(e) =>
                                         setLogLines(Math.max(50, Math.min(5000, Number(e.target.value) || 300)))
                                     }
-                                    className='h-10 w-28'
+                                    className='w-28'
                                 />
                             </div>
                             <Button variant='outline' loading={logsLoading} onClick={() => void fetchLogContent()}>

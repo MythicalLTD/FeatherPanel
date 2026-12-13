@@ -446,7 +446,7 @@ export function WidgetRenderer({
                                     )}
                                 </button>
                             )}
-                            <div className={cn(isHidden && isCustomizing && 'rounded-xl opacity-30 grayscale')}>
+                            <div className={cn(isHidden && isCustomizing && 'rounded-lg opacity-30 grayscale')}>
                                 {shouldRenderAsCard(widget) ? (
                                     <Card
                                         className={cn(
@@ -460,7 +460,7 @@ export function WidgetRenderer({
                                             <CardHeader className={cn('space-y-1 pb-4', widget.classes?.header)}>
                                                 <div className='flex items-center gap-3'>
                                                     {getCardIcon(widget) && (
-                                                        <div className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-xl border'>
+                                                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg border'>
                                                             <span className='text-sm font-medium'>
                                                                 {getCardIcon(widget)}
                                                             </span>
@@ -468,12 +468,12 @@ export function WidgetRenderer({
                                                     )}
                                                     <div className='flex flex-1 flex-col justify-center gap-0.5'>
                                                         {getHeaderTitle(widget) && (
-                                                            <CardTitle className='text-foreground/90 text-base font-bold tracking-tight'>
+                                                            <CardTitle className='text-foreground/90 text-sm font-semibold'>
                                                                 {getHeaderTitle(widget)}
                                                             </CardTitle>
                                                         )}
                                                         {getHeaderDescription(widget) && (
-                                                            <CardDescription className='text-muted-foreground/70 line-clamp-1 text-xs'>
+                                                            <CardDescription className='text-muted-foreground line-clamp-1 text-xs'>
                                                                 {getHeaderDescription(widget)}
                                                             </CardDescription>
                                                         )}
@@ -499,7 +499,7 @@ export function WidgetRenderer({
                                                 )}
 
                                                 {errorStates[widget.id] && (
-                                                    <div className='bg-background/60 animate-fade-in absolute inset-0 z-20 flex items-center justify-center p-6 backdrop-blur-md'>
+                                                    <div className='bg-background/80 animate-fade-in absolute inset-0 z-20 flex items-center justify-center p-6'>
                                                         <div className='max-w-[80%] text-center'>
                                                             <div className='bg-destructive/10 text-destructive mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg'>
                                                                 <AlertTriangle className='h-5 w-5' />

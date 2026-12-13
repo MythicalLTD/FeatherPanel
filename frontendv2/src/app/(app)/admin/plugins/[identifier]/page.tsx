@@ -648,7 +648,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
             ) : null}
 
             <Tabs defaultValue='overview' className='space-y-6'>
-                <TabsList className='fp-surface flex h-auto w-full flex-wrap justify-start gap-1 rounded-lg border p-1'>
+                <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1 [&>button]:h-8'>
                     <TabsTrigger value='overview'>{t('admin.plugins.detail.tabs.overview')}</TabsTrigger>
                     <TabsTrigger value='settings'>{t('admin.plugins.detail.tabs.settings')}</TabsTrigger>
                     <TabsTrigger value='visibility'>{t('admin.plugins.detail.tabs.visibility')}</TabsTrigger>
@@ -772,7 +772,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                                 {t('admin.plugins.drawers.config.no_schema')}
                             </div>
                         ) : (
-                            <div className='grid gap-5 lg:grid-cols-2'>
+                            <div className='grid gap-5 lg:grid-cols-2 2xl:grid-cols-3'>
                                 {configFields.map((field) => (
                                     <div key={field.name} className='space-y-2'>
                                         <div className='flex items-center justify-between gap-3'>
@@ -816,7 +816,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                                             </label>
                                         ) : field.type === 'select' ? (
                                             <select
-                                                className='border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none'
+                                                className='fp-field w-full'
                                                 value={config.settings[field.name] || ''}
                                                 required={isFieldRequired(field)}
                                                 data-testid={`plugin-setting-select-${field.name}`}
@@ -1033,7 +1033,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                                             <span className='text-muted-foreground text-xs font-medium'>{realm}</span>
                                             <Badge
                                                 variant='outline'
-                                                className='border-border/40 bg-background/40 text-[10px]'
+                                                className='border-border/40 bg-background/40 text-xs'
                                             >
                                                 {realmSpells.length}
                                             </Badge>
@@ -1159,7 +1159,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                             </div>
                             {diagnostics?.autoDisabled ? (
                                 <div
-                                    className='border-border bg-muted/40 rounded-lg border p-3 text-sm'
+                                    className='fp-surface-inset rounded-lg border p-3 text-sm'
                                     data-testid='plugin-auto-disabled-reason'
                                 >
                                     <p className='text-foreground font-medium'>
@@ -1176,7 +1176,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                             ) : null}
                             {diagnostics?.lastError?.message ? (
                                 <pre
-                                    className='bg-muted/40 overflow-x-auto rounded-lg border p-3 text-xs leading-5'
+                                    className='fp-surface-inset overflow-x-auto rounded-lg border p-3 text-xs leading-5'
                                     data-testid='plugin-last-error'
                                 >
                                     {[
@@ -1201,7 +1201,7 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                             <div>
                                 <p className='mb-2 text-sm font-medium'>{t('admin.plugins.detail.logs_title')}</p>
                                 {diagnostics?.logTail && diagnostics.logTail.length > 0 ? (
-                                    <pre className='bg-muted/40 max-h-80 overflow-auto rounded-lg border p-3 text-xs leading-5'>
+                                    <pre className='fp-surface-inset max-h-80 overflow-auto rounded-lg border p-3 text-xs leading-5'>
                                         {diagnostics.logTail.join('\n')}
                                     </pre>
                                 ) : (
@@ -1271,7 +1271,7 @@ function VisibilityRow({
                 <span className='flex min-w-0 items-center gap-2'>
                     <span className='truncate text-sm font-medium'>{entry.label}</span>
                     {entry.hidden ? (
-                        <Badge variant='secondary' className='bg-primary/10 text-primary border-primary/20 text-[10px]'>
+                        <Badge variant='secondary' className='bg-primary/10 text-primary border-primary/20 text-xs'>
                             {hiddenLabel}
                         </Badge>
                     ) : null}

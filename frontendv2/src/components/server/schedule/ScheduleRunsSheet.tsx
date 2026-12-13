@@ -36,13 +36,13 @@ interface ScheduleRunsSheetProps {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-    completed: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-    partial: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-    failed: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
+    completed: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
+    partial: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
+    failed: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
     skipped: 'bg-muted/60 text-muted-foreground border-border/60',
     cancelled: 'bg-muted/60 text-muted-foreground border-border/60',
-    running: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-    waiting: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+    running: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
+    waiting: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
 };
 
 function formatDuration(ms: number | null | undefined): string {
@@ -81,7 +81,7 @@ function TraceStep({ step }: { step: ScheduleRunStep }) {
                         <span className='text-muted-foreground font-mono text-xs'>#{step.sequence_id}</span>
                         <span className='font-semibold'>{actionLabel === actionKey ? step.action : actionLabel}</span>
                         {step.branch && (
-                            <span className='border-border/60 bg-muted/40 text-muted-foreground rounded border px-1.5 py-0.5 text-[10px] font-medium'>
+                            <span className='border-border/60 bg-muted/40 text-muted-foreground rounded border px-1.5 py-0.5 text-xs font-medium'>
                                 {t(`serverSchedules.runs.branch.${step.branch}`)}
                             </span>
                         )}
@@ -101,7 +101,7 @@ function TraceStep({ step }: { step: ScheduleRunStep }) {
                 )}
             </button>
             {open && hasDetails && (
-                <pre className='border-border/60 bg-muted/30 max-h-64 overflow-auto border-t p-2.5 font-mono text-[11px] whitespace-pre-wrap'>
+                <pre className='border-border/60 bg-muted/30 max-h-64 overflow-auto border-t p-2.5 font-mono text-xs whitespace-pre-wrap'>
                     {JSON.stringify(step.details, null, 2)}
                 </pre>
             )}
@@ -120,10 +120,10 @@ function RunItem({ run, defaultOpen }: { run: ScheduleRun; defaultOpen: boolean 
         return label === key ? reason : label;
     };
     return (
-        <div className='border-border/60 bg-card/40 rounded-xl border' data-testid='schedule-run'>
+        <div className='border-border/60 bg-card/40 rounded-lg border' data-testid='schedule-run'>
             <button
                 type='button'
-                className='hover:bg-muted/30 flex w-full items-center gap-3 rounded-xl p-3 text-left'
+                className='hover:bg-muted/30 flex w-full items-center gap-3 rounded-lg p-3 text-left'
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
             >
@@ -170,7 +170,7 @@ function RunItem({ run, defaultOpen }: { run: ScheduleRun; defaultOpen: boolean 
                     )}
                     {variables.length > 0 && (
                         <div className='space-y-1.5'>
-                            <p className='text-muted-foreground text-xs font-bold'>
+                            <p className='text-muted-foreground text-xs font-semibold'>
                                 {t('serverSchedules.runs.variables')}
                             </p>
                             <div className='border-border/60 overflow-hidden rounded-lg border'>

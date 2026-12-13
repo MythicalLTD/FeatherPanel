@@ -204,7 +204,7 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
                             ] as const
                         ).map(([key, value, color]) => (
                             <div key={key} className='bg-muted/40 rounded-lg px-3 py-2'>
-                                <p className='text-muted-foreground text-[11px] font-medium uppercase'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t(`admin.serverBackups.failed.${key}`)}
                                 </p>
                                 <p className={`text-lg font-semibold tabular-nums ${color}`}>{value}</p>
@@ -248,7 +248,7 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
                             if (item.kept) {
                                 badges.push({
                                     label: t('admin.serverBackups.badgeKept'),
-                                    className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                                    className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                                 });
                             }
                             const serverName =

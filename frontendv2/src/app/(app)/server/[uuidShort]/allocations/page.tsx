@@ -316,7 +316,7 @@ export default function ServerAllocationsPage() {
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('serverAllocations.description')}</span>
                         {server && (
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap'>
+                            <span className='bg-primary/5 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold whitespace-nowrap'>
                                 {server.current_allocations || allocations.length} /{' '}
                                 {server.allocation_limit === 0 ? '∞' : server.allocation_limit}
                             </span>
@@ -333,7 +333,7 @@ export default function ServerAllocationsPage() {
                                 disabled={limitReached || isAutoAllocating || loading || settingsLoading}
                                 className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverAllocations.assignAllocation')}
                             </Button>
                         )}
@@ -347,7 +347,7 @@ export default function ServerAllocationsPage() {
                                 {isAutoAllocating ? (
                                     <Loader2 className='mr-2 h-5 w-5 animate-spin' />
                                 ) : (
-                                    <RefreshCw className='mr-2 h-5 w-5' />
+                                    <RefreshCw className='mr-2 h-4 w-4' />
                                 )}
                                 {t('serverAllocations.autoAllocate')}
                             </Button>
@@ -360,7 +360,7 @@ export default function ServerAllocationsPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('serverAllocations.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('serverAllocations.refresh')}</span>
                         </Button>
                     </div>
@@ -370,10 +370,10 @@ export default function ServerAllocationsPage() {
             <WidgetRenderer widgets={getWidgets('server-allocations', 'allocation-header')} />
 
             {limitReached && (
-                <div className='rounded-lg border border-yellow-500/30 px-3.5 py-3 text-sm'>
+                <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
                     <div className='flex items-start gap-3'>
                         <div className='mt-0.5 shrink-0'>
-                            <AlertTriangle className='h-4 w-4 text-yellow-500' />
+                            <AlertTriangle className='h-4 w-4 text-amber-500' />
                         </div>
                         <div className='space-y-1'>
                             <h3 className='text-foreground font-medium'>{t('serverAllocations.limitReached')}</h3>
@@ -391,13 +391,13 @@ export default function ServerAllocationsPage() {
             <div className='space-y-6'>
                 <div className='flex items-center gap-4'>
                     <div className='group relative w-full min-w-0 flex-1'>
-                        <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                        <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                         <Input
                             placeholder={t('serverAllocations.searchAllocations')}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             variant='surface'
-                            className='h-14 pl-12 text-base'
+                            className='pl-9'
                         />
                     </div>
                 </div>
@@ -405,7 +405,7 @@ export default function ServerAllocationsPage() {
                 {permissionsLoading || loading ? (
                     <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
                         {[1, 2, 3, 4, 5, 6].map((i) => (
-                            <div key={i} className='bg-card/20 h-40 animate-pulse rounded-xl' />
+                            <div key={i} className='bg-card/20 h-40 animate-pulse rounded-lg' />
                         ))}
                     </div>
                 ) : allocations.length === 0 ? (
@@ -441,7 +441,7 @@ export default function ServerAllocationsPage() {
                                     allocation.is_primary && (
                                         <Badge
                                             variant='secondary'
-                                            className='bg-primary/20 text-primary border-primary/20 px-3 py-1 text-xs leading-none font-bold'
+                                            className='bg-primary/20 text-primary border-primary/20 px-3 py-1 text-xs leading-none font-semibold'
                                         >
                                             {t('serverAllocations.primary')}
                                         </Badge>
@@ -450,19 +450,19 @@ export default function ServerAllocationsPage() {
                                 description={
                                     <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
                                         <div className='text-muted-foreground border-border/60 bg-muted/60 flex items-center gap-2 rounded-lg border p-1 px-2 dark:border-white/5 dark:bg-black/40'>
-                                            <span className='text-xs font-medium opacity-60'>
+                                            <span className='text-muted-foreground text-xs font-medium'>
                                                 {t('ui.server.allocations.iP')}
                                             </span>
-                                            <span className='text-foreground/80 font-mono text-sm font-bold'>
+                                            <span className='text-foreground/80 font-mono text-sm font-semibold'>
                                                 <Sensitive>{allocation.ip}</Sensitive>
                                             </span>
                                             <IpVisibilityButton className='-mr-1' />
                                         </div>
                                         <div className='text-muted-foreground border-border/60 bg-muted/60 flex items-center gap-2 rounded-lg border p-1 px-2 dark:border-white/5 dark:bg-black/40'>
-                                            <span className='text-xs font-medium opacity-60'>
+                                            <span className='text-muted-foreground text-xs font-medium'>
                                                 {t('ui.server.allocations.port')}
                                             </span>
-                                            <span className='text-foreground/80 font-mono text-sm font-bold'>
+                                            <span className='text-foreground/80 font-mono text-sm font-semibold'>
                                                 {allocation.port}
                                             </span>
                                         </div>
@@ -471,8 +471,8 @@ export default function ServerAllocationsPage() {
                                                 className='text-muted-foreground flex items-center gap-2'
                                                 title={t('serverAllocations.notes.adminNote')}
                                             >
-                                                <div className='h-1 w-1 rounded-full bg-white/20' />
-                                                <span className='text-sm opacity-70'>
+                                                <div className='bg-muted-foreground/40 h-1 w-1 rounded-full' />
+                                                <span className='text-muted-foreground text-sm'>
                                                     &quot;{allocation.notes}&quot;
                                                 </span>
                                             </div>
@@ -500,7 +500,7 @@ export default function ServerAllocationsPage() {
                                             size='default'
                                             variant='glass'
                                             onClick={() => handleCopy(`${allocation.ip}:${allocation.port}`)}
-                                            className='px-6 font-bold'
+                                            className='px-6 font-semibold'
                                         >
                                             <Copy className='mr-2 h-4 w-4' />
                                             {t('common.copy')}
@@ -518,10 +518,10 @@ export default function ServerAllocationsPage() {
                                                                 setSelectedAllocation(allocation);
                                                                 setPrimaryDialogOpen(true);
                                                             }}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                            className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                         >
-                                                            <Star className='h-4 w-4 text-yellow-400' />
-                                                            <span className='font-bold'>
+                                                            <Star className='h-4 w-4 text-amber-400' />
+                                                            <span className='font-semibold'>
                                                                 {t('serverAllocations.setPrimary')}
                                                             </span>
                                                         </DropdownMenuItem>
@@ -537,10 +537,12 @@ export default function ServerAllocationsPage() {
                                                                     setSelectedAllocation(allocation);
                                                                     setDeleteDialogOpen(true);
                                                                 }}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3 text-red-500 focus:bg-red-500/10 focus:text-red-500'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3 text-red-500 focus:bg-red-500/10 focus:text-red-500'
                                                             >
                                                                 <Trash2 className='h-4 w-4' />
-                                                                <span className='font-bold'>{t('common.delete')}</span>
+                                                                <span className='font-semibold'>
+                                                                    {t('common.delete')}
+                                                                </span>
                                                             </DropdownMenuItem>
                                                         </>
                                                     )}
@@ -565,17 +567,15 @@ export default function ServerAllocationsPage() {
                                         <Trash2 className='h-5 w-5 text-red-500' />
                                     </div>
                                     <div className='space-y-0.5'>
-                                        <DialogTitle className='text-xl leading-none font-bold'>
-                                            {t('serverAllocations.confirmDeleteTitle')}
-                                        </DialogTitle>
-                                        <DialogDescription className='text-sm opacity-70'>
+                                        <DialogTitle>{t('serverAllocations.confirmDeleteTitle')}</DialogTitle>
+                                        <DialogDescription>
                                             {t('serverAllocations.confirmDeleteDescription')}
                                         </DialogDescription>
                                     </div>
                                 </div>
                             </DialogHeader>
 
-                            <div className='rounded-xl border border-red-500/20 bg-red-500/5 p-4 backdrop-blur-sm'>
+                            <div className='rounded-lg border border-red-500/20 bg-red-500/5 p-4'>
                                 <div className='flex items-center justify-between font-mono text-sm'>
                                     <span>
                                         <Sensitive>
@@ -608,22 +608,20 @@ export default function ServerAllocationsPage() {
                         <div className='space-y-6 p-6'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-yellow-500/20 bg-yellow-500/10'>
-                                        <Star className='h-5 w-5 fill-yellow-500 text-yellow-600 dark:text-yellow-400' />
+                                    <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10'>
+                                        <Star className='h-5 w-5 fill-amber-500 text-amber-600 dark:text-amber-400' />
                                     </div>
                                     <div className='space-y-0.5'>
-                                        <DialogTitle className='text-xl leading-none font-bold'>
-                                            {t('serverAllocations.confirmSetPrimaryTitle')}
-                                        </DialogTitle>
-                                        <DialogDescription className='text-sm opacity-70'>
+                                        <DialogTitle>{t('serverAllocations.confirmSetPrimaryTitle')}</DialogTitle>
+                                        <DialogDescription>
                                             {t('serverAllocations.confirmSetPrimaryDescription')}
                                         </DialogDescription>
                                     </div>
                                 </div>
                             </DialogHeader>
 
-                            <div className='bg-primary/10 border-primary/20 flex items-center justify-between rounded-xl border p-4'>
-                                <span className='font-mono text-sm font-bold'>
+                            <div className='bg-primary/10 border-primary/20 flex items-center justify-between rounded-lg border p-4'>
+                                <span className='font-mono text-sm font-semibold'>
                                     <Sensitive>
                                         {maskEndpoint(selectedAllocation?.ip, selectedAllocation?.port, false)}
                                     </Sensitive>
@@ -651,14 +649,12 @@ export default function ServerAllocationsPage() {
                         <div className='space-y-6 p-6'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-lg border'>
-                                        <Plus className='text-primary h-5 w-5' />
+                                    <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                        <Plus className='h-4 w-4' />
                                     </div>
                                     <div className='space-y-0.5'>
-                                        <DialogTitle className='text-xl leading-none font-bold'>
-                                            {t('serverAllocations.assignAllocation')}
-                                        </DialogTitle>
-                                        <DialogDescription className='text-sm opacity-70'>
+                                        <DialogTitle>{t('serverAllocations.assignAllocation')}</DialogTitle>
+                                        <DialogDescription>
                                             {t('serverAllocations.selectAllocationDescription')}
                                         </DialogDescription>
                                     </div>
@@ -671,7 +667,7 @@ export default function ServerAllocationsPage() {
                                         <Loader2 className='text-primary h-8 w-8 animate-spin opacity-50' />
                                     </div>
                                 ) : availableAllocations.length === 0 ? (
-                                    <div className='border-border/60 flex flex-col items-center justify-center rounded-xl border-2 border-dashed py-12 text-center'>
+                                    <div className='border-border/60 flex flex-col items-center justify-center rounded-lg border-2 border-dashed py-12 text-center'>
                                         <p className='text-muted-foreground font-medium'>
                                             {t('serverAllocations.noAvailableAllocations')}
                                         </p>
@@ -681,7 +677,7 @@ export default function ServerAllocationsPage() {
                                         <div
                                             key={item.id}
                                             className={cn(
-                                                'flex cursor-pointer items-center justify-between rounded-xl border p-4 transition-all duration-200',
+                                                'flex cursor-pointer items-center justify-between rounded-lg border p-4 transition-all duration-200',
                                                 selectedAssignId === item.id
                                                     ? 'bg-primary/10 border-primary/50 scale-[1.02]'
                                                     : 'border-border/60 bg-muted/60 hover:border-border hover:bg-muted dark:border-white/5 dark:bg-black/20 dark:hover:border-white/10 dark:hover:bg-black/40',
@@ -691,7 +687,7 @@ export default function ServerAllocationsPage() {
                                             <div className='flex items-center gap-4'>
                                                 <div
                                                     className={cn(
-                                                        'flex h-10 w-10 items-center justify-center rounded-xl border transition-colors',
+                                                        'flex h-10 w-10 items-center justify-center rounded-lg border transition-colors',
                                                         selectedAssignId === item.id
                                                             ? 'bg-primary/20 border-primary/30'
                                                             : 'border-border/50 bg-muted/40',
@@ -707,7 +703,7 @@ export default function ServerAllocationsPage() {
                                                     />
                                                 </div>
                                                 <div className='flex flex-col'>
-                                                    <span className='font-mono text-sm font-bold tracking-tight'>
+                                                    <span className='font-mono text-sm font-semibold tracking-tight'>
                                                         <Sensitive>{maskEndpoint(item.ip, item.port, false)}</Sensitive>
                                                     </span>
                                                     <span className='text-muted-foreground text-xs font-medium'>
@@ -727,7 +723,7 @@ export default function ServerAllocationsPage() {
                                 )}
                             </div>
 
-                            <DialogFooter className='border-border/40 border-t pt-4'>
+                            <DialogFooter>
                                 <Button variant='ghost' onClick={() => setAssignDialogOpen(false)} className='flex-1'>
                                     {t('common.cancel')}
                                 </Button>

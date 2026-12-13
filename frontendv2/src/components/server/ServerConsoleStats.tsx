@@ -121,8 +121,8 @@ function UsageRing({ percent, warn }: { percent: number | null; warn?: boolean }
     const circumference = 2 * Math.PI * radius;
     const clamped = percent === null ? 0 : Math.max(0, Math.min(100, percent));
     return (
-        <div className='relative h-9 w-9 shrink-0'>
-            <svg viewBox='0 0 36 36' className='h-9 w-9 -rotate-90' aria-hidden>
+        <div className='relative h-11 w-11 shrink-0'>
+            <svg viewBox='0 0 36 36' className='h-11 w-11 -rotate-90' aria-hidden>
                 <circle
                     cx='18'
                     cy='18'
@@ -130,7 +130,7 @@ function UsageRing({ percent, warn }: { percent: number | null; warn?: boolean }
                     fill='none'
                     stroke='currentColor'
                     strokeOpacity='0.12'
-                    strokeWidth='3'
+                    strokeWidth='2.5'
                 />
                 {percent !== null && (
                     <circle
@@ -139,7 +139,7 @@ function UsageRing({ percent, warn }: { percent: number | null; warn?: boolean }
                         r={radius}
                         fill='none'
                         stroke='currentColor'
-                        strokeWidth='3'
+                        strokeWidth='2.5'
                         strokeLinecap='round'
                         strokeDasharray={circumference}
                         strokeDashoffset={circumference * (1 - clamped / 100)}
@@ -150,7 +150,7 @@ function UsageRing({ percent, warn }: { percent: number | null; warn?: boolean }
                     />
                 )}
             </svg>
-            <span className='text-muted-foreground absolute inset-0 flex items-center justify-center text-xs font-medium tabular-nums'>
+            <span className='text-muted-foreground absolute inset-0 flex items-center justify-center text-[11px] font-medium tabular-nums'>
                 {percent === null ? '-' : `${Math.round(clamped)}%`}
             </span>
         </div>
@@ -210,7 +210,7 @@ function StatCard({
                             aria-busy='true'
                         />
                     )}
-                    <div className='text-muted-foreground truncate text-[11px]'>{sub}</div>
+                    <div className='text-muted-foreground truncate text-xs'>{sub}</div>
                 </div>
                 <UsageRing percent={ready ? percent : null} warn={warn} />
             </div>

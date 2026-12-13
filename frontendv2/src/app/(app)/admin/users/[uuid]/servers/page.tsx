@@ -252,7 +252,7 @@ export default function UserServersPage({ params }: { params: Promise<{ uuid: st
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             variant='surface'
-                            className='h-11 pl-9'
+                            className='pl-9'
                         />
                     </div>
                     <Button
@@ -398,7 +398,7 @@ export default function UserServersPage({ params }: { params: Promise<{ uuid: st
 
                         <div className='mt-8'>
                             <div className='mb-4 flex items-center justify-between'>
-                                <h3 className='text-lg font-semibold'>
+                                <h3 className='text-base font-semibold'>
                                     {t('admin.users.servers.vdsTitle', { defaultValue: 'Owned VDS' })}
                                 </h3>
                                 <Button variant='outline' size='sm' onClick={() => router.push('/admin/vm-instances')}>

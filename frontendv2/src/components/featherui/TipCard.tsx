@@ -78,7 +78,7 @@ export function TipGrid({
             <summary className='text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm select-none [&::-webkit-details-marker]:hidden'>
                 <Lightbulb className='h-4 w-4 shrink-0' aria-hidden />
                 <span className='font-medium'>{t('ui.pageTips.summary')}</span>
-                <span className='text-muted-foreground/70 text-xs'>
+                <span className='text-muted-foreground text-xs'>
                     {t('ui.pageTips.count', { count: String(count) })}
                 </span>
                 <span className='ml-auto flex items-center gap-1'>

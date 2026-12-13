@@ -800,7 +800,7 @@ export default function VmInstancesCreatePage() {
                     <div className='flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
                         <div className='flex min-w-0 flex-1 gap-3'>
                             <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
-                                <AlertTriangle className='h-5 w-5' aria-hidden />
+                                <AlertTriangle className='h-4 w-4' aria-hidden />
                             </div>
                             <div className='min-w-0 space-y-1'>
                                 <p className='text-sm leading-snug font-semibold'>
@@ -824,13 +824,13 @@ export default function VmInstancesCreatePage() {
                                 type='button'
                                 variant='ghost'
                                 size='icon'
-                                className='text-muted-foreground hover:text-foreground h-10 w-10 rounded-xl'
+                                className='text-muted-foreground hover:text-foreground h-9 w-9'
                                 title={t('admin.vmInstances.recheck_infrastructure')}
                                 onClick={() => void refreshInfrastructureCheck()}
                             >
                                 <RefreshCw className='h-4 w-4' />
                             </Button>
-                            <Button asChild className='h-10 min-w-[8.5rem] rounded-xl px-5'>
+                            <Button asChild className='min-w-[8.5rem] px-5'>
                                 <Link
                                     href={infraGate.vpsLocations === 0 ? '/admin/locations' : '/admin/vds-nodes/create'}
                                     className='inline-flex items-center justify-center gap-2'
@@ -875,7 +875,7 @@ export default function VmInstancesCreatePage() {
                                 <div className='space-y-3'>
                                     <Label className='flex items-center gap-1.5'>
                                         {t('admin.vmInstances.node')}
-                                        <span className='font-bold text-red-500'>*</span>
+                                        <span className='font-semibold text-red-500'>*</span>
                                     </Label>
                                     <PickerTrigger
                                         value={selectedNode?.name}
@@ -898,7 +898,7 @@ export default function VmInstancesCreatePage() {
                                         <div className='space-y-3'>
                                             <Label className='flex items-center gap-1.5'>
                                                 {t('admin.vmInstances.proxmox_node')}
-                                                <span className='font-bold text-red-500'>*</span>
+                                                <span className='font-semibold text-red-500'>*</span>
                                             </Label>
                                             <PickerTrigger
                                                 value={pveNode}
@@ -914,7 +914,7 @@ export default function VmInstancesCreatePage() {
                                         <div className='space-y-3'>
                                             <Label className='flex items-center gap-1.5'>
                                                 {t('admin.vmInstances.template')}
-                                                <span className='font-bold text-red-500'>*</span>
+                                                <span className='font-semibold text-red-500'>*</span>
                                             </Label>
                                             <div className='flex gap-2'>
                                                 <div
@@ -927,7 +927,7 @@ export default function VmInstancesCreatePage() {
                                                             setTemplatePickerOpen(true);
                                                         }
                                                     }}
-                                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                                    className='fp-surface-inset focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                                 >
                                                     {selectedTemplate ? (
                                                         <div className='min-w-0'>
@@ -964,7 +964,7 @@ export default function VmInstancesCreatePage() {
                                             )}
                                         </div>
                                         {noFreeIpsAvailable && (
-                                            <div className='rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4'>
+                                            <div className='rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
                                                 <p className='text-sm font-medium text-amber-700 dark:text-amber-300'>
                                                     {t('admin.vmInstances.no_free_ips')}
                                                 </p>
@@ -1027,7 +1027,7 @@ export default function VmInstancesCreatePage() {
                                         min={1}
                                         value={cpus}
                                         onChange={(e) => setCpus(parseInt(e.target.value, 10) || 1)}
-                                        className='bg-muted/30 h-11'
+                                        className='bg-muted/30'
                                     />
                                 </div>
                                 <div className='space-y-3'>
@@ -1037,7 +1037,7 @@ export default function VmInstancesCreatePage() {
                                         min={1}
                                         value={cores}
                                         onChange={(e) => setCores(parseInt(e.target.value, 10) || 1)}
-                                        className='bg-muted/30 h-11'
+                                        className='bg-muted/30'
                                     />
                                 </div>
                                 <div className='space-y-3'>
@@ -1073,7 +1073,7 @@ export default function VmInstancesCreatePage() {
                                             value={storage}
                                             onChange={(e) => setStorage(e.target.value)}
                                             placeholder='local'
-                                            className='bg-muted/30 h-11'
+                                            className='bg-muted/30'
                                         />
                                     )}
                                 </div>
@@ -1094,7 +1094,7 @@ export default function VmInstancesCreatePage() {
                                             value={bridge}
                                             onChange={(e) => setBridge(e.target.value)}
                                             placeholder='vmbr0'
-                                            className='bg-muted/30 h-11'
+                                            className='bg-muted/30'
                                         />
                                     )}
                                 </div>
@@ -1112,7 +1112,7 @@ export default function VmInstancesCreatePage() {
                                         {networks.map((row, index) => (
                                             <div
                                                 key={row.key}
-                                                className='border-border/50 bg-muted/20 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center'
+                                                className='fp-surface-inset flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center'
                                             >
                                                 <div className='min-w-24'>
                                                     <div className='font-mono text-sm font-semibold'>{row.key}</div>
@@ -1132,7 +1132,7 @@ export default function VmInstancesCreatePage() {
                                                             openIpPickerForRow(row.key, 'browse');
                                                         }
                                                     }}
-                                                    className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                                    className='fp-surface-inset focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                                 >
                                                     {row.vm_ip_id != null ? (
                                                         <div className='min-w-0'>
@@ -1148,7 +1148,7 @@ export default function VmInstancesCreatePage() {
                                                                     if (!selected) return null;
                                                                     return (
                                                                         <>
-                                                                            <span className='text-muted-foreground text-[10px] uppercase'>
+                                                                            <span className='text-muted-foreground text-xs'>
                                                                                 {(selected.address_scope ??
                                                                                     'public') === 'private'
                                                                                     ? t(
@@ -1158,7 +1158,7 @@ export default function VmInstancesCreatePage() {
                                                                                           'admin.vdsNodes.ips.scope_public',
                                                                                       )}
                                                                             </span>
-                                                                            <span className='text-muted-foreground text-[10px] uppercase'>
+                                                                            <span className='text-muted-foreground text-xs'>
                                                                                 {(selected.assignment_mode ??
                                                                                     'static') === 'dhcp'
                                                                                     ? t('admin.vdsNodes.ips.mode_dhcp')
@@ -1263,7 +1263,7 @@ export default function VmInstancesCreatePage() {
                                                 Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)),
                                             )
                                         }
-                                        className='bg-muted/30 h-11'
+                                        className='bg-muted/30'
                                     />
                                     <p className='text-muted-foreground text-xs'>
                                         {t('admin.vmInstances.backups.limit_help')}
@@ -1305,13 +1305,13 @@ export default function VmInstancesCreatePage() {
                                 <div className='space-y-3'>
                                     <Label className='flex items-center gap-1.5'>
                                         {t('admin.vmInstances.hostname')}
-                                        <span className='font-bold text-red-500'>*</span>
+                                        <span className='font-semibold text-red-500'>*</span>
                                     </Label>
                                     <Input
                                         value={hostname}
                                         onChange={(e) => setHostname(e.target.value)}
                                         placeholder='e.g. my-vm or web-01'
-                                        className='bg-muted/30 h-11'
+                                        className='bg-muted/30'
                                     />
                                     <p className='text-muted-foreground text-xs'>
                                         {t('admin.vmInstances.hostname_help')}
@@ -1323,13 +1323,13 @@ export default function VmInstancesCreatePage() {
                                         <div className='space-y-3'>
                                             <Label className='flex items-center gap-1.5'>
                                                 {t('admin.vmInstances.ci_user_label')}
-                                                <span className='font-bold text-red-500'>*</span>
+                                                <span className='font-semibold text-red-500'>*</span>
                                             </Label>
                                             <Input
                                                 value={ciUser}
                                                 onChange={(e) => setCiUser(e.target.value)}
                                                 placeholder='root'
-                                                className='bg-muted/30 h-11'
+                                                className='bg-muted/30'
                                             />
                                             <p className='text-muted-foreground text-xs'>
                                                 {t('admin.vmInstances.ci_user_help')}
@@ -1338,14 +1338,14 @@ export default function VmInstancesCreatePage() {
                                         <div className='space-y-3'>
                                             <Label className='flex items-center gap-1.5'>
                                                 {t('admin.vmInstances.ci_password_label')}
-                                                <span className='font-bold text-red-500'>*</span>
+                                                <span className='font-semibold text-red-500'>*</span>
                                             </Label>
                                             <Input
                                                 type='password'
                                                 value={ciPassword}
                                                 onChange={(e) => setCiPassword(e.target.value)}
                                                 placeholder={t('ui.admin.vmInstances.create.strongPasswordForVMLogin')}
-                                                className='bg-muted/30 h-11'
+                                                className='bg-muted/30'
                                             />
                                             <p className='text-muted-foreground text-xs'>
                                                 {t('admin.vmInstances.ci_password_help')}
@@ -1365,7 +1365,7 @@ export default function VmInstancesCreatePage() {
                                     <div className='space-y-3'>
                                         <Label className='flex items-center gap-1.5'>
                                             {t('admin.vmInstances.owner')}
-                                            <span className='font-bold text-red-500'>*</span>
+                                            <span className='font-semibold text-red-500'>*</span>
                                         </Label>
                                         <div className='flex gap-2'>
                                             <PickerTrigger
@@ -1409,7 +1409,7 @@ export default function VmInstancesCreatePage() {
                                 return (
                                     <section
                                         key={group.step}
-                                        className='border-border/50 bg-muted/15 rounded-xl border p-5'
+                                        className='border-border/50 bg-muted/15 rounded-lg border p-5'
                                     >
                                         <div className='mb-4 flex items-center justify-between gap-3'>
                                             <h3 className='flex items-center gap-2 text-base font-semibold'>
@@ -1425,7 +1425,7 @@ export default function VmInstancesCreatePage() {
                                                 {t('common.edit')}
                                             </Button>
                                         </div>
-                                        <dl className='grid gap-4 sm:grid-cols-2'>
+                                        <dl className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
                                             {group.items.map((item) => (
                                                 <div key={item.label} className='min-w-0'>
                                                     <dt className='text-muted-foreground text-xs font-medium'>

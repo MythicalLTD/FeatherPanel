@@ -50,7 +50,7 @@ export function ModerationStatusCard({
     }
 
     return (
-        <div className='border-destructive/30 bg-destructive/5 space-y-3 rounded-xl border p-4'>
+        <div className='border-destructive/30 bg-destructive/5 space-y-3 rounded-lg border p-4'>
             <div className='text-destructive flex items-center gap-2 text-sm font-semibold'>
                 <AlertTriangle className='h-4 w-4' />
                 {title}

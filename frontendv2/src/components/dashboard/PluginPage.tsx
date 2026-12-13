@@ -463,7 +463,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
         return (
             <div className='flex h-[50vh] flex-col items-center justify-center p-4 text-center'>
                 <AlertTriangle className='text-destructive mb-4 h-12 w-12' />
-                <h3 className='mb-2 text-xl font-semibold'>{error}</h3>
+                <h3 className='mb-2 text-base font-semibold'>{error}</h3>
                 <p className='text-muted-foreground mb-4'>
                     {isSpellRestriction ? t('errors.plugin.spell_restriction') : t('errors.plugin.load_failed')}
                 </p>
@@ -485,7 +485,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                 <div className='absolute right-6 bottom-6 z-30'>
                     <button
                         onClick={retryLoad}
-                        className='bg-primary text-primary-foreground flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium shadow-lg transition-all'
+                        className='bg-primary text-primary-foreground hover:bg-primary/90 flex h-9 items-center gap-2 rounded-md px-4 text-sm font-medium shadow-sm transition-colors'
                         title={t('errors.plugin.reload_title')}
                     >
                         <RefreshCw className={cn('h-4 w-4', iframeLoading && 'animate-spin')} />
@@ -495,7 +495,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
             )}
 
             {iframeLoading && iframeSrc && (
-                <div className='bg-background/20 absolute inset-0 z-20 flex flex-col items-center justify-center backdrop-blur-sm'>
+                <div className='bg-background/80 absolute inset-0 z-20 flex flex-col items-center justify-center'>
                     <div className='relative mb-6'>
                         <div className='border-muted border-t-primary h-6 w-6 animate-spin rounded-full border-2' />
                     </div>
@@ -504,7 +504,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
             )}
 
             {iframeError && (
-                <div className='bg-background/50 absolute inset-0 z-20 flex flex-col items-center justify-center p-8 text-center backdrop-blur-md'>
+                <div className='bg-background/80 absolute inset-0 z-20 flex flex-col items-center justify-center p-8 text-center'>
                     <AlertTriangle className='text-muted-foreground mb-3 h-6 w-6' />
                     <h3 className='mb-1 text-base font-semibold'>{t('errors.plugin.failed_to_load')}</h3>
                     <p className='text-muted-foreground mb-5 max-w-md text-sm'>{iframeError}</p>

@@ -130,7 +130,7 @@ export function FileActionToolbar({
                                     {t('files.toolbar.selected')}
                                 </span>
                             </div>
-                            <div className='no-scrollbar flex items-center gap-1.5 overflow-x-auto pl-2'>
+                            <div className='flex flex-wrap items-center gap-1.5 pl-2'>
                                 <Button variant='secondary' size='sm' onClick={onArchiveSelected} className='h-9 px-3'>
                                     <Archive className='mr-2 h-4 w-4' />
                                     <span className='hidden sm:inline'>{t('files.toolbar.compress')}</span>
@@ -221,7 +221,7 @@ export function FileActionToolbar({
                                     size='sm'
                                     onClick={onRefresh}
                                     disabled={loading}
-                                    className='text-muted-foreground hover:text-foreground h-9 px-2.5 hover:bg-black/5 sm:px-3 dark:hover:bg-white/5'
+                                    className='text-muted-foreground hover:text-foreground dark:hover:bg-foreground/[0.04] h-9 px-2.5 hover:bg-black/5 sm:px-3'
                                     aria-label={t('files.toolbar.refresh')}
                                     title={t('files.toolbar.refresh')}
                                 >
@@ -235,7 +235,7 @@ export function FileActionToolbar({
                                             variant='ghost'
                                             size='sm'
                                             onClick={onCreateFile}
-                                            className='text-muted-foreground hover:text-foreground h-9 px-2.5 hover:bg-black/5 sm:px-3 dark:hover:bg-white/5'
+                                            className='text-muted-foreground hover:text-foreground dark:hover:bg-foreground/[0.04] h-9 px-2.5 hover:bg-black/5 sm:px-3'
                                             aria-label={t('files.toolbar.new_file')}
                                             title={t('files.toolbar.new_file')}
                                         >
@@ -246,7 +246,7 @@ export function FileActionToolbar({
                                             variant='ghost'
                                             size='sm'
                                             onClick={onCreateFolder}
-                                            className='text-muted-foreground hover:text-foreground h-9 px-2.5 hover:bg-black/5 sm:px-3 dark:hover:bg-white/5'
+                                            className='text-muted-foreground hover:text-foreground dark:hover:bg-foreground/[0.04] h-9 px-2.5 hover:bg-black/5 sm:px-3'
                                             aria-label={t('files.toolbar.new_folder')}
                                             title={t('files.toolbar.new_folder')}
                                         >
@@ -262,7 +262,7 @@ export function FileActionToolbar({
                                     variant='ghost'
                                     size='sm'
                                     onClick={onPullFile}
-                                    className='text-muted-foreground hover:text-foreground hidden h-9 px-3 hover:bg-black/5 sm:inline-flex dark:hover:bg-white/5'
+                                    className='text-muted-foreground hover:text-foreground dark:hover:bg-foreground/[0.04] hidden h-9 px-3 hover:bg-black/5 sm:inline-flex'
                                 >
                                     <Download className='mr-2 h-4 w-4' />
                                     <span className='xs:inline hidden'>{t('files.toolbar.pull')}</span>
@@ -314,7 +314,7 @@ export function FileActionToolbar({
                                         variant='ghost'
                                         size='sm'
                                         onClick={onOpenInIDE}
-                                        className='text-muted-foreground hover:text-foreground hidden h-9 shrink-0 px-3 hover:bg-black/5 sm:inline-flex dark:hover:bg-white/5'
+                                        className='text-muted-foreground hover:text-foreground dark:hover:bg-foreground/[0.04] hidden h-9 shrink-0 px-3 hover:bg-black/5 sm:inline-flex'
                                     >
                                         <Boxes className='mr-2 h-4 w-4 shrink-0' />
                                         <span className='xs:inline hidden'>{t('files.toolbar.open_in_ide')}</span>
@@ -326,7 +326,7 @@ export function FileActionToolbar({
                                         variant='ghost'
                                         size='sm'
                                         onClick={onOpenInCalagopus}
-                                        className='text-muted-foreground hover:text-foreground hidden h-9 shrink-0 px-3 hover:bg-black/5 sm:inline-flex dark:hover:bg-white/5'
+                                        className='text-muted-foreground hover:text-foreground dark:hover:bg-foreground/[0.04] hidden h-9 shrink-0 px-3 hover:bg-black/5 sm:inline-flex'
                                     >
                                         <Code2 className='mr-2 h-4 w-4 shrink-0' />
                                         <span className='xs:inline hidden'>{t('files.toolbar.open_in_vscode')}</span>
@@ -339,7 +339,7 @@ export function FileActionToolbar({
                                             as={Button}
                                             variant='ghost'
                                             size='sm'
-                                            className='text-muted-foreground hover:text-foreground hidden h-9 w-9 shrink-0 p-0 hover:bg-black/5 sm:inline-flex dark:hover:bg-white/5'
+                                            className='text-muted-foreground hover:text-foreground dark:hover:bg-foreground/[0.04] hidden h-9 w-9 shrink-0 p-0 hover:bg-black/5 sm:inline-flex'
                                             aria-label={t('files.toolbar.more_actions')}
                                         >
                                             <Settings className='h-4 w-4 shrink-0' />

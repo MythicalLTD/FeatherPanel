@@ -40,10 +40,10 @@ function dayKey(d: Date) {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-    completed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-    failed: 'bg-red-500/15 text-red-700 dark:text-red-300',
-    partial: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-    running: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+    completed: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    failed: 'bg-red-500/10 text-red-700 dark:text-red-400',
+    partial: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    running: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
 };
 
 export function BackupScheduleCalendar({ onOpen }: { onOpen: (policyId: number) => void }) {
@@ -165,7 +165,7 @@ export function BackupScheduleCalendar({ onOpen }: { onOpen: (policyId: number) 
                             {list.length > 0 && (
                                 <span
                                     className={cn(
-                                        'rounded px-1.5 py-0.5 text-[10px] font-semibold',
+                                        'rounded px-1.5 py-0.5 text-[11px] font-semibold',
                                         failed ? STATUS_STYLES.failed : 'bg-primary/15 text-primary',
                                     )}
                                 >
@@ -174,7 +174,7 @@ export function BackupScheduleCalendar({ onOpen }: { onOpen: (policyId: number) 
                             )}
                             <span className='hidden w-full space-y-0.5 sm:block'>
                                 {list.slice(0, 2).map((e, idx) => (
-                                    <span key={idx} className='text-muted-foreground block truncate text-[10px]'>
+                                    <span key={idx} className='text-muted-foreground block truncate text-xs'>
                                         {time(e.date)} {e.name}
                                     </span>
                                 ))}

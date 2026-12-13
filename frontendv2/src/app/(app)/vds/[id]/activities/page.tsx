@@ -103,14 +103,18 @@ function getEventIcon(event: string) {
 
 function getEventIconClass(event: string) {
     const e = event.toLowerCase();
-    if (e.includes('backup')) return 'text-blue-500 bg-blue-500/10 border-blue-500/20';
-    if (['start', 'play'].some((x) => e.includes(x))) return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
-    if (['stop', 'kill'].some((x) => e.includes(x))) return 'text-red-500 bg-red-500/10 border-red-500/20';
-    if (e.includes('reboot') || e.includes('restart')) return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
-    if (['subuser', 'user'].some((x) => e.includes(x))) return 'text-cyan-500 bg-cyan-500/10 border-cyan-500/20';
+    if (e.includes('backup')) return 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400';
+    if (['start', 'play'].some((x) => e.includes(x)))
+        return 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400';
+    if (['stop', 'kill'].some((x) => e.includes(x)))
+        return 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
+    if (e.includes('reboot') || e.includes('restart'))
+        return 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
+    if (['subuser', 'user'].some((x) => e.includes(x))) return 'text-sky-500 bg-sky-500/10 border-sky-500/20';
     if (e.includes('console') || e.includes('vnc')) return 'text-primary bg-primary/10 border-primary/20';
-    if (['delete', 'deleted'].some((x) => e.includes(x))) return 'text-red-500 bg-red-500/10 border-red-500/20';
-    if (e.includes('reinstall')) return 'text-orange-500 bg-orange-500/10 border-orange-500/20';
+    if (['delete', 'deleted'].some((x) => e.includes(x)))
+        return 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
+    if (e.includes('reinstall')) return 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
     return 'text-primary bg-primary/10 border-primary/20';
 }
 
@@ -310,7 +314,7 @@ export default function VdsActivitiesPage() {
                 description={
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('vds.activities.description')}</span>
-                        <span className='bg-primary/5 text-muted-foreground border-primary/20 rounded-full border px-3 py-1 text-[10px] font-medium whitespace-nowrap'>
+                        <span className='bg-primary/5 text-muted-foreground border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium whitespace-nowrap'>
                             {pagination.total_records} {t('serverActivities.events')}
                         </span>
                     </div>
@@ -324,7 +328,7 @@ export default function VdsActivitiesPage() {
                             disabled={loading}
                             aria-label={t('common.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('common.refresh')}</span>
                         </Button>
                     </div>
@@ -333,11 +337,11 @@ export default function VdsActivitiesPage() {
 
             <div className='flex flex-col gap-4 md:flex-row'>
                 <div className='group relative w-full min-w-0 flex-1'>
-                    <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                    <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('serverActivities.searchPlaceholder')}
                         variant='surface'
-                        className='h-14 pl-12 text-base'
+                        className='pl-9'
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -347,7 +351,7 @@ export default function VdsActivitiesPage() {
                         variant='glass'
                         size='default'
                         onClick={openFilterDialog}
-                        className='border-border/50 bg-card/30 hover:bg-card/50 flex h-9 min-w-48 items-center justify-between gap-3 rounded-md border px-6 text-sm font-medium backdrop-blur-md transition-colors md:min-w-56'
+                        className='fp-surface-inset hover:bg-card/50 flex h-9 min-w-48 items-center justify-between gap-3 rounded-md border px-6 text-sm font-medium transition-colors md:min-w-56'
                     >
                         <SlidersHorizontal className='text-muted-foreground h-5 w-5 shrink-0' />
                         <span className='truncate'>{selectedFilterLabel}</span>
@@ -359,7 +363,7 @@ export default function VdsActivitiesPage() {
                         <Button
                             variant='glass'
                             size='icon'
-                            className='h-10 w-10 rounded-lg hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-500'
+                            className='h-9 w-9 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-500'
                             onClick={() => {
                                 setSearchQuery('');
                                 setSelectedEventFilter('all');
@@ -422,7 +426,7 @@ export default function VdsActivitiesPage() {
                             iconWrapperClassName={getEventIconClass(activity.event)}
                             title={formatEvent(activity.event)}
                             badges={
-                                <span className='bg-background/50 border-border/40 rounded-full border px-3 py-1 text-[10px] leading-none font-medium'>
+                                <span className='bg-background/50 border-border/40 inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'>
                                     #{activity.id}
                                 </span>
                             }
@@ -431,7 +435,7 @@ export default function VdsActivitiesPage() {
                                     <div className='border-border/10 mt-2 flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-t pt-2'>
                                         <div className='text-muted-foreground flex items-center gap-2'>
                                             <User className='h-4 w-4 opacity-50' />
-                                            <span className='text-sm font-bold tracking-tight uppercase'>
+                                            <span className='text-sm font-semibold tracking-tight uppercase'>
                                                 {activity.user?.username || t('serverActivities.details.system')}
                                             </span>
                                         </div>
@@ -446,7 +450,7 @@ export default function VdsActivitiesPage() {
                                         {activity.ip && (
                                             <div className='text-muted-foreground flex items-center gap-2'>
                                                 <Globe className='h-4 w-4 opacity-50' />
-                                                <span className='font-mono text-xs font-bold opacity-60'>
+                                                <span className='text-muted-foreground font-mono text-xs font-medium'>
                                                     {hideIps ? HIDDEN_IP_PLACEHOLDER : activity.ip}
                                                 </span>
                                             </div>
@@ -466,7 +470,7 @@ export default function VdsActivitiesPage() {
 
             {pagination.total_records > pagination.per_page && (
                 <div className='border-border/40 flex items-center justify-between border-t px-6 py-8'>
-                    <p className='text-sm font-medium opacity-40'>
+                    <p className='text-muted-foreground text-sm font-medium'>
                         {t('serverActivities.pagination.showing', {
                             from: String(pagination.from),
                             to: String(pagination.to),
@@ -479,11 +483,11 @@ export default function VdsActivitiesPage() {
                             size='sm'
                             disabled={!pagination.has_prev || loading}
                             onClick={() => changePage(pagination.current_page - 1)}
-                            className='h-10 w-10 rounded-xl p-0'
+                            className='h-10 w-10 rounded-lg p-0'
                         >
                             <ChevronLeft className='h-5 w-5' />
                         </Button>
-                        <span className='bg-primary/5 text-primary border-primary/20 flex h-10 min-w-12 items-center justify-center rounded-xl border px-4 text-sm font-semibold'>
+                        <span className='fp-icon-tile flex h-9 min-w-12 items-center justify-center rounded-lg border px-4 text-sm font-semibold'>
                             {pagination.current_page} / {pagination.total_pages}
                         </span>
                         <Button
@@ -491,7 +495,7 @@ export default function VdsActivitiesPage() {
                             size='sm'
                             disabled={!pagination.has_next || loading}
                             onClick={() => changePage(pagination.current_page + 1)}
-                            className='h-10 w-10 rounded-xl p-0'
+                            className='h-10 w-10 rounded-lg p-0'
                         >
                             <ChevronRight className='h-5 w-5' />
                         </Button>
@@ -504,10 +508,8 @@ export default function VdsActivitiesPage() {
             {/* Filter & view options dialog */}
             <Dialog open={filterDialogOpen} onClose={() => setFilterDialogOpen(false)} className='max-w-md'>
                 <DialogHeader>
-                    <DialogTitle className='text-xl font-bold'>{t('serverActivities.filterDialog.title')}</DialogTitle>
-                    <DialogDescription className='text-muted-foreground'>
-                        {t('serverActivities.filterDialog.whatToShow')}
-                    </DialogDescription>
+                    <DialogTitle>{t('serverActivities.filterDialog.title')}</DialogTitle>
+                    <DialogDescription>{t('serverActivities.filterDialog.whatToShow')}</DialogDescription>
                 </DialogHeader>
                 <div className='custom-scrollbar mt-6 max-h-[min(60vh,400px)] space-y-2 overflow-y-auto pr-1'>
                     {filterOptions.map((option) => (
@@ -516,7 +518,7 @@ export default function VdsActivitiesPage() {
                             type='button'
                             onClick={() => setPendingFilter(option.id)}
                             className={cn(
-                                'flex w-full items-center justify-between gap-4 rounded-xl border px-4 py-3.5 text-left font-medium transition-all',
+                                'flex w-full items-center justify-between gap-4 rounded-lg border px-4 py-3.5 text-left font-medium transition-all',
                                 pendingFilter === option.id
                                     ? 'bg-primary/15 border-primary/40 text-primary'
                                     : 'bg-muted/20 border-border/30 text-foreground hover:bg-muted/40 hover:border-border/50',
@@ -527,7 +529,7 @@ export default function VdsActivitiesPage() {
                         </button>
                     ))}
                 </div>
-                <DialogFooter className='mt-6 flex flex-wrap gap-2 sm:gap-3'>
+                <DialogFooter className='flex-wrap gap-2 sm:gap-3'>
                     <Button variant='glass' size='default' onClick={clearFilterInDialog} className='order-2 sm:order-1'>
                         {t('common.clear')}
                     </Button>
@@ -553,7 +555,7 @@ export default function VdsActivitiesPage() {
                             <div className='flex items-center gap-6'>
                                 <div
                                     className={cn(
-                                        'flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border-4 transition-transform group-hover:rotate-2',
+                                        'flex h-20 w-20 shrink-0 items-center justify-center rounded-lg border-4 transition-transform group-hover:rotate-2',
                                         getEventIconClass(selectedItem.event),
                                     )}
                                 >
@@ -561,14 +563,12 @@ export default function VdsActivitiesPage() {
                                 </div>
                                 <div className='flex-1 space-y-1.5'>
                                     <div className='flex items-center gap-3'>
-                                        <DialogTitle className='text-2xl leading-tight font-semibold tracking-tight'>
-                                            {formatEvent(selectedItem.event)}
-                                        </DialogTitle>
-                                        <span className='border-border/50 bg-muted/60 rounded-full border px-4 py-1.5 text-xs font-medium opacity-40'>
+                                        <DialogTitle>{formatEvent(selectedItem.event)}</DialogTitle>
+                                        <span className='text-muted-foreground border-border/50 bg-muted/60 rounded-full border px-4 py-1.5 text-xs font-medium'>
                                             #{selectedItem.id}
                                         </span>
                                     </div>
-                                    <DialogDescription className='text-xl font-medium opacity-70'>
+                                    <DialogDescription>
                                         {t('ui.vds.activities.vDSActivity')}{' '}
                                         {selectedItem.timestamp
                                             ? formatDateTimeInTz(selectedItem.timestamp, dateOpts)
@@ -582,35 +582,34 @@ export default function VdsActivitiesPage() {
                             <div className='space-y-6'>
                                 <div className='border-border/50 flex items-center justify-between border-b pb-4'>
                                     <h3 className='text-muted-foreground flex items-center gap-3 text-xs font-medium'>
-                                        <div className='bg-primary h-4 w-1.5 rounded-full' />
                                         {t('ui.vds.activities.metadata')}
                                     </h3>
                                 </div>
                                 <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                                    <div className='border-border/50 bg-muted/40 flex shrink-0 flex-col gap-2 rounded-xl border p-5'>
-                                        <span className='text-primary/50 text-[10px] font-medium'>
+                                    <div className='fp-surface-inset flex shrink-0 flex-col gap-2 rounded-lg border p-5'>
+                                        <span className='text-primary/50 text-xs font-medium'>
                                             {t('ui.vds.activities.user')}
                                         </span>
-                                        <span className='text-lg font-bold'>
+                                        <span className='text-lg font-semibold'>
                                             {selectedItem.user?.username || t('serverActivities.details.system')}
                                         </span>
                                     </div>
-                                    <div className='border-border/50 bg-muted/40 flex shrink-0 flex-col gap-2 rounded-xl border p-5'>
-                                        <span className='text-primary/50 text-[10px] font-medium'>
+                                    <div className='fp-surface-inset flex shrink-0 flex-col gap-2 rounded-lg border p-5'>
+                                        <span className='text-primary/50 text-xs font-medium'>
                                             {t('ui.vds.activities.timestamp')}
                                         </span>
-                                        <span className='text-lg font-bold'>
+                                        <span className='text-lg font-semibold'>
                                             {selectedItem.timestamp
                                                 ? formatDateTimeInTz(selectedItem.timestamp, dateOpts)
                                                 : '-'}
                                         </span>
                                     </div>
                                     {selectedItem.ip && (
-                                        <div className='border-border/50 bg-muted/40 col-span-2 flex flex-col gap-2 rounded-xl border p-5'>
-                                            <span className='text-primary/50 text-[10px] font-medium'>
+                                        <div className='fp-surface-inset col-span-2 flex flex-col gap-2 rounded-lg border p-5'>
+                                            <span className='text-primary/50 text-xs font-medium'>
                                                 {t('ui.vds.activities.iPAddress')}
                                             </span>
-                                            <span className='font-mono text-lg font-bold'>
+                                            <span className='font-mono text-lg font-semibold'>
                                                 {hideIps ? HIDDEN_IP_PLACEHOLDER : selectedItem.ip}
                                             </span>
                                         </div>
@@ -619,12 +618,12 @@ export default function VdsActivitiesPage() {
                                         Object.entries(selectedItem.metadata).map(([k, v]) => (
                                             <div
                                                 key={k}
-                                                className='group border-border/50 bg-muted/40 hover:bg-muted/70 flex flex-col gap-2 rounded-xl border p-5 transition-all'
+                                                className='fp-surface-inset group hover:bg-muted/70 flex flex-col gap-2 rounded-lg border p-5 transition-all'
                                             >
-                                                <span className='text-primary/50 decoration-primary/20 text-[10px] font-medium underline decoration-2 underline-offset-4'>
+                                                <span className='text-primary/50 decoration-primary/20 text-xs font-medium underline decoration-2 underline-offset-4'>
                                                     {k}
                                                 </span>
-                                                <span className='font-mono text-base leading-tight font-bold break-all opacity-90 group-hover:opacity-100'>
+                                                <span className='font-mono text-base leading-tight font-semibold break-all opacity-90 group-hover:opacity-100'>
                                                     {maskIpsInText(
                                                         typeof v === 'object' ? JSON.stringify(v) : String(v),
                                                         hideIps,
@@ -638,7 +637,6 @@ export default function VdsActivitiesPage() {
                             <div className='space-y-6'>
                                 <div className='border-border/50 flex items-center justify-between border-b pb-4'>
                                     <h3 className='text-muted-foreground flex items-center gap-3 text-xs font-medium'>
-                                        <div className='bg-primary h-4 w-1.5 rounded-full' />
                                         {t('ui.vds.activities.rawPayload')}
                                     </h3>
                                     <Button
@@ -654,13 +652,13 @@ export default function VdsActivitiesPage() {
                                         {t('common.copy')}
                                     </Button>
                                 </div>
-                                <pre className='custom-scrollbar max-h-[500px] overflow-x-auto rounded-xl border border-white/5 bg-black/40 p-8 font-mono text-sm leading-relaxed text-emerald-400'>
+                                <pre className='custom-scrollbar max-h-[500px] rounded-lg border border-white/5 bg-black/40 p-8 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-emerald-400'>
                                     {displayRawJson || '// No additional metadata'}
                                 </pre>
                             </div>
                         </div>
 
-                        <DialogFooter className='border-border/50 mt-4 flex items-center justify-end border-t pt-8'>
+                        <DialogFooter className='items-center'>
                             <Button
                                 size='default'
                                 className='h-9 rounded-md px-4 font-medium'

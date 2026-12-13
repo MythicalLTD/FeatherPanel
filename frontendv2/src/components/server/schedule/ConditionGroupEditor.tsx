@@ -103,12 +103,12 @@ export function ConditionGroupEditor({
                     return (
                         <div
                             key={index}
-                            className='border-border/60 bg-muted/20 flex flex-col gap-2 rounded-xl border p-3 lg:flex-row lg:items-center'
+                            className='fp-surface-inset flex flex-col gap-2 rounded-lg border p-3 lg:flex-row lg:items-center'
                             data-testid='condition-rule'
                         >
                             <span
                                 className={cn(
-                                    'text-muted-foreground w-12 shrink-0 text-xs font-bold',
+                                    'text-muted-foreground w-12 shrink-0 text-xs font-semibold',
                                     index === 0 && 'opacity-0',
                                 )}
                             >

@@ -315,7 +315,7 @@ export default function MythicProductsPage() {
 
             {credentialsError ? (
                 <section className='fp-surface flex flex-col items-center gap-4 rounded-lg border px-6 py-12 text-center'>
-                    <div className='fp-icon-tile flex h-12 w-12 items-center justify-center rounded-lg'>
+                    <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
                         <Link2 className='h-6 w-6' />
                     </div>
                     <div className='max-w-md space-y-1'>
@@ -469,8 +469,8 @@ export default function MythicProductsPage() {
                                                             className='h-full w-full object-cover transition duration-300'
                                                         />
                                                     ) : (
-                                                        <div className='from-primary/10 flex h-full items-center justify-center bg-linear-to-br to-transparent'>
-                                                            <span className='text-primary/70 text-4xl font-semibold'>
+                                                        <div className='bg-muted flex h-full items-center justify-center'>
+                                                            <span className='text-muted-foreground text-4xl font-semibold'>
                                                                 {initial}
                                                             </span>
                                                         </div>
@@ -479,16 +479,16 @@ export default function MythicProductsPage() {
                                             </button>
                                             <span
                                                 className={cn(
-                                                    'absolute top-2.5 right-2.5 rounded-md border px-2 py-0.5 text-xs font-medium backdrop-blur-md',
+                                                    'absolute top-2.5 right-2.5 rounded-md border px-2 py-0.5 text-xs font-medium',
                                                     isFree
-                                                        ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                                                        ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                         : 'border-white/10 bg-black/50 text-white',
                                                 )}
                                             >
                                                 {priceLabel}
                                             </span>
                                             {actionable ? (
-                                                <div className='absolute top-2.5 left-2.5 rounded-md border border-white/10 bg-black/50 p-1 backdrop-blur-md'>
+                                                <div className='absolute top-2.5 left-2.5 rounded-md border border-white/10 bg-black/50 p-1'>
                                                     <Checkbox
                                                         checked={checked}
                                                         disabled={busy}
@@ -516,8 +516,8 @@ export default function MythicProductsPage() {
                                                         className='h-10 w-10 shrink-0 rounded-lg object-cover'
                                                     />
                                                 ) : (
-                                                    <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
-                                                        <Package className='h-5 w-5' />
+                                                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                                                        <Package className='h-4 w-4' />
                                                     </div>
                                                 )}
                                                 <div className='min-w-0'>

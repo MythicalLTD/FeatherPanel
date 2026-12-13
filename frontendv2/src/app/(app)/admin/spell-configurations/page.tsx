@@ -373,7 +373,7 @@ export default function SpellConfigurationsPage() {
         if (!config.enabled) {
             badges.push({
                 label: t('admin.spellConfigurations.badges.disabled'),
-                className: 'border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                className: 'border bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
             });
         }
         const scopes: [number[], { id: number; name: string }[], string][] = [
@@ -394,7 +394,7 @@ export default function SpellConfigurationsPage() {
         if (!scoped) {
             badges.push({
                 label: t('admin.spellConfigurations.badges.global'),
-                className: 'border border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+                className: 'border bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
             });
         }
         return badges;
@@ -599,7 +599,7 @@ export default function SpellConfigurationsPage() {
                                     {t('admin.spellConfigurations.form.priorityHint')}
                                 </p>
                             </div>
-                            <div className='border-border/60 flex items-center justify-between gap-3 rounded-xl border px-4 py-3'>
+                            <div className='border-border/60 flex items-center justify-between gap-3 rounded-lg border px-4 py-3'>
                                 <div>
                                     <Label htmlFor='cfg-enabled'>{t('admin.spellConfigurations.form.enabled')}</Label>
                                     <p className='text-muted-foreground text-xs'>
@@ -614,7 +614,7 @@ export default function SpellConfigurationsPage() {
                             </div>
                         </div>
 
-                        <div className='border-border/60 space-y-4 rounded-xl border p-4'>
+                        <div className='border-border/60 space-y-4 rounded-lg border p-4'>
                             <div>
                                 <h3 className='text-sm font-semibold'>
                                     {t('admin.spellConfigurations.form.scopeTitle')}
@@ -659,7 +659,7 @@ export default function SpellConfigurationsPage() {
                             </div>
                         </div>
 
-                        <div className='border-border/60 space-y-4 rounded-xl border p-4'>
+                        <div className='border-border/60 space-y-4 rounded-lg border p-4'>
                             <div>
                                 <h3 className='text-sm font-semibold'>
                                     {t('admin.spellConfigurations.form.overridesTitle')}
@@ -674,7 +674,7 @@ export default function SpellConfigurationsPage() {
                                 </Label>
                                 <Input
                                     id='cfg-startup'
-                                    className='font-mono text-xs'
+                                    className='font-mono text-sm'
                                     value={form.startup_override}
                                     onChange={(e) => setField('startup_override', e.target.value)}
                                 />
@@ -687,7 +687,7 @@ export default function SpellConfigurationsPage() {
                                     <Label htmlFor='cfg-image'>{t('admin.spellConfigurations.form.dockerImage')}</Label>
                                     <Input
                                         id='cfg-image'
-                                        className='font-mono text-xs'
+                                        className='font-mono text-sm'
                                         value={form.docker_image_override}
                                         onChange={(e) => setField('docker_image_override', e.target.value)}
                                         maxLength={191}
@@ -697,7 +697,7 @@ export default function SpellConfigurationsPage() {
                                     <Label htmlFor='cfg-stop'>{t('admin.spellConfigurations.form.configStop')}</Label>
                                     <Input
                                         id='cfg-stop'
-                                        className='font-mono text-xs'
+                                        className='font-mono text-sm'
                                         value={form.config_stop}
                                         onChange={(e) => setField('config_stop', e.target.value)}
                                         maxLength={191}
@@ -708,7 +708,7 @@ export default function SpellConfigurationsPage() {
                                 <Label htmlFor='cfg-features'>{t('admin.spellConfigurations.form.features')}</Label>
                                 <Input
                                     id='cfg-features'
-                                    className='font-mono text-xs'
+                                    className='font-mono text-sm'
                                     value={form.features_override}
                                     onChange={(e) => setField('features_override', e.target.value)}
                                 />
@@ -822,15 +822,15 @@ export default function SpellConfigurationsPage() {
                                     previewResult.applied.map((a, index) => (
                                         <span
                                             key={`${a.uuid}-${index}`}
-                                            className='border-primary/25 bg-primary/10 text-primary rounded-full border px-2.5 py-0.5 text-xs font-medium'
+                                            className='border-primary/25 bg-primary/10 text-primary inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'
                                         >
                                             {index + 1}. {a.name}
                                         </span>
                                     ))
                                 )}
                             </div>
-                            <div className='border-border/60 overflow-hidden rounded-xl border'>
-                                <div className='bg-muted/50 text-muted-foreground grid grid-cols-[140px_1fr_1fr] gap-3 px-3 py-2 text-xs font-semibold uppercase'>
+                            <div className='border-border/60 overflow-hidden rounded-lg border'>
+                                <div className='bg-muted/50 text-muted-foreground grid grid-cols-[140px_1fr_1fr] gap-3 px-3 py-2 text-xs font-semibold'>
                                     <span>{t('admin.spellConfigurations.preview.field')}</span>
                                     <span>{t('admin.spellConfigurations.preview.base')}</span>
                                     <span>{t('admin.spellConfigurations.preview.effective')}</span>
@@ -851,7 +851,7 @@ export default function SpellConfigurationsPage() {
                                             <pre
                                                 className={
                                                     changed
-                                                        ? 'max-h-48 overflow-auto rounded-md bg-emerald-500/10 px-1.5 font-mono break-all whitespace-pre-wrap text-emerald-700 dark:text-emerald-300'
+                                                        ? 'max-h-48 overflow-auto rounded-md bg-emerald-500/10 px-1.5 font-mono break-all whitespace-pre-wrap text-emerald-700 dark:text-emerald-400'
                                                         : 'text-muted-foreground max-h-48 overflow-auto font-mono break-all whitespace-pre-wrap'
                                                 }
                                             >

@@ -1039,7 +1039,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                     <div className='mb-2 flex items-center justify-between gap-2'>
                                         <div className='flex min-w-0 items-center gap-2'>
                                             {item.status === 'done' && (
-                                                <CheckCircle2 className='h-4 w-4 text-green-500' />
+                                                <CheckCircle2 className='h-4 w-4 text-emerald-500' />
                                             )}
                                             {item.status === 'error' && (
                                                 <AlertCircle className='text-destructive h-4 w-4' />
@@ -1106,7 +1106,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                         item.status === 'pending' ||
                                         item.status === 'paused') && (
                                         <div className='space-y-1.5'>
-                                            <div className='text-muted-foreground flex justify-between text-[10px] font-medium tracking-tighter uppercase'>
+                                            <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                                 <span>
                                                     {item.status === 'paused'
                                                         ? t('files.upload.paused')
@@ -1121,7 +1121,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                                 />
                                             </div>
                                             {item.status === 'uploading' && (item.speed ?? 0) > 0 && (
-                                                <div className='text-muted-foreground flex justify-between text-[10px] tabular-nums'>
+                                                <div className='text-muted-foreground flex justify-between text-xs tabular-nums'>
                                                     <span>
                                                         {formatUploadSpeed(item.speed ?? 0)}
                                                         {item.resumed ? ` · ${t('files.upload.resumed')}` : ''}
@@ -1136,7 +1136,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                         </div>
                                     )}
                                     {item.status === 'done' && (
-                                        <p className='text-xs text-green-600 dark:text-green-400'>
+                                        <p className='text-xs text-emerald-600 dark:text-emerald-400'>
                                             {t('files.messages.upload_complete')}
                                         </p>
                                     )}
@@ -1169,7 +1169,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                     </Button>
                                 </div>
                                 <div className='space-y-1.5'>
-                                    <div className='text-muted-foreground flex justify-between text-[10px] font-medium tracking-tighter uppercase'>
+                                    <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                         <span>{t('files.toolbar.pull')}</span>
                                         <span className='text-primary'>{pull.Progress}%</span>
                                     </div>
@@ -1372,7 +1372,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                     </DialogHeader>
                     <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>{t('files.search.advanced.include_label')}</label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.include_label')}</label>
                             <input
                                 className='w-full rounded-md border border-white/10 bg-black/10 px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.include_placeholder')}
@@ -1381,7 +1381,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                             />
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>{t('files.search.advanced.exclude_label')}</label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.exclude_label')}</label>
                             <input
                                 className='w-full rounded-md border border-white/10 bg-black/10 px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.exclude_placeholder')}
@@ -1390,7 +1390,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                             />
                         </div>
                         <div className='space-y-1 md:col-span-2'>
-                            <label className='text-sm font-semibold'>
+                            <label className='text-sm font-medium'>
                                 {t('files.search.advanced.search_text_label')}
                             </label>
                             <input
@@ -1401,9 +1401,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                             />
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>
-                                {t('files.search.advanced.file_size_label')}
-                            </label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.file_size_label')}</label>
                             <div className='grid grid-cols-2 gap-2'>
                                 <input
                                     className='w-full rounded-md border border-white/10 bg-black/10 px-3 py-2 text-sm'
@@ -1434,7 +1432,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
 
             {isDragging && canCreate && (
                 <div className='pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/40'>
-                    <div className='bg-muted/60 rounded-xl border border-dashed border-white/30 px-10 py-8 text-center shadow-sm'>
+                    <div className='bg-muted/60 rounded-lg border border-dashed border-white/30 px-10 py-8 text-center shadow-sm'>
                         <Download className='text-primary mx-auto mb-3 h-10 w-10' />
                         <p className='text-lg font-semibold text-white'>{t('files.messages.drop_to_upload')}</p>
                     </div>

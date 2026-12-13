@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { filterChipClass } from '@/components/ui/filter-chip';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -134,22 +135,12 @@ function Chip({
     count?: number;
 }) {
     return (
-        <button
-            type='button'
-            onClick={onClick}
-            aria-pressed={active}
-            className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors',
-                active
-                    ? 'border-foreground/20 bg-foreground/[0.06] text-foreground'
-                    : 'border-border/70 bg-background/40 text-muted-foreground hover:text-foreground hover:border-border',
-            )}
-        >
+        <button type='button' onClick={onClick} aria-pressed={active} className={filterChipClass(active)}>
             {children}
             {typeof count === 'number' && (
                 <span
                     className={cn(
-                        'rounded-full px-1.5 text-[10px] font-medium tabular-nums',
+                        'rounded-full px-1.5 text-[11px] font-medium tabular-nums',
                         active ? 'bg-foreground/10' : 'bg-muted',
                     )}
                 >
@@ -172,17 +163,7 @@ function ToolbarButton({
     children: React.ReactNode;
 }) {
     return (
-        <button
-            type='button'
-            onClick={onClick}
-            aria-pressed={active}
-            className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors',
-                active
-                    ? 'border-foreground/20 bg-foreground/[0.06] text-foreground'
-                    : 'border-border/70 bg-background/40 text-muted-foreground hover:text-foreground',
-            )}
-        >
+        <button type='button' onClick={onClick} aria-pressed={active} className={filterChipClass(active)}>
             <Icon className='h-3.5 w-3.5' aria-hidden />
             {children}
         </button>
@@ -516,7 +497,7 @@ export function DashboardServersSection({
                         </button>
                     )}
                 </label>
-                <div className='flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] sm:flex-none sm:flex-wrap sm:overflow-visible'>
+                <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:flex-none'>
                     {(['all', 'online', 'offline', 'favorites'] as const).map((value) => (
                         <Chip
                             key={value}
@@ -598,7 +579,7 @@ export function DashboardServersSection({
                 <div className='space-y-4'>
                     {groups.map((g) => (
                         <div key={g.key} className='space-y-2'>
-                            {g.label && <p className='text-muted-foreground text-[11px] font-medium'>{g.label}</p>}
+                            {g.label && <p className='text-muted-foreground text-xs font-medium'>{g.label}</p>}
                             {view === 'grid' ? (
                                 <div
                                     className={cn(

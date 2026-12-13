@@ -183,7 +183,7 @@ function RowContextMenu({
         <div
             ref={menuRef}
             role='menu'
-            className='fp-menu-surface animate-in fade-in zoom-in-95 fixed z-1000 min-w-48 overflow-hidden rounded-xl border p-1 shadow-sm duration-100 focus:outline-none'
+            className='fp-menu-surface animate-in fade-in zoom-in-95 fixed z-1000 min-w-48 overflow-hidden rounded-lg border p-1 shadow-sm duration-100 focus:outline-none'
             style={{ left: state.x, top: state.y }}
             onContextMenu={(e) => e.preventDefault()}
         >
@@ -211,7 +211,7 @@ function RowContextMenu({
                         <a.Icon className='mr-2 h-4 w-4 opacity-80 group-hover:opacity-100' />
                         <span className='flex-1 text-left'>{a.label}</span>
                         {MENU_KBD[a.key] && (
-                            <kbd className='text-muted-foreground border-border/70 bg-muted/40 ml-4 rounded border px-1.5 py-px font-mono text-[10px] font-medium'>
+                            <kbd className='text-muted-foreground border-border/70 bg-muted/40 ml-4 rounded border px-1.5 py-px font-mono text-xs font-medium'>
                                 {t(MENU_KBD[a.key])}
                             </kbd>
                         )}
@@ -232,13 +232,13 @@ const MENU_KBD: Record<string, string> = {
 
 /** Colour tile per file type so the list scans faster. Purely visual. */
 const FILE_TONES: [RegExp, string][] = [
-    [/\.(jar|war)$/i, 'bg-rose-500/10 text-rose-600 dark:text-rose-400'],
-    [/\.(zip|tar|gz|tgz|rar|7z|xz|bz2)$/i, 'bg-orange-500/10 text-orange-600 dark:text-orange-400'],
+    [/\.(jar|war)$/i, 'bg-red-500/10 text-red-600 dark:text-red-400'],
+    [/\.(zip|tar|gz|tgz|rar|7z|xz|bz2)$/i, 'bg-amber-500/10 text-amber-700 dark:text-amber-400'],
     [/\.(png|jpe?g|gif|webp|svg|ico|bmp)$/i, 'bg-pink-500/10 text-pink-600 dark:text-pink-400'],
     [/\.(ya?ml|json|toml|ini|cfg|conf|properties|env|xml)$/i, 'bg-violet-500/10 text-violet-600 dark:text-violet-400'],
-    [/\.(js|mjs|ts|tsx|jsx|py|java|kt|lua|php|go|rs|cs|cpp|c|h|rb)$/i, 'bg-sky-500/10 text-sky-600 dark:text-sky-400'],
-    [/\.(sh|bash|bat|cmd|ps1)$/i, 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'],
-    [/\.(log|txt|md)$/i, 'bg-slate-500/10 text-slate-600 dark:text-slate-300'],
+    [/\.(js|mjs|ts|tsx|jsx|py|java|kt|lua|php|go|rs|cs|cpp|c|h|rb)$/i, 'bg-sky-500/10 text-sky-700 dark:text-sky-400'],
+    [/\.(sh|bash|bat|cmd|ps1)$/i, 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'],
+    [/\.(log|txt|md)$/i, 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-300'],
 ];
 function fileTypeTone(name: string): string {
     for (const [re, tone] of FILE_TONES) if (re.test(name)) return tone;
@@ -560,7 +560,7 @@ export function FileRow({
                                     ? 'border-primary/20 bg-primary/10 text-primary'
                                     : file.isFile
                                       ? fileTypeTone(file.name)
-                                      : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                                      : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                             )}
                         >
                             {virtualTrash ? (
@@ -588,7 +588,7 @@ export function FileRow({
                             ? 'border-primary/20 bg-primary/10 text-primary'
                             : file.isFile
                               ? fileTypeTone(file.name)
-                              : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                     )}
                 >
                     {virtualTrash ? (

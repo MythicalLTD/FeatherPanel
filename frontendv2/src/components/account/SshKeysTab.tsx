@@ -253,8 +253,8 @@ export default function SshKeysTab() {
                                     className={cn(
                                         'rounded px-2 py-1 text-xs font-medium',
                                         key.deleted_at
-                                            ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-green-200'
-                                            : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+                                            ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-emerald-200'
+                                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200',
                                     )}
                                 >
                                     {key.deleted_at

@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import { DataTable, RowActionsMenu } from '@/components/featherui/DataTable';
 
 import * as React from 'react';
@@ -33,7 +34,6 @@ import {
     CalendarClock,
     ChevronLeft,
     ChevronRight,
-    Lock,
     Loader2,
     Play,
     Download,
@@ -66,9 +66,9 @@ import { ScheduleFormDialog } from './ScheduleFormDialog';
 
 function scheduleBadge(schedule: { is_active?: unknown; is_processing?: unknown }): string {
     return schedule.is_active
-        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
         : schedule.is_processing
-          ? 'bg-blue-500/10 text-blue-500 border-blue-500/20'
+          ? 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
           : 'bg-destructive/10 text-destructive border-destructive/20';
 }
 
@@ -287,49 +287,27 @@ export default function ServerSchedulesPage() {
 
     if (!isEnabledUnlessExplicitlyFalse(settings?.server_allow_schedules)) {
         return (
-            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-lg border py-24 text-center'>
-                <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
-                    <Lock className='h-16 w-16 text-red-500' />
-                </div>
-                <div className='max-w-md space-y-3 px-4'>
-                    <h2 className='text-3xl font-semibold tracking-tight'>{t('serverSchedules.featureDisabled')}</h2>
-                    <p className='text-muted-foreground text-lg leading-relaxed font-medium'>
-                        {t('serverSchedules.featureDisabledDescription')}
-                    </p>
-                </div>
-                <Button
-                    variant='outline'
-                    size='default'
-                    className='mt-8 h-9 rounded-md px-4'
-                    onClick={() => router.push(`/server/${uuidShort}`)}
-                >
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                title={t('serverSchedules.featureDisabled')}
+                description={t('serverSchedules.featureDisabledDescription')}
+                actionLabel={t('common.goBack')}
+                onAction={() => router.push(`/server/${uuidShort}`)}
+            />
         );
     }
 
     if (loading && schedules.length === 0) {
-        return (
-            <div key={pathname} className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     if (!canRead) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-                <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                title={t('common.accessDenied')}
+                description={t('common.noPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => safeBack(router)}
+            />
         );
     }
 
@@ -362,7 +340,7 @@ export default function ServerSchedulesPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('common.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('common.refresh')}</span>
                         </Button>
                         {canCreate && (
@@ -377,7 +355,7 @@ export default function ServerSchedulesPage() {
                                 className='order-2 sm:order-2'
                                 aria-label={t('serverSchedules.import')}
                             >
-                                <Upload className='h-5 w-5 sm:mr-2' />
+                                <Upload className='h-4 w-4 sm:mr-2' />
                                 <span className='hidden sm:inline'>{t('serverSchedules.import')}</span>
                             </Button>
                         )}
@@ -426,7 +404,7 @@ export default function ServerSchedulesPage() {
                                         <p className='truncate font-medium'>{schedule.name}</p>
                                         {schedule.conditions && (
                                             <span
-                                                className='text-muted-foreground border-border/60 bg-muted/40 inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px]'
+                                                className='text-muted-foreground border-border/60 bg-muted/40 inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs'
                                                 title={t('serverSchedules.conditions.badgeHelp')}
                                             >
                                                 <Filter className='h-3 w-3' />
@@ -462,7 +440,7 @@ export default function ServerSchedulesPage() {
                                 cell: (schedule) => (
                                     <span
                                         className={cn(
-                                            'rounded-full border px-2.5 py-0.5 text-xs',
+                                            'inline-flex h-6 items-center rounded-md border px-2 text-xs',
                                             scheduleBadge(schedule),
                                         )}
                                     >
@@ -477,7 +455,7 @@ export default function ServerSchedulesPage() {
                                     <p className='truncate font-medium'>{schedule.name}</p>
                                     <span
                                         className={cn(
-                                            'shrink-0 rounded-full border px-2.5 py-0.5 text-xs',
+                                            'inline-flex h-6 shrink-0 items-center rounded-md border px-2 text-xs',
                                             scheduleBadge(schedule),
                                         )}
                                     >
@@ -661,7 +639,7 @@ export default function ServerSchedulesPage() {
                 </DialogHeader>
                 <div className='flex flex-col gap-4 pt-2'>
                     <div
-                        className='border-border/60 bg-muted/40 hover:border-border flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 transition-colors'
+                        className='border-border/60 bg-muted/40 hover:border-border flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-6 transition-colors'
                         onClick={() => importFileRef.current?.click()}
                     >
                         <Upload className='text-muted-foreground h-8 w-8' />
@@ -680,7 +658,7 @@ export default function ServerSchedulesPage() {
                         <div className='bg-border h-px flex-1' />
                     </div>
                     <textarea
-                        className='text-foreground placeholder:text-muted-foreground focus:ring-primary border-border/60 bg-muted/40 min-h-40 w-full resize-none rounded-xl border p-3 font-mono text-xs focus:ring-1 focus:outline-none'
+                        className='fp-surface-inset text-foreground placeholder:text-muted-foreground focus:ring-primary min-h-40 w-full resize-none rounded-lg border p-3 font-mono text-xs focus:ring-1 focus:outline-none'
                         placeholder='{"name": "My Schedule", "cron_minute": "0", ...}'
                         value={importJson}
                         onChange={(e) => setImportJson(e.target.value)}

@@ -114,7 +114,7 @@ export function CompressDialog({
 
                 <div className='space-y-4 py-4'>
                     <div className='space-y-2'>
-                        <Label htmlFor='archive-type' className='text-muted-foreground text-xs font-medium'>
+                        <Label htmlFor='archive-type' className='text-sm font-medium'>
                             {t('files.dialogs.compress.type_label')}
                         </Label>
                         <HeadlessSelect
@@ -122,12 +122,12 @@ export function CompressDialog({
                             onChange={(val) => setExtension(String(val))}
                             options={formats}
                             disabled={compressing}
-                            buttonClassName='h-11 bg-muted/40 border-border/60 hover:border-primary/50 rounded-xl transition-all'
+                            buttonClassName='h-11 bg-muted/40 border-border/60 hover:border-primary/50 rounded-lg transition-all'
                         />
                     </div>
 
                     <div className='space-y-2'>
-                        <Label htmlFor='archive-name' className='text-muted-foreground text-xs font-medium'>
+                        <Label htmlFor='archive-name' className='text-sm font-medium'>
                             {t('files.dialogs.compress.name_label')}
                         </Label>
                         <Input
@@ -136,19 +136,19 @@ export function CompressDialog({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             disabled={compressing}
-                            className='focus:border-primary/50 border-border/60 bg-muted/40 h-9 rounded-md'
+                            className='h-9'
                         />
-                        <p className='text-muted-foreground text-[10px]'>{t('files.dialogs.compress.name_help')}</p>
+                        <p className='text-muted-foreground text-xs'>{t('files.dialogs.compress.name_help')}</p>
                     </div>
 
-                    <div className='bg-primary/5 border-primary/10 rounded-xl border p-3'>
+                    <div className='bg-primary/5 border-primary/10 rounded-lg border p-3'>
                         <p className='text-primary/80 text-xs font-medium'>
                             {t('files.dialogs.compress.info', { count: String(files.length), directory: directory })}
                         </p>
                     </div>
                 </div>
 
-                <DialogFooter className='gap-2 sm:gap-0'>
+                <DialogFooter className='gap-2'>
                     <Button variant='ghost' onClick={() => onOpenChange(false)} disabled={compressing}>
                         {t('files.dialogs.compress.cancel')}
                     </Button>

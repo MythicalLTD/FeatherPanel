@@ -131,17 +131,14 @@ export function MailTemplateBuilder({
             </div>
 
             {blocks.length === 0 && (
-                <div className='text-muted-foreground rounded-xl border border-dashed px-4 py-8 text-center text-sm'>
+                <div className='text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm'>
                     {t('admin.mail_templates.builder.empty')}
                 </div>
             )}
 
             <div className='space-y-3'>
                 {blocks.map((block, index) => (
-                    <div
-                        key={block.id ?? `${block.type}-${index}`}
-                        className='border-border/70 bg-card rounded-xl border p-3'
-                    >
+                    <div key={block.id ?? `${block.type}-${index}`} className='fp-surface rounded-lg border p-3'>
                         <div className='mb-3 flex items-center justify-between gap-2'>
                             <p className='text-sm font-medium capitalize'>
                                 {block.type === 'component'

@@ -125,7 +125,7 @@ const PerformanceChartCard = React.memo(function PerformanceChartCard({
             if (!active || !payload?.length) return null;
             const value = Number(payload[0]?.value ?? 0);
             return (
-                <div className='bg-background/95 border-border rounded-lg border p-2 backdrop-blur'>
+                <div className='bg-background border-border rounded-lg border p-2'>
                     <p className='text-xs font-medium'>{formatTooltip(value)}</p>
                 </div>
             );

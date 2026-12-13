@@ -15,10 +15,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
-import { Copy, FolderOpen, Loader2 } from 'lucide-react';
+import { Copy, FolderOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSession } from '@/contexts/SessionContext';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
@@ -120,12 +121,7 @@ export default function WebSpaceAccessPage() {
     };
 
     if (permissionsLoading || loading || (sessionLoading && !user)) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     if (!canAccess) {
@@ -162,17 +158,15 @@ export default function WebSpaceAccessPage() {
                 >
                     <div className='space-y-4'>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
-                                {t('webSpaces.settings.host')}
-                            </Label>
-                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                            <Label className='text-sm font-medium'>{t('webSpaces.settings.host')}</Label>
+                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                 <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                     {space.sftp_host ? `sftp://${space.sftp_host}` : t('common.not_available')}
                                 </code>
                                 <Button
                                     variant='ghost'
                                     size='sm'
-                                    className='text-muted-foreground h-8 w-8 rounded-lg p-0'
+                                    className='text-muted-foreground h-8 w-8 p-0'
                                     onClick={() =>
                                         void copyToClipboard(space.sftp_host ? `sftp://${space.sftp_host}` : '')
                                     }
@@ -182,17 +176,15 @@ export default function WebSpaceAccessPage() {
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
-                                {t('webSpaces.settings.port')}
-                            </Label>
-                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                            <Label className='text-sm font-medium'>{t('webSpaces.settings.port')}</Label>
+                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                 <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                     {space.sftp_port != null ? space.sftp_port : t('common.not_available')}
                                 </code>
                                 <Button
                                     variant='ghost'
                                     size='sm'
-                                    className='text-muted-foreground h-8 w-8 rounded-lg p-0'
+                                    className='text-muted-foreground h-8 w-8 p-0'
                                     onClick={() =>
                                         void copyToClipboard(space.sftp_port != null ? String(space.sftp_port) : '')
                                     }
@@ -202,10 +194,8 @@ export default function WebSpaceAccessPage() {
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
-                                {t('webSpaces.settings.username')}
-                            </Label>
-                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                            <Label className='text-sm font-medium'>{t('webSpaces.settings.username')}</Label>
+                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                 {sftpUser ? (
                                     <>
                                         <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
@@ -214,7 +204,7 @@ export default function WebSpaceAccessPage() {
                                         <Button
                                             variant='ghost'
                                             size='sm'
-                                            className='text-muted-foreground h-8 w-8 rounded-lg p-0'
+                                            className='text-muted-foreground h-8 w-8 p-0'
                                             onClick={() => void copyToClipboard(sftpUser)}
                                         >
                                             <Copy className='h-3.5 w-3.5' />
@@ -231,9 +221,7 @@ export default function WebSpaceAccessPage() {
                         <p className='text-muted-foreground text-xs'>{t('webSpaces.settings.fileAccessHelp')}</p>
 
                         <div className='border-border/20 space-y-3 border-t pt-4'>
-                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
-                                {t('webSpaces.settings.sftpAccountsTitle')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('webSpaces.settings.sftpAccountsTitle')}</Label>
                             <p className='text-muted-foreground text-xs'>{t('webSpaces.settings.sftpAccountsHelp')}</p>
                             {space.ftp_enabled && (
                                 <p className='text-muted-foreground text-xs'>
@@ -304,17 +292,15 @@ export default function WebSpaceAccessPage() {
                                 {t('webSpaces.settings.ftpSecurityWarning')}
                             </p>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
-                                    {t('webSpaces.settings.host')}
-                                </Label>
-                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                                <Label className='text-sm font-medium'>{t('webSpaces.settings.host')}</Label>
+                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                     <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                         {space.ftp_host || t('common.not_available')}
                                     </code>
                                     <Button
                                         variant='ghost'
                                         size='sm'
-                                        className='text-muted-foreground h-8 w-8 rounded-lg p-0'
+                                        className='text-muted-foreground h-8 w-8 p-0'
                                         onClick={() =>
                                             void copyToClipboard(space.ftp_host ? String(space.ftp_host) : '')
                                         }
@@ -324,20 +310,16 @@ export default function WebSpaceAccessPage() {
                                 </div>
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
-                                    {t('webSpaces.settings.port')}
-                                </Label>
-                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                                <Label className='text-sm font-medium'>{t('webSpaces.settings.port')}</Label>
+                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                     <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                         {space.ftp_port != null ? space.ftp_port : t('common.not_available')}
                                     </code>
                                 </div>
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
-                                    {t('webSpaces.settings.username')}
-                                </Label>
-                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                                <Label className='text-sm font-medium'>{t('webSpaces.settings.username')}</Label>
+                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                     <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                         {sftpUser}
                                     </code>

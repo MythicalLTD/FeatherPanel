@@ -57,7 +57,7 @@ export function TeamInvitesBanner({ invites, onChanged }: { invites: TeamInvite[
                 {invites.map((invite) => (
                     <div
                         key={invite.team_uuid}
-                        className='border-border/60 bg-muted/20 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3'
+                        className='fp-surface-inset flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3'
                     >
                         <div className='min-w-0'>
                             <p className='truncate text-sm font-semibold'>{invite.team_name}</p>

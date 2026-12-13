@@ -39,7 +39,7 @@ export function SupportCommandBlock({ command, copyLabel, onCopy }: SupportComma
                     <span className='truncate'>{copyLabel}</span>
                 </Button>
             </div>
-            <pre className='overflow-x-auto p-4 font-mono text-xs break-all whitespace-pre-wrap text-zinc-300'>
+            <pre className='p-4 font-mono text-xs break-words break-all whitespace-pre-wrap text-zinc-300'>
                 {command}
             </pre>
         </div>

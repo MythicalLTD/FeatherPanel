@@ -118,7 +118,7 @@ export function WebSpaceHostingMaturityPanel({
                     <div className='px-5 pb-5'>
                         <div className='mb-2 flex items-end justify-between gap-3'>
                             <div>
-                                <p className='text-3xl font-bold tabular-nums'>{data.score}%</p>
+                                <p className='text-2xl font-semibold tabular-nums'>{data.score}%</p>
                                 <p className='text-muted-foreground text-xs'>
                                     {t('webSpaces.hosting.scoreHelp', {
                                         ready: String(data.summary.ready),
@@ -151,7 +151,7 @@ export function WebSpaceHostingMaturityPanel({
                                 <Wrench className='text-primary h-4 w-4' />
                                 {t('webSpaces.hosting.setupTitle')}
                             </h4>
-                            <ul className='divide-border divide-y rounded-xl border text-sm'>
+                            <ul className='divide-border divide-y rounded-lg border text-sm'>
                                 {data.setup.map((item) => (
                                     <li key={item.id} className='flex gap-3 px-3 py-2.5'>
                                         {item.status === 'ready' ? (
@@ -184,7 +184,7 @@ export function WebSpaceHostingMaturityPanel({
                                 {data.builtin.map((item) => (
                                     <li
                                         key={item.id}
-                                        className='bg-muted/30 border-border/40 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm'
+                                        className='fp-surface-inset flex items-center gap-2 rounded-lg border px-3 py-2 text-sm'
                                     >
                                         <CheckCircle2
                                             className={cn(
@@ -223,7 +223,7 @@ export function WebSpaceHostingMaturityPanel({
                                     {data.roadmap.map((item) => (
                                         <li
                                             key={item.id}
-                                            className='bg-muted/20 border-border/40 rounded-lg border px-3 py-2 text-sm'
+                                            className='fp-surface-inset rounded-lg border px-3 py-2 text-sm'
                                         >
                                             <p className='font-medium'>{label('webSpaces.hosting.roadmap', item.id)}</p>
                                             <p className='text-muted-foreground mt-0.5 text-xs'>

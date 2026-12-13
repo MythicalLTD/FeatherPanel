@@ -469,7 +469,7 @@ export function SetupWizard() {
             <div className='motion-content relative mx-auto flex min-h-svh w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:items-start lg:gap-8 lg:py-10'>
                 <aside className='fp-surface animate-in fade-in slide-in-from-left-4 shrink-0 rounded-lg border p-4 shadow-sm duration-500 motion-reduce:animate-none sm:p-5 lg:sticky lg:top-8 lg:w-72'>
                     <div className='mb-5 flex items-center gap-3'>
-                        <div className='fp-icon-tile flex h-11 w-11 items-center justify-center overflow-hidden rounded-lg p-1.5'>
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg p-1.5'>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                                 src={logoUrl}
@@ -521,7 +521,7 @@ export function SetupWizard() {
                                         onClick={() => goTo(i)}
                                         aria-current={active ? 'step' : undefined}
                                         className={cn(
-                                            'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-all duration-300',
+                                            'flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm transition-all duration-300',
                                             active && 'bg-primary/10 text-primary',
                                             !active && done && 'text-foreground hover:bg-muted/30',
                                             !active && !done && 'text-muted-foreground',
@@ -531,8 +531,9 @@ export function SetupWizard() {
                                             className={cn(
                                                 'bg-background relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-all duration-300',
                                                 active &&
-                                                    'border-primary bg-primary text-primary-foreground scale-110 shadow-md',
-                                                done && 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500',
+                                                    'border-primary bg-primary text-primary-foreground shadow-primary/30 shadow-sm',
+                                                done &&
+                                                    'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
                                             )}
                                         >
                                             {done ? (
@@ -548,7 +549,7 @@ export function SetupWizard() {
                         })}
                     </ol>
 
-                    <p className='text-muted-foreground mt-4 hidden text-[11px] leading-relaxed lg:block'>
+                    <p className='text-muted-foreground mt-4 hidden text-xs leading-relaxed lg:block'>
                         {t('setup_wizard.keyboard_hint')}
                     </p>
                 </aside>
@@ -557,7 +558,7 @@ export function SetupWizard() {
                     <header className='flex items-start gap-4 border-b p-5 sm:p-7'>
                         <div
                             key={`icon-${step.id}`}
-                            className='fp-icon-tile animate-in zoom-in-75 fade-in flex h-10 w-10 shrink-0 items-center justify-center rounded-lg duration-500 motion-reduce:animate-none'
+                            className='fp-icon-tile animate-in zoom-in-75 fade-in flex h-9 w-9 shrink-0 items-center justify-center rounded-lg duration-500 motion-reduce:animate-none'
                         >
                             <step.icon className='h-5 w-5' />
                         </div>
@@ -586,7 +587,7 @@ export function SetupWizard() {
                     >
                         {loading ? (
                             <div className='space-y-3 py-6' aria-busy>
-                                <div className='bg-muted/40 h-24 animate-pulse rounded-xl' />
+                                <div className='bg-muted/40 h-24 animate-pulse rounded-lg' />
                                 <div className='grid gap-3 sm:grid-cols-2'>
                                     <div className='bg-muted/40 h-11 animate-pulse rounded-lg' />
                                     <div className='bg-muted/40 h-11 animate-pulse rounded-lg' />
@@ -648,7 +649,7 @@ export function SetupWizard() {
                                                 ) : null}
                                             </div>
                                         ) : null}
-                                        <div className='border-border/70 bg-muted/15 rounded-xl border p-4 sm:p-5'>
+                                        <div className='border-border/70 bg-muted/15 rounded-lg border p-4 sm:p-5'>
                                             <ImageAttachmentField
                                                 id='setup-panel-logo'
                                                 label={t('setup_wizard.welcome.logo_label')}
@@ -1067,7 +1068,7 @@ function WelcomeHero({ logoUrl }: { logoUrl: string }) {
                     <span
                         key={chip}
                         style={{ animationDelay: `${150 + idx * 90}ms` }}
-                        className='bg-background/70 animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-full border px-3 py-1 text-xs font-medium backdrop-blur duration-500 motion-reduce:animate-none'
+                        className='bg-background animate-in fade-in slide-in-from-bottom-2 fill-mode-both inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium duration-500 motion-reduce:animate-none'
                     >
                         {t(`setup_wizard.hero.chip_${chip}`)}
                     </span>
@@ -1093,7 +1094,7 @@ function BrandPreview({ name, url, logo }: { name: string; url: string; logo: st
                     <span className='h-2 w-2 rounded-full bg-red-400/70' />
                     <span className='h-2 w-2 rounded-full bg-amber-400/70' />
                     <span className='h-2 w-2 rounded-full bg-emerald-400/70' />
-                    <span className='bg-background/80 text-muted-foreground ml-2 min-w-0 flex-1 truncate rounded-md px-2 py-0.5 text-[10px]'>
+                    <span className='bg-background/80 text-muted-foreground ml-2 min-w-0 flex-1 truncate rounded-md px-2 py-0.5 text-xs'>
                         {host || '-'}
                     </span>
                 </div>
@@ -1125,7 +1126,7 @@ function BrandPreview({ name, url, logo }: { name: string; url: string; logo: st
                     </div>
                 </div>
             </div>
-            <p className='text-muted-foreground text-[11px]'>{t('setup_wizard.preview.hint')}</p>
+            <p className='text-muted-foreground text-xs'>{t('setup_wizard.preview.hint')}</p>
         </div>
     );
 }
@@ -1146,7 +1147,7 @@ function DoneScreen({ premiumInactive }: { premiumInactive: boolean }) {
         <div className='space-y-6'>
             <div className='flex flex-col items-center gap-3 py-4 text-center'>
                 <div className='relative'>
-                    <div className='animate-in zoom-in-50 relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500 duration-700 motion-reduce:animate-none'>
+                    <div className='animate-in zoom-in-50 relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 duration-700 motion-reduce:animate-none dark:text-emerald-400'>
                         <PartyPopper className='h-8 w-8' />
                     </div>
                 </div>
@@ -1249,7 +1250,7 @@ function TaskCard({
                 <div
                     className={cn(
                         'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-                        done ? 'bg-emerald-500/10 text-emerald-500' : 'fp-icon-tile',
+                        done ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'fp-icon-tile',
                     )}
                 >
                     {done ? <Check className='h-4 w-4' /> : <Icon className='h-4 w-4' />}

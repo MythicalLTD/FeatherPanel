@@ -140,7 +140,7 @@ export default function ActivityTab() {
                 <div className='flex flex-wrap items-center gap-2'>
                     <h3 className='text-foreground text-base font-semibold'>{t('account.activity.title')}</h3>
                     {liveStatus === 'open' && (
-                        <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'>
+                        <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400'>
                             <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' aria-hidden />
                             {t('account.activity.live')}
                         </span>

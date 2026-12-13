@@ -192,7 +192,7 @@ export default function VdsSnapshotsPage() {
             />
 
             {limitReached && limit > 0 && (
-                <div className='text-foreground rounded-xl border border-yellow-500/20 bg-yellow-500/[0.04] px-4 py-3 text-sm [&_svg]:text-yellow-500'>
+                <div className='text-foreground rounded-lg border border-amber-500/20 bg-amber-500/[0.04] px-4 py-3 text-sm [&_svg]:text-amber-500'>
                     {t('vds.snapshots.limit_reached', { limit: String(limit) })}
                 </div>
             )}
@@ -235,7 +235,7 @@ export default function VdsSnapshotsPage() {
                                 snap.vmstate || snap.name === latestName ? (
                                     <span className='flex items-center gap-1.5'>
                                         {snap.name === latestName && (
-                                            <span className='rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                                            <span className='inline-flex h-6 items-center rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
                                                 {t('vds.snapshots.latest')}
                                             </span>
                                         )}
