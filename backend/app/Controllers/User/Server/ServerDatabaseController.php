@@ -28,6 +28,7 @@ use OpenApi\Attributes as OA;
 use App\Chat\DatabaseInstance;
 use App\Helpers\ServerGateway;
 use App\Helpers\RemoteDatabaseProvisioner;
+use App\Helpers\Validation\RequestValidator;
 use App\Services\FeatherNest\FeatherNestHost;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -201,10 +202,19 @@ class ServerDatabaseController
             return $permissionCheck;
         }
 
+        $query = RequestValidator::query($request, [
+            'page' => 'sometimes|nullable|integer',
+            'per_page' => 'sometimes|nullable|integer',
+            'search' => 'sometimes|nullable|string|max:255|single_line',
+        ]);
+        if ($query instanceof Response) {
+            return $query;
+        }
+
         // Get page and per_page from query parameters
-        $page = max(1, (int) $request->query->get('page', 1));
-        $perPage = max(1, min(100, (int) $request->query->get('per_page', 20)));
-        $search = $request->query->get('search', '');
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $perPage = max(1, min(100, (int) ($query['per_page'] ?? 20)));
+        $search = (string) ($query['search'] ?? '');
 
         // Get server databases from database with pagination and details
         $serverDatabases = ServerDatabase::getServerDatabasesWithDetailsByServerId($server['id']);
@@ -399,21 +409,17 @@ class ServerDatabaseController
         }
 
         // Parse request body
-        $body = json_decode($request->getContent(), true);
-        if (!$body) {
-            return ApiResponse::error('Invalid request body', 'INVALID_REQUEST_BODY', 400);
+        $body = RequestValidator::json($request, [
+            'database_host_id' => 'required|integer|min:1|max:2147483647',
+            'database_name' => 'required|string|max:64|single_line',
+            'remote' => 'sometimes|nullable|string|max:191|single_line',
+            'max_connections' => 'sometimes|nullable|integer|min:0|max:2147483647',
+            'engine' => 'sometimes|nullable|string|max:16|single_line',
+        ]);
+        if ($body instanceof Response) {
+            return $body;
         }
-
-        // Validate required fields
-        $required = ['database_host_id', 'database_name'];
-        foreach ($required as $field) {
-            if (!isset($body[$field]) || !is_scalar($body[$field]) || trim((string) $body[$field]) === '') {
-                return ApiResponse::error("Missing required field: {$field}", 'MISSING_REQUIRED_FIELD', 400);
-            }
-        }
-        if (isset($body['remote']) && !is_string($body['remote'])) {
-            return ApiResponse::error('Remote must be a string', 'INVALID_DATA_TYPE', 400);
-        }
+        $body['database_host_id'] = (int) $body['database_host_id'];
 
         // Get database host info
         $databaseHost = DatabaseInstance::getDatabaseById($body['database_host_id']);
@@ -470,7 +476,7 @@ class ServerDatabaseController
                 'username' => $username,
                 'password' => $password,
                 'remote' => $body['remote'] ?? '%',
-                'max_connections' => $body['max_connections'] ?? 0,
+                'max_connections' => (int) ($body['max_connections'] ?? 0),
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s'),
             ];
@@ -602,17 +608,17 @@ class ServerDatabaseController
         }
 
         // Parse request body
-        $body = json_decode($request->getContent(), true);
-        if (!$body) {
-            return ApiResponse::error('Invalid request body', 'INVALID_REQUEST_BODY', 400);
+        $body = RequestValidator::json($request, [
+            'remote' => 'sometimes|nullable|string|max:191|single_line',
+            'max_connections' => 'sometimes|nullable|integer|min:0|max:2147483647',
+        ]);
+        if ($body instanceof Response) {
+            return $body;
         }
 
         // Prepare update data
         $updateData = [];
         if (isset($body['remote'])) {
-            if (!is_string($body['remote'])) {
-                return ApiResponse::error('Remote must be a string', 'INVALID_DATA_TYPE', 400);
-            }
             $updateData['remote'] = $body['remote'];
         }
         if (isset($body['max_connections'])) {
@@ -847,9 +853,13 @@ class ServerDatabaseController
             return $permissionCheck;
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'all' => 'sometimes|nullable|boolean',
+            'ids' => 'sometimes|nullable|array|max:1000',
+            'ids.*' => 'integer|min:1|max:2147483647',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $deleteAll = !empty($data['all']);
@@ -1457,8 +1467,14 @@ class ServerDatabaseController
             );
         }
 
-        $body = json_decode($request->getContent(), true);
-        if (!$body || empty($body['sql'])) {
+        $body = RequestValidator::json($request, [
+            'sql' => 'sometimes|nullable|string|max:104857600',
+            'ignore_errors' => 'sometimes|nullable|boolean',
+        ]);
+        if ($body instanceof Response) {
+            return $body;
+        }
+        if (empty($body['sql'])) {
             return ApiResponse::error('Missing SQL content', 'MISSING_SQL', 400);
         }
 
@@ -1577,11 +1593,13 @@ class ServerDatabaseController
             );
         }
 
-        $body = json_decode($request->getContent(), true);
-        if (isset($body['query']) && !is_string($body['query'])) {
-            return ApiResponse::error('Query must be a string', 'INVALID_DATA_TYPE', 400);
+        $body = RequestValidator::json($request, [
+            'query' => 'sometimes|nullable|string|max:1000000',
+        ]);
+        if ($body instanceof Response) {
+            return $body;
         }
-        $query = trim($body['query'] ?? '');
+        $query = (string) ($body['query'] ?? '');
         if ($query === '') {
             return ApiResponse::error('Missing query', 'MISSING_QUERY', 400);
         }

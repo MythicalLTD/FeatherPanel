@@ -32,6 +32,7 @@ use App\Helpers\UserIgnoredFiles;
 use App\Helpers\DaemonCapabilities;
 use App\Helpers\DaemonFeatureProbe;
 use App\Helpers\SubuserPermissionChecker;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use App\Services\Notifications\WarningService;
 use Symfony\Component\HttpFoundation\Response;
@@ -191,10 +192,19 @@ class SubuserController
             return $permissionCheck;
         }
 
+        $query = RequestValidator::query($request, [
+            'page' => 'sometimes|nullable|integer',
+            'per_page' => 'sometimes|nullable|integer',
+            'search' => 'sometimes|nullable|string|max:255|single_line',
+        ]);
+        if ($query instanceof Response) {
+            return $query;
+        }
+
         // Get page and per_page from query parameters
-        $page = max(1, (int) $request->query->get('page', 1));
-        $perPage = max(1, min(100, (int) $request->query->get('per_page', 20)));
-        $search = $request->query->get('search', '');
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $perPage = max(1, min(100, (int) ($query['per_page'] ?? 20)));
+        $search = (string) ($query['search'] ?? '');
 
         // Get subusers from database with pagination and user details
         $subusers = Subuser::getSubusersWithDetailsByServerId($server['id']);
@@ -355,18 +365,13 @@ class SubuserController
             return $permissionCheck;
         }
 
-        // Get request data
-        $data = json_decode($request->getContent(), true);
-        if (!$data) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
-        }
-
-        // Validate required fields
-        $required = ['email'];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || empty($data[$field])) {
-                return ApiResponse::error("Missing required field: $field", 'MISSING_REQUIRED_FIELD', 400);
-            }
+        // Get request data (ignored_files may be a list or newline-separated text: parseIgnoredFiles() checks it)
+        $data = RequestValidator::json($request, [
+            'email' => 'required|string|max:255|single_line',
+            'ignored_files' => 'sometimes|nullable',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Validate email format
@@ -522,10 +527,14 @@ class SubuserController
             return ApiResponse::error('You cannot modify your own subuser permissions', 'CANNOT_MODIFY_SELF', 403);
         }
 
-        // Get request data
-        $data = json_decode($request->getContent(), true);
-        if (!$data || !is_array($data)) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
+        // Get request data (ignored_files may be a list or newline-separated text: parseIgnoredFiles() checks it)
+        $data = RequestValidator::json($request, [
+            'permissions' => 'sometimes|array|max:500',
+            'permissions.*' => 'string|max:191|single_line',
+            'ignored_files' => 'sometimes|nullable',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $previousPermissions = json_decode((string) ($subuser['permissions'] ?? '[]'), true);
@@ -1016,9 +1025,16 @@ class SubuserController
             return $permissionCheck;
         }
 
+        $query = RequestValidator::query($request, [
+            'search' => 'sometimes|nullable|string|max:255|single_line',
+        ]);
+        if ($query instanceof Response) {
+            return $query;
+        }
+
         // Get search query
-        $search = $request->query->get('search', '');
-        if (empty($search)) {
+        $search = (string) ($query['search'] ?? '');
+        if ($search === '') {
             return ApiResponse::error('Search query is required', 'MISSING_SEARCH_QUERY', 400);
         }
 

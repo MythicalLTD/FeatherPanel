@@ -28,6 +28,7 @@ use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Helpers\DaemonCapabilities;
 use App\Plugins\Events\Events\ServerEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -232,12 +233,18 @@ class ServerFirewallController
             return $permissionCheck;
         }
 
-        $payload = json_decode($request->getContent(), true);
-        if (!is_array($payload)) {
-            return ApiResponse::error('Invalid JSON body', 'INVALID_REQUEST_BODY', 400);
+        $payload = RequestValidator::json($request, [
+            'remote_ip' => 'required|string|max:64|single_line',
+            'server_port' => 'required|port',
+            'priority' => 'sometimes|nullable|integer|min:0|max:10000',
+            'type' => 'required|string|in:allow,block',
+            'protocol' => 'sometimes|nullable|string|in:tcp,udp',
+        ]);
+        if ($payload instanceof Response) {
+            return $payload;
         }
 
-        $validationError = $this->validateRulePayload($payload, false);
+        $validationError = $this->validateRulePayload($payload);
         if ($validationError !== null) {
             return $validationError;
         }
@@ -377,16 +384,29 @@ class ServerFirewallController
             return $permissionCheck;
         }
 
-        $payload = json_decode($request->getContent(), true);
-        if (!is_array($payload)) {
-            return ApiResponse::error('Invalid JSON body', 'INVALID_REQUEST_BODY', 400);
+        $payload = RequestValidator::json($request, [
+            'remote_ip' => 'sometimes|required|string|max:64|single_line',
+            'server_port' => 'sometimes|required|port',
+            'priority' => 'sometimes|required|integer|min:0|max:10000',
+            'type' => 'sometimes|required|string|in:allow,block',
+            'protocol' => 'sometimes|required|string|in:tcp,udp',
+        ], allowEmpty: true);
+        if ($payload instanceof Response) {
+            return $payload;
         }
 
         if (empty($payload)) {
             return ApiResponse::error('At least one field must be provided', 'INVALID_REQUEST_BODY', 400);
         }
 
-        $validationError = $this->validateRulePayload($payload, true);
+        // Wings expects numbers, not numeric strings.
+        foreach (['server_port', 'priority'] as $intField) {
+            if (isset($payload[$intField])) {
+                $payload[$intField] = (int) $payload[$intField];
+            }
+        }
+
+        $validationError = $this->validateRulePayload($payload);
         if ($validationError !== null) {
             return $validationError;
         }
@@ -778,28 +798,11 @@ class ServerFirewallController
      *
      * @param array<string,mixed> $payload
      */
-    private function validateRulePayload(array $payload, bool $partial = false): ?Response
+    private function validateRulePayload(array $payload): ?Response
     {
-        if (!$partial) {
-            $required = ['remote_ip', 'server_port', 'type'];
-            foreach ($required as $field) {
-                if (!isset($payload[$field])) {
-                    return ApiResponse::error(
-                        'Missing required field: ' . $field,
-                        'MISSING_REQUIRED_FIELDS',
-                        400
-                    );
-                }
-            }
-        }
-
+        // Presence, types, ranges and enums are checked by RequestValidator in the caller.
         if (isset($payload['remote_ip'])) {
-            $remoteIp = is_string($payload['remote_ip']) ? trim($payload['remote_ip']) : '';
-
-            // Basic type and empty check
-            if (!is_string($payload['remote_ip']) || $remoteIp === '') {
-                return ApiResponse::error('Invalid remote_ip', 'INVALID_REMOTE_IP', 400);
-            }
+            $remoteIp = (string) $payload['remote_ip'];
 
             // Security: Reject any string containing shell metacharacters or dangerous characters
             // This prevents command injection attacks
@@ -816,34 +819,6 @@ class ServerFirewallController
             if (!$this->validateIpOrCidr($remoteIp)) {
                 return ApiResponse::error('Invalid remote_ip: must be a valid IP address or CIDR notation (e.g., 192.168.1.100 or 10.0.0.0/24)', 'INVALID_REMOTE_IP', 400);
             }
-        }
-
-        if (isset($payload['server_port'])) {
-            if (!is_numeric($payload['server_port'])) {
-                return ApiResponse::error('Invalid server_port', 'INVALID_PORT', 400);
-            }
-            $port = (int) $payload['server_port'];
-            if ($port < 1 || $port > 65535) {
-                return ApiResponse::error('Invalid server_port', 'INVALID_PORT', 400);
-            }
-        }
-
-        if (isset($payload['priority'])) {
-            if (!is_numeric($payload['priority'])) {
-                return ApiResponse::error('Invalid priority', 'INVALID_PRIORITY', 400);
-            }
-            $priority = (int) $payload['priority'];
-            if ($priority < 0 || $priority > 10000) {
-                return ApiResponse::error('Invalid priority', 'INVALID_PRIORITY', 400);
-            }
-        }
-
-        if (isset($payload['type']) && !in_array($payload['type'], ['allow', 'block'], true)) {
-            return ApiResponse::error('Invalid type', 'INVALID_TYPE', 400);
-        }
-
-        if (isset($payload['protocol']) && !in_array($payload['protocol'], ['tcp', 'udp'], true)) {
-            return ApiResponse::error('Invalid protocol', 'INVALID_PROTOCOL', 400);
         }
 
         return null;

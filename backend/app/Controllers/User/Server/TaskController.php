@@ -27,6 +27,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\ScheduleTaskPermissions;
 use App\Plugins\Events\Events\ServerEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use App\Plugins\Events\Events\ServerTaskEvent;
 use Symfony\Component\HttpFoundation\Response;
@@ -110,6 +111,9 @@ use App\Services\Server\ScheduleContainerShellService;
 class TaskController
 {
     use CheckSubuserPermissionsTrait;
+
+    /** Largest stored task payload, in bytes (the column is MEDIUMTEXT). */
+    private const MAX_PAYLOAD_LENGTH = 1048576;
 
     #[OA\Get(
         path: '/api/user/servers/{uuidShort}/schedules/{scheduleId}/tasks',
@@ -195,10 +199,19 @@ class TaskController
             return ApiResponse::error('Schedule not found', 'SCHEDULE_NOT_FOUND', 404);
         }
 
+        $query = RequestValidator::query($request, [
+            'page' => 'sometimes|nullable|integer',
+            'per_page' => 'sometimes|nullable|integer',
+            'search' => 'sometimes|nullable|string|max:255|single_line',
+        ]);
+        if ($query instanceof Response) {
+            return $query;
+        }
+
         // Get page and per_page from query parameters
-        $page = max(1, (int) $request->query->get('page', 1));
-        $perPage = max(1, min(100, (int) $request->query->get('per_page', 20)));
-        $search = $request->query->get('search', '');
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $perPage = max(1, min(100, (int) ($query['per_page'] ?? 20)));
+        $search = (string) ($query['search'] ?? '');
 
         // Get tasks from database with pagination
         $tasks = Task::searchTasks(
@@ -366,18 +379,19 @@ class TaskController
             return ApiResponse::error('Schedule not found', 'SCHEDULE_NOT_FOUND', 404);
         }
 
-        // Parse request body
-        $body = json_decode($request->getContent(), true);
-        if (!$body) {
-            return ApiResponse::error('Invalid request body', 'INVALID_REQUEST_BODY', 400);
+        // Parse request body. The payload is a string, or an object for programmable steps,
+        // so its type is checked below together with the action.
+        $body = RequestValidator::json($request, [
+            'action' => 'required|string|max:191|single_line',
+            'payload' => 'sometimes|nullable',
+            'time_offset' => 'sometimes|nullable|integer|min:0|max:2147483647',
+            'continue_on_failure' => 'sometimes|nullable|boolean',
+        ]);
+        if ($body instanceof Response) {
+            return $body;
         }
 
-        // Validate action
-        if (!isset($body['action']) || trim((string) $body['action']) === '') {
-            return ApiResponse::error('Missing required field: action', 'MISSING_REQUIRED_FIELD', 400);
-        }
-
-        $action = trim((string) $body['action']);
+        $action = $body['action'];
 
         // Validate action
         if (!Task::validateAction($action)) {
@@ -400,6 +414,10 @@ class TaskController
             }
         } else {
             $payload = is_string($rawPayload) ? $payload : '';
+        }
+
+        if (strlen($payload) > self::MAX_PAYLOAD_LENGTH) {
+            return ApiResponse::error('Payload is too long', 'INVALID_DATA_LENGTH', 422);
         }
 
         // The task runs later on its own, so it needs the same permissions as the direct action.
@@ -443,10 +461,10 @@ class TaskController
             'sequence_id' => $nextSequenceId,
             'action' => $action,
             'payload' => $payload,
-            'time_offset' => $body['time_offset'] ?? 0,
+            'time_offset' => (int) ($body['time_offset'] ?? 0),
             'is_queued' => 0,
             'created_by' => (int) ($request->attributes->get('user')['id'] ?? 0) ?: null,
-            'continue_on_failure' => $body['continue_on_failure'] ?? 0,
+            'continue_on_failure' => (int) ($body['continue_on_failure'] ?? 0),
         ];
 
         $taskId = Task::createTask($taskData);
@@ -573,21 +591,25 @@ class TaskController
             return ApiResponse::error('Task not found', 'TASK_NOT_FOUND', 404);
         }
 
-        // Parse request body
-        $body = json_decode($request->getContent(), true);
-        if (!$body) {
-            return ApiResponse::error('Invalid request body', 'INVALID_REQUEST_BODY', 400);
+        // Parse request body. Only the documented task fields may be updated (the validator
+        // drops every other key); this blocks re-homing a task onto another schedule via the
+        // raw schedule_id column. Ordering stays on the dedicated sequence endpoint -
+        // sequence_id is not writable here.
+        $body = RequestValidator::json($request, [
+            'action' => 'sometimes|required|string|max:191|single_line',
+            'payload' => 'sometimes|nullable',
+            'time_offset' => 'sometimes|nullable|integer|min:0|max:2147483647',
+            'continue_on_failure' => 'sometimes|nullable|boolean',
+        ], allowEmpty: true);
+        if ($body instanceof Response) {
+            return $body;
         }
-
-        // Only the documented task fields may be updated; this blocks re-homing a task
-        // onto another schedule via the raw schedule_id column. Ordering stays on the
-        // dedicated sequence endpoint - sequence_id is not writable here.
-        $body = array_intersect_key($body, array_flip([
-            'action',
-            'payload',
-            'time_offset',
-            'continue_on_failure',
-        ]));
+        if (array_key_exists('time_offset', $body)) {
+            $body['time_offset'] = (int) $body['time_offset'];
+        }
+        if (array_key_exists('continue_on_failure', $body)) {
+            $body['continue_on_failure'] = (int) $body['continue_on_failure'];
+        }
         if (empty($body)) {
             return ApiResponse::error('No updatable fields provided', 'INVALID_REQUEST_BODY', 400);
         }
@@ -618,6 +640,9 @@ class TaskController
             } catch (\InvalidArgumentException $e) {
                 return ApiResponse::error($e->getMessage(), 'INVALID_STEP_PAYLOAD', 400);
             }
+        }
+        if (strlen($finalPayload) > self::MAX_PAYLOAD_LENGTH) {
+            return ApiResponse::error('Payload is too long', 'INVALID_DATA_LENGTH', 422);
         }
         foreach (ScheduleTaskPermissions::required((string) $finalAction, $finalPayload) as $requiredPermission) {
             $actionPermissionCheck = $this->checkPermission($request, $server, $requiredPermission);
@@ -790,9 +815,11 @@ class TaskController
         }
 
         // Parse request body
-        $body = json_decode($request->getContent(), true);
-        if (!$body || !isset($body['sequence_id'])) {
-            return ApiResponse::error('Missing sequence_id field', 'MISSING_REQUIRED_FIELD', 400);
+        $body = RequestValidator::json($request, [
+            'sequence_id' => 'required|integer|max:2147483647',
+        ]);
+        if ($body instanceof Response) {
+            return $body;
         }
 
         $newSequenceId = (int) $body['sequence_id'];
