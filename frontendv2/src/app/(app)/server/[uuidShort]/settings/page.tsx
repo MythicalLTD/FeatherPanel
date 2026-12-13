@@ -389,7 +389,7 @@ export default function ServerSettingsPage() {
     if (!canRename && !canReinstall && !canViewSftp) {
         return (
             <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
-                <div className='relative flex h-32 w-32 items-center justify-center rounded-3xl border-2 border-red-500/20 bg-red-500/10'>
+                <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
                     <Lock className='h-16 w-16 text-red-500' />
                 </div>
                 <div className='max-w-md space-y-3 px-4'>
@@ -398,7 +398,7 @@ export default function ServerSettingsPage() {
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-2xl px-10'
+                    className='mt-8 h-14 rounded-xl px-10'
                     onClick={() => router.push(`/server/${uuidShort}`)}
                 >
                     {t('common.goBack')}
@@ -732,7 +732,7 @@ export default function ServerSettingsPage() {
                                     {t('serverSettings.sftpPassword')}
                                 </Label>
                                 <div className='bg-secondary/50 border-border/10 flex h-10.5 items-center gap-2 rounded-xl border border-dashed px-4'>
-                                    <span className='text-muted-foreground/60 text-xs italic'>
+                                    <span className='text-muted-foreground/60 text-xs'>
                                         {t('serverSettings.sftpPasswordPlaceholder')}
                                     </span>
                                 </div>
@@ -771,7 +771,7 @@ export default function ServerSettingsPage() {
                             </div>
                         </div>
 
-                        <div className='mt-6 rounded-2xl border border-blue-500/10 bg-blue-500/5 p-4'>
+                        <div className='mt-6 rounded-xl border border-blue-500/10 bg-blue-500/5 p-4'>
                             <div className='flex items-start gap-3'>
                                 <Info className='mt-0.5 h-5 w-5 shrink-0 text-blue-500' />
                                 <div className='space-y-2'>

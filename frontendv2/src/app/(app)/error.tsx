@@ -78,9 +78,9 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
                 </div>
 
                 <div className='relative z-10 w-full max-w-md'>
-                    <div className='bg-card/90 rounded-3xl border border-white/15 p-8 backdrop-blur-2xl sm:p-10'>
+                    <div className='bg-card/90 rounded-xl border border-white/15 p-8 backdrop-blur-2xl sm:p-10'>
                         <div className='flex flex-col items-center text-center'>
-                            <div className='bg-destructive/10 text-destructive border-destructive/20 mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border'>
+                            <div className='bg-destructive/10 text-destructive border-destructive/20 mb-6 flex h-14 w-14 items-center justify-center rounded-xl border'>
                                 <AlertTriangle className='h-7 w-7' strokeWidth={1.5} />
                             </div>
 

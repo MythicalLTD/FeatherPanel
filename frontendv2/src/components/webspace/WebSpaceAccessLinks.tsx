@@ -65,7 +65,7 @@ export function WebSpaceAccessLinks({
                     <div className='flex min-w-0 flex-1 items-start gap-2'>
                         <Globe className='text-primary mt-0.5 h-4 w-4 shrink-0' />
                         <div className='min-w-0 flex-1'>
-                            <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                            <p className='text-muted-foreground text-xs font-bold'>
                                 {t('webSpaces.access.publicSite')}
                             </p>
                             <code className='mt-0.5 block truncate font-mono text-xs'>{entry.url}</code>
@@ -93,7 +93,7 @@ export function WebSpaceAccessLinks({
                     <div className='flex min-w-0 flex-1 items-start gap-2'>
                         <Server className='text-primary mt-0.5 h-4 w-4 shrink-0' />
                         <div className='min-w-0 flex-1'>
-                            <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                            <p className='text-muted-foreground text-xs font-bold'>
                                 {t('webSpaces.access.directBackend')}
                             </p>
                             <code className='mt-0.5 block truncate font-mono text-xs'>{urls.internal_url}</code>

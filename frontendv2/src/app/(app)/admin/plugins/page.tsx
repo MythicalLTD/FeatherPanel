@@ -988,7 +988,7 @@ export default function PluginsPage() {
             </div>
 
             {storeError ? (
-                <div className='bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm'>
+                <div className='bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm'>
                     <p className='text-muted-foreground'>{storeError}</p>
                     <Button size='sm' variant='outline' onClick={() => router.push('/admin/cloud-management')}>
                         {t('admin.plugins.actions.cloud_connections')}
@@ -1244,10 +1244,7 @@ export default function PluginsPage() {
                                                         {field.display_name}
                                                     </label>
                                                     {field.required && (
-                                                        <Badge
-                                                            variant='secondary'
-                                                            className='text-[10px] font-bold tracking-wider uppercase'
-                                                        >
+                                                        <Badge variant='secondary' className='text-xs font-bold'>
                                                             {t('admin.plugins.drawers.config.required')}
                                                         </Badge>
                                                     )}
@@ -1831,7 +1828,7 @@ export default function PluginsPage() {
                         </DialogDescription>
                     </DialogHeader>
                     <div className='space-y-4'>
-                        <div className='rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400'>
+                        <div className='rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400'>
                             <p className='font-medium'>{t('admin.plugins.dialogs.update.available')}</p>
                             <p className='mt-1'>
                                 {t('admin.plugins.dialogs.update.version_info', {
@@ -1840,7 +1837,7 @@ export default function PluginsPage() {
                                 })}
                             </p>
                         </div>
-                        <div className='rounded-2xl bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400'>
+                        <div className='rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400'>
                             <div className='mb-1 flex items-center gap-2 font-medium'>
                                 <AlertCircle className='h-4 w-4' />
                                 {t('ui.admin.plugins.note')}

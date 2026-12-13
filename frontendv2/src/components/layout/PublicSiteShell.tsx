@@ -97,9 +97,7 @@ export default function PublicSiteShell({ children, fillViewport = false }: Publ
                                 />
                                 <div className='leading-tight'>
                                     <p className='font-bold tracking-tight'>{appName}</p>
-                                    <p className='text-muted-foreground text-[11px] tracking-[0.18em] uppercase'>
-                                        {t('public_portal.label')}
-                                    </p>
+                                    <p className='text-muted-foreground text-xs'>{t('public_portal.label')}</p>
                                 </div>
                             </a>
                         ) : (
@@ -114,9 +112,7 @@ export default function PublicSiteShell({ children, fillViewport = false }: Publ
                                 />
                                 <div className='leading-tight'>
                                     <p className='font-bold tracking-tight'>{appName}</p>
-                                    <p className='text-muted-foreground text-[11px] tracking-[0.18em] uppercase'>
-                                        {t('public_portal.label')}
-                                    </p>
+                                    <p className='text-muted-foreground text-xs'>{t('public_portal.label')}</p>
                                 </div>
                             </Link>
                         )}

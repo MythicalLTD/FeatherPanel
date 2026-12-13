@@ -121,7 +121,7 @@ export function VdsHostIsoCard({ vmId, features, canSettings, onChanged }: VdsHo
                                 </div>
                             </div>
                         ) : (
-                            <p className='text-muted-foreground text-sm italic'>{t('vds.settings.iso.none')}</p>
+                            <p className='text-muted-foreground text-sm'>{t('vds.settings.iso.none')}</p>
                         )}
 
                         <div className='flex justify-end pt-3'>

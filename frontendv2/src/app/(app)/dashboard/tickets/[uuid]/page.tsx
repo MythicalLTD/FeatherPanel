@@ -335,7 +335,7 @@ export default function TicketViewPage() {
                                         {formatDateTimeInTz(ticket.created_at, dateOpts)}
                                     </span>
                                 </div>
-                                <div className='bg-card/70 border-border/50 rounded-2xl rounded-tl-sm border p-4 text-sm leading-relaxed whitespace-pre-wrap'>
+                                <div className='bg-card/70 border-border/50 rounded-xl rounded-tl-sm border p-4 text-sm leading-relaxed whitespace-pre-wrap'>
                                     <ReactMarkdown>{ticket.description}</ReactMarkdown>
                                 </div>
                             </div>
@@ -389,7 +389,7 @@ export default function TicketViewPage() {
                                                 'relative w-fit min-w-[150px] px-4 py-3 text-sm shadow-sm',
                                                 isInternal
                                                     ? 'rounded-xl border border-dashed border-yellow-500/20 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400'
-                                                    : 'bg-card/75 text-foreground border-border/50 rounded-2xl border',
+                                                    : 'bg-card/75 text-foreground border-border/50 rounded-xl border',
                                             )}
                                         >
                                             {isInternal && (

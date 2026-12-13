@@ -67,7 +67,7 @@ export function LifecycleHookCard({
                 }
             }}
             className={cn(
-                'group flex w-full cursor-pointer flex-col rounded-2xl border p-4 text-left transition-all sm:p-5',
+                'group flex w-full cursor-pointer flex-col rounded-xl border p-4 text-left transition-all sm:p-5',
                 'bg-card/40 hover:bg-card/60 backdrop-blur-sm',
                 'focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                 isSelected

@@ -475,22 +475,20 @@ export default function PluginManagerPage() {
                 description={t('admin.dev.plugins.sdk.update_message')}
                 icon={AlertCircle}
             >
-                <div className='bg-primary/10 border-primary/20 flex items-center gap-3 rounded-2xl border px-4 py-2'>
+                <div className='bg-primary/10 border-primary/20 flex items-center gap-3 rounded-xl border px-4 py-2'>
                     <div className='bg-primary/20 rounded-xl p-2'>
                         <Code className='text-primary h-5 w-5' />
                     </div>
                     <div>
-                        <div className='text-primary/70 text-[10px] font-bold tracking-wider uppercase'>
-                            SDK Version
-                        </div>
-                        <div className='text-primary text-lg leading-tight font-black'>v3.5 (Aurora) 04.12.2025</div>
+                        <div className='text-primary/70 text-xs font-bold'>SDK Version</div>
+                        <div className='text-primary text-lg leading-tight font-semibold'>v3.5 (Aurora) 04.12.2025</div>
                     </div>
                 </div>
             </PageCard>
 
             <WidgetRenderer widgets={getWidgets('admin-dev-plugins', 'before-list')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-2xl border p-4 sm:flex-row'>
+            <div className='fp-surface flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -738,7 +736,7 @@ export default function PluginManagerPage() {
                         {selectedPlugin && (
                             <div className='space-y-8 pb-4'>
                                 <div className='flex items-start gap-6'>
-                                    <div className='bg-muted border-border relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-3xl border-2'>
+                                    <div className='bg-muted border-border relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl border-2'>
                                         <Code className='text-primary/60 h-12 w-12' />
                                     </div>
                                     <div className='flex-1 space-y-2'>
@@ -770,34 +768,34 @@ export default function PluginManagerPage() {
                                         <Info className='text-primary h-5 w-5' />
                                         {t('admin.dev.plugins.details.info')}
                                     </h4>
-                                    <p className='text-muted-foreground bg-muted/30 border-border/50 rounded-2xl border p-5 text-sm leading-relaxed whitespace-pre-wrap'>
+                                    <p className='text-muted-foreground bg-muted/30 border-border/50 rounded-xl border p-5 text-sm leading-relaxed whitespace-pre-wrap'>
                                         {selectedPlugin.description || t('admin.dev.plugins.no_description')}
                                     </p>
                                 </div>
 
                                 <div className='grid grid-cols-2 gap-4'>
-                                    <div className='bg-muted/30 border-border/50 space-y-1 rounded-2xl border p-5'>
-                                        <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                    <div className='bg-muted/30 border-border/50 space-y-1 rounded-xl border p-5'>
+                                        <p className='text-muted-foreground text-xs font-bold'>
                                             {t('admin.dev.plugins.details.author')}
                                         </p>
                                         <p className='font-semibold'>{selectedPlugin.author.join(', ')}</p>
                                     </div>
-                                    <div className='bg-muted/30 border-border/50 space-y-1 rounded-2xl border p-5'>
-                                        <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                    <div className='bg-muted/30 border-border/50 space-y-1 rounded-xl border p-5'>
+                                        <p className='text-muted-foreground text-xs font-bold'>
                                             {t('admin.dev.plugins.details.version')}
                                         </p>
                                         <p className='font-semibold'>{selectedPlugin.version}</p>
                                     </div>
                                     {selectedPlugin.target && (
-                                        <div className='bg-muted/30 border-border/50 space-y-1 rounded-2xl border p-5'>
-                                            <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                        <div className='bg-muted/30 border-border/50 space-y-1 rounded-xl border p-5'>
+                                            <p className='text-muted-foreground text-xs font-bold'>
                                                 {t('ui.admin.dev.plugins.target')}
                                             </p>
                                             <p className='font-semibold'>{selectedPlugin.target}</p>
                                         </div>
                                     )}
-                                    <div className='bg-muted/30 border-border/50 space-y-1 rounded-2xl border p-5'>
-                                        <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                    <div className='bg-muted/30 border-border/50 space-y-1 rounded-xl border p-5'>
+                                        <p className='text-muted-foreground text-xs font-bold'>
                                             {t('admin.dev.plugins.details.status')}
                                         </p>
                                         <p className={cn('font-bold', getStatusColor(selectedPlugin.status))}>
@@ -907,7 +905,7 @@ export default function PluginManagerPage() {
                                             ))}
                                         </div>
                                     ) : (
-                                        <div className='text-muted-foreground bg-muted/30 border-border/50 rounded-2xl border py-8 text-center'>
+                                        <div className='text-muted-foreground bg-muted/30 border-border/50 rounded-xl border py-8 text-center'>
                                             <div className='bg-muted mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full'>
                                                 <span className='text-xl'>⚙️</span>
                                             </div>

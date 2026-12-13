@@ -927,7 +927,7 @@ export function WebSpaceWafDashboard({
             ) : null}
 
             <div className='flex flex-col gap-4 lg:flex-row lg:items-start'>
-                <aside className='waf-rise border-border/40 bg-card/40 rounded-2xl border p-2 backdrop-blur-xl lg:sticky lg:top-4 lg:w-60 lg:shrink-0'>
+                <aside className='waf-rise border-border/40 bg-card/40 rounded-xl border p-2 backdrop-blur-xl lg:sticky lg:top-4 lg:w-60 lg:shrink-0'>
                     <nav className='custom-scrollbar flex gap-1 overflow-x-auto lg:block lg:space-y-4 lg:overflow-visible lg:py-1'>
                         {menu.map((g) => {
                             const isOpen = !closed.has(g.id);

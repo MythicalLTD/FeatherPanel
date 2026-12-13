@@ -62,7 +62,7 @@ export default function SubuserInvitePage() {
 
     return (
         <div className='mx-auto max-w-lg py-12'>
-            <div className='fp-surface space-y-5 rounded-2xl border p-6'>
+            <div className='fp-surface space-y-5 rounded-xl border p-6'>
                 <div className='flex items-center gap-3'>
                     <UserPlus className='text-primary h-6 w-6' />
                     <h1 className='text-xl font-semibold'>{t('serverSubusers.invites.acceptTitle')}</h1>

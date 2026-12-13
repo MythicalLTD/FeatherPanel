@@ -262,11 +262,7 @@ export default function GlobalSearchDialog() {
     let runningIndex = -1;
 
     return (
-        <Dialog
-            open={open}
-            onOpenChange={setOpen}
-            className='border-border/60 max-w-2xl overflow-hidden p-0 shadow-2xl'
-        >
+        <Dialog open={open} onOpenChange={setOpen} className='border-border/60 max-w-2xl overflow-hidden p-0 shadow-sm'>
             <div className='border-border/50 bg-muted/10 flex items-center gap-3 border-b px-4 py-3.5'>
                 <div
                     className={cn(
@@ -348,7 +344,7 @@ export default function GlobalSearchDialog() {
                         </div>
                     ) : flatResults.length === 0 ? (
                         <div className='animate-in fade-in-0 flex flex-col items-center justify-center gap-2 px-6 py-12 text-center duration-300'>
-                            <div className='bg-muted/40 flex h-12 w-12 items-center justify-center rounded-2xl'>
+                            <div className='bg-muted/40 flex h-12 w-12 items-center justify-center rounded-xl'>
                                 {parsedQuery.scope === 'files' ? (
                                     <FolderSearch className='text-muted-foreground h-5 w-5' aria-hidden />
                                 ) : (
@@ -402,7 +398,7 @@ export default function GlobalSearchDialog() {
                                 <div className='flex items-center justify-between gap-2 px-2 py-2'>
                                     <p
                                         className={cn(
-                                            'text-[11px] font-semibold tracking-[0.12em] uppercase',
+                                            'text-xs font-semibold',
                                             group.category === 'currentContext'
                                                 ? 'text-primary'
                                                 : 'text-muted-foreground',

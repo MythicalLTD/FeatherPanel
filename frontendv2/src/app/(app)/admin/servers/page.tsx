@@ -983,8 +983,8 @@ export default function ServersPage() {
 
                                     <TabsContent value='details' className='mt-6 space-y-6'>
                                         <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                                            <div className='bg-muted/30 border-border/50 rounded-2xl border p-5'>
-                                                <h4 className='text-primary mb-4 text-xs font-black tracking-widest uppercase'>
+                                            <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                                <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
                                                     {t('admin.servers.details.basic_info')}
                                                 </h4>
                                                 <div className='space-y-4'>
@@ -1041,8 +1041,8 @@ export default function ServersPage() {
                                                 </div>
                                             </div>
 
-                                            <div className='bg-muted/30 border-border/50 rounded-2xl border p-5'>
-                                                <h4 className='text-primary mb-4 text-xs font-black tracking-widest uppercase'>
+                                            <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                                <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
                                                     {t('admin.servers.details.configuration')}
                                                 </h4>
                                                 <div className='space-y-4'>
@@ -1080,8 +1080,8 @@ export default function ServersPage() {
 
                                     <TabsContent value='resources' className='mt-6 space-y-6'>
                                         <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                                            <div className='bg-muted/30 border-border/50 rounded-2xl border p-5'>
-                                                <h4 className='text-primary mb-4 text-xs font-black tracking-widest uppercase'>
+                                            <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                                <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
                                                     {t('admin.servers.details.resource_limits')}
                                                 </h4>
                                                 <div className='space-y-4'>
@@ -1108,8 +1108,8 @@ export default function ServersPage() {
                                                 </div>
                                             </div>
 
-                                            <div className='bg-muted/30 border-border/50 rounded-2xl border p-5'>
-                                                <h4 className='text-primary mb-4 text-xs font-black tracking-widest uppercase'>
+                                            <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                                <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
                                                     {t('admin.servers.details.system_quotas')}
                                                 </h4>
                                                 <div className='space-y-4'>
@@ -1739,7 +1739,7 @@ function DetailItem({
 }) {
     return (
         <div className='flex flex-col gap-1'>
-            <span className='text-muted-foreground/50 text-[10px] font-black tracking-widest uppercase'>{label}</span>
+            <span className='text-muted-foreground/50 text-xs font-semibold'>{label}</span>
             <div className={`text-sm font-medium ${isMono ? 'font-mono text-xs' : ''} ${truncate ? 'truncate' : ''}`}>
                 {value}
             </div>
@@ -1779,14 +1779,12 @@ function RelationCard({
         );
 
     return (
-        <div className='bg-muted/30 border-border/50 group hover:border-primary/30 rounded-2xl border p-4 transition-all'>
+        <div className='bg-muted/30 border-border/50 group hover:border-primary/30 rounded-xl border p-4 transition-all'>
             <div className='mb-2 flex items-center gap-3'>
                 <div className='bg-primary/10 text-primary group-hover:bg-primary rounded-lg p-2 transition-all group-hover:text-white'>
                     {Icon && typeof Icon === 'function' ? <Icon className='h-3.5 w-3.5' /> : null}
                 </div>
-                <span className='text-muted-foreground/50 text-[10px] font-black tracking-widest uppercase'>
-                    {title}
-                </span>
+                <span className='text-muted-foreground/50 text-xs font-semibold'>{title}</span>
             </div>
             {avatarUrl ? (
                 <div className='flex min-w-0 items-center gap-2.5'>

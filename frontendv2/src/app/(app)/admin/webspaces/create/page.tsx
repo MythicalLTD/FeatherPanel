@@ -541,7 +541,7 @@ export default function CreateWebSpacePage() {
                 </div>
             )}
 
-            <div className='fp-surface mt-8 mb-12 rounded-2xl border p-6'>
+            <div className='fp-surface mt-8 mb-12 rounded-xl border p-6'>
                 <StepIndicator steps={wizardSteps} currentStep={currentStep} onStepClick={setCurrentStep} />
                 {loadingOptions && (
                     <p className='text-muted-foreground mt-4 flex items-center gap-2 text-sm'>
@@ -868,7 +868,7 @@ export default function CreateWebSpacePage() {
                                 return (
                                     <section
                                         key={group.step}
-                                        className='border-border/50 bg-muted/15 rounded-2xl border p-5'
+                                        className='border-border/50 bg-muted/15 rounded-xl border p-5'
                                     >
                                         <div className='mb-4 flex items-center justify-between gap-3'>
                                             <h3 className='flex items-center gap-2 text-base font-semibold'>
@@ -904,7 +904,7 @@ export default function CreateWebSpacePage() {
                 )}
             </div>
 
-            <div className='fp-surface mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 sm:p-6'>
+            <div className='fp-surface mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 sm:p-6'>
                 <Button
                     type='button'
                     variant='outline'

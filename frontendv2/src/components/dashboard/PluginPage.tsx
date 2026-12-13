@@ -436,7 +436,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
         if (isPluginNotFound) {
             return (
                 <div className='flex min-h-[60vh] flex-col items-center justify-center p-8 text-center'>
-                    <div className='bg-muted/40 text-muted-foreground border-border/50 mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border'>
+                    <div className='bg-muted/40 text-muted-foreground border-border/50 mb-6 flex h-14 w-14 items-center justify-center rounded-xl border'>
                         <FileQuestion className='h-7 w-7' strokeWidth={1.5} />
                     </div>
                     <div className='max-w-md space-y-3'>

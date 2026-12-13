@@ -183,7 +183,7 @@ function RowContextMenu({
         <div
             ref={menuRef}
             role='menu'
-            className='fp-menu-surface animate-in fade-in zoom-in-95 fixed z-1000 min-w-48 overflow-hidden rounded-xl border p-1 shadow-2xl duration-100 focus:outline-none'
+            className='fp-menu-surface animate-in fade-in zoom-in-95 fixed z-1000 min-w-48 overflow-hidden rounded-xl border p-1 shadow-sm duration-100 focus:outline-none'
             style={{ left: state.x, top: state.y }}
             onContextMenu={(e) => e.preventDefault()}
         >

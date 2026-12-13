@@ -876,7 +876,7 @@ export default function SettingsTab() {
                 </div>
             </div>
 
-            <div className='border-border relative overflow-hidden rounded-2xl border p-5 sm:p-6'>
+            <div className='border-border relative overflow-hidden rounded-xl border p-5 sm:p-6'>
                 <div className='relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between'>
                     <div className='flex min-w-0 items-start gap-3'>
                         <span className='bg-primary/12 text-primary ring-primary/20 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1'>
@@ -907,9 +907,7 @@ export default function SettingsTab() {
                     </div>
                     <div className='grid shrink-0 grid-cols-3 gap-2 sm:min-w-64'>
                         <div className='border-border/60 bg-background/45 rounded-xl border px-3 py-2'>
-                            <p className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
-                                2FA
-                            </p>
+                            <p className='text-muted-foreground text-xs font-medium'>2FA</p>
                             <p className='text-foreground mt-1 text-xs font-semibold'>
                                 {user?.two_fa_enabled === 'true'
                                     ? t('account.securityOverview.enabled')
@@ -917,7 +915,7 @@ export default function SettingsTab() {
                             </p>
                         </div>
                         <div className='border-border/60 bg-background/45 rounded-xl border px-3 py-2'>
-                            <p className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('account.securityOverview.devices')}
                             </p>
                             <p className='text-foreground mt-1 text-xs font-semibold'>
@@ -925,9 +923,7 @@ export default function SettingsTab() {
                             </p>
                         </div>
                         <div className='border-border/60 bg-background/45 rounded-xl border px-3 py-2'>
-                            <p className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
-                                {t('auth.passkey.title')}
-                            </p>
+                            <p className='text-muted-foreground text-xs font-medium'>{t('auth.passkey.title')}</p>
                             <p className='text-foreground mt-1 text-xs font-semibold'>
                                 {passkeys.length
                                     ? t('account.securityOverview.available')
@@ -941,7 +937,7 @@ export default function SettingsTab() {
             <Link
                 href='/dashboard/account/login-device'
                 aria-label={t('account.loginDevice.menuLabel')}
-                className='fp-surface-inset hover:border-primary/45 focus-visible:ring-primary/60 group flex items-center gap-4 rounded-2xl border p-4 transition-[border-color,background-color,box-shadow] hover:bg-white/[0.025] focus-visible:ring-2 focus-visible:outline-none sm:p-5'
+                className='fp-surface-inset hover:border-primary/45 focus-visible:ring-primary/60 group flex items-center gap-4 rounded-xl border p-4 transition-[border-color,background-color,box-shadow] hover:bg-white/[0.025] focus-visible:ring-2 focus-visible:outline-none sm:p-5'
             >
                 <div className='bg-primary/10 text-primary group-hover:bg-primary/15 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors'>
                     <Smartphone className='h-5 w-5' />
@@ -958,7 +954,7 @@ export default function SettingsTab() {
             </Link>
 
             <div className='space-y-2'>
-                <p className='text-muted-foreground px-1 text-[11px] font-semibold tracking-[0.16em] uppercase'>
+                <p className='text-muted-foreground px-1 text-xs font-semibold'>
                     {t('account.securityOverview.devices')}
                 </p>
                 <ActiveSessionsCard />

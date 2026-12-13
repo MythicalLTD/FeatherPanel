@@ -66,6 +66,8 @@ import { Database, DatabasesResponse, Server } from '@/types/server';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { Sensitive } from '@/components/common/Sensitive';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { DatabaseCreateDialog } from './DatabaseCreateDialog';
 
 /** The table browser supports MySQL-compatible hosts only. */
 function isBrowsableDatabase(db: Database): boolean {
@@ -163,6 +165,8 @@ export default function ServerDatabasesPage() {
         execution_time_ms?: number;
     } | null>(null);
     const [queryError, setQueryError] = useState<string | null>(null);
+
+    const createDialog = useQueryDialog('create');
 
     const fetchDatabases = useCallback(
         async (page = pagination.current_page) => {
@@ -476,6 +480,12 @@ export default function ServerDatabasesPage() {
 
     const limitReached = !!server && server.database_limit > 0 && pagination.total >= server.database_limit;
     const showHeaderCreateAction = canCreate && databases.length > 0;
+    const createBlockedReason =
+        server && server.database_limit === 0
+            ? t('serverDatabases.noDatabasesNoLimit')
+            : limitReached
+              ? t('serverDatabases.databaseLimitReached')
+              : null;
 
     return (
         <div key={pathname} className='space-y-6 pb-12'>
@@ -499,7 +509,7 @@ export default function ServerDatabasesPage() {
                             <Button
                                 size='default'
                                 disabled={limitReached || loading}
-                                onClick={() => router.push(`/server/${uuidShort}/databases/new`)}
+                                onClick={() => createDialog.open()}
                                 className='order-1 min-w-0 flex-1 transition-all active:scale-95 sm:order-3 sm:flex-none'
                             >
                                 <Plus className='mr-2 h-5 w-5' />
@@ -522,9 +532,9 @@ export default function ServerDatabasesPage() {
             />
 
             {limitReached && (
-                <div className='animate-in slide-in-from-top relative overflow-hidden rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
+                <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
                     <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
+                        <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
                             <AlertTriangle className='h-6 w-6 text-yellow-600 dark:text-yellow-400' />
                         </div>
                         <div className='space-y-1'>
@@ -620,12 +630,8 @@ export default function ServerDatabasesPage() {
                         icon={DatabaseIcon}
                         action={
                             canCreate && server && server.database_limit > 0 ? (
-                                <Button
-                                    size='default'
-                                    onClick={() => router.push(`/server/${uuidShort}/databases/new`)}
-                                    className='h-14 px-10 text-lg'
-                                >
-                                    <Plus className='mr-2 h-6 w-6' />
+                                <Button size='default' onClick={() => createDialog.open()}>
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('serverDatabases.createDatabase')}
                                 </Button>
                             ) : undefined
@@ -887,7 +893,7 @@ export default function ServerDatabasesPage() {
             <Dialog open={sensitiveWarningOpen} onClose={() => setSensitiveWarningOpen(false)} className='max-w-md'>
                 <div className='space-y-6 p-2'>
                     <DialogHeader className='text-center'>
-                        <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl border border-yellow-500/20 bg-yellow-500/10 shadow-inner'>
+                        <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl border border-yellow-500/20 bg-yellow-500/10 shadow-inner'>
                             <ShieldAlert className='h-8 w-8 text-yellow-600 dark:text-yellow-400' />
                         </div>
                         <DialogTitle className='text-2xl leading-tight font-semibold text-yellow-600 dark:text-yellow-400'>
@@ -956,7 +962,7 @@ export default function ServerDatabasesPage() {
                         </DialogHeader>
 
                         <div className='space-y-6 px-1'>
-                            <div className='border-primary/20 bg-primary/5 space-y-5 rounded-3xl border p-6 backdrop-blur-sm'>
+                            <div className='border-primary/20 bg-primary/5 space-y-5 rounded-xl border p-6 backdrop-blur-sm'>
                                 <h3 className='text-primary/60 flex items-center gap-2 text-[10px] font-semibold'>
                                     <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
                                     {t('serverDatabases.connectionDetails')}
@@ -1002,7 +1008,7 @@ export default function ServerDatabasesPage() {
                                 </div>
                             </div>
 
-                            <div className='border-primary/20 bg-primary/5 space-y-5 rounded-3xl border p-6 backdrop-blur-sm'>
+                            <div className='border-primary/20 bg-primary/5 space-y-5 rounded-xl border p-6 backdrop-blur-sm'>
                                 <h3 className='text-primary/60 flex items-center gap-2 text-[10px] font-semibold'>
                                     <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
                                     {t('serverDatabases.loginCredentials')}
@@ -1093,7 +1099,7 @@ export default function ServerDatabasesPage() {
             >
                 <div className='space-y-6 p-2'>
                     <DialogHeader className='text-center'>
-                        <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl border border-red-500/20 bg-red-500/10 shadow-inner'>
+                        <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 shadow-inner'>
                             <Trash2 className='h-8 w-8 text-red-500' />
                         </div>
                         <DialogTitle className='text-2xl leading-tight font-semibold text-red-500'>
@@ -1446,6 +1452,15 @@ export default function ServerDatabasesPage() {
                 </div>
             </Dialog>
 
+            {canCreate && (
+                <DatabaseCreateDialog
+                    uuidShort={uuidShort}
+                    open={createDialog.isOpen}
+                    onOpenChange={createDialog.onOpenChange}
+                    blockedReason={createBlockedReason}
+                    onCreated={() => fetchDatabases()}
+                />
+            )}
             <WidgetRenderer widgets={getWidgets('server-databases', 'bottom-of-page')} />
             <ServerPageTips page='databases' />
         </div>

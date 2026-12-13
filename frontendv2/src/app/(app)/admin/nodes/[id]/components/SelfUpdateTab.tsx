@@ -162,7 +162,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                             )}
                         </h3>
                         {versionStatus?.update_available && (
-                            <div className='rounded-md border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-[10px] font-bold tracking-wider text-orange-500 uppercase'>
+                            <div className='rounded-md border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-xs font-bold text-orange-500'>
                                 {t('admin.node.view.self_update.update_ready')}
                             </div>
                         )}
@@ -312,7 +312,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                             {t('admin.node.view.self_update.flags')}
                         </Label>
                         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                            <div className='bg-muted/20 border-border/30 flex items-center justify-between rounded-2xl border p-4'>
+                            <div className='bg-muted/20 border-border/30 flex items-center justify-between rounded-xl border p-4'>
                                 <div className='space-y-0.5'>
                                     <Label className='text-sm font-bold'>
                                         {t('admin.node.view.self_update.force')}
@@ -327,7 +327,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                                 />
                             </div>
                             {options.source === 'url' && (
-                                <div className='bg-muted/20 border-border/30 flex items-center justify-between rounded-2xl border p-4'>
+                                <div className='bg-muted/20 border-border/30 flex items-center justify-between rounded-xl border p-4'>
                                     <div className='space-y-0.5'>
                                         <Label className='text-sm font-bold'>
                                             {t('admin.node.view.self_update.disable_checksum')}
@@ -349,7 +349,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
 
                     <div className='flex justify-end pt-4'>
                         <Button
-                            className='bg-primary hover:bg-primary/90 h-12 rounded-2xl px-10 text-white'
+                            className='bg-primary hover:bg-primary/90 h-12 rounded-xl px-10 text-white'
                             loading={updating}
                             onClick={handleUpdate}
                         >
@@ -361,7 +361,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
             </PageCard>
 
             <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                <div className='bg-primary/10 border-primary/20 flex items-start gap-4 rounded-2xl border p-4'>
+                <div className='bg-primary/10 border-primary/20 flex items-start gap-4 rounded-xl border p-4'>
                     <div className='bg-primary/20 h-fit rounded-xl p-2'>
                         <Shield className='text-primary h-5 w-5' />
                     </div>
@@ -374,7 +374,7 @@ export function SelfUpdateTab({ nodeId, systemData, onRefresh }: SelfUpdateTabPr
                         </p>
                     </div>
                 </div>
-                <div className='fp-surface flex items-start gap-4 rounded-2xl border p-4'>
+                <div className='fp-surface flex items-start gap-4 rounded-xl border p-4'>
                     <div className='h-fit rounded-xl bg-blue-500/20 p-2'>
                         <Info className='h-5 w-5 text-blue-500' />
                     </div>

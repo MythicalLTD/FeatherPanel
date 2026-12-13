@@ -163,7 +163,7 @@ export function StatusTab({ nodeId }: StatusTabProps) {
 
     if (error && !health && !system && !utilization) {
         return (
-            <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-2xl border p-6 text-center'>
+            <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-xl border p-6 text-center'>
                 <AlertCircle className='text-destructive mx-auto h-8 w-8' />
                 <p className='text-destructive font-medium'>{error}</p>
                 <Button variant='outline' size='sm' onClick={() => void load()}>

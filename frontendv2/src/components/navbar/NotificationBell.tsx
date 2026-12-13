@@ -291,7 +291,7 @@ export function NotificationBell({ className }: { className?: string }) {
             <PopoverPanel
                 anchor={{ to: 'bottom end', gap: 8, padding: 8 }}
                 transition
-                className='border-border/40 bg-card/95 z-50 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border shadow-2xl backdrop-blur-xl transition duration-100 ease-out focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0'
+                className='border-border/40 bg-card/95 z-50 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border shadow-sm backdrop-blur-xl transition duration-100 ease-out focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0'
             >
                 <div className='border-border/40 flex items-center justify-between gap-2 border-b px-4 py-3'>
                     <div className='min-w-0'>

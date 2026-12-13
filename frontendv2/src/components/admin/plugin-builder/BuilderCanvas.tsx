@@ -212,7 +212,7 @@ export function BuilderCanvas({
                                 : t('admin.dev.plugin_builder.canvas.no_surface')
                         }
                         onDropPayload={(payload) => applyDrop(payload, null, 0, -1)}
-                        className='fp-surface min-h-[480px] rounded-2xl border p-4'
+                        className='fp-surface min-h-[480px] rounded-xl border p-4'
                         testId='plugin-builder-canvas'
                     >
                         {blocks.map((block) => (
@@ -233,7 +233,7 @@ export function BuilderCanvas({
                 </div>
                 {surface && blocks.length > 0 && (
                     <div
-                        className={cn('fp-surface mx-auto w-full rounded-2xl border p-4', frameClass)}
+                        className={cn('fp-surface mx-auto w-full rounded-xl border p-4', frameClass)}
                         data-testid='plugin-builder-native-preview'
                     >
                         <PluginSurfaceRenderer
@@ -318,7 +318,7 @@ function SurfaceList({
     };
 
     return (
-        <div className='fp-surface space-y-3 rounded-2xl border p-3'>
+        <div className='fp-surface space-y-3 rounded-xl border p-3'>
             <div className='flex items-center justify-between'>
                 <h3 className='text-sm font-semibold'>{t('admin.dev.plugin_builder.surfaces.pages')}</h3>
                 <Button
@@ -461,7 +461,7 @@ function BlockPalette({
     }, [catalog]);
 
     return (
-        <div className='fp-surface space-y-3 rounded-2xl border p-3' data-testid='plugin-builder-palette'>
+        <div className='fp-surface space-y-3 rounded-xl border p-3' data-testid='plugin-builder-palette'>
             <h3 className='text-sm font-semibold'>{t('admin.dev.plugin_builder.palette.title')}</h3>
             <p className='text-muted-foreground text-xs'>{t('admin.dev.plugin_builder.palette.hint')}</p>
             {groups.map(([group, items]) => (
@@ -684,7 +684,7 @@ function Inspector({
     const selected = selectedBlockId && current ? findBlock(current.blocks, selectedBlockId) : null;
 
     return (
-        <div className='fp-surface space-y-4 rounded-2xl border p-3' data-testid='plugin-builder-inspector'>
+        <div className='fp-surface space-y-4 rounded-xl border p-3' data-testid='plugin-builder-inspector'>
             <h3 className='text-sm font-semibold'>
                 {selected
                     ? t('admin.dev.plugin_builder.inspector.block')

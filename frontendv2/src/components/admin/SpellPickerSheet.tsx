@@ -311,7 +311,7 @@ export function SpellPickerSheet({
                                 return (
                                     <article
                                         key={spell.identifier}
-                                        className='fp-surface ring-border/40 flex flex-col overflow-hidden rounded-2xl border ring-1'
+                                        className='fp-surface ring-border/40 flex flex-col overflow-hidden rounded-xl border ring-1'
                                     >
                                         <div className='flex flex-1 flex-col gap-3 p-4'>
                                             <div className='flex items-start gap-3'>

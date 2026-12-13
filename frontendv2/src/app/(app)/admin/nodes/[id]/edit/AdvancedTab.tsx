@@ -118,9 +118,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                 <option value='false'>{t('admin.node.form.maintenance_disabled')}</option>
                                 <option value='true'>{t('admin.node.form.maintenance_enabled')}</option>
                             </Select>
-                            <p className='text-muted-foreground/70 text-xs italic'>
-                                {t('admin.node.form.maintenance_help')}
-                            </p>
+                            <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.maintenance_help')}</p>
                         </div>
                         <div className='space-y-2'>
                             <Label className='text-sm font-semibold'>{t('admin.node.form.upload_size')}</Label>
@@ -136,9 +134,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                     {t('admin.node.form.memory_mib')}
                                 </span>
                             </div>
-                            <p className='text-muted-foreground/70 text-xs italic'>
-                                {t('admin.node.form.upload_size_help')}
-                            </p>
+                            <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.upload_size_help')}</p>
                         </div>
                         {showInstallExitCode ? (
                             <div className='space-y-2'>
@@ -154,7 +150,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                     <option value='false'>{t('admin.node.form.maintenance_disabled')}</option>
                                     <option value='true'>{t('admin.node.form.maintenance_enabled')}</option>
                                 </Select>
-                                <p className='text-muted-foreground/70 text-xs italic'>
+                                <p className='text-muted-foreground/70 text-xs'>
                                     {t('admin.node.form.check_install_exit_code_help')}
                                 </p>
                             </div>
@@ -173,7 +169,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                                         })
                                     }
                                 />
-                                <p className='text-muted-foreground/70 text-xs italic'>
+                                <p className='text-muted-foreground/70 text-xs'>
                                     {t('admin.node.form.cpu_shares_help')}
                                 </p>
                             </div>

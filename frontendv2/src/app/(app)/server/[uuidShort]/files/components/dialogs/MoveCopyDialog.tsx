@@ -194,7 +194,7 @@ export function MoveCopyDialog({ open, onOpenChange, uuid, root, files, action, 
                                 {t('files.dialogs.move_copy.destination_selected', { path: destination })}
                             </p>
                             <div className='bg-muted/30 animate-in fade-in slide-in-from-top-1 border-border/60 rounded-lg border p-2 duration-200'>
-                                <p className='text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-2 text-xs font-semibold'>
                                     {t('files.dialogs.move_copy.path_quick_pick')}
                                 </p>
                                 <div className='flex flex-wrap gap-2'>

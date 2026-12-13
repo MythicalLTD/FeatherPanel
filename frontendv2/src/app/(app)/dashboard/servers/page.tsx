@@ -528,7 +528,7 @@ export default function ServersPage() {
                         {Array.from({ length: selectedLayout === 'grid' ? 6 : 4 }).map((_, i) => (
                             <div
                                 key={i}
-                                className='bg-card/40 border-border/50 overflow-hidden rounded-2xl border'
+                                className='bg-card/40 border-border/50 overflow-hidden rounded-xl border'
                                 style={{ opacity: 1 - i * 0.1 }}
                             >
                                 {selectedLayout === 'grid' && (

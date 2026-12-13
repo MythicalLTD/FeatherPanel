@@ -222,7 +222,7 @@ export function AllocationFirewallCard({ nodeId, form, setForm }: AllocationFire
                             <option value='auto'>{t('admin.node.allocation_firewall.backend_auto')}</option>
                             <option value='iptables'>{t('admin.node.allocation_firewall.backend_iptables')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.node.allocation_firewall.backend_help')}
                         </p>
                     </div>

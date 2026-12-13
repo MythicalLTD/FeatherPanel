@@ -478,7 +478,7 @@ export function DashboardServerGaugeCard({
     return (
         <div
             className={cn(
-                'fp-surface group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border transition-colors',
+                'fp-surface group relative flex min-w-0 flex-col overflow-hidden rounded-xl border transition-colors',
                 selected ? 'border-primary ring-primary/30 ring-2' : 'hover:border-primary/40',
                 !accessible && 'opacity-75',
             )}

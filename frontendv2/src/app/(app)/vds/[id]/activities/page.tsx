@@ -447,7 +447,7 @@ export default function VdsActivitiesPage() {
                                         {activity.ip && (
                                             <div className='text-muted-foreground flex items-center gap-2'>
                                                 <Globe className='h-4 w-4 opacity-50' />
-                                                <span className='font-mono text-xs font-bold italic opacity-60'>
+                                                <span className='font-mono text-xs font-bold opacity-60'>
                                                     {hideIps ? HIDDEN_IP_PLACEHOLDER : activity.ip}
                                                 </span>
                                             </div>

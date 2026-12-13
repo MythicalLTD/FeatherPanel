@@ -170,7 +170,7 @@ function RunItem({ run, defaultOpen }: { run: ScheduleRun; defaultOpen: boolean 
                     )}
                     {variables.length > 0 && (
                         <div className='space-y-1.5'>
-                            <p className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                            <p className='text-muted-foreground text-xs font-bold'>
                                 {t('serverSchedules.runs.variables')}
                             </p>
                             <div className='border-border/60 overflow-hidden rounded-lg border'>

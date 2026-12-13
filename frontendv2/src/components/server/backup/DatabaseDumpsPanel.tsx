@@ -255,9 +255,9 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
 
     return (
         <div className='space-y-6'>
-            <div className='relative overflow-hidden rounded-3xl border border-emerald-500/20 bg-emerald-500/10 p-5 backdrop-blur-xl'>
+            <div className='relative overflow-hidden rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-5 backdrop-blur-xl'>
                 <div className='flex items-start gap-4'>
-                    <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/20'>
+                    <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/20'>
                         <Info className='h-5 w-5 text-emerald-600 dark:text-emerald-400' />
                     </div>
                     <div className='min-w-0 space-y-1'>
@@ -392,7 +392,7 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                                     iconClassName='text-emerald-500'
                                     title={file.name}
                                     badges={
-                                        <span className='rounded-full bg-emerald-500 px-3 py-1 text-[10px] leading-none font-black tracking-widest text-white uppercase'>
+                                        <span className='rounded-full bg-emerald-500 px-3 py-1 text-xs leading-none font-semibold text-white'>
                                             SQL
                                         </span>
                                     }
@@ -428,7 +428,7 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent
                                                     align='end'
-                                                    className='bg-card/90 border-border/40 w-56 rounded-2xl p-2 backdrop-blur-xl'
+                                                    className='bg-card/90 border-border/40 w-56 rounded-xl p-2 backdrop-blur-xl'
                                                 >
                                                     {canDownload && (
                                                         <DropdownMenuItem

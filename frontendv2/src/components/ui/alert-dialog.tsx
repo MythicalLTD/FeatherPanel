@@ -83,7 +83,7 @@ export const AlertDialogContent = React.forwardRef<HTMLDivElement, { className?:
             <DialogPanel
                 ref={ref}
                 className={cn(
-                    'bg-card border-border/50 w-full transform overflow-hidden rounded-2xl border p-6 text-left align-middle shadow-2xl transition-all',
+                    'bg-card border-border/50 w-full transform overflow-hidden rounded-xl border p-6 text-left align-middle shadow-sm transition-all',
                     !className?.includes('max-w-') && 'max-w-md',
                     className,
                 )}

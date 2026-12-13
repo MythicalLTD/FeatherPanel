@@ -16,7 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
@@ -51,6 +51,8 @@ import { isWebSpaceScheduleLocked } from '@/lib/webspace-schedules';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { WebSpaceScheduleCalendar } from '@/components/webspace/WebSpaceScheduleCalendar';
 import { WebSpaceDeployHookButton } from '@/components/webspace/WebSpaceDeployHookButton';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { WebSpaceScheduleDialog } from './WebSpaceScheduleDialog';
 
 interface WebSpaceSchedule {
     id: number;
@@ -71,7 +73,6 @@ interface WebSpaceSchedule {
 
 export default function WebSpaceSchedulesPage() {
     const params = useParams();
-    const router = useRouter();
     const { t } = useTranslation();
     const dateOpts = useDateFormatOptions();
     const uuidShort = String(params.uuidShort || '');
@@ -80,6 +81,8 @@ export default function WebSpaceSchedulesPage() {
     const [schedules, setSchedules] = useState<WebSpaceSchedule[]>([]);
     const [busy, setBusy] = useState<number | 'abort' | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<WebSpaceSchedule | null>(null);
+    const createDialog = useQueryDialog('create');
+    const editDialog = useQueryDialog('edit');
 
     const load = useCallback(async () => {
         try {
@@ -173,7 +176,7 @@ export default function WebSpaceSchedulesPage() {
                                 <Square className='mr-2 h-4 w-4' />
                                 {t('webSpaces.schedules.abortRun')}
                             </Button>
-                            <Button onClick={() => router.push(`/webspace/${uuidShort}/schedules/new`)}>
+                            <Button onClick={() => createDialog.open()}>
                                 <Plus className='mr-2 h-4 w-4' />
                                 {t('serverSchedules.createSchedule')}
                             </Button>
@@ -189,7 +192,7 @@ export default function WebSpaceSchedulesPage() {
                         title={t('serverSchedules.noSchedules')}
                         description={t('serverSchedules.noSchedulesDescription')}
                         action={
-                            <Button onClick={() => router.push(`/webspace/${uuidShort}/schedules/new`)}>
+                            <Button onClick={() => createDialog.open()}>
                                 <Plus className='mr-2 h-4 w-4' />
                                 {t('serverSchedules.createSchedule')}
                             </Button>
@@ -291,11 +294,7 @@ export default function WebSpaceSchedulesPage() {
                                                     <Button
                                                         variant='glass'
                                                         size='sm'
-                                                        onClick={() =>
-                                                            router.push(
-                                                                `/webspace/${uuidShort}/schedules/${schedule.id}/edit`,
-                                                            )
-                                                        }
+                                                        onClick={() => editDialog.open(String(schedule.id))}
                                                     >
                                                         <Pencil className='mr-1.5 h-3.5 w-3.5' />
                                                         {t('common.edit')}
@@ -381,6 +380,19 @@ export default function WebSpaceSchedulesPage() {
                         </Button>
                     </div>
                 </Dialog>
+                <WebSpaceScheduleDialog
+                    uuidShort={uuidShort}
+                    open={createDialog.isOpen}
+                    onOpenChange={createDialog.onOpenChange}
+                    onSaved={() => void load()}
+                />
+                <WebSpaceScheduleDialog
+                    uuidShort={uuidShort}
+                    scheduleId={editDialog.value}
+                    open={editDialog.isOpen}
+                    onOpenChange={editDialog.onOpenChange}
+                    onSaved={() => void load()}
+                />
             </div>
         </WebSpacePageWidgets>
     );

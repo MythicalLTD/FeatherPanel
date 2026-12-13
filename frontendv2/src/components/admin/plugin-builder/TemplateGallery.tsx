@@ -128,7 +128,7 @@ function GallerySection({
                             type='button'
                             data-testid={`plugin-builder-template-${preset.id}`}
                             onClick={() => onSelect(preset.id)}
-                            className='fp-surface hover:border-foreground/20 flex flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors'
+                            className='fp-surface hover:border-foreground/20 flex flex-col items-start gap-3 rounded-xl border p-4 text-left transition-colors'
                         >
                             <div className='bg-muted flex h-10 w-10 items-center justify-center rounded-xl'>
                                 <Icon className='h-5 w-5' />

@@ -501,7 +501,7 @@ export function WidgetRenderer({
                                                 {errorStates[widget.id] && (
                                                     <div className='bg-background/60 animate-fade-in absolute inset-0 z-20 flex items-center justify-center p-6 backdrop-blur-md'>
                                                         <div className='max-w-[80%] text-center'>
-                                                            <div className='bg-destructive/10 text-destructive mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl'>
+                                                            <div className='bg-destructive/10 text-destructive mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl'>
                                                                 <AlertTriangle className='h-6 w-6' />
                                                             </div>
                                                             <p className='text-foreground/80 mb-6 text-sm font-medium'>

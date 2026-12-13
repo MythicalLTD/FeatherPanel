@@ -35,7 +35,7 @@ export function PageLoading({ message, className }: PageLoadingProps) {
             role='status'
         >
             <span className='sr-only'>{message || t('common.loading')}</span>
-            <div className='fp-surface flex items-center gap-3 rounded-2xl border p-4 sm:gap-4 sm:p-5'>
+            <div className='fp-surface flex items-center gap-3 rounded-xl border p-4 sm:gap-4 sm:p-5'>
                 <div className='bg-muted h-10 w-10 shrink-0 animate-pulse rounded-xl motion-reduce:animate-none sm:h-12 sm:w-12' />
                 <div className='min-w-0 flex-1 space-y-2'>
                     <div className='bg-muted h-5 w-40 max-w-full animate-pulse rounded-md motion-reduce:animate-none' />

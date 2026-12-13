@@ -148,7 +148,7 @@ export function LogicCanvas({
         >
             {!hideGraphChrome ? (
                 <>
-                    <div className='fp-surface space-y-3 rounded-2xl border p-3'>
+                    <div className='fp-surface space-y-3 rounded-xl border p-3'>
                         <div>
                             <p className='text-sm font-semibold'>
                                 {t('admin.dev.plugin_builder.logic.board_help_title')}
@@ -873,7 +873,7 @@ function LogicNodeView({ data, selected }: NodeProps<FlowNode>) {
                 {Array.from({ length: rows }).map((_, index) => (
                     <div key={index} className='flex h-3.5 items-center justify-between gap-2'>
                         <span className='truncate text-[9px]'>{leftPins[index]?.id ?? ''}</span>
-                        <span className='truncate text-right text-[9px]'>{rightPins[index]?.id ?? ''}</span>
+                        <span className='truncate text-right text-xs'>{rightPins[index]?.id ?? ''}</span>
                     </div>
                 ))}
             </div>

@@ -460,7 +460,7 @@ export default function AdminSubdomainsPage() {
             />
 
             {!userSubdomainsEnabled && (
-                <Alert className='border-destructive/35 bg-destructive/[0.07] dark:bg-destructive/10 rounded-2xl shadow-md'>
+                <Alert className='border-destructive/35 bg-destructive/[0.07] dark:bg-destructive/10 rounded-xl shadow-md'>
                     <AlertCircle className='text-destructive h-5 w-5 shrink-0' />
                     <AlertTitle className='text-foreground text-base font-bold tracking-tight'>
                         {t('admin.subdomains.featureDisabledAlertTitle')}
@@ -500,7 +500,7 @@ export default function AdminSubdomainsPage() {
             )}
 
             {userSubdomainsEnabled && (
-                <Alert className='rounded-2xl border-amber-500/45 bg-amber-500/8 shadow-md dark:bg-amber-950/25'>
+                <Alert className='rounded-xl border-amber-500/45 bg-amber-500/8 shadow-md dark:bg-amber-950/25'>
                     <Settings className='h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400' />
                     <AlertTitle className='text-base font-bold tracking-tight text-amber-950 dark:text-amber-50'>
                         {t('admin.subdomains.featureEnabledAlertTitle')}
@@ -557,7 +557,7 @@ export default function AdminSubdomainsPage() {
                 </Alert>
             )}
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-2xl border p-4 sm:flex-row'>
+            <div className='fp-surface flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -644,7 +644,7 @@ export default function AdminSubdomainsPage() {
                                     </div>
                                 }
                                 description={
-                                    <p className='text-muted-foreground mt-2 line-clamp-1 text-sm italic opacity-70'>
+                                    <p className='text-muted-foreground mt-2 line-clamp-1 text-sm opacity-70'>
                                         {domain.description || t('admin.subdomains.descriptionPlaceholder')}
                                     </p>
                                 }
@@ -760,7 +760,7 @@ export default function AdminSubdomainsPage() {
                         </div>
                     </PageCard>
 
-                    <Card className='border-muted bg-muted/20 rounded-2xl border-dashed'>
+                    <Card className='border-muted bg-muted/20 rounded-xl border-dashed'>
                         <div className='space-y-4 p-6'>
                             <div className='flex items-center gap-2'>
                                 <RefreshCw className='text-muted-foreground h-5 w-5' />
@@ -875,7 +875,7 @@ export default function AdminSubdomainsPage() {
 
                             <div className='bg-border/50 h-px' />
 
-                            <div className='fp-surface space-y-4 rounded-3xl border border-[var(--fp-surface-border)] p-6'>
+                            <div className='fp-surface space-y-4 rounded-xl border border-[var(--fp-surface-border)] p-6'>
                                 <div className='flex items-center justify-between'>
                                     <Label className='text-foreground/80 flex items-center gap-2 font-semibold'>
                                         <Cloud className='text-primary h-4 w-4' />
@@ -925,11 +925,11 @@ export default function AdminSubdomainsPage() {
                                     {domainForm.spells.map((mapping, idx) => (
                                         <div
                                             key={idx}
-                                            className='group/mapping rounded-3xl border border-[var(--fp-surface-border)] bg-white/2 p-6 transition-all hover:border-[var(--fp-surface-border)] hover:bg-white/4'
+                                            className='group/mapping rounded-xl border border-[var(--fp-surface-border)] bg-white/2 p-6 transition-all hover:border-[var(--fp-surface-border)] hover:bg-white/4'
                                         >
                                             <div className='mb-6 flex items-start justify-between gap-4'>
                                                 <div className='flex-1'>
-                                                    <Label className='text-muted-foreground mb-2 block text-[10px] font-bold tracking-widest uppercase'>
+                                                    <Label className='text-muted-foreground mb-2 block text-xs font-bold'>
                                                         {t('admin.subdomains.spell')}
                                                     </Label>
                                                     <Select
@@ -956,7 +956,7 @@ export default function AdminSubdomainsPage() {
 
                                             <div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
                                                 <div className='space-y-2'>
-                                                    <Label className='text-muted-foreground/60 ml-1 text-[10px] font-bold tracking-wider uppercase'>
+                                                    <Label className='text-muted-foreground/60 ml-1 text-xs font-bold'>
                                                         {t('admin.subdomains.protocolService')}
                                                     </Label>
                                                     <Input
@@ -968,7 +968,7 @@ export default function AdminSubdomainsPage() {
                                                     />
                                                 </div>
                                                 <div className='space-y-2'>
-                                                    <Label className='text-muted-foreground/60 ml-1 text-[10px] font-bold tracking-wider uppercase'>
+                                                    <Label className='text-muted-foreground/60 ml-1 text-xs font-bold'>
                                                         {t('admin.subdomains.protocolType')}
                                                     </Label>
                                                     <Select
@@ -984,7 +984,7 @@ export default function AdminSubdomainsPage() {
                                                     </Select>
                                                 </div>
                                                 <div className='space-y-2'>
-                                                    <Label className='text-muted-foreground/60 ml-1 text-[10px] font-bold tracking-wider uppercase'>
+                                                    <Label className='text-muted-foreground/60 ml-1 text-xs font-bold'>
                                                         {t('admin.subdomains.priority')}
                                                     </Label>
                                                     <Input
@@ -997,7 +997,7 @@ export default function AdminSubdomainsPage() {
                                                     />
                                                 </div>
                                                 <div className='space-y-2'>
-                                                    <Label className='text-muted-foreground/60 ml-1 text-[10px] font-bold tracking-wider uppercase'>
+                                                    <Label className='text-muted-foreground/60 ml-1 text-xs font-bold'>
                                                         {t('admin.subdomains.ttl')}
                                                     </Label>
                                                     <Input
@@ -1013,7 +1013,7 @@ export default function AdminSubdomainsPage() {
                                         </div>
                                     ))}
                                     {domainForm.spells.length === 0 && (
-                                        <div className='rounded-3xl border border-dashed border-[var(--fp-surface-border)] bg-white/1 py-12 text-center'>
+                                        <div className='rounded-xl border border-dashed border-[var(--fp-surface-border)] bg-white/1 py-12 text-center'>
                                             <Zap className='text-muted-foreground/20 mx-auto mb-3 h-8 w-8' />
                                             <p className='text-muted-foreground/40 text-sm'>
                                                 {t('admin.subdomains.spellRequired')}
@@ -1048,7 +1048,7 @@ export default function AdminSubdomainsPage() {
                                 {domainEntries.map((entry) => (
                                     <div
                                         key={entry.uuid}
-                                        className='bg-muted/30 border-border/50 hover:bg-muted/50 flex items-center justify-between rounded-2xl border p-4 transition-colors'
+                                        className='bg-muted/30 border-border/50 hover:bg-muted/50 flex items-center justify-between rounded-xl border p-4 transition-colors'
                                     >
                                         <div className='min-w-0 space-y-1'>
                                             <div className='text-primary flex items-center gap-2 truncate font-mono text-sm font-bold'>
@@ -1072,7 +1072,7 @@ export default function AdminSubdomainsPage() {
                                 ))}
                             </div>
                         ) : (
-                            <div className='bg-muted/20 rounded-3xl border border-dashed py-12 text-center'>
+                            <div className='bg-muted/20 rounded-xl border border-dashed py-12 text-center'>
                                 <Globe className='text-muted-foreground mx-auto mb-3 h-8 w-8 opacity-20' />
                                 <p className='text-muted-foreground text-sm'>{t('admin.subdomains.noSubdomains')}</p>
                             </div>

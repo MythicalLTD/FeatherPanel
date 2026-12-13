@@ -85,7 +85,7 @@ export function Sheet({ open, onOpenChange, children, className, enableSaveShort
                                 >
                                     <div
                                         ref={contentRef}
-                                        className='bg-background/95 border-border/50 flex h-full flex-col overflow-y-scroll border-l py-6 shadow-2xl backdrop-blur-xl'
+                                        className='bg-background/95 border-border/50 flex h-full flex-col overflow-y-scroll border-l py-6 shadow-sm backdrop-blur-xl'
                                     >
                                         <div className='px-4 sm:px-6'>
                                             <div className='flex items-start justify-between'>

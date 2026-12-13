@@ -30,7 +30,7 @@ export function ServerSubdomainRequirementBanner() {
         return null;
     }
 
-    const createHref = `/server/${server.uuidShort}/subdomains/new`;
+    const createHref = `/server/${server.uuidShort}/subdomains?create=1`;
 
     return (
         <Card className='mb-4 border-2 border-amber-500/20 bg-amber-500/10'>

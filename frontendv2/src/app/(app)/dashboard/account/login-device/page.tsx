@@ -313,7 +313,7 @@ function LoginDeviceContent() {
             </button>
 
             <div className='space-y-2 text-center'>
-                <div className='bg-primary/12 text-primary mx-auto flex h-12 w-12 items-center justify-center rounded-2xl'>
+                <div className='bg-primary/12 text-primary mx-auto flex h-12 w-12 items-center justify-center rounded-xl'>
                     <Smartphone className='h-6 w-6' />
                 </div>
                 <h1 className='text-foreground text-2xl font-semibold tracking-tight'>
@@ -324,7 +324,7 @@ function LoginDeviceContent() {
 
             <form
                 data-fp-save-shortcut
-                className='border-border bg-card space-y-4 rounded-2xl border p-5 shadow-xl'
+                className='border-border bg-card space-y-4 rounded-xl border p-5 shadow-sm'
                 onSubmit={(e) => {
                     e.preventDefault();
                     void claimCode(userCode);

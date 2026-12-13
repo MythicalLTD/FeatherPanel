@@ -113,7 +113,9 @@ export function SidebarBottomDock({
     );
 
     const renderDockEntry = (item: NavigationItem) => {
-        const active = isActive(item.pluginRedirect || item.url);
+        const active = item.hubItems?.length
+            ? item.hubItems.some((page) => isActive(page.url))
+            : isActive(item.pluginRedirect || item.url);
         const hasChildren = Boolean(item.children?.length);
         const isSubmenuOpen = openSubmenuId === item.id;
 

@@ -172,7 +172,7 @@ export function OnboardingTour() {
 
             <div
                 className={cn(
-                    'fp-menu-surface absolute rounded-2xl border p-5 shadow-2xl',
+                    'fp-menu-surface absolute rounded-xl border p-5 shadow-sm',
                     !rect && 'top-1/2 left-1/2 w-[min(24rem,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2',
                 )}
                 style={cardStyle}

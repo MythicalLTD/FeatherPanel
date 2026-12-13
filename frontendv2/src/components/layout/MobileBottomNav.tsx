@@ -34,7 +34,7 @@ export function MobileBottomNav({ pathname, onMenuClick }: { pathname: string; o
             aria-label={t('navbar.bottom_nav.label')}
             className='fp-bottom-nav fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden'
         >
-            <div className='fp-chrome-surface border-border/60 mx-auto flex max-w-md items-stretch justify-around rounded-2xl border p-1 shadow-[0_-8px_30px_-16px_hsl(var(--foreground)/0.35)] backdrop-blur-xl'>
+            <div className='fp-chrome-surface border-border/60 mx-auto flex max-w-md items-stretch justify-around rounded-xl border p-1 shadow-[0_-8px_30px_-16px_hsl(var(--foreground)/0.35)] backdrop-blur-xl'>
                 {items.map((item) => {
                     const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
                     return (

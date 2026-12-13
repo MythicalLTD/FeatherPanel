@@ -79,7 +79,7 @@ export default function MarketplacePage() {
                         key={section.href}
                         type='button'
                         onClick={() => router.push(section.href)}
-                        className='fp-surface group hover:border-primary/30 flex flex-col gap-4 rounded-2xl border p-5 text-left transition-colors'
+                        className='fp-surface group hover:border-primary/30 flex flex-col gap-4 rounded-xl border p-5 text-left transition-colors'
                     >
                         <div className='flex items-center justify-between'>
                             <div className='fp-icon-tile flex h-11 w-11 items-center justify-center rounded-xl'>

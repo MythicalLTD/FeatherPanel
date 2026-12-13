@@ -334,13 +334,11 @@ export default function ServerTransferSpellPage() {
     if (!canChangeSpell) {
         return (
             <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
-                <div className='relative flex h-32 w-32 items-center justify-center rounded-3xl border-2 border-red-500/20 bg-red-500/10'>
+                <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
                     <Lock className='h-16 w-16 text-red-500' />
                 </div>
                 <div className='max-w-md space-y-3 px-4'>
-                    <h2 className='text-3xl font-black tracking-tight uppercase'>
-                        {t('serverStartup.featureDisabled')}
-                    </h2>
+                    <h2 className='text-3xl font-semibold tracking-tight'>{t('serverStartup.featureDisabled')}</h2>
                     <p className='text-muted-foreground text-lg leading-relaxed font-medium'>
                         {t('serverStartup.noStartupPermission')}
                     </p>
@@ -348,7 +346,7 @@ export default function ServerTransferSpellPage() {
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-2xl px-10'
+                    className='mt-8 h-14 rounded-xl px-10'
                     onClick={() => router.push(`/server/${uuidShort}`)}
                 >
                     {t('common.goBack')}
@@ -424,7 +422,7 @@ export default function ServerTransferSpellPage() {
                         <div className='flex items-center justify-between'>
                             <span
                                 className={cn(
-                                    'text-[10px] font-black tracking-widest uppercase',
+                                    'text-xs font-semibold',
                                     currentStep === s.step
                                         ? 'text-primary'
                                         : currentStep > s.step
@@ -472,18 +470,16 @@ export default function ServerTransferSpellPage() {
                                     )}
                                 >
                                     <div className='relative z-10 space-y-4'>
-                                        <div className='bg-primary/10 border-primary/20 flex h-14 w-14 items-center justify-center rounded-2xl border'>
+                                        <div className='bg-primary/10 border-primary/20 flex h-14 w-14 items-center justify-center rounded-xl border'>
                                             <Boxes className='text-primary h-7 w-7' />
                                         </div>
                                         <div>
-                                            <h3 className='text-2xl font-black tracking-tight uppercase'>
-                                                {realm.name}
-                                            </h3>
+                                            <h3 className='text-2xl font-semibold tracking-tight'>{realm.name}</h3>
                                             <p className='text-muted-foreground mt-1 line-clamp-2 text-sm leading-relaxed font-medium'>
                                                 {realm.description || t('serverStartup.discoverRealmsHelp')}
                                             </p>
                                         </div>
-                                        <div className='text-primary flex translate-x-2.5 items-center pt-2 text-[10px] font-black tracking-widest uppercase opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100'>
+                                        <div className='text-primary flex translate-x-2.5 items-center pt-2 text-xs font-semibold opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100'>
                                             {t('serverStartup.viewSpells')} <ChevronRight className='ml-1 h-3 w-3' />
                                         </div>
                                     </div>
@@ -510,7 +506,7 @@ export default function ServerTransferSpellPage() {
                                             selectedSpellId === String(spell.id) && 'ring-primary/60 ring-2',
                                         )}
                                     >
-                                        <div className='group-hover:border-primary/20 border-border/60 bg-muted/40 flex h-16 w-16 items-center justify-center rounded-2xl border transition-all'>
+                                        <div className='group-hover:border-primary/20 border-border/60 bg-muted/40 flex h-16 w-16 items-center justify-center rounded-xl border transition-all'>
                                             <Zap
                                                 className={cn(
                                                     'h-8 w-8 transition-colors',
@@ -521,15 +517,13 @@ export default function ServerTransferSpellPage() {
                                             />
                                         </div>
                                         <div className='min-w-0 flex-1'>
-                                            <h3 className='truncate text-xl font-bold tracking-tight uppercase'>
-                                                {spell.name}
-                                            </h3>
+                                            <h3 className='truncate text-xl font-bold tracking-tight'>{spell.name}</h3>
                                             <div className='mt-0.5 flex items-center gap-2'>
-                                                <span className='text-muted-foreground text-[9px] font-black tracking-widest uppercase opacity-50'>
+                                                <span className='text-muted-foreground text-xs font-semibold opacity-50'>
                                                     {t('serverStartup.apiId', { id: String(spell.id) })}
                                                 </span>
                                                 <div className='bg-muted/60 h-1 w-1 rounded-full' />
-                                                <span className='text-primary/60 text-[9px] font-black tracking-widest uppercase'>
+                                                <span className='text-primary/60 text-xs font-semibold'>
                                                     {t('serverStartup.compatible')}
                                                 </span>
                                             </div>
@@ -546,26 +540,26 @@ export default function ServerTransferSpellPage() {
 
                 {currentStep === 3 && targetSpell && (
                     <div className='space-y-8'>
-                        <div className='rounded-3xl border border-orange-500/10 bg-orange-500/5 p-8'>
+                        <div className='rounded-xl border border-orange-500/10 bg-orange-500/5 p-8'>
                             <div className='flex items-start gap-6'>
-                                <div className='flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-orange-500/20 bg-orange-500/10'>
+                                <div className='flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-orange-500/20 bg-orange-500/10'>
                                     <AlertTriangle className='h-7 w-7 text-orange-500' />
                                 </div>
                                 <div className='space-y-4'>
                                     <div className='space-y-1'>
-                                        <h3 className='text-2xl font-black tracking-tight text-orange-500 uppercase'>
+                                        <h3 className='text-2xl font-semibold tracking-tight text-orange-500'>
                                             {t('serverStartup.configureNewVariables')}
                                         </h3>
                                         <p className='font-medium text-orange-500/70'>
                                             {t('serverStartup.transitionTo')}{' '}
-                                            <span className='text-foreground font-black uppercase underline decoration-2 underline-offset-4'>
+                                            <span className='text-foreground font-semibold uppercase underline decoration-2 underline-offset-4'>
                                                 {targetSpell.name}
                                             </span>{' '}
                                             {t('serverStartup.requiresSettings')}
                                         </p>
                                     </div>
 
-                                    <div className='border-border/60 bg-muted/60 flex items-center gap-4 rounded-2xl border p-4 dark:border-white/5 dark:bg-black/20'>
+                                    <div className='border-border/60 bg-muted/60 flex items-center gap-4 rounded-xl border p-4 dark:border-white/5 dark:bg-black/20'>
                                         <div
                                             className='group/wipe relative flex cursor-pointer items-center select-none'
                                             onClick={() => setWipeFiles(!wipeFiles)}
@@ -586,7 +580,7 @@ export default function ServerTransferSpellPage() {
                                                 />
                                             </div>
                                             <div className='ml-3'>
-                                                <h4 className='text-xs font-black tracking-widest text-orange-500 uppercase'>
+                                                <h4 className='text-xs font-semibold tracking-widest text-orange-500 uppercase'>
                                                     {t('serverStartup.wipeFilesOnSpellChange')}
                                                 </h4>
                                                 <p className='text-[10px] font-medium tracking-tighter text-orange-500/50 uppercase'>
@@ -602,7 +596,7 @@ export default function ServerTransferSpellPage() {
                         {targetVariables.length === 0 ? (
                             <div className='fp-surface text-muted-foreground flex flex-col items-center justify-center space-y-4 rounded-xl border border-dashed py-16 text-center'>
                                 <Zap className='h-16 w-16 opacity-10' />
-                                <p className='text-xs font-black tracking-widest uppercase opacity-50'>
+                                <p className='text-xs font-semibold tracking-widest uppercase opacity-50'>
                                     {t('serverStartup.unconfiguredVariables')}
                                 </p>
                             </div>
@@ -620,7 +614,7 @@ export default function ServerTransferSpellPage() {
                                                             : 'bg-primary/40 group-hover/var:bg-primary',
                                                     )}
                                                 />
-                                                <label className='text-muted-foreground group-hover/var:text-foreground text-xs font-black tracking-[0.15em] uppercase transition-all'>
+                                                <label className='text-muted-foreground group-hover/var:text-foreground text-xs font-semibold tracking-[0.15em] uppercase transition-all'>
                                                     {v.name}{' '}
                                                     {v.rules && v.rules.includes('required') && (
                                                         <span className='text-primary'>*</span>
@@ -630,7 +624,7 @@ export default function ServerTransferSpellPage() {
                                             {v.rules && v.rules.includes('required') && (
                                                 <Badge
                                                     variant='outline'
-                                                    className='border-primary/20 bg-primary/5 text-primary text-[8px] font-black tracking-widest uppercase'
+                                                    className='border-primary/20 bg-primary/5 text-primary text-xs font-semibold'
                                                 >
                                                     {t('serverStartup.required')}
                                                 </Badge>
@@ -653,12 +647,12 @@ export default function ServerTransferSpellPage() {
                                         </div>
 
                                         {variableErrors[v.variable_id] ? (
-                                            <p className='animate-in slide-in-from-left-2 ml-2 text-[9px] font-black tracking-widest text-red-500 uppercase'>
+                                            <p className='animate-in slide-in-from-left-2 ml-2 text-xs font-semibold text-red-500'>
                                                 {variableErrors[v.variable_id]}
                                             </p>
                                         ) : (
                                             v.description && (
-                                                <p className='text-muted-foreground/40 ml-2 line-clamp-1 text-[9px] font-bold transition-all group-hover/var:line-clamp-none'>
+                                                <p className='text-muted-foreground/40 ml-2 line-clamp-1 text-xs font-bold transition-all group-hover/var:line-clamp-none'>
                                                     {v.description}
                                                 </p>
                                             )
@@ -669,7 +663,7 @@ export default function ServerTransferSpellPage() {
                         )}
 
                         <div className='border-border/50 flex flex-col items-center border-t pt-8'>
-                            <p className='text-muted-foreground/40 mb-6 text-[10px] font-black tracking-[0.2em] uppercase'>
+                            <p className='text-muted-foreground/40 mb-6 text-xs font-semibold'>
                                 {t('serverStartup.doubleCheckConfiguration')}
                             </p>
                             <Button

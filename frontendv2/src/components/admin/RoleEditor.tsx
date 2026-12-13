@@ -413,7 +413,7 @@ export function RoleEditor({
             />
 
             <div
-                className='border-border/60 relative overflow-hidden rounded-2xl border p-5 sm:p-6'
+                className='border-border/60 relative overflow-hidden rounded-xl border p-5 sm:p-6'
                 style={{
                     borderColor: `${form.color}44`,
                     background: `linear-gradient(135deg, ${form.color}18 0%, transparent 60%)`,
@@ -442,19 +442,19 @@ export function RoleEditor({
                     {canEditPermissions && (
                         <div className='grid w-full grid-cols-3 gap-3 sm:ml-auto sm:w-auto sm:min-w-[280px]'>
                             <div className='fp-surface rounded-xl border px-3 py-2 text-center sm:text-left'>
-                                <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground text-xs font-bold'>
                                     {t('admin.roles.stats.assigned')}
                                 </p>
                                 <p className='text-lg font-bold'>{assignedCount}</p>
                             </div>
                             <div className='fp-surface rounded-xl border px-3 py-2 text-center sm:text-left'>
-                                <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground text-xs font-bold'>
                                     {t('admin.roles.stats.total')}
                                 </p>
                                 <p className='text-lg font-bold'>{totalCount}</p>
                             </div>
                             <div className='fp-surface rounded-xl border px-3 py-2 text-center sm:text-left'>
-                                <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground text-xs font-bold'>
                                     {t('admin.roles.stats.coverage')}
                                 </p>
                                 <p className='text-lg font-bold'>{coveragePercent}%</p>

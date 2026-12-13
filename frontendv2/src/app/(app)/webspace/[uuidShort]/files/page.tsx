@@ -1434,7 +1434,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
 
             {isDragging && canCreate && (
                 <div className='pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/40'>
-                    <div className='bg-muted/60 rounded-2xl border border-dashed border-white/30 px-10 py-8 text-center shadow-2xl'>
+                    <div className='bg-muted/60 rounded-xl border border-dashed border-white/30 px-10 py-8 text-center shadow-sm'>
                         <Download className='text-primary mx-auto mb-3 h-10 w-10' />
                         <p className='text-lg font-semibold text-white'>{t('files.messages.drop_to_upload')}</p>
                     </div>

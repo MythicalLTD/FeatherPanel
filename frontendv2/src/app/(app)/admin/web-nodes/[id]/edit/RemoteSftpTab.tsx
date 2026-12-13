@@ -47,7 +47,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                     <div className='space-y-2 md:col-span-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.remote_app_name')}</Label>
                         <Input value={panelAppName} readOnly disabled />
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.remote_app_name_help')}
                         </p>
                     </div>
@@ -70,7 +70,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                         {errors.remoteTimeout && (
                             <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.remoteTimeout}</p>
                         )}
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.remote_timeout_help')}
                         </p>
                     </div>
@@ -85,7 +85,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             }
                             error={!!errors.remoteRetryLimit}
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.remote_retry_limit_help')}
                         </p>
                     </div>
@@ -116,9 +116,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             <option value='true'>{t('admin.webNodes.form.sftp_enabled_yes')}</option>
                             <option value='false'>{t('admin.webNodes.form.sftp_enabled_no')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.sftp_enabled_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.sftp_enabled_help')}</p>
                     </div>
                     <div className='space-y-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.sftp_key_algorithm')}</Label>
@@ -134,7 +132,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             <option value='rsa-sha2-256'>rsa-sha2-256</option>
                             <option value='ecdsa-sha2-nistp256'>ecdsa-sha2-nistp256</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.sftp_key_algorithm_help')}
                         </p>
                     </div>
@@ -152,7 +150,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             <option value='false'>{t('admin.webNodes.form.sftp_disable_password_auth_no')}</option>
                             <option value='true'>{t('admin.webNodes.form.sftp_disable_password_auth_yes')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.sftp_disable_password_auth_help')}
                         </p>
                     </div>
@@ -181,9 +179,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             <option value='false'>{t('admin.webNodes.form.ftp_enabled_no')}</option>
                             <option value='true'>{t('admin.webNodes.form.ftp_enabled_yes')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.ftp_enabled_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.ftp_enabled_help')}</p>
                     </div>
                     <div className='space-y-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.ftp_port')}</Label>

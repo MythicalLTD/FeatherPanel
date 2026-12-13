@@ -110,7 +110,7 @@ export function RecentActivityWidget() {
 
             {state === 'forbidden' && (
                 <div className='flex flex-col items-center justify-center gap-3 py-3 text-center'>
-                    <div className='bg-muted/30 text-muted-foreground flex h-12 w-12 items-center justify-center rounded-2xl'>
+                    <div className='bg-muted/30 text-muted-foreground flex h-12 w-12 items-center justify-center rounded-xl'>
                         <Lock className='h-5 w-5' />
                     </div>
                     <p className='text-sm font-bold'>{t('admin.activity.no_permission_title')}</p>
@@ -122,7 +122,7 @@ export function RecentActivityWidget() {
 
             {(state === 'empty' || state === 'error') && (
                 <div className='flex flex-col items-center justify-center gap-3 py-3 text-center'>
-                    <div className='bg-muted/30 text-muted-foreground flex h-12 w-12 items-center justify-center rounded-2xl'>
+                    <div className='bg-muted/30 text-muted-foreground flex h-12 w-12 items-center justify-center rounded-xl'>
                         <User className='h-5 w-5' />
                     </div>
                     <p className='text-sm font-bold'>

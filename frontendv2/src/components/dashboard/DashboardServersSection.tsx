@@ -575,7 +575,7 @@ export function DashboardServersSection({
             {scope === 'others' && others === null ? (
                 <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3' aria-busy='true'>
                     {[0, 1, 2].map((i) => (
-                        <div key={i} className='fp-surface h-64 animate-pulse rounded-2xl border' />
+                        <div key={i} className='fp-surface h-64 animate-pulse rounded-xl border' />
                     ))}
                 </div>
             ) : shown.length === 0 ? (

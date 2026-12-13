@@ -614,7 +614,7 @@ export default function SpellConfigurationsPage() {
                             </div>
                         </div>
 
-                        <div className='border-border/60 space-y-4 rounded-2xl border p-4'>
+                        <div className='border-border/60 space-y-4 rounded-xl border p-4'>
                             <div>
                                 <h3 className='text-sm font-semibold'>
                                     {t('admin.spellConfigurations.form.scopeTitle')}
@@ -659,7 +659,7 @@ export default function SpellConfigurationsPage() {
                             </div>
                         </div>
 
-                        <div className='border-border/60 space-y-4 rounded-2xl border p-4'>
+                        <div className='border-border/60 space-y-4 rounded-xl border p-4'>
                             <div>
                                 <h3 className='text-sm font-semibold'>
                                     {t('admin.spellConfigurations.form.overridesTitle')}

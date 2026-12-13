@@ -604,7 +604,7 @@ export default function SpellsPage() {
             ) : isReorderMode ? (
                 <div className='space-y-6'>
                     {hasOrderChanges && (
-                        <div className='flex items-center gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm text-amber-600'>
+                        <div className='flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm text-amber-600'>
                             <AlertCircle className='h-4 w-4' />
                             {t('admin.spells.order.unsaved_changes')}
                         </div>

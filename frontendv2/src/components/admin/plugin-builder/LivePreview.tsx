@@ -171,7 +171,7 @@ export function LivePreview({ html, loading, spec, surface, onSurfaceChange, onN
             </div>
             <div
                 {...themeProps}
-                className={cn('fp-surface flex justify-center rounded-2xl border p-4', themeProps.className)}
+                className={cn('fp-surface flex justify-center rounded-xl border p-4', themeProps.className)}
                 data-testid='plugin-builder-preview-theme'
             >
                 {loading && engine === 'html' ? (

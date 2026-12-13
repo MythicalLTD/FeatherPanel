@@ -276,7 +276,7 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
     return (
         <div className='space-y-4'>
             <div className='grid gap-4 lg:grid-cols-2'>
-                <section className='fp-surface-inset rounded-2xl border p-4'>
+                <section className='fp-surface-inset rounded-xl border p-4'>
                     <h3 className='mb-1 flex items-center gap-2 font-semibold'>
                         <ShieldAlert className='text-primary h-4 w-4' />
                         {t('adminNodeAlerts.settings.rulesTitle')}
@@ -348,7 +348,7 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
                         disabled={off}
                     />
                 </section>
-                <section className='fp-surface-inset rounded-2xl border p-4'>
+                <section className='fp-surface-inset rounded-xl border p-4'>
                     <h3 className='mb-1 flex items-center gap-2 font-semibold'>
                         <BellRing className='text-primary h-4 w-4' />
                         {t('adminNodeAlerts.settings.channelsTitle')}
@@ -668,7 +668,7 @@ export function NodeAlertsPanel({
     };
 
     return (
-        <section className='fp-surface rounded-2xl border p-4 sm:p-5'>
+        <section className='fp-surface rounded-xl border p-4 sm:p-5'>
             <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='flex items-start gap-3'>
                     <div className='bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>

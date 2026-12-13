@@ -319,9 +319,7 @@ export function SidebarServerPower({
             data-fp-sidebar-power=''
         >
             <div className='flex items-center justify-between gap-2'>
-                <span className='text-muted-foreground text-[10px] font-semibold tracking-wider uppercase'>
-                    {t('sidebar.server_power.title')}
-                </span>
+                <span className='text-muted-foreground text-xs font-semibold'>{t('sidebar.server_power.title')}</span>
                 <span className='inline-flex min-w-0 items-center gap-1.5 text-xs font-medium' aria-live='polite'>
                     <span className={cn('h-2 w-2 shrink-0 rounded-full', statusDotClass(model.status))} aria-hidden />
                     <span className='truncate'>{model.statusLabel}</span>

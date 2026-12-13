@@ -485,7 +485,7 @@ export default function TicketViewPage() {
             <WidgetRenderer widgets={getWidgets('admin-tickets-view', 'after-header')} />
 
             <div className='grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-12 xl:gap-6'>
-                <div className='bg-card border-border/50 flex h-full flex-col overflow-hidden rounded-2xl border shadow-sm xl:col-span-9 2xl:col-span-10'>
+                <div className='bg-card border-border/50 flex h-full flex-col overflow-hidden rounded-xl border shadow-sm xl:col-span-9 2xl:col-span-10'>
                     <div
                         className='custom-scrollbar flex-1 space-y-7 overflow-y-auto p-4 sm:p-6 lg:p-8'
                         ref={scrollRef}
@@ -503,7 +503,7 @@ export default function TicketViewPage() {
                                         {formatDateTimeInTz(ticket.created_at, dateOpts)}
                                     </span>
                                 </div>
-                                <div className='bg-muted/30 border-border/30 rounded-2xl rounded-tl-sm border p-4 text-sm leading-relaxed whitespace-pre-wrap'>
+                                <div className='bg-muted/30 border-border/30 rounded-xl rounded-tl-sm border p-4 text-sm leading-relaxed whitespace-pre-wrap'>
                                     <ReactMarkdown>{ticket.description || ''}</ReactMarkdown>
                                 </div>
                             </div>
@@ -512,7 +512,7 @@ export default function TicketViewPage() {
                         {ticket.messages.length > 0 && (
                             <div className='relative flex items-center py-2'>
                                 <div className='border-border/50 grow border-t'></div>
-                                <span className='text-muted-foreground mx-4 shrink-0 text-[10px] font-black tracking-widest uppercase opacity-60'>
+                                <span className='text-muted-foreground mx-4 shrink-0 text-xs font-semibold opacity-60'>
                                     {t('admin.tickets.view.conversation')}
                                 </span>
                                 <div className='border-border/50 grow border-t'></div>
@@ -553,7 +553,7 @@ export default function TicketViewPage() {
                                             {msg.user?.role && (
                                                 <RoleBadge
                                                     role={msg.user.role}
-                                                    className='h-4 px-1 text-[9px] leading-none font-bold uppercase'
+                                                    className='h-4 px-1 text-xs leading-none font-bold uppercase'
                                                 />
                                             )}
                                             <span className='text-muted-foreground ml-1 text-[10px]'>
@@ -567,12 +567,12 @@ export default function TicketViewPage() {
                                                 isInternal
                                                     ? 'rounded-xl border border-dashed border-yellow-500/20 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400'
                                                     : isStaff
-                                                      ? 'bg-primary/10 border-primary/20 text-foreground rounded-2xl rounded-tr-sm border'
-                                                      : 'bg-muted/30 text-foreground border-border/50 rounded-2xl rounded-tl-sm border',
+                                                      ? 'bg-primary/10 border-primary/20 text-foreground rounded-xl rounded-tr-sm border'
+                                                      : 'bg-muted/30 text-foreground border-border/50 rounded-xl rounded-tl-sm border',
                                             )}
                                         >
                                             {isInternal && (
-                                                <div className='mb-2 flex items-center gap-1.5 border-b border-yellow-500/20 pb-2 text-[10px] font-black tracking-wider uppercase opacity-80'>
+                                                <div className='mb-2 flex items-center gap-1.5 border-b border-yellow-500/20 pb-2 text-xs font-semibold opacity-80'>
                                                     <Lock className='h-3 w-3' />
                                                     {t('admin.tickets.view.internal_note')}
                                                 </div>
@@ -632,7 +632,7 @@ export default function TicketViewPage() {
                                                             <span className='max-w-[100px] truncate font-medium'>
                                                                 {att.file_name}
                                                             </span>
-                                                            <span className='text-muted-foreground text-[9px] opacity-70'>
+                                                            <span className='text-muted-foreground text-xs opacity-70'>
                                                                 {formatBytes(att.file_size)}
                                                             </span>
                                                         </a>
@@ -676,7 +676,7 @@ export default function TicketViewPage() {
                                     variant='ghost'
                                     size='icon'
                                     className={cn(
-                                        'text-muted-foreground hover:bg-muted h-[50px] w-[50px] shrink-0 rounded-2xl font-normal',
+                                        'text-muted-foreground hover:bg-muted h-[50px] w-[50px] shrink-0 rounded-xl font-normal',
                                         isDragging && 'bg-primary/10 text-primary',
                                     )}
                                     onClick={() => fileInputRef.current?.click()}
@@ -698,7 +698,7 @@ export default function TicketViewPage() {
                                     <Paperclip className='h-5 w-5' />
                                 </Button>
 
-                                <div className='bg-accent/20 border-border/10 focus-within:ring-primary/20 focus-within:border-primary/50 flex-1 overflow-hidden rounded-2xl border shadow-sm transition-all focus-within:ring-2'>
+                                <div className='bg-accent/20 border-border/10 focus-within:ring-primary/20 focus-within:border-primary/50 flex-1 overflow-hidden rounded-xl border shadow-sm transition-all focus-within:ring-2'>
                                     <Textarea
                                         value={reply}
                                         onChange={(e) => setReply(e.target.value)}

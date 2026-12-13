@@ -211,7 +211,7 @@ export default function FeatherAiAgentPage() {
                             saveSettings();
                         }}
                     >
-                        <div className='border-primary/20 bg-primary/5 rounded-2xl border p-6'>
+                        <div className='border-primary/20 bg-primary/5 rounded-xl border p-6'>
                             <div className='flex items-center justify-between gap-4'>
                                 <div className='space-y-1'>
                                     <Label className='text-foreground text-lg font-bold'>
@@ -346,7 +346,7 @@ export default function FeatherAiAgentPage() {
                         </div>
 
                         {providerValue !== 'basic' && providerValue !== '' && (
-                            <div className='border-primary/20 bg-muted/20 animate-in slide-in-from-left-4 space-y-8 rounded-3xl border p-8 duration-500'>
+                            <div className='border-primary/20 bg-muted/20 animate-in slide-in-from-left-4 space-y-8 rounded-xl border p-8 duration-500'>
                                 <div className='flex items-center gap-3'>
                                     <Badge variant='outline' className='px-4 py-1 text-xs font-bold uppercase'>
                                         {providerValue.split('_').join(' ')}

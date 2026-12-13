@@ -467,7 +467,7 @@ export default function MythicTranslationsPage() {
                             <article
                                 key={code}
                                 className={cn(
-                                    'fp-surface flex flex-col overflow-hidden rounded-2xl border ring-1 transition-colors',
+                                    'fp-surface flex flex-col overflow-hidden rounded-xl border ring-1 transition-colors',
                                     'hover:border-primary/30',
                                     checked ? 'ring-primary/50' : 'ring-transparent',
                                 )}

@@ -536,7 +536,7 @@ export default function SpellRepositoriesPage() {
                             </div>
                         </div>
 
-                        <div className='border-border/60 space-y-3 rounded-2xl border p-4'>
+                        <div className='border-border/60 space-y-3 rounded-xl border p-4'>
                             <div className='flex items-center gap-2'>
                                 <KeyRound className='text-primary h-4 w-4' />
                                 <h3 className='text-sm font-semibold'>{t('admin.spellRepositories.form.authTitle')}</h3>
@@ -629,7 +629,7 @@ export default function SpellRepositoriesPage() {
                             )}
                         </div>
 
-                        <div className='border-border/60 space-y-3 rounded-2xl border p-4'>
+                        <div className='border-border/60 space-y-3 rounded-xl border p-4'>
                             <div className='flex items-center justify-between gap-3'>
                                 <div>
                                     <Label htmlFor='repo-auto'>{t('admin.spellRepositories.form.autoSync')}</Label>

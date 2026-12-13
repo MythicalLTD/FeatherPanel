@@ -70,6 +70,9 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { BackupItem, BackupsResponse, BackupLimitUsage, Server } from '@/types/server';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import type { BackupKind } from '@/components/server/backup/backup-payload';
+import { BackupCreateDialog } from './BackupCreateDialog';
 
 /** Backups whose own storage was removed or disconnected cannot be downloaded or restored. */
 const storageGone = (b: BackupItem) => b.destination?.state === 'orphaned' || b.destination?.state === 'revoked';
@@ -122,6 +125,10 @@ export default function ServerBackupsPage() {
     const { hasPermission, loading: permissionsLoading } = useServerPermissions(uuidShort);
     const canRead = hasPermission('backup.read');
     const canCreate = hasPermission('backup.create');
+    const createDialog = useQueryDialog('create');
+    const [dumpsVersion, setDumpsVersion] = useState(0);
+    const createKind: BackupKind =
+        createDialog.value === 'database' ? 'database' : createDialog.value === 'full' ? 'full' : 'files';
     const canRestore = hasPermission('backup.restore');
     const canDownload = hasPermission('backup.download');
     const canDelete = hasPermission('backup.delete');
@@ -468,7 +475,7 @@ export default function ServerBackupsPage() {
                             <Button
                                 size='default'
                                 disabled={loading}
-                                onClick={() => router.push(`/server/${uuidShort}/backups/new`)}
+                                onClick={() => createDialog.open()}
                                 className='order-1 min-w-0 flex-1 transition-all active:scale-95 sm:order-2 sm:flex-none'
                             >
                                 <Plus className='mr-2 h-5 w-5' />
@@ -516,9 +523,9 @@ export default function ServerBackupsPage() {
 
                 <TabsContent value='files' className='mt-0 space-y-6'>
                     {server && fifoRolling && server.backup_limit > 0 && (
-                        <div className='animate-in slide-in-from-top relative overflow-hidden rounded-3xl border border-sky-500/20 bg-sky-500/10 p-6 backdrop-blur-xl duration-500'>
+                        <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-sky-500/20 bg-sky-500/10 p-6 backdrop-blur-xl duration-500'>
                             <div className='relative z-10 flex items-start gap-5'>
-                                <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-500/30 bg-sky-500/20'>
+                                <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/20'>
                                     <Info className='h-6 w-6 text-sky-500' />
                                 </div>
                                 <div className='space-y-1'>
@@ -536,9 +543,9 @@ export default function ServerBackupsPage() {
                     )}
 
                     {backupsDisabled && (
-                        <div className='animate-in slide-in-from-top relative overflow-hidden rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
+                        <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
                             <div className='relative z-10 flex items-start gap-5'>
-                                <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
+                                <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
                                     <AlertTriangle className='h-6 w-6 text-yellow-700 dark:text-yellow-400' />
                                 </div>
                                 <div className='space-y-1'>
@@ -554,9 +561,9 @@ export default function ServerBackupsPage() {
                     )}
 
                     {atBackupCapacity && (
-                        <div className='animate-in slide-in-from-top relative overflow-hidden rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
+                        <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
                             <div className='relative z-10 flex items-start gap-5'>
-                                <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
+                                <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
                                     <AlertTriangle className='h-6 w-6 text-yellow-700 dark:text-yellow-400' />
                                 </div>
                                 <div className='space-y-1'>
@@ -650,7 +657,7 @@ export default function ServerBackupsPage() {
                                 canCreate ? (
                                     <Button
                                         size='default'
-                                        onClick={() => router.push(`/server/${uuidShort}/backups/new`)}
+                                        onClick={() => createDialog.open()}
                                         className='h-14 px-10 text-lg'
                                     >
                                         <Plus className='mr-2 h-6 w-6' />
@@ -867,14 +874,32 @@ export default function ServerBackupsPage() {
 
                 <TabsContent value='databases' className='mt-0'>
                     <DatabaseDumpsPanel
+                        key={dumpsVersion}
                         uuidShort={uuidShort}
                         canCreate={canCreate}
-                        onCreate={() => router.push(`/server/${uuidShort}/backups/new?kind=database`)}
+                        onCreate={() => createDialog.open('database')}
                     />
                 </TabsContent>
             </Tabs>
 
             <WidgetRenderer widgets={getWidgets('server-backups', 'backup-bottom')} />
+
+            {canCreate && (
+                <BackupCreateDialog
+                    uuidShort={uuidShort}
+                    open={createDialog.isOpen}
+                    onOpenChange={createDialog.onOpenChange}
+                    initialKind={createKind}
+                    onCreated={(kind) => {
+                        if (kind === 'database') {
+                            setDumpsVersion((v) => v + 1);
+                            router.replace(`/server/${uuidShort}/backups?tab=databases`, { scroll: false });
+                        } else {
+                            void fetchBackups();
+                        }
+                    }}
+                />
+            )}
 
             <Dialog open={restoreDialogOpen} onClose={() => setRestoreDialogOpen(false)} className='max-w-xl'>
                 <div className='space-y-6 p-2'>
@@ -894,7 +919,7 @@ export default function ServerBackupsPage() {
                         </div>
                     </DialogHeader>
 
-                    <div className='mx-1 space-y-3 rounded-2xl border border-orange-500/20 bg-orange-500/5 p-5 backdrop-blur-sm'>
+                    <div className='mx-1 space-y-3 rounded-xl border border-orange-500/20 bg-orange-500/5 p-5 backdrop-blur-sm'>
                         <div className='flex items-center gap-3 text-orange-500'>
                             <AlertTriangle className='h-5 w-5' />
                             <h4 className='text-[10px] leading-none font-semibold'>{t('serverBackups.caution')}</h4>

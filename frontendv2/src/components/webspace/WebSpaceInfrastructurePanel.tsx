@@ -258,7 +258,7 @@ export function WebSpaceInfrastructurePanel({
                         if (!items.length) return null;
                         return (
                             <div key={category}>
-                                <p className='text-muted-foreground mb-2 text-[10px] font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-2 text-xs font-bold'>
                                     {t(`webSpaces.infrastructure.categories.${category}`)}
                                 </p>
                                 <ul className='divide-border divide-y overflow-hidden rounded-lg border text-sm'>

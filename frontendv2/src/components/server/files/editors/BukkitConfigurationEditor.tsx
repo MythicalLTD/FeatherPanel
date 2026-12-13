@@ -339,7 +339,7 @@ export function BukkitConfigurationEditor({
                             <Settings2 className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h3 className='text-xl font-black tracking-tight uppercase italic'>
+                            <h3 className='text-xl font-semibold tracking-tight'>
                                 {t('files.editors.bukkitConfig.sections.settings')}
                             </h3>
                             <p className='text-muted-foreground text-xs font-medium opacity-50'>

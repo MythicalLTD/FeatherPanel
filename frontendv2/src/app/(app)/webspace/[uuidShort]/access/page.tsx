@@ -162,7 +162,7 @@ export default function WebSpaceAccessPage() {
                 >
                     <div className='space-y-4'>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('webSpaces.settings.host')}
                             </Label>
                             <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
@@ -182,7 +182,7 @@ export default function WebSpaceAccessPage() {
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('webSpaces.settings.port')}
                             </Label>
                             <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
@@ -202,7 +202,7 @@ export default function WebSpaceAccessPage() {
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('webSpaces.settings.username')}
                             </Label>
                             <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
@@ -231,7 +231,7 @@ export default function WebSpaceAccessPage() {
                         <p className='text-muted-foreground text-xs'>{t('webSpaces.settings.fileAccessHelp')}</p>
 
                         <div className='border-border/20 space-y-3 border-t pt-4'>
-                            <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('webSpaces.settings.sftpAccountsTitle')}
                             </Label>
                             <p className='text-muted-foreground text-xs'>{t('webSpaces.settings.sftpAccountsHelp')}</p>
@@ -304,7 +304,7 @@ export default function WebSpaceAccessPage() {
                                 {t('webSpaces.settings.ftpSecurityWarning')}
                             </p>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
+                                <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('webSpaces.settings.host')}
                                 </Label>
                                 <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
@@ -324,7 +324,7 @@ export default function WebSpaceAccessPage() {
                                 </div>
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
+                                <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('webSpaces.settings.port')}
                                 </Label>
                                 <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
@@ -334,7 +334,7 @@ export default function WebSpaceAccessPage() {
                                 </div>
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
+                                <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('webSpaces.settings.username')}
                                 </Label>
                                 <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>

@@ -475,7 +475,7 @@ export function SetupWizard() {
                     <div className='bg-primary/10 absolute -right-24 bottom-0 h-[28rem] w-[28rem] animate-pulse rounded-full blur-3xl [animation-delay:2s] [animation-duration:8s]' />
                 </div>
 
-                <aside className='fp-surface animate-in fade-in slide-in-from-left-4 shrink-0 rounded-2xl border p-4 shadow-sm duration-500 motion-reduce:animate-none sm:p-5 lg:sticky lg:top-8 lg:w-72'>
+                <aside className='fp-surface animate-in fade-in slide-in-from-left-4 shrink-0 rounded-xl border p-4 shadow-sm duration-500 motion-reduce:animate-none sm:p-5 lg:sticky lg:top-8 lg:w-72'>
                     <div className='mb-5 flex items-center gap-3'>
                         <div className='fp-icon-tile flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl p-1.5'>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -561,16 +561,16 @@ export function SetupWizard() {
                     </p>
                 </aside>
 
-                <main className='fp-surface animate-in fade-in slide-in-from-bottom-4 min-w-0 flex-1 overflow-hidden rounded-2xl border shadow-sm duration-500 motion-reduce:animate-none'>
+                <main className='fp-surface animate-in fade-in slide-in-from-bottom-4 min-w-0 flex-1 overflow-hidden rounded-xl border shadow-sm duration-500 motion-reduce:animate-none'>
                     <header className='flex items-start gap-4 border-b p-5 sm:p-7'>
                         <div
                             key={`icon-${step.id}`}
-                            className='bg-primary/10 text-primary animate-in zoom-in-75 fade-in flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl duration-500 motion-reduce:animate-none'
+                            className='bg-primary/10 text-primary animate-in zoom-in-75 fade-in flex h-12 w-12 shrink-0 items-center justify-center rounded-xl duration-500 motion-reduce:animate-none'
                         >
                             <step.icon className='h-5 w-5' />
                         </div>
                         <div key={`head-${step.id}`} className='animate-in fade-in min-w-0 duration-500'>
-                            <p className='text-primary mb-1 text-[11px] font-semibold tracking-[0.16em] uppercase'>
+                            <p className='text-primary mb-1 text-xs font-semibold'>
                                 {t('setup_wizard.progress', {
                                     current: String(stepIndex + 1),
                                     total: String(STEPS.length),
@@ -594,7 +594,7 @@ export function SetupWizard() {
                     >
                         {loading ? (
                             <div className='space-y-3 py-6' aria-busy>
-                                <div className='bg-muted/40 h-24 animate-pulse rounded-2xl' />
+                                <div className='bg-muted/40 h-24 animate-pulse rounded-xl' />
                                 <div className='grid gap-3 sm:grid-cols-2'>
                                     <div className='bg-muted/40 h-11 animate-pulse rounded-lg' />
                                     <div className='bg-muted/40 h-11 animate-pulse rounded-lg' />
@@ -656,7 +656,7 @@ export function SetupWizard() {
                                                 ) : null}
                                             </div>
                                         ) : null}
-                                        <div className='border-border/70 bg-muted/15 rounded-2xl border p-4 sm:p-5'>
+                                        <div className='border-border/70 bg-muted/15 rounded-xl border p-4 sm:p-5'>
                                             <ImageAttachmentField
                                                 id='setup-panel-logo'
                                                 label={t('setup_wizard.welcome.logo_label')}
@@ -1055,13 +1055,13 @@ export function SetupWizard() {
 function WelcomeHero({ logoUrl }: { logoUrl: string }) {
     const { t } = useTranslation();
     return (
-        <div className='border-primary/20 from-primary/15 via-primary/5 relative overflow-hidden rounded-2xl border bg-gradient-to-br to-transparent p-5 sm:p-6'>
+        <div className='border-primary/20 from-primary/15 via-primary/5 relative overflow-hidden rounded-xl border bg-gradient-to-br to-transparent p-5 sm:p-6'>
             <Sparkles
                 aria-hidden
                 className='text-primary/30 absolute top-4 right-4 h-16 w-16 animate-pulse motion-reduce:animate-none'
             />
             <div className='relative flex items-center gap-4'>
-                <div className='fp-icon-tile animate-in zoom-in-50 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl p-2 shadow-sm duration-700 motion-reduce:animate-none'>
+                <div className='fp-icon-tile animate-in zoom-in-50 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl p-2 shadow-sm duration-700 motion-reduce:animate-none'>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={logoUrl} alt='' className='h-full w-full object-contain' />
                 </div>
@@ -1096,7 +1096,7 @@ function BrandPreview({ name, url, logo }: { name: string; url: string; logo: st
     return (
         <div className='space-y-2'>
             <p className='text-muted-foreground text-xs font-medium'>{t('setup_wizard.preview.label')}</p>
-            <div className='fp-surface-inset overflow-hidden rounded-2xl border shadow-sm'>
+            <div className='fp-surface-inset overflow-hidden rounded-xl border shadow-sm'>
                 <div className='bg-muted/30 flex items-center gap-1.5 border-b px-3 py-2'>
                     <span className='h-2 w-2 rounded-full bg-red-400/70' />
                     <span className='h-2 w-2 rounded-full bg-amber-400/70' />

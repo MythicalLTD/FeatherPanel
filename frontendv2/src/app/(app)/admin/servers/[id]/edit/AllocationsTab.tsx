@@ -198,7 +198,7 @@ export function AllocationsTab({
                                         </div>
                                         {allocation.notes && (
                                             <div
-                                                className='text-muted-foreground mt-0.5 truncate text-xs italic'
+                                                className='text-muted-foreground mt-0.5 truncate text-xs'
                                                 title={allocation.notes}
                                             >
                                                 {allocation.notes}

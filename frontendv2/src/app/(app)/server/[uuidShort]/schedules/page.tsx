@@ -61,6 +61,8 @@ import { PageLoading } from '@/components/featherui/PageLoading';
 import { ScheduleRunsSheet } from '@/components/server/schedule/ScheduleRunsSheet';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { ScheduleFormDialog } from './ScheduleFormDialog';
 
 function scheduleBadge(schedule: { is_active?: unknown; is_processing?: unknown }): string {
     return schedule.is_active
@@ -82,6 +84,8 @@ export default function ServerSchedulesPage() {
     const canRead = hasPermission('schedule.read');
     const canCreate = hasPermission('schedule.create');
     const canUpdate = hasPermission('schedule.update');
+    const createDialog = useQueryDialog('create');
+    const editDialog = useQueryDialog('edit');
     const canDelete = hasPermission('schedule.delete');
     const dateOpts = useDateFormatOptions();
 
@@ -284,7 +288,7 @@ export default function ServerSchedulesPage() {
     if (!isEnabledUnlessExplicitlyFalse(settings?.server_allow_schedules)) {
         return (
             <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
-                <div className='relative flex h-32 w-32 items-center justify-center rounded-3xl border-2 border-red-500/20 bg-red-500/10'>
+                <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
                     <Lock className='h-16 w-16 text-red-500' />
                 </div>
                 <div className='max-w-md space-y-3 px-4'>
@@ -296,7 +300,7 @@ export default function ServerSchedulesPage() {
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-2xl px-10'
+                    className='mt-8 h-14 rounded-xl px-10'
                     onClick={() => router.push(`/server/${uuidShort}`)}
                 >
                     {t('common.goBack')}
@@ -317,7 +321,7 @@ export default function ServerSchedulesPage() {
     if (!canRead) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
                 <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
@@ -342,7 +346,7 @@ export default function ServerSchedulesPage() {
                             <Button
                                 size='default'
                                 variant='default'
-                                onClick={() => router.push(`/server/${uuidShort}/schedules/new`)}
+                                onClick={() => createDialog.open()}
                                 disabled={loading}
                                 className='order-1 min-w-0 flex-1 sm:order-3 sm:flex-none'
                             >
@@ -389,11 +393,7 @@ export default function ServerSchedulesPage() {
                     icon={Calendar}
                     action={
                         canCreate ? (
-                            <Button
-                                size='default'
-                                variant='default'
-                                onClick={() => router.push(`/server/${uuidShort}/schedules/new`)}
-                            >
+                            <Button size='default' variant='default' onClick={() => createDialog.open()}>
                                 <Plus className='mr-2 h-6 w-6' />
                                 {t('serverSchedules.createSchedule')}
                             </Button>
@@ -504,8 +504,7 @@ export default function ServerSchedulesPage() {
                                         label: t('common.edit'),
                                         icon: Pencil,
                                         hidden: !canUpdate,
-                                        onClick: () =>
-                                            router.push(`/server/${uuidShort}/schedules/${schedule.id}/edit`),
+                                        onClick: () => editDialog.open(String(schedule.id)),
                                     },
                                     {
                                         label: t('serverSchedules.tasks'),
@@ -588,6 +587,23 @@ export default function ServerSchedulesPage() {
             )}
 
             <WidgetRenderer widgets={getWidgets('server-schedules', 'after-schedules-list')} />
+            {canCreate && (
+                <ScheduleFormDialog
+                    uuidShort={uuidShort}
+                    open={createDialog.isOpen}
+                    onOpenChange={createDialog.onOpenChange}
+                    onSaved={() => fetchData()}
+                />
+            )}
+            {canUpdate && (
+                <ScheduleFormDialog
+                    uuidShort={uuidShort}
+                    scheduleId={editDialog.value}
+                    open={editDialog.isOpen}
+                    onOpenChange={editDialog.onOpenChange}
+                    onSaved={() => fetchData()}
+                />
+            )}
             <WidgetRenderer widgets={getWidgets('server-schedules', 'bottom-of-page')} />
 
             <Dialog

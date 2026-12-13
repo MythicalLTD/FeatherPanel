@@ -383,7 +383,7 @@ export default function CreateNodePage() {
                                         <option value='true'>{t('admin.node.form.visibility_public')}</option>
                                         <option value='false'>{t('admin.node.form.visibility_private')}</option>
                                     </Select>
-                                    <p className='text-muted-foreground/70 text-xs italic'>
+                                    <p className='text-muted-foreground/70 text-xs'>
                                         {t('admin.node.form.visibility_help')}
                                     </p>
                                 </div>
@@ -498,7 +498,7 @@ export default function CreateNodePage() {
                                         onChange={(e) => setForm({ ...form, daemonBase: e.target.value })}
                                         error={!!errors.daemonBase}
                                     />
-                                    <p className='text-muted-foreground/70 text-xs italic'>
+                                    <p className='text-muted-foreground/70 text-xs'>
                                         {t('admin.node.form.daemon_base_help')}
                                     </p>
                                 </div>
@@ -518,9 +518,7 @@ export default function CreateNodePage() {
                                         onChange={(e) => setForm({ ...form, fqdn: e.target.value })}
                                         error={!!errors.fqdn}
                                     />
-                                    <p className='text-muted-foreground/70 text-xs italic'>
-                                        {t('admin.node.form.fqdn_help')}
-                                    </p>
+                                    <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.fqdn_help')}</p>
                                 </div>
                                 <div className='space-y-2'>
                                     <Label className='text-sm font-semibold'>{t('admin.node.form.ssl')}</Label>
@@ -532,7 +530,7 @@ export default function CreateNodePage() {
                                         <option value='http'>{t('admin.node.form.ssl_http')}</option>
                                     </Select>
                                     {form.scheme === 'https' && (
-                                        <p className='text-xs font-medium text-yellow-500 italic'>
+                                        <p className='text-xs font-medium text-yellow-500'>
                                             {t('admin.node.form.ssl_warning')}
                                         </p>
                                     )}
@@ -546,7 +544,7 @@ export default function CreateNodePage() {
                                         <option value='false'>{t('admin.node.form.proxy_none')}</option>
                                         <option value='true'>{t('admin.node.form.proxy_yes')}</option>
                                     </Select>
-                                    <p className='text-muted-foreground/70 text-xs italic'>
+                                    <p className='text-muted-foreground/70 text-xs'>
                                         {t('admin.node.form.proxy_help')}
                                     </p>
                                 </div>
@@ -629,7 +627,7 @@ export default function CreateNodePage() {
                                         onChange={(e) => setForm({ ...form, sftp_subdomain: e.target.value })}
                                         error={!!errors.sftp_subdomain}
                                     />
-                                    <p className='text-muted-foreground/70 text-xs italic'>
+                                    <p className='text-muted-foreground/70 text-xs'>
                                         {t('admin.node.form.sftp_subdomain_help')}
                                     </p>
                                 </div>
@@ -642,7 +640,7 @@ export default function CreateNodePage() {
                                         <option value='false'>{t('admin.node.form.maintenance_disabled')}</option>
                                         <option value='true'>{t('admin.node.form.maintenance_enabled')}</option>
                                     </Select>
-                                    <p className='text-muted-foreground/70 text-xs italic'>
+                                    <p className='text-muted-foreground/70 text-xs'>
                                         {t('admin.node.form.maintenance_help')}
                                     </p>
                                 </div>
@@ -660,7 +658,7 @@ export default function CreateNodePage() {
                                             {t('admin.node.form.memory_mib')}
                                         </span>
                                     </div>
-                                    <p className='text-muted-foreground/70 text-xs italic'>
+                                    <p className='text-muted-foreground/70 text-xs'>
                                         {t('admin.node.form.upload_size_help')}
                                     </p>
                                 </div>

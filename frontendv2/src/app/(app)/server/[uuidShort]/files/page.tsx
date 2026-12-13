@@ -1452,7 +1452,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                 <WidgetRenderer widgets={getWidgets('server-files', 'after-search-bar')} />
 
                 {error ? (
-                    <div className='border-destructive/30 bg-destructive/10 rounded-2xl border p-6'>
+                    <div className='border-destructive/30 bg-destructive/10 rounded-xl border p-6'>
                         <div className='mb-2 flex items-center gap-2'>
                             <AlertCircle className='text-destructive h-5 w-5' />
                             <h3 className='text-base font-semibold'>
@@ -1585,7 +1585,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                         return (
                                             <div
                                                 key={batchKey}
-                                                className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-2xl border p-4 text-left transition-all'
+                                                className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-xl border p-4 text-left transition-all'
                                             >
                                                 <div className='relative flex flex-col gap-3 text-left'>
                                                     <div className='flex items-center justify-between'>
@@ -1662,7 +1662,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                     return (
                                         <div
                                             key={item.id}
-                                            className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-2xl border p-4 text-left transition-all'
+                                            className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-xl border p-4 text-left transition-all'
                                         >
                                             <div className='relative flex flex-col gap-3 text-left'>
                                                 <div className='flex items-center justify-between'>
@@ -1799,7 +1799,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                 {activePulls.map((pull) => (
                                     <div
                                         key={pull.Identifier}
-                                        className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-2xl border p-4 text-left transition-all'
+                                        className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-xl border p-4 text-left transition-all'
                                     >
                                         <div className='relative flex flex-col gap-3 text-left'>
                                             <div className='flex items-center justify-between'>
@@ -1968,10 +1968,10 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                 <div className='bg-primary/10 animate-in fade-in pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-md duration-200 sm:p-6'>
                     <div
                         aria-hidden
-                        className='border-primary/70 absolute inset-3 rounded-3xl border-2 border-dashed sm:inset-6'
+                        className='border-primary/70 absolute inset-3 rounded-xl border-2 border-dashed sm:inset-6'
                     />
-                    <div className='bg-background/85 border-primary/25 animate-in zoom-in-95 relative flex max-w-md flex-col items-center gap-6 rounded-3xl border p-8 shadow-2xl duration-200 sm:p-12'>
-                        <div className='bg-primary text-primary-foreground shadow-primary/40 fp-empty-icon flex h-20 w-20 items-center justify-center rounded-3xl shadow-xl sm:h-24 sm:w-24'>
+                    <div className='bg-background/85 border-primary/25 animate-in zoom-in-95 relative flex max-w-md flex-col items-center gap-6 rounded-xl border p-8 shadow-sm duration-200 sm:p-12'>
+                        <div className='bg-primary text-primary-foreground shadow-primary/40 fp-empty-icon flex h-20 w-20 items-center justify-center rounded-xl shadow-sm sm:h-24 sm:w-24'>
                             <Upload className='h-12 w-12' />
                         </div>
                         <div className='text-center'>

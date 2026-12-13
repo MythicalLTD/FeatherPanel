@@ -260,7 +260,7 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab, systemLogsEnabled = tr
             </div>
 
             {error && (
-                <div className='bg-destructive/10 border-destructive/20 flex items-start gap-3 rounded-2xl border p-4'>
+                <div className='bg-destructive/10 border-destructive/20 flex items-start gap-3 rounded-xl border p-4'>
                     <AlertCircle className='text-destructive mt-0.5 h-5 w-5 shrink-0' />
                     <p className='text-destructive text-sm'>{error}</p>
                 </div>

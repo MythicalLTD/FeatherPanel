@@ -419,7 +419,7 @@ export function NavbarModernChrome(props: NavbarChromeProps) {
         >
             <div
                 className={cn(
-                    'fp-chrome-surface mx-auto flex h-12 w-full max-w-(--fp-content-max,80rem) items-center gap-x-2 rounded-2xl border px-2.5 sm:h-13 sm:gap-x-3 sm:px-3.5',
+                    'fp-chrome-surface mx-auto flex h-12 w-full max-w-(--fp-content-max,80rem) items-center gap-x-2 rounded-xl border px-2.5 sm:h-13 sm:gap-x-3 sm:px-3.5',
                     navbarGlowClass,
                 )}
             >

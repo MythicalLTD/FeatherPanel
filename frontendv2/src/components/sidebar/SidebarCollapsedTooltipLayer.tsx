@@ -115,7 +115,7 @@ export function SidebarCollapsedTooltipLayer({ containerRef, enabled, side }: Si
         >
             <div
                 className={cn(
-                    'border-border bg-card text-card-foreground relative rounded-lg border px-3 py-2 text-sm font-semibold shadow-xl shadow-black/40',
+                    'border-border bg-card text-card-foreground relative rounded-lg border px-3 py-2 text-sm font-semibold shadow-sm shadow-black/40',
                     'max-w-[min(18rem,90vw)] truncate whitespace-nowrap',
                 )}
             >

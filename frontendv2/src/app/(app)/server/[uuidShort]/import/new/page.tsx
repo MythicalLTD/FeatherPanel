@@ -225,10 +225,10 @@ export default function CreateServerImportPage() {
                                     <Globe className='text-primary h-5 w-5' />
                                 </div>
                                 <div className='space-y-0.5'>
-                                    <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                                    <h2 className='text-xl font-semibold tracking-tight'>
                                         {t('serverImport.connection')}
                                     </h2>
-                                    <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                                    <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                         {t('serverImport.typeHelp')}
                                     </p>
                                 </div>
@@ -236,7 +236,7 @@ export default function CreateServerImportPage() {
 
                             <div className='space-y-6'>
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                         {t('serverImport.type')}
                                     </label>
                                     <HeadlessSelect
@@ -253,12 +253,12 @@ export default function CreateServerImportPage() {
                                             { id: 'ftp', name: t('ui.server.import.new.fTPStandard') },
                                         ]}
                                         disabled={saving}
-                                        buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-extrabold transition-all w-full'
+                                        buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-semibold transition-all w-full'
                                     />
                                 </div>
 
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                         {t('serverImport.host')} <span className='text-primary'>*</span>
                                     </label>
                                     <Input
@@ -269,14 +269,12 @@ export default function CreateServerImportPage() {
                                         className={cn(errors.host && 'border-red-500/50 bg-red-500/5')}
                                     />
                                     {errors.host && (
-                                        <p className='ml-1 text-[9px] font-black tracking-widest text-red-500 uppercase'>
-                                            {errors.host}
-                                        </p>
+                                        <p className='ml-1 text-xs font-semibold text-red-500'>{errors.host}</p>
                                     )}
                                 </div>
 
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                         {t('serverImport.port')} <span className='text-primary'>*</span>
                                     </label>
                                     <Input
@@ -287,9 +285,7 @@ export default function CreateServerImportPage() {
                                         className={cn(errors.port && 'border-red-500/50 bg-red-500/5')}
                                     />
                                     {errors.port && (
-                                        <p className='ml-1 text-[9px] font-black tracking-widest text-red-500 uppercase'>
-                                            {errors.port}
-                                        </p>
+                                        <p className='ml-1 text-xs font-semibold text-red-500'>{errors.port}</p>
                                     )}
                                 </div>
                             </div>
@@ -301,10 +297,10 @@ export default function CreateServerImportPage() {
                                     <User className='h-5 w-5 text-blue-500' />
                                 </div>
                                 <div className='space-y-0.5'>
-                                    <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                                    <h2 className='text-xl font-semibold tracking-tight'>
                                         {t('serverImport.authentication')}
                                     </h2>
-                                    <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                                    <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                         {t('serverImport.credentialsHelp')}
                                     </p>
                                 </div>
@@ -312,7 +308,7 @@ export default function CreateServerImportPage() {
 
                             <div className='space-y-6'>
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                         {t('serverImport.user')} <span className='text-primary'>*</span>
                                     </label>
                                     <Input
@@ -323,14 +319,12 @@ export default function CreateServerImportPage() {
                                         className={cn(errors.user && 'border-red-500/50 bg-red-500/5')}
                                     />
                                     {errors.user && (
-                                        <p className='ml-1 text-[9px] font-black tracking-widest text-red-500 uppercase'>
-                                            {errors.user}
-                                        </p>
+                                        <p className='ml-1 text-xs font-semibold text-red-500'>{errors.user}</p>
                                     )}
                                 </div>
 
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                         {t('serverImport.password')} <span className='text-primary'>*</span>
                                     </label>
                                     <Input
@@ -342,9 +336,7 @@ export default function CreateServerImportPage() {
                                         className={cn(errors.password && 'border-red-500/50 bg-red-500/5')}
                                     />
                                     {errors.password && (
-                                        <p className='ml-1 text-[9px] font-black tracking-widest text-red-500 uppercase'>
-                                            {errors.password}
-                                        </p>
+                                        <p className='ml-1 text-xs font-semibold text-red-500'>{errors.password}</p>
                                     )}
                                 </div>
                             </div>
@@ -353,14 +345,14 @@ export default function CreateServerImportPage() {
 
                     <FormSection className='relative space-y-8 overflow-hidden'>
                         <div className='border-border/10 flex items-center gap-5 border-b pb-8'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10'>
+                            <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10'>
                                 <FolderUp className='h-6 w-6 text-emerald-500' />
                             </div>
                             <div className='space-y-1'>
-                                <h2 className='text-2xl leading-none font-black tracking-tight uppercase italic'>
+                                <h2 className='text-2xl leading-none font-semibold tracking-tight'>
                                     {t('serverImport.paths')}
                                 </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase italic opacity-50'>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('serverImport.pathsHelp')}
                                 </p>
                             </div>
@@ -370,7 +362,7 @@ export default function CreateServerImportPage() {
                             <div className='space-y-3'>
                                 <div className='ml-1 flex items-center gap-2.5'>
                                     <div className='h-1.5 w-1.5 rounded-full bg-emerald-500/50' />
-                                    <label className='text-muted-foreground text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground text-xs font-semibold'>
                                         {t('serverImport.sourceLocation')}
                                     </label>
                                 </div>
@@ -392,16 +384,14 @@ export default function CreateServerImportPage() {
                                     />
                                 </div>
                                 {errors.sourceLocation && (
-                                    <p className='ml-2 text-[9px] font-black tracking-widest text-red-500 uppercase'>
-                                        {errors.sourceLocation}
-                                    </p>
+                                    <p className='ml-2 text-xs font-semibold text-red-500'>{errors.sourceLocation}</p>
                                 )}
                             </div>
 
                             <div className='space-y-3'>
                                 <div className='ml-1 flex items-center gap-2.5'>
                                     <div className='bg-primary/50 h-1.5 w-1.5 rounded-full' />
-                                    <label className='text-muted-foreground text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground text-xs font-semibold'>
                                         {t('serverImport.destinationLocation')}
                                     </label>
                                 </div>
@@ -423,7 +413,7 @@ export default function CreateServerImportPage() {
                                     />
                                 </div>
                                 {errors.destinationLocation && (
-                                    <p className='ml-2 text-[9px] font-black tracking-widest text-red-500 uppercase'>
+                                    <p className='ml-2 text-xs font-semibold text-red-500'>
                                         {errors.destinationLocation}
                                     </p>
                                 )}
@@ -439,10 +429,8 @@ export default function CreateServerImportPage() {
                                 <Settings2 className='text-muted-foreground h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                    {t('serverImport.options')}
-                                </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase italic opacity-50'>
+                                <h2 className='text-xl font-semibold tracking-tight'>{t('serverImport.options')}</h2>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('ui.server.import.new.configuration')}
                                 </p>
                             </div>
@@ -452,7 +440,7 @@ export default function CreateServerImportPage() {
                             <div
                                 onClick={() => !saving && setForm((prev) => ({ ...prev, wipe: !prev.wipe }))}
                                 className={cn(
-                                    'group/opt relative cursor-pointer overflow-hidden rounded-2xl border p-5 transition-all duration-500',
+                                    'group/opt relative cursor-pointer overflow-hidden rounded-xl border p-5 transition-all duration-500',
                                     form.wipe
                                         ? 'bg-primary/10 border-primary/40'
                                         : 'bg-secondary/30 border-border/20 hover:border-border/40',
@@ -462,13 +450,13 @@ export default function CreateServerImportPage() {
                                     <div className='space-y-0.5'>
                                         <p
                                             className={cn(
-                                                'text-xs font-black tracking-wider uppercase transition-colors',
+                                                'text-xs font-semibold tracking-wider uppercase transition-colors',
                                                 form.wipe ? 'text-primary' : 'text-muted-foreground',
                                             )}
                                         >
                                             {t('serverImport.wipe')}
                                         </p>
-                                        <p className='text-muted-foreground pr-4 text-[9px] leading-relaxed font-bold italic opacity-70'>
+                                        <p className='text-muted-foreground pr-4 text-xs leading-relaxed font-bold opacity-70'>
                                             {t('serverImport.wipeHelp')}
                                         </p>
                                     </div>
@@ -493,7 +481,7 @@ export default function CreateServerImportPage() {
                                     !saving && setForm((prev) => ({ ...prev, wipeAllFiles: !prev.wipeAllFiles }))
                                 }
                                 className={cn(
-                                    'group/opt relative cursor-pointer overflow-hidden rounded-2xl border p-5 transition-all duration-500',
+                                    'group/opt relative cursor-pointer overflow-hidden rounded-xl border p-5 transition-all duration-500',
                                     form.wipeAllFiles
                                         ? 'border-red-500/40 bg-red-500/10'
                                         : 'bg-secondary/30 border-border/20 hover:border-red-500/20',
@@ -503,13 +491,13 @@ export default function CreateServerImportPage() {
                                     <div className='space-y-0.5'>
                                         <p
                                             className={cn(
-                                                'text-xs font-black tracking-wider uppercase transition-colors',
+                                                'text-xs font-semibold tracking-wider uppercase transition-colors',
                                                 form.wipeAllFiles ? 'text-red-500' : 'text-muted-foreground',
                                             )}
                                         >
                                             {t('serverImport.wipeAllFiles')}
                                         </p>
-                                        <p className='text-muted-foreground pr-4 text-[9px] leading-relaxed font-bold italic opacity-70'>
+                                        <p className='text-muted-foreground pr-4 text-xs leading-relaxed font-bold opacity-70'>
                                             {t('serverImport.wipeAllFilesHelp')}
                                         </p>
                                     </div>
@@ -531,16 +519,14 @@ export default function CreateServerImportPage() {
                         </div>
 
                         {form.wipeAllFiles && (
-                            <div className='animate-in zoom-in-95 relative z-10 mt-4 rounded-2xl border border-red-500/20 bg-red-500/10 p-5 duration-500'>
+                            <div className='animate-in zoom-in-95 relative z-10 mt-4 rounded-xl border border-red-500/20 bg-red-500/10 p-5 duration-500'>
                                 <div className='flex gap-3'>
                                     <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-red-500/30 bg-red-500/20'>
                                         <AlertTriangle className='h-4 w-4 text-red-500' />
                                     </div>
                                     <div className='space-y-0.5'>
-                                        <h4 className='text-[10px] font-black tracking-widest text-red-500 uppercase'>
-                                            {t('common.warning')}
-                                        </h4>
-                                        <p className='text-[9px] leading-relaxed font-extrabold text-red-500/80 italic'>
+                                        <h4 className='text-xs font-semibold text-red-500'>{t('common.warning')}</h4>
+                                        <p className='text-xs leading-relaxed font-semibold text-red-500/80'>
                                             {t('serverImport.wipeAllFilesWarning')}
                                         </p>
                                     </div>
@@ -554,10 +540,10 @@ export default function CreateServerImportPage() {
                             <ShieldAlert className='h-5 w-5 text-blue-500' />
                         </div>
                         <div className='relative z-10 space-y-2'>
-                            <h3 className='text-lg leading-none font-black tracking-tight text-blue-500 uppercase italic'>
+                            <h3 className='text-lg leading-none font-semibold tracking-tight text-blue-500'>
                                 {t('serverImport.infoTitle')}
                             </h3>
-                            <p className='text-[11px] leading-relaxed font-bold text-blue-500/70 italic'>
+                            <p className='text-[11px] leading-relaxed font-bold text-blue-500/70'>
                                 {t('serverImport.infoDescription')}
                             </p>
                         </div>

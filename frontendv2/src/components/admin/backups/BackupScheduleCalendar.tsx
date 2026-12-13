@@ -110,7 +110,7 @@ export function BackupScheduleCalendar({ onOpen }: { onOpen: (policyId: number) 
     const time = (d: Date) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
     return (
-        <section className='fp-surface space-y-4 rounded-2xl border p-4'>
+        <section className='fp-surface space-y-4 rounded-xl border p-4'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
                 <h2 className='text-foreground flex items-center gap-2 text-base font-semibold'>
                     <CalendarDays className='text-primary h-4 w-4' />

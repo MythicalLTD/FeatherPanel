@@ -314,7 +314,7 @@ export default function MythicProductsPage() {
             />
 
             {credentialsError ? (
-                <section className='fp-surface flex flex-col items-center gap-4 rounded-2xl border px-6 py-12 text-center'>
+                <section className='fp-surface flex flex-col items-center gap-4 rounded-xl border px-6 py-12 text-center'>
                     <div className='fp-icon-tile flex h-12 w-12 items-center justify-center rounded-xl'>
                         <Link2 className='h-6 w-6' />
                     </div>
@@ -408,7 +408,7 @@ export default function MythicProductsPage() {
                     {loading ? (
                         <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' aria-busy='true'>
                             {Array.from({ length: 6 }).map((_, i) => (
-                                <div key={i} className='fp-surface h-80 animate-pulse rounded-2xl border' />
+                                <div key={i} className='fp-surface h-80 animate-pulse rounded-xl border' />
                             ))}
                         </div>
                     ) : filtered.length === 0 ? (
@@ -448,7 +448,7 @@ export default function MythicProductsPage() {
                                     <article
                                         key={slug}
                                         className={cn(
-                                            'fp-surface group flex flex-col overflow-hidden rounded-2xl border transition-colors',
+                                            'fp-surface group flex flex-col overflow-hidden rounded-xl border transition-colors',
                                             'hover:border-primary/30',
                                             checked && 'border-primary/50',
                                         )}

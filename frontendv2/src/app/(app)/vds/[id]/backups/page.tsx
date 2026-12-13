@@ -362,7 +362,7 @@ export default function VdsBackupsPage() {
             {fifoRolling && backupLimit > 0 && (
                 <div className='relative overflow-hidden rounded-xl border border-sky-500/20 bg-sky-500/10 p-6'>
                     <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-500/30 bg-sky-500/20'>
+                        <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/20'>
                             <Info className='h-6 w-6 text-sky-500' />
                         </div>
                         <div className='space-y-1'>
@@ -380,7 +380,7 @@ export default function VdsBackupsPage() {
             {limitReached && (
                 <div className='relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6'>
                     <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
+                        <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
                             <AlertTriangle className='h-6 w-6 text-yellow-700 dark:text-yellow-400' />
                         </div>
                         <div className='space-y-1'>
