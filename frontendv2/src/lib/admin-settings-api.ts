@@ -132,17 +132,81 @@ export const adminSettingsApi = {
         return data;
     },
 
-    triggerDockerUpdate: async () => {
+    /** Starts a panel update on the host. With the FeatherCLI updater it returns at once (async: true). */
+    triggerDockerUpdate: async (options: DockerUpdateOptions = {}) => {
         const { data } = await axios.post<{
             success: boolean;
             message?: string;
             data?: {
-                updater?: {
-                    triggered_at?: string;
-                    output?: string;
-                };
+                async?: boolean;
+                updater?: (Partial<DockerUpdateJob> & { triggered_at?: string; output?: string }) | null;
             };
-        }>('/api/admin/settings/docker/update');
+        }>('/api/admin/settings/docker/update', options);
+        return data;
+    },
+
+    getDockerUpdaterStatus: async () => {
+        const { data } = await axios.get<{ success: boolean; message?: string; data?: DockerUpdaterStatus }>(
+            '/api/admin/settings/docker/updater',
+        );
+        return data;
+    },
+
+    getDockerUpdateJob: async (since = 0, id?: string) => {
+        const { data } = await axios.get<{ success: boolean; message?: string; data?: DockerUpdateJob }>(
+            '/api/admin/settings/docker/updater/job',
+            { params: { since, ...(id ? { id } : {}) } },
+        );
+        return data;
+    },
+
+    getDockerUpdaterBranches: async () => {
+        const { data } = await axios.get<{
+            success: boolean;
+            message?: string;
+            data?: { name: string; sha?: string }[];
+        }>('/api/admin/settings/docker/updater/branches');
         return data;
     },
 };
+
+export interface DockerUpdateOptions {
+    channel?: 'stable' | 'dev';
+    branch?: string;
+    sha?: string;
+    backup?: boolean;
+}
+
+export type DockerUpdateJobState = 'running' | 'succeeded' | 'failed' | 'interrupted';
+
+export interface DockerUpdateJob {
+    id: string;
+    state: DockerUpdateJobState;
+    channel: 'stable' | 'dev';
+    branch?: string | null;
+    sha?: string | null;
+    backup: boolean;
+    requested_by?: string | null;
+    started_at: string;
+    finished_at?: string | null;
+    exit_code?: number | null;
+    log: string[];
+    log_next: number;
+    step?: number;
+    steps?: number;
+    step_title?: string;
+}
+
+export interface DockerUpdaterStatus {
+    updater: string;
+    updater_version?: string;
+    channel: 'stable' | 'dev';
+    branch?: string | null;
+    images: Record<string, string>;
+    registry?: string;
+    backup_before_update: boolean;
+    auto_update: 'off' | 'daily' | 'weekly';
+    rollback_pinned: boolean;
+    busy: boolean;
+    job?: DockerUpdateJob | null;
+}

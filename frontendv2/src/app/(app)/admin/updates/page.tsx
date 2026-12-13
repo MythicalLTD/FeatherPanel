@@ -42,8 +42,7 @@ import { EmptyState } from '@/components/featherui/EmptyState';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ReleaseNotesPanel } from '@/components/admin/ReleaseNotesPanel';
 import { useAdminDashboard } from '@/hooks/useAdminDashboard';
-import { adminSettingsApi } from '@/lib/admin-settings-api';
-import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { getApiErrorMessage } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -61,6 +60,8 @@ import {
     storeLatestVersion,
 } from '@/app/(app)/admin/feathercloud/products/_shared';
 import { Sensitive } from '@/components/common/Sensitive';
+import { PanelUpdateDialog, PanelUpdateProgress } from '@/components/admin/PanelUpdater';
+import type { DockerUpdateJob } from '@/lib/admin-settings-api';
 
 interface NodeRow {
     id: number;
@@ -131,7 +132,6 @@ export default function AdminUpdatesPage() {
     const [selectedPlugins, setSelectedPlugins] = useState<Set<string>>(new Set());
 
     const [isChecking, setIsChecking] = useState(false);
-    const [isUpdatingPanel, setIsUpdatingPanel] = useState(false);
     const [updatingPluginId, setUpdatingPluginId] = useState<string | null>(null);
     const [isBulkUpdating, setIsBulkUpdating] = useState(false);
 
@@ -328,22 +328,10 @@ export default function AdminUpdatesPage() {
         [filteredNodes, nodeVersions],
     );
 
-    const handleUpdatePanel = async () => {
-        if (isUpdatingPanel) return;
-        setIsUpdatingPanel(true);
-        try {
-            const response = await adminSettingsApi.triggerDockerUpdate();
-            if (response.success) {
-                toast.success(t('admin_updates.messages.update_started'));
-            } else {
-                toast.error(getApiErrorMessageFromPayload(response, t, 'admin_updates.messages.update_failed'));
-            }
-        } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin_updates.messages.update_failed'));
-        } finally {
-            setIsUpdatingPanel(false);
-        }
-    };
+    const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+    const [startedJob, setStartedJob] = useState<{ job: DockerUpdateJob | null; at: number }>({ job: null, at: 0 });
+
+    const handleUpdatePanel = () => setUpdateDialogOpen(true);
 
     const updateOnePlugin = async (identifier: string) => {
         const plugin = plugins.find((p) => p.identifier === identifier);
@@ -638,20 +626,28 @@ export default function AdminUpdatesPage() {
                     </div>
                     <div className='shrink-0'>
                         {panelUpdate ? (
-                            <Button size='lg' onClick={() => void handleUpdatePanel()} disabled={isUpdatingPanel}>
-                                {isUpdatingPanel ? (
-                                    <Loader2 className='mr-2 h-4 w-4 animate-spin' />
-                                ) : (
-                                    <Download className='mr-2 h-4 w-4' />
-                                )}
+                            <Button size='lg' onClick={handleUpdatePanel}>
+                                <Download className='mr-2 h-4 w-4' />
                                 {t('admin_updates.panel.update_now')}
                             </Button>
                         ) : panelVersion ? (
-                            <StatusDot tone='success'>{t('admin_updates.panel.running_latest')}</StatusDot>
+                            <div className='flex flex-col items-start gap-2 lg:items-end'>
+                                <StatusDot tone='success'>{t('admin_updates.panel.running_latest')}</StatusDot>
+                                <Button variant='outline' size='sm' onClick={handleUpdatePanel}>
+                                    {t('admin_updates.updater.options')}
+                                </Button>
+                            </div>
                         ) : null}
                     </div>
                 </div>
             </section>
+
+            <PanelUpdateProgress startedJob={startedJob.job} startedAt={startedJob.at} />
+            <PanelUpdateDialog
+                open={updateDialogOpen}
+                onOpenChange={setUpdateDialogOpen}
+                onStarted={(job) => setStartedJob({ job, at: Date.now() })}
+            />
 
             <div className='grid gap-3 sm:grid-cols-3'>
                 <SummaryTile
