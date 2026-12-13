@@ -18,6 +18,7 @@
 namespace App\Helpers;
 
 use App\Chat\Node;
+use App\Cache\Cache;
 use App\Services\Wings\Wings;
 use GuzzleHttp\Promise\Utils;
 
@@ -27,6 +28,10 @@ use GuzzleHttp\Promise\Utils;
  */
 class ServerUtilization
 {
+    private const CACHE_TTL_SECONDS = 5;
+
+    private const DOWN_TTL_SECONDS = 20;
+
     /**
      * @param array<int, array> $servers server rows with at least uuid and node_id
      *
@@ -44,10 +49,22 @@ class ServerUtilization
             return [];
         }
 
+        // Every dashboard poll from every user asked each node for its full server list. A node's
+        // answer is shared for a few seconds, and an unreachable node is skipped for a while
+        // instead of making each request wait for the timeout.
+        $byNode = [];
         $promises = [];
         foreach (Node::getNodesByIds(array_keys($wanted)) as $node) {
             $nodeId = (int) ($node['id'] ?? 0);
             if ($nodeId <= 0 || !isset($wanted[$nodeId])) {
+                continue;
+            }
+            $cached = Cache::get(self::cacheKey($nodeId));
+            if (is_array($cached)) {
+                $byNode[$nodeId] = $cached;
+                continue;
+            }
+            if (Cache::get(self::downKey($nodeId)) !== null) {
                 continue;
             }
             try {
@@ -56,36 +73,70 @@ class ServerUtilization
                 // Node misconfigured: no live data for its servers.
             }
         }
-        if ($promises === []) {
-            return [];
+
+        if ($promises !== []) {
+            foreach (Utils::settle($promises)->wait() as $nodeId => $outcome) {
+                if (($outcome['state'] ?? '') !== 'fulfilled' || !is_array($outcome['value'] ?? null)) {
+                    Cache::put(self::downKey((int) $nodeId), 1, self::DOWN_TTL_SECONDS / 60);
+                    continue;
+                }
+                $stats = self::parseNodeServers($outcome['value']);
+                Cache::put(self::cacheKey((int) $nodeId), $stats, self::CACHE_TTL_SECONDS / 60);
+                $byNode[(int) $nodeId] = $stats;
+            }
         }
 
         $live = [];
-        foreach (Utils::settle($promises)->wait() as $nodeId => $outcome) {
-            if (($outcome['state'] ?? '') !== 'fulfilled' || !is_array($outcome['value'] ?? null)) {
-                continue;
-            }
-            foreach ($outcome['value'] as $entry) {
-                if (!is_array($entry)) {
-                    continue;
+        foreach ($byNode as $nodeId => $stats) {
+            foreach ($wanted[$nodeId] as $uuid => $_) {
+                if (isset($stats[$uuid])) {
+                    // Servers that were not asked for are never returned.
+                    $live[$uuid] = $stats[$uuid];
                 }
-                $uuid = (string) ($entry['configuration']['uuid'] ?? $entry['uuid'] ?? '');
-                if ($uuid === '' || !isset($wanted[(int) $nodeId][$uuid])) {
-                    continue; // Servers that were not asked for are never returned.
-                }
-                $util = is_array($entry['utilization'] ?? null) ? $entry['utilization'] : [];
-                $live[$uuid] = [
-                    'state' => (string) ($entry['state'] ?? $util['state'] ?? ''),
-                    'cpu' => round((float) ($util['cpu_absolute'] ?? 0), 1),
-                    'memory_bytes' => (int) ($util['memory_bytes'] ?? 0),
-                    'disk_bytes' => (int) ($util['disk_bytes'] ?? 0),
-                    'rx_bytes' => (int) ($util['network']['rx_bytes'] ?? 0),
-                    'tx_bytes' => (int) ($util['network']['tx_bytes'] ?? 0),
-                    'uptime_ms' => (int) ($util['uptime'] ?? 0),
-                ];
             }
         }
 
         return $live;
+    }
+
+    /**
+     * @param array<mixed> $entries Wings /api/servers response
+     *
+     * @return array<string, array<string, mixed>> stats by server uuid
+     */
+    private static function parseNodeServers(array $entries): array
+    {
+        $stats = [];
+        foreach ($entries as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $uuid = (string) ($entry['configuration']['uuid'] ?? $entry['uuid'] ?? '');
+            if ($uuid === '') {
+                continue;
+            }
+            $util = is_array($entry['utilization'] ?? null) ? $entry['utilization'] : [];
+            $stats[$uuid] = [
+                'state' => (string) ($entry['state'] ?? $util['state'] ?? ''),
+                'cpu' => round((float) ($util['cpu_absolute'] ?? 0), 1),
+                'memory_bytes' => (int) ($util['memory_bytes'] ?? 0),
+                'disk_bytes' => (int) ($util['disk_bytes'] ?? 0),
+                'rx_bytes' => (int) ($util['network']['rx_bytes'] ?? 0),
+                'tx_bytes' => (int) ($util['network']['tx_bytes'] ?? 0),
+                'uptime_ms' => (int) ($util['uptime'] ?? 0),
+            ];
+        }
+
+        return $stats;
+    }
+
+    private static function cacheKey(int $nodeId): string
+    {
+        return 'server_utilization:node:' . $nodeId;
+    }
+
+    private static function downKey(int $nodeId): string
+    {
+        return 'server_utilization:node_down:' . $nodeId;
     }
 }

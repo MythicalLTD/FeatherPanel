@@ -922,11 +922,7 @@ class Server
      */
     public static function getColumns(): array
     {
-        $pdo = Database::getPdoConnection();
-        $stmt = $pdo->prepare('SHOW COLUMNS FROM ' . self::$table);
-        $stmt->execute();
-
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return Database::getTableColumnDefinitions(self::$table);
     }
 
     /**

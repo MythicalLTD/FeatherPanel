@@ -14,7 +14,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import { cache } from 'react';
-import { readFile } from 'fs/promises';
+import { readFile, stat } from 'fs/promises';
 import path from 'path';
 import type { AppSettings, CoreInfo } from '@/types/settings';
 import { getBaseUrl, settingsApi } from '@/lib/settings-api';
@@ -77,12 +77,21 @@ function unwrapTranslationCatalog(data: unknown): Record<string, unknown> {
     return {};
 }
 
+// Parsed catalogs by path, reused while the file's mtime is unchanged. The shipped en.json is
+// over 1 MB: reading and parsing it on every server render was a large share of SSR time.
+const catalogFileCache = new Map<string, { mtimeMs: number; catalog: Record<string, unknown> | null }>();
+
 async function readJsonCatalog(filePath: string): Promise<Record<string, unknown> | null> {
     try {
+        const { mtimeMs } = await stat(filePath);
+        const cached = catalogFileCache.get(filePath);
+        if (cached && cached.mtimeMs === mtimeMs) return cached.catalog;
+
         const raw = await readFile(filePath, 'utf8');
         const parsed: unknown = JSON.parse(raw);
-        if (!isPlainCatalog(parsed) || Object.keys(parsed).length === 0) return null;
-        return parsed;
+        const catalog = isPlainCatalog(parsed) && Object.keys(parsed).length > 0 ? parsed : null;
+        catalogFileCache.set(filePath, { mtimeMs, catalog });
+        return catalog;
     } catch {
         return null;
     }
@@ -168,19 +177,21 @@ export const getServerBootData = cache(
         const locale = resolveLocale(cookieLocale, settings);
         const iconLibrary = resolveIconLibrary(cookieIconLibrary);
 
-        let translations = (await loadFrontendLocale(locale)) || (await loadFrontendLocale(PRIMARY_LOCALE)) || {};
+        // Independent sources: load them in parallel instead of one after another.
+        const [frontendCatalog, backendPrimary, backendLang] = await Promise.all([
+            loadFrontendLocale(locale).then(async (c) => c || (await loadFrontendLocale(PRIMARY_LOCALE))),
+            loadBackendTranslations(PRIMARY_LOCALE),
+            locale !== PRIMARY_LOCALE ? loadBackendTranslations(locale) : Promise.resolve<Record<string, unknown>>({}),
+        ]);
+
+        let translations = frontendCatalog || {};
 
         // Backend catalogs are the source of truth for downloaded/custom languages.
-        const backendPrimary = await loadBackendTranslations(PRIMARY_LOCALE);
         if (Object.keys(backendPrimary).length > 0) {
             translations = deepMerge(translations, backendPrimary);
         }
-
-        if (locale !== PRIMARY_LOCALE) {
-            const backendLang = await loadBackendTranslations(locale);
-            if (Object.keys(backendLang).length > 0) {
-                translations = deepMerge(translations, backendLang);
-            }
+        if (Object.keys(backendLang).length > 0) {
+            translations = deepMerge(translations, backendLang);
         }
 
         return {

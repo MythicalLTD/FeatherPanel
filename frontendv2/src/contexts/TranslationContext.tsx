@@ -104,10 +104,18 @@ function seedClientTranslationCache(lang: string, translations: Record<string, u
     if (process.env.NODE_ENV === 'development') return;
     if (typeof window === 'undefined') return;
     if (Object.keys(translations).length === 0) return;
-    try {
-        localStorage.setItem(translationCacheKey(lang), JSON.stringify(translations));
-    } catch {
-        // ignore quota / private mode
+    // Stringifying the full catalog (over 1 MB) blocks the main thread: keep it off the hydration path.
+    const write = () => {
+        try {
+            localStorage.setItem(translationCacheKey(lang), JSON.stringify(translations));
+        } catch {
+            // ignore quota / private mode
+        }
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(write, { timeout: 5000 });
+    } else {
+        setTimeout(write, 1000);
     }
 }
 
@@ -127,6 +135,8 @@ export function TranslationProvider({ children, initialLocale, initialTranslatio
         initialTranslations && Object.keys(initialTranslations).length > 0 ? initialTranslations : null;
 
     const [locale, setLocaleState] = useState(ssrLocale);
+    // SSR already sent the merged catalog for this locale: no need to download and merge it again on mount.
+    const ssrCoveredLocaleRef = useRef<string | null>(ssrTranslations ? ssrLocale : null);
     const hasStoredLocaleRef = useRef(
         typeof window !== 'undefined' ? !!localStorage.getItem('locale') : Boolean(initialLocale),
     );
@@ -317,6 +327,11 @@ export function TranslationProvider({ children, initialLocale, initialTranslatio
             ssrTranslations || readCachedTranslations(locale) || readCachedTranslations(PRIMARY_LOCALE),
         );
         if (!hasStoredLocaleRef.current && settingsLoading && !hasCache) return;
+        if (ssrCoveredLocaleRef.current !== null && ssrCoveredLocaleRef.current === locale) {
+            loadAvailableLanguages();
+            return;
+        }
+        ssrCoveredLocaleRef.current = null;
         loadFullTranslations(locale);
         loadAvailableLanguages();
         // eslint-disable-next-line react-hooks/exhaustive-deps

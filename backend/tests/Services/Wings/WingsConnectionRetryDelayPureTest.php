@@ -30,11 +30,11 @@ class WingsConnectionRetryDelayPureTest extends TestCase
         $connection = new WingsConnection('127.0.0.1', 8443, 'http', 'token', 5);
         $method = new \ReflectionMethod(WingsConnection::class, 'calculateRetryDelay');
 
-        for ($attempt = 0; $attempt <= 4; ++$attempt) {
-            $base = (int) pow(2, $attempt);
+        for ($attempt = 0; $attempt <= 6; ++$attempt) {
+            $base = min(2.0, 0.25 * (2 ** $attempt));
             $delay = $method->invoke($connection, $attempt);
-            $this->assertGreaterThanOrEqual((int) ($base * 0.5), $delay);
-            $this->assertLessThanOrEqual((int) ($base * 1.5) + 1, $delay);
+            $this->assertGreaterThanOrEqual(round($base * 0.5, 3), $delay);
+            $this->assertLessThanOrEqual(round($base * 1.5, 3), $delay);
         }
     }
 }

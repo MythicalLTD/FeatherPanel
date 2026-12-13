@@ -38,6 +38,9 @@ class Database
     /** @var array<string, list<string>> Column names per table, cached for the process lifetime. */
     private static array $columnCache = [];
 
+    /** @var array<string, list<array<string, mixed>>> SHOW COLUMNS rows by table */
+    private static array $columnDefinitionCache = [];
+
     /**
      * Database constructor.
      *
@@ -224,6 +227,23 @@ class Database
         $columns = $stmt === false ? [] : array_map(static fn ($c) => (string) $c['Field'], $stmt->fetchAll(\PDO::FETCH_ASSOC));
 
         return self::$columnCache[$table] = $columns;
+    }
+
+    /**
+     * Get the SHOW COLUMNS rows (Field, Type, Null, Key, Default, Extra) of a table (cached per process).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function getTableColumnDefinitions(string $table): array
+    {
+        if (isset(self::$columnDefinitionCache[$table])) {
+            return self::$columnDefinitionCache[$table];
+        }
+
+        $stmt = self::getPdoConnection()->query('SHOW COLUMNS FROM ' . self::quoteIdentifier($table));
+        $rows = $stmt === false ? [] : $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        return self::$columnDefinitionCache[$table] = $rows;
     }
 
     /**

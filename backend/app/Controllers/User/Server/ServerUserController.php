@@ -302,25 +302,18 @@ class ServerUserController
                 return ApiResponse::error('You do not have permission to view all servers', 'PERMISSION_DENIED', 403);
             }
 
-            // Use admin search to get all servers (fetch all then paginate)
-            // First get total count for pagination
             $total = Server::getCount($search, status: $statusFilter);
 
-            // Get all servers matching the search (we'll paginate in memory)
-            // Fetch a large batch to handle all cases
-            $allServers = Server::searchServers(
-                page: 1,
-                limit: 10000, // Get all servers (high limit to bypass pagination)
+            // Paginate in SQL: loading every server to slice one page cost O(total servers) per request.
+            $servers = Server::searchServers(
+                page: $page,
+                limit: $limit,
                 search: $search,
                 fields: [],
                 sortBy: 'id',
                 sortOrder: 'DESC',
                 status: $statusFilter,
             );
-
-            // Apply pagination to all servers
-            $offset = ($page - 1) * $limit;
-            $servers = array_slice($allServers, $offset, $limit);
 
             // No subuser map for admin view (all servers are shown as owned by their actual owners)
             $subuserMap = [];
