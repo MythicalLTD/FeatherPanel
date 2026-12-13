@@ -5,9 +5,9 @@ using System.Text.RegularExpressions;
 namespace FeatherCli.Installer.Ui;
 
 /// <summary>A mouse event in 0-based screen cells. Wheel events have <see cref="Wheel"/> set to -1 (up) or 1 (down).</summary>
-public readonly record struct MouseEvent(int X, int Y, bool Press, int Button, int Wheel)
+public readonly record struct MouseEvent(int X, int Y, bool Press, int Button, int Wheel, bool Motion = false)
 {
-    public bool LeftClick => Press && Button == 0 && Wheel == 0;
+    public bool LeftClick => Press && Button == 0 && Wheel == 0 && !Motion;
 }
 
 /// <summary>
@@ -21,24 +21,29 @@ public static partial class TermInput
     private static readonly Queue<ConsoleKeyInfo> Pending = new();
 
     public static bool MouseEnabled { get; private set; }
+    /// <summary>True while pointer movement is reported too (mode 1003), for hover highlights.</summary>
+    public static bool MotionEnabled { get; private set; }
 
     [GeneratedRegex(@"^\[<(\d+);(\d+);(\d+)([Mm])$")]
     private static partial Regex SgrMouse();
 
     public static bool Available => Pending.Count > 0 || Console.KeyAvailable;
 
-    public static void EnableMouse()
+    /// <param name="motion">Also report pointer movement without a button pressed (hover). Only the dashboard asks for it.</param>
+    public static void EnableMouse(bool motion = false)
     {
-        if (MouseEnabled || Environment.GetEnvironmentVariable("FEATHERCLI_NO_MOUSE") == "1" || Console.IsOutputRedirected) return;
-        Console.Write("\u001b[?1000h\u001b[?1006h");
+        if (Environment.GetEnvironmentVariable("FEATHERCLI_NO_MOUSE") == "1" || Console.IsOutputRedirected) return;
+        if (!MouseEnabled) Console.Write("\u001b[?1000h\u001b[?1006h");
+        if (motion && !MotionEnabled) Console.Write("\u001b[?1003h");
         MouseEnabled = true;
+        MotionEnabled |= motion;
     }
 
     public static void DisableMouse()
     {
-        if (!MouseEnabled) return;
-        Console.Write("\u001b[?1000l\u001b[?1006l");
-        MouseEnabled = false;
+        if (MotionEnabled) Console.Write("\u001b[?1003l");
+        if (MouseEnabled) Console.Write("\u001b[?1000l\u001b[?1006l");
+        MouseEnabled = MotionEnabled = false;
     }
 
     /// <summary>Blocks for the next key or mouse event; returns a <see cref="ConsoleKeyInfo"/> or a <see cref="MouseEvent"/>.</summary>
@@ -78,6 +83,6 @@ public static partial class TermInput
         var y = int.Parse(m.Groups[3].Value) - 1;
         var press = m.Groups[4].Value == "M";
         var wheel = (b & 64) != 0 ? ((b & 1) == 0 ? -1 : 1) : 0;
-        return new MouseEvent(x, y, press, b & 3, wheel);
+        return new MouseEvent(x, y, press, b & 3, wheel, Motion: (b & 32) != 0);
     }
 }

@@ -43,6 +43,54 @@ public static class LiveStats
         return new HostStats(load, Environment.ProcessorCount, total, total - available, diskTotal, diskUsed, uptime, CpuPercent());
     }
 
+    private static (long rx, long tx, DateTime at)? _lastNet;
+
+    /// <summary>
+    /// Bytes per second received and sent on the host's own interfaces since the last call.
+    /// Loopback and container plumbing (veth, docker, br-) are skipped so Docker traffic is not counted twice.
+    /// </summary>
+    public static (double RxPerSec, double TxPerSec) Network()
+    {
+        try
+        {
+            long rx = 0, tx = 0;
+            foreach (var line in File.ReadLines("/proc/net/dev").Skip(2))
+            {
+                var colon = line.IndexOf(':');
+                if (colon < 0) continue;
+                var name = line[..colon].Trim();
+                if (name == "lo" || name.StartsWith("veth") || name.StartsWith("docker") || name.StartsWith("br-")
+                    || name.StartsWith("cni") || name.StartsWith("flannel")) continue;
+                var f = line[(colon + 1)..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (f.Length < 9) continue;
+                rx += long.Parse(f[0]);
+                tx += long.Parse(f[8]);
+            }
+            var now = DateTime.UtcNow;
+            var rate = (0.0, 0.0);
+            if (_lastNet is { } last && now > last.at)
+            {
+                var secs = (now - last.at).TotalSeconds;
+                rate = (Math.Max(0, (rx - last.rx) / secs), Math.Max(0, (tx - last.tx) / secs));
+            }
+            _lastNet = (rx, tx, now);
+            return rate;
+        }
+        catch
+        {
+            return (0, 0);
+        }
+    }
+
+    /// <summary>A byte rate as "12.3 MB/s".</summary>
+    public static string Rate(double bytesPerSec) => bytesPerSec switch
+    {
+        >= 1 << 30 => $"{bytesPerSec / (1 << 30):0.0} GB/s",
+        >= 1 << 20 => $"{bytesPerSec / (1 << 20):0.0} MB/s",
+        >= 1 << 10 => $"{bytesPerSec / (1 << 10):0} KB/s",
+        _ => $"{bytesPerSec:0} B/s",
+    };
+
     private static double CpuPercent()
     {
         try

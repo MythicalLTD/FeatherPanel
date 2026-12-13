@@ -43,6 +43,7 @@ public static class InstallerApp
 
             var sys = await SystemFlow.ScanAsync();
             var config = InstallerConfig.Load();
+            Theme.Apply(InstallerOptions.Env("FEATHERCLI_THEME") ?? config.Get("TUI_THEME"));
             InstallLog.Info($"feathercli install: {sys.OsPrettyName} {sys.Machine} virt={sys.Virtualization}");
 
             if (target == InstallTarget.Doctor)

@@ -2,21 +2,42 @@ using Spectre.Console;
 
 namespace FeatherCli.Installer.Ui;
 
+/// <summary>A named colour scheme: a three-stop gradient for headings and highlights, plus the accent.</summary>
+public sealed record Palette(string Name, string Description, Color[] Gradient, Color Accent);
+
 public static class Theme
 {
-    // Brand gradient: cyan -> blue -> violet.
-    public static readonly Color[] Gradient =
+    /// <summary>Colour schemes the TUI can switch between (F9). The first one is the default.</summary>
+    public static readonly Palette[] Palettes =
     {
-        new(34, 211, 238),
-        new(59, 130, 246),
-        new(139, 92, 246),
+        new("feather", "cyan → blue → violet", new Color[] { new(34, 211, 238), new(59, 130, 246), new(139, 92, 246) }, new(56, 189, 248)),
+        new("aurora", "mint → teal → sky", new Color[] { new(134, 239, 172), new(45, 212, 191), new(56, 189, 248) }, new(45, 212, 191)),
+        new("sunset", "amber → pink → purple", new Color[] { new(251, 191, 36), new(244, 114, 182), new(168, 85, 247) }, new(251, 146, 60)),
+        new("rose", "rose → fuchsia → indigo", new Color[] { new(251, 113, 133), new(232, 121, 249), new(129, 140, 248) }, new(244, 114, 182)),
+        new("phosphor", "retro green terminal", new Color[] { new(74, 222, 128), new(34, 197, 94), new(163, 230, 53) }, new(74, 222, 128)),
+        new("mono", "quiet greys", new Color[] { new(228, 228, 231), new(161, 161, 170), new(212, 212, 216) }, new(212, 212, 216)),
     };
 
-    public static readonly Color Accent = new(56, 189, 248);
+    public static Palette Current { get; private set; } = Palettes[0];
+
+    public static Color[] Gradient => Current.Gradient;
+    public static Color Accent => Current.Accent;
     public static readonly Color Muted = new(113, 113, 122);
     public static readonly Color Good = new(34, 197, 94);
     public static readonly Color Warn = new(234, 179, 8);
     public static readonly Color Bad = new(239, 68, 68);
+
+    /// <summary>Switches the colour scheme by name; unknown names keep the current one.</summary>
+    public static bool Apply(string? name)
+    {
+        var p = Palettes.FirstOrDefault(x => x.Name.Equals(name?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (p == null) return false;
+        Current = p;
+        return true;
+    }
+
+    /// <summary>The scheme after the current one, wrapping around.</summary>
+    public static Palette Next() => Palettes[(Array.IndexOf(Palettes, Current) + 1) % Palettes.Length];
 
     public static string Hex(Color c) => $"#{c.R:x2}{c.G:x2}{c.B:x2}";
 
@@ -26,16 +47,21 @@ public static class Theme
         t -= Math.Floor(t);
         // Ping-pong so the animation loops without a hard seam.
         var p = t < 0.5 ? t * 2 : (1 - t) * 2;
-        var scaled = p * (Gradient.Length - 1);
-        var i = Math.Min((int)scaled, Gradient.Length - 2);
+        var g = Gradient;
+        var scaled = p * (g.Length - 1);
+        var i = Math.Min((int)scaled, g.Length - 2);
         var f = scaled - i;
-        var a = Gradient[i];
-        var b = Gradient[i + 1];
+        var a = g[i];
+        var b = g[i + 1];
         return new Color(
             (byte)(a.R + (b.R - a.R) * f),
             (byte)(a.G + (b.G - a.G) * f),
             (byte)(a.B + (b.B - a.B) * f));
     }
+
+    /// <summary>A colour pulled toward black, for subtle fills behind text.</summary>
+    public static Color Dim(Color c, double amount = 0.75) =>
+        new((byte)(c.R * (1 - amount)), (byte)(c.G * (1 - amount)), (byte)(c.B * (1 - amount)));
 
     /// <summary>Text with a per-character gradient, shifted by phase for animation.</summary>
     public static string GradientText(string text, double phase = 0, bool bold = false)
@@ -49,6 +75,20 @@ public static class Theme
             var c = At(phase + (double)i / Math.Max(text.Length * 2, 1));
             sb.Append('[').Append(bold ? "bold " : "").Append(Hex(c)).Append(']')
               .Append(Markup.Escape(ch.ToString())).Append("[/]");
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>A full-width line of <paramref name="ch"/> that runs through the gradient, drifting with phase.</summary>
+    public static string GradientLine(int width, double phase, char ch = '━')
+    {
+        var sb = new System.Text.StringBuilder();
+        // Runs of 4 cells share a colour: keeps the markup small without visible banding.
+        for (var i = 0; i < width; i += 4)
+        {
+            var n = Math.Min(4, width - i);
+            sb.Append('[').Append(Hex(At(phase + (double)i / Math.Max(width, 1) / 2))).Append(']')
+              .Append(ch, n).Append("[/]");
         }
         return sb.ToString();
     }

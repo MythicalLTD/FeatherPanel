@@ -8,24 +8,37 @@ using Spectre.Console.Rendering;
 
 namespace FeatherCli.Installer.Tui.Pages;
 
-/// <summary>Live dashboard: host gauges and a tile per component.</summary>
+/// <summary>One step of the getting-started checklist on the overview.</summary>
+public sealed record SetupStep(string Label, bool Done, string Hint, Func<Task> Run, bool Optional = false);
+
+/// <summary>Live dashboard: host charts, a getting-started checklist, and a tile per component.</summary>
 public sealed class OverviewPage(AppState app) : TuiPage(app)
 {
     public override string Title => "Overview";
     public override string Icon => "◈";
-    public override TimeSpan RefreshEvery => TimeSpan.FromSeconds(3);
+    public override string Subtitle => "live";
+    public override TimeSpan RefreshEvery => TimeSpan.FromSeconds(2);
 
     private HostStats? _host;
     private (double cpu, double mem, double disk) _shown;
     private IReadOnlyList<ContainerStat> _containers = Array.Empty<ContainerStat>();
-    private bool _wings, _wingsActive, _tunnel;
+    private bool _wings, _wingsActive, _wingsConfigured, _tunnel;
     private TunnelStatus? _tunnelStatus;
-    private DaemonStatus? _quilld, _tail;
+    private readonly Dictionary<Daemon, DaemonStatus> _daemons = new();
     private CertInfo? _nextCert;
     private int _certCount;
+    private bool _domainHasCert;
     private ArchiveFile? _lastBackup;
+    private Schedule _backupSchedule;
+    private bool _offsite;
     private string? _domain;
     private DateTime _slowRefresh = DateTime.MinValue;
+
+    /// <summary>Samples every refresh (2 s), so the charts cover the last ~5 minutes. The sidebar reads them too.</summary>
+    public History Cpu { get; } = new();
+    public History Mem { get; } = new();
+    public History Rx { get; } = new();
+    public History Tx { get; } = new();
 
     public bool PanelInstalled => DockerPanelService.IsInstalled || SourceInstallService.Mode() == "source";
     public int Running => _containers.Count(c => c.State == "running");
@@ -34,91 +47,204 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
         : _containers.Count > 0 && Running == _containers.Count ? Badge.Good
         : Running > 0 ? Badge.Warn : SourceInstallService.Mode() == "source" ? Badge.Good : Badge.Bad;
 
+    /// <summary>Short status words for the header: panel, wings and certificates.</summary>
+    public IEnumerable<(string Label, Badge State)> Chips()
+    {
+        if (_host == null) yield break;
+        yield return ("panel", Badge);
+        if (_wings) yield return ("wings", _wingsActive ? Badge.Good : Badge.Bad);
+        if (_tunnelStatus?.CloudflaredInstalled == true) yield return ("tunnel", _tunnel ? Badge.Good : Badge.Bad);
+        if (_nextCert != null) yield return ("tls", _nextCert.DaysLeft > 14 ? Badge.Good : _nextCert.DaysLeft > 0 ? Badge.Warn : Badge.Bad);
+    }
+
     protected override async Task LoadAsync()
     {
         _host = LiveStats.Host();
+        var (rx, tx) = LiveStats.Network();
+        Cpu.Add(_host.CpuPercent);
+        Mem.Add(_host.MemTotalMb == 0 ? 0 : 100.0 * _host.MemUsedMb / _host.MemTotalMb);
+        Rx.Add(rx);
+        Tx.Add(tx);
         if (DateTime.UtcNow - _slowRefresh < TimeSpan.FromSeconds(15)) return;
         _slowRefresh = DateTime.UtcNow;
         _containers = await LiveStats.PanelContainersAsync();
         _wings = WingsService.IsInstalled;
         _wingsActive = _wings && await Shell.ServiceActiveAsync("featherwings");
+        _wingsConfigured = File.Exists(WingsBackupService.ConfigFile);
         _tunnelStatus = await CloudflareService.StatusAsync();
         _tunnel = _tunnelStatus.ServiceActive;
-        _quilld = await DaemonService.StatusAsync(Daemon.Quilld);
-        _tail = await DaemonService.StatusAsync(Daemon.Tail);
+        foreach (var d in Daemon.All.Where(d => d != Daemon.Cli)) _daemons[d] = await DaemonService.StatusAsync(d);
         var certs = CertificateService.List();
         _certCount = certs.Count;
         _nextCert = certs.OrderBy(c => c.NotAfter).FirstOrDefault();
         _lastBackup = PanelBackupService.List().FirstOrDefault(a => a.Kind == ArchiveKind.Backup);
         _domain = ReverseProxyService.FindConfiguredDomain() ?? EnvFile.Get("CF_HOSTNAME");
+        _domainHasCert = _domain != null && certs.Any(c => c.DaysLeft > 0 && (c.Name == _domain || c.Names.Contains(_domain)));
+        _backupSchedule = MaintenanceService.Current(App.Config, MaintenanceService.Backup);
+        _offsite = OffsiteService.Configured(App.Config) != null;
     }
+
+    /// <summary>The getting-started steps, in the order a new server needs them.</summary>
+    public IReadOnlyList<SetupStep> Steps => new List<SetupStep>
+    {
+        new("Install the panel", PanelInstalled, "docker or from source", () => Ops.InstallPanelAsync(App)),
+        new("Give it a domain", _domain != null || _tunnel, "nginx, apache or a tunnel", () => InstallerApp.WebServerMenuAsync(App.Config), Optional: true),
+        new("Turn on HTTPS", _tunnel || _domainHasCert, "free Let's Encrypt", async () => await CertificateFlow.IssueAsync(dns: false, domain: _domain), Optional: true),
+        new("Add a Wings node", _wings && _wingsConfigured, "runs the game servers", () => _wings
+            ? WingsFlow.ConfigureAsync(null)
+            : WingsFlow.InstallAsync(App.System, App.Options, configure: true)),
+        new("Schedule backups", _backupSchedule != Schedule.Off, "daily or weekly", () => Ops.ScheduleAsync(App, MaintenanceService.Backup)),
+        new("Copy backups off-site", _offsite, "SSH / rsync to another box", () => Ops.OffsiteSetupAsync(App), Optional: true),
+    };
+
+    public SetupStep? NextStep => _host == null ? null : Steps.FirstOrDefault(s => !s.Done);
 
     public override IRenderable Render(RenderContext ctx)
     {
-        if (_host is not { } h) return Loading(ctx);
+        if (_host is not { } h) return Loading(ctx, "Reading this server");
 
         // Ease the gauges toward the real value for a smooth animation.
         double Ease(double cur, double target) => cur + (target - cur) * 0.25;
         _shown = (Ease(_shown.cpu, h.CpuPercent / 100), Ease(_shown.mem, h.MemTotalMb == 0 ? 0 : (double)h.MemUsedMb / h.MemTotalMb),
             Ease(_shown.disk, h.DiskTotalGb == 0 ? 0 : (double)h.DiskUsedGb / h.DiskTotalGb));
-        var gw = Math.Clamp(ctx.Width / 2 - 26, 10, 40);
 
-        var gauges = new Grid().AddColumn(new GridColumn().NoWrap().PadRight(1)).AddColumn(new GridColumn().NoWrap());
-        gauges.AddRow("[grey]cpu [/]", Draw.Gauge(_shown.cpu, gw, $"{h.CpuPercent,3:0}%  [grey]load {h.Load1:0.00} · {h.Cpus} cores[/]"));
-        gauges.AddRow("[grey]ram [/]", Draw.Gauge(_shown.mem, gw, $"{h.MemUsedMb / 1024.0:0.0}/{h.MemTotalMb / 1024.0:0.0} GB"));
-        gauges.AddRow("[grey]disk[/]", Draw.Gauge(_shown.disk, gw, $"{h.DiskUsedGb}/{h.DiskTotalGb} GB"));
-        gauges.AddRow("[grey]up  [/]", $"[grey]{(int)h.Uptime.TotalDays}d {h.Uptime.Hours}h {h.Uptime.Minutes}m[/]");
+        var wide = ctx.Width >= 84;
+        var sideWidth = wide ? Math.Clamp(ctx.Width * 2 / 5, 34, 44) : ctx.Width - 2;
+        var liveWidth = wide ? ctx.Width - 2 - sideWidth - 1 : ctx.Width - 2;
 
-        var mode = SourceInstallService.Mode();
-        var panelTile = !PanelInstalled
-            ? Draw.Tile("Panel", Badge.None, ctx.Frame, "[grey]not installed[/]", "[grey]press[/] [bold]i[/] [grey]to install[/]")
-            : Draw.Tile("Panel", Badge, ctx.Frame,
-                mode == "source" ? "[green]source install[/]" : $"{Running}/{_containers.Count} containers up",
-                _domain != null ? $"[link=https://{_domain}]{Markup.Escape(_domain)}[/]" : $"[grey]port {App.Config.PanelPort}[/]");
-        var wingsTile = Draw.Tile("Wings", !_wings ? Badge.None : _wingsActive ? Badge.Good : Badge.Bad, ctx.Frame,
-            !_wings ? "[grey]not installed[/]" : _wingsActive ? "[green]running[/]" : "[red]stopped[/]",
-            File.Exists(WingsBackupService.ConfigFile) ? "[grey]configured[/]" : _wings ? "[yellow]not configured[/]" : "");
-        var tunnelTile = Draw.Tile("Cloudflare", _tunnelStatus?.CloudflaredInstalled != true ? Badge.None : _tunnel ? Badge.Good : Badge.Bad, ctx.Frame,
-            _tunnelStatus?.CloudflaredInstalled != true ? "[grey]no tunnel[/]" : _tunnel ? "[green]tunnel up[/]" : "[red]tunnel down[/]",
-            Markup.Escape(_tunnelStatus?.Hostname ?? ""));
-        var certTile = Draw.Tile("Certificates", _nextCert == null ? Badge.None : _nextCert.DaysLeft > 14 ? Badge.Good : _nextCert.DaysLeft > 0 ? Badge.Warn : Badge.Bad, ctx.Frame,
-            _certCount == 0 ? "[grey]none[/]" : $"{_certCount} on this server",
-            _nextCert == null ? "" : (_nextCert.DaysLeft < 0 ? $"[red]{Markup.Escape(_nextCert.Name)} expired {-_nextCert.DaysLeft}d ago[/]" : $"[grey]next expiry {Markup.Escape(_nextCert.Name)}: {_nextCert.DaysLeft}d[/]"));
-        var daemonTile = Draw.Tile("Daemons", (_quilld?.Installed ?? false) || (_tail?.Installed ?? false) ? Badge.Good : Badge.None, ctx.Frame,
-            $"Quilld {(_quilld?.Installed == true ? (_quilld.Active ? "[green]running[/]" : "[red]stopped[/]") : "[grey]—[/]")}",
-            $"Tail   {(_tail?.Installed == true ? (_tail.Active ? "[green]running[/]" : "[red]stopped[/]") : "[grey]—[/]")}");
-        var backupTile = Draw.Tile("Backups", _lastBackup == null ? (PanelInstalled ? Badge.Warn : Badge.None)
-                : DateTime.Now - _lastBackup.Created > TimeSpan.FromDays(7) ? Badge.Warn : Badge.Good, ctx.Frame,
-            _lastBackup == null ? "[grey]no panel backup yet[/]" : $"last {Draw.Ago(_lastBackup.Created)}",
-            _lastBackup == null ? "" : $"[grey]{PanelBackupService.Size(_lastBackup.Size)}[/]");
+        var top = wide
+            ? (IRenderable)new Grid().AddColumn(new GridColumn().Width(liveWidth).PadRight(1)).AddColumn(new GridColumn().Width(sideWidth).NoWrap())
+                .AddRow(Live(h, ctx, liveWidth), Side(ctx, sideWidth))
+            : new Rows(Live(h, ctx, liveWidth), Side(ctx, sideWidth));
 
-        // Three tiles per row when there is room, two on narrow terminals.
+        var uptime = $"up {(int)h.Uptime.TotalDays}d {h.Uptime.Hours}h {h.Uptime.Minutes}m";
+        var title = new Grid().Expand().AddColumn(new GridColumn().NoWrap()).AddColumn(new GridColumn().RightAligned().NoWrap());
+        title.AddRow(new Markup(Theme.GradientText("This server", ctx.Frame / 90.0, bold: true)),
+            new Markup($"[grey]{uptime} · {h.Cpus} cores · {Markup.Escape(App.System.Machine)}[/]"));
+
+        return new Rows(title, top, Tiles(ctx));
+    }
+
+    private IRenderable Live(HostStats h, RenderContext ctx, int width)
+    {
+        var inner = width - 4;
+        var gw = Math.Clamp(inner / 3, 8, 24);
+        var chartWidth = Math.Max(8, inner - 6);
+        var phase = ctx.Frame / 120.0;
+        var rows = new List<IRenderable>();
+
+        var grid = new Grid().AddColumn(new GridColumn().NoWrap().PadRight(1)).AddColumn(new GridColumn().NoWrap());
+        grid.AddRow("[grey]cpu [/]", Draw.Gauge(_shown.cpu, gw, $"[bold]{h.CpuPercent,3:0}%[/] [grey]load {h.Load1:0.00}[/]"));
+        // Scale to recent load so an idle server still shows movement; the gauge above gives the absolute value.
+        var cpuScale = Math.Clamp(Cpu.Max * 1.25, 10, 100);
+        foreach (var line in Draw.Chart(Cpu.Values, chartWidth, 2, cpuScale, phase)) grid.AddRow("", line);
+        grid.AddRow("[grey]ram [/]", Draw.Gauge(_shown.mem, gw, $"[bold]{h.MemUsedMb / 1024.0:0.0}[/][grey]/{h.MemTotalMb / 1024.0:0.0} GB[/]"));
+        grid.AddRow("", Draw.Spark(Mem.Values, chartWidth, 100, phase));
+        grid.AddRow("[grey]disk[/]", Draw.Gauge(_shown.disk, gw, $"[bold]{h.DiskUsedGb}[/][grey]/{h.DiskTotalGb} GB[/]"));
+        var netMax = Math.Max(Math.Max(Rx.Max, Tx.Max), 64 * 1024);
+        var half = Math.Max(4, (chartWidth - 26) / 2);
+        grid.AddRow("[grey]net [/]",
+            $"[green]↓[/] {LiveStats.Rate(Rx.Last),-10} {Draw.Spark(Rx.Values, half, netMax, phase)} [{Theme.Hex(Theme.Accent)}]↑[/] {LiveStats.Rate(Tx.Last),-10} {Draw.Spark(Tx.Values, half, netMax, phase + 0.3)}");
+        rows.Add(grid);
+
+        return new Panel(new Rows(rows))
+            .Header($" [grey]live · last {Math.Max(1, Cpu.Values.Count * 2 / 60)}m[/] ")
+            .Border(BoxBorder.Rounded).BorderStyle(new Style(Theme.Muted)).Padding(1, 0).Expand();
+    }
+
+    /// <summary>The checklist until every required step is done; after that, the latest dashboard activity.</summary>
+    private IRenderable Side(RenderContext ctx, int width)
+    {
+        var steps = Steps;
+        var done = steps.Count(s => s.Done);
+        var required = steps.Where(s => !s.Optional).All(s => s.Done);
+        var rows = new List<IRenderable>();
+        if (!required || done < steps.Count && ActivityLog.Recent(1).Count == 0)
+        {
+            var next = steps.FirstOrDefault(s => !s.Done);
+            rows.Add(new Markup($"{Draw.Gauge((double)done / steps.Count, Math.Max(6, width - 14))} [bold]{done}[/][grey]/{steps.Count}[/]"));
+            foreach (var s in steps)
+            {
+                var label = Markup.Escape(Draw.Clip(s.Label, width - 8));
+                if (s.Done) rows.Add(new Markup($"[green]✓[/] [grey]{label}[/]"));
+                else if (s == next) rows.Add(new Markup($"[{Theme.Hex(Theme.At(ctx.Frame / 40.0))}]▸[/] [bold]{label}[/]"));
+                else rows.Add(new Markup($"[grey]○ {label}[/]{(s.Optional && s.Label.Length + 13 <= width - 4 ? " [grey35]optional[/]" : "")}"));
+            }
+            if (next != null) rows.Add(new Markup($"[grey]press[/] {Draw.Cap("g")} [grey]for the next step[/]"));
+            return new Panel(new Rows(rows)).Header(" [bold]getting started[/] ")
+                .Border(BoxBorder.Rounded).BorderStyle(new Style(Theme.Accent)).Padding(1, 0).Expand();
+        }
+
+        var recent = ActivityLog.Recent(6);
+        if (recent.Count == 0) rows.Add(new Markup("[green]✓[/] [grey]All set. Things you run here show up in this list.[/]"));
+        foreach (var e in recent)
+        {
+            var mark = e.Cancelled ? "[grey]–[/]" : e.Ok ? "[green]✓[/]" : "[red]✗[/]";
+            rows.Add(new Markup($"{mark} {Markup.Escape(Draw.Clip(e.Action, width - 16))} [grey]{Draw.Ago(e.At)}[/]").Overflow(Overflow.Ellipsis));
+        }
+        if (done < steps.Count) rows.Add(new Markup($"[grey]{steps.Count - done} optional step(s) left ·[/] {Draw.Cap("g")}"));
+        return new Panel(new Rows(rows)).Header(" [bold]recent activity[/] [grey]F3[/] ")
+            .Border(BoxBorder.Rounded).BorderStyle(new Style(Theme.Muted)).Padding(1, 0).Expand();
+    }
+
+    private IRenderable Tiles(RenderContext ctx)
+    {
         var perRow = ctx.Width >= 70 ? 3 : 2;
         var tw = Math.Max(18, (ctx.Width - 2 - 2 * (perRow - 1)) / perRow);
+        var tileText = tw - 4;
+        var mode = SourceInstallService.Mode();
+        var panelTile = !PanelInstalled
+            ? Draw.Tile("Panel", Badge.None, ctx.Frame, "[grey]not installed[/]", $"[grey]press[/] {Draw.Cap("i")} [grey]to install[/]")
+            : Draw.Tile("Panel", Badge, ctx.Frame,
+                mode == "source" ? "[green]source install[/]" : $"{Running}/{_containers.Count} containers up",
+                _domain != null ? $"[link=https://{_domain}]{Markup.Escape(Draw.Clip(_domain, tileText))}[/]" : $"[grey]port {App.Config.PanelPort}[/]");
+        var wingsTile = Draw.Tile("Wings", !_wings ? Badge.None : _wingsActive ? Badge.Good : Badge.Bad, ctx.Frame,
+            !_wings ? "[grey]not installed[/]" : _wingsActive ? "[green]running[/]" : "[red]stopped[/]",
+            _wingsConfigured ? "[grey]configured[/]" : _wings ? "[yellow]not configured[/]" : "");
+        var tunnelTile = Draw.Tile("Cloudflare", _tunnelStatus?.CloudflaredInstalled != true ? Badge.None : _tunnel ? Badge.Good : Badge.Bad, ctx.Frame,
+            _tunnelStatus?.CloudflaredInstalled != true ? "[grey]no tunnel[/]" : _tunnel ? "[green]tunnel up[/]" : "[red]tunnel down[/]",
+            Markup.Escape(Draw.Clip(_tunnelStatus?.Hostname ?? "", tileText)));
+        var certTile = Draw.Tile("Certificates", _nextCert == null ? Badge.None : _nextCert.DaysLeft > 14 ? Badge.Good : _nextCert.DaysLeft > 0 ? Badge.Warn : Badge.Bad, ctx.Frame,
+            _certCount == 0 ? "[grey]none[/]" : $"{_certCount} on this server",
+            _nextCert == null ? "" : _nextCert.DaysLeft < 0
+                ? $"[red]{Markup.Escape(Draw.Clip(_nextCert.Name, tileText - 14))} expired[/]"
+                : $"[grey]{Markup.Escape(Draw.Clip(_nextCert.Name, tileText - 6))} {_nextCert.DaysLeft}d[/]");
+
+        var installed = _daemons.Where(d => d.Value.Installed).ToList();
+        var daemonTile = Draw.Tile("Daemons", installed.Count == 0 ? Badge.None : installed.All(d => d.Value.Active) ? Badge.Good : Badge.Warn, ctx.Frame,
+            installed.Count == 0 ? "[grey]none installed[/]" : string.Join(" ", installed.Select(d => $"{(d.Value.Active ? "[green]●[/]" : "[red]●[/]")} {Markup.Escape(d.Key.Title.Replace("Feather", ""))}")),
+            installed.Count == 0 ? "[grey]Quilld Proxy Nest Tail[/]" : $"[grey]{installed.Count(d => d.Value.Active)}/{installed.Count} running[/]");
+        var backupTile = Draw.Tile("Backups", _lastBackup == null ? (PanelInstalled ? Badge.Warn : Badge.None)
+                : DateTime.Now - _lastBackup.Created > TimeSpan.FromDays(7) ? Badge.Warn : Badge.Good, ctx.Frame,
+            _lastBackup == null ? "[grey]no panel backup yet[/]" : $"last {Draw.Ago(_lastBackup.Created)} [grey]· {PanelBackupService.Size(_lastBackup.Size)}[/]",
+            _backupSchedule == Schedule.Off ? "[yellow]not scheduled[/]" : $"[grey]{_backupSchedule.ToString().ToLowerInvariant()}{(_offsite ? " · off-site" : "")}[/]");
+
+        // Three tiles per row when there is room, two on narrow terminals.
         var tiles = new Grid();
         for (var i = 0; i < perRow; i++) tiles.AddColumn(new GridColumn().Width(tw));
         var all = new[] { panelTile, wingsTile, tunnelTile, certTile, daemonTile, backupTile };
         foreach (var row in all.Chunk(perRow)) tiles.AddRow(row);
-
-        return new Rows(
-            new Markup(Theme.GradientText("This server", ctx.Frame / 90.0, bold: true)),
-            gauges,
-            new Text(""),
-            tiles);
+        return tiles;
     }
 
-    public override IReadOnlyList<TuiAction> Actions => new List<TuiAction>
+    public override IReadOnlyList<TuiAction> Actions
     {
-        PanelInstalled
-            ? new('u', "Update panel", () => Ops.UpdatePanelAsync(App))
-            : new('i', "Install panel", () => Ops.InstallPanelAsync(App), "docker or source"),
-        new('w', WingsService.IsInstalled ? "Wings setup wizard" : "Install Wings", () => WingsService.IsInstalled
-            ? WingsFlow.ConfigureAsync(null)
-            : WingsFlow.InstallAsync(App.System, App.Options, configure: true)),
-        new('b', "Back up panel now", () => Ops.PanelArchiveAsync(ArchiveKind.Backup)),
-        new('h', "Health check", () => SystemFlow.DoctorAsync(App.System, App.Config)),
-        new('x', "Classic bash installer", () => BashBridge.RunInteractiveAsync(null, null), "install.bash"),
-    };
+        get
+        {
+            var list = new List<TuiAction>();
+            if (NextStep is { } next) list.Add(new('g', $"Next: {next.Label}", next.Run, next.Hint));
+            list.Add(PanelInstalled
+                ? new('u', "Update panel", () => Ops.UpdatePanelAsync(App))
+                : new('i', "Install panel", () => Ops.InstallPanelAsync(App), "docker or source"));
+            list.Add(new('w', WingsService.IsInstalled ? "Wings setup wizard" : "Install Wings", () => WingsService.IsInstalled
+                ? WingsFlow.ConfigureAsync(null)
+                : WingsFlow.InstallAsync(App.System, App.Options, configure: true)));
+            list.Add(new('b', "Back up panel now", () => Ops.PanelArchiveAsync(ArchiveKind.Backup)));
+            list.Add(new('h', "Health check", () => SystemFlow.DoctorAsync(App.System, App.Config)));
+            list.Add(new('x', "Classic bash installer", () => BashBridge.RunInteractiveAsync(null, null), "install.bash"));
+            return list;
+        }
+    }
 }
 
 public sealed class PanelPage(AppState app) : TuiPage(app)

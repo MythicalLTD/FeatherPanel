@@ -84,9 +84,122 @@ public abstract class TuiPage(AppState app)
         new Markup($"[{Theme.Hex(Theme.At(ctx.Frame / 25.0))}]{Theme.SpinnerFrames[ctx.Frame % Theme.SpinnerFrames.Length]}[/] [grey]{Markup.Escape(what)}…[/]");
 }
 
+/// <summary>A rolling window of samples for sparklines; newest last.</summary>
+public sealed class History(int capacity = 160)
+{
+    private readonly List<double> _values = new();
+    public IReadOnlyList<double> Values => _values;
+    public double Last => _values.Count == 0 ? 0 : _values[^1];
+    public double Max => _values.Count == 0 ? 0 : _values.Max();
+
+    public void Add(double value)
+    {
+        _values.Add(double.IsFinite(value) ? value : 0);
+        if (_values.Count > capacity) _values.RemoveAt(0);
+    }
+}
+
+/// <summary>What ran from the dashboard this session (and earlier ones, when the panel folder exists).</summary>
+public sealed record ActivityEntry(DateTime At, string Section, string Action, bool Ok, bool Cancelled, TimeSpan Took);
+
+public static class ActivityLog
+{
+    private static readonly List<ActivityEntry> Entries = new();
+    private static bool _loaded;
+    private static string FilePath => Path.Combine(InstallerPaths.PanelRoot, ".feathercli-activity");
+
+    public static IReadOnlyList<ActivityEntry> Recent(int count)
+    {
+        Load();
+        return Entries.AsEnumerable().Reverse().Take(count).ToList();
+    }
+
+    public static void Add(ActivityEntry e)
+    {
+        Load();
+        Entries.Add(e);
+        if (Entries.Count > 200) Entries.RemoveAt(0);
+        if (!Directory.Exists(InstallerPaths.PanelRoot)) return;
+        try
+        {
+            File.WriteAllLines(FilePath, Entries.Select(x => string.Join('\t',
+                x.At.ToString("o"), Clean(x.Section), Clean(x.Action), x.Cancelled ? "cancelled" : x.Ok ? "ok" : "failed", ((long)x.Took.TotalMilliseconds).ToString())));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // History is a convenience; never fail an action over it.
+        }
+    }
+
+    private static string Clean(string s) => s.Replace('\t', ' ').Replace('\n', ' ');
+
+    private static void Load()
+    {
+        if (_loaded) return;
+        _loaded = true;
+        try
+        {
+            if (!File.Exists(FilePath)) return;
+            foreach (var line in File.ReadLines(FilePath))
+            {
+                var f = line.Split('\t');
+                if (f.Length != 5 || !DateTime.TryParse(f[0], null, System.Globalization.DateTimeStyles.RoundtripKind, out var at)) continue;
+                Entries.Add(new ActivityEntry(at, f[1], f[2], f[3] == "ok", f[3] == "cancelled", TimeSpan.FromMilliseconds(long.TryParse(f[4], out var ms) ? ms : 0)));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+}
+
 /// <summary>Small drawing helpers shared by the pages.</summary>
 public static class Draw
 {
+    private const string Bars = " ▁▂▃▄▅▆▇█";
+
+    /// <summary>One-row sparkline of the newest <paramref name="width"/> samples, tinted along the theme gradient.</summary>
+    public static string Spark(IReadOnlyList<double> values, int width, double max, double phase = 0) =>
+        Chart(values, width, 1, max, phase)[0];
+
+    /// <summary>
+    /// A bar chart <paramref name="rows"/> cells tall (8 steps per cell), newest sample on the right.
+    /// Returns one markup string per row, top row first.
+    /// </summary>
+    public static string[] Chart(IReadOnlyList<double> values, int width, int rows, double max, double phase = 0)
+    {
+        width = Math.Max(1, width);
+        max = max <= 0 ? 1 : max;
+        var take = values.Skip(Math.Max(0, values.Count - width)).ToList();
+        var pad = width - take.Count;
+        var result = new string[rows];
+        for (var r = 0; r < rows; r++)
+        {
+            var level = rows - 1 - r;
+            var sb = new System.Text.StringBuilder();
+            sb.Append("[grey19]").Append(new string('▁', pad)).Append("[/]");
+            for (var i = 0; i < take.Count; i++)
+            {
+                var eighths = (int)Math.Round(Math.Clamp(take[i] / max, 0, 1) * rows * 8);
+                var fill = Math.Clamp(eighths - level * 8, 0, 8);
+                var color = Theme.Hex(Theme.At(phase + (double)(pad + i) / width / 2));
+                // An empty cell on the bottom row still gets a faint baseline so the chart has a floor.
+                if (fill == 0) sb.Append(level == 0 ? "[grey19]▁[/]" : " ");
+                else sb.Append('[').Append(color).Append(']').Append(Bars[fill]).Append("[/]");
+            }
+            result[r] = sb.ToString();
+        }
+        return result;
+    }
+
+    /// <summary>A key cap: the key on an accent block, e.g. for F-key bars and shortcuts.</summary>
+    public static string Cap(string key, Color? color = null) =>
+        $"[bold black on {Theme.Hex(color ?? Theme.Accent)}] {Markup.Escape(key)} [/]";
+
+    /// <summary>A small rounded-looking label on a coloured background.</summary>
+    public static string Pill(string text, Color color) =>
+        $"[bold black on {Theme.Hex(color)}] {Markup.Escape(text)} [/]";
+
     public static string Dot(Badge b, int frame) => b switch
     {
         Badge.Good => "[green]●[/]",
@@ -130,7 +243,8 @@ public static class Draw
 
     public static IRenderable Tile(string title, Badge badge, int frame, params string[] lines)
     {
-        var body = new Rows(lines.Select(l => (IRenderable)new Markup(l).Overflow(Overflow.Ellipsis)));
+        // Empty lines still take a row so tiles side by side keep the same height.
+        var body = new Rows(lines.Select(l => (IRenderable)new Markup(l.Length == 0 ? " " : l).Overflow(Overflow.Ellipsis)));
         var border = badge switch { Badge.Good => Theme.Good, Badge.Warn => Theme.Warn, Badge.Bad => Theme.Bad, _ => Theme.Muted };
         return new Panel(body)
             .Header($" {Dot(badge, frame)} [bold]{Markup.Escape(title)}[/] ")

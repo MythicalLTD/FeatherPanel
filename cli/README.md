@@ -99,7 +99,22 @@ installs FeatherCLI and starts `feathercli install`.
 
 - `feathercli install quilld | proxy | nest | tail` install FeatherQuilld, FeatherProxy (WireGuard network between Wings nodes), FeatherNest (an isolated database container per server) and FeatherTail from the MythicalSystems apt repository. `--only` skips the setup step. Unattended: `FP_PROXY_CONFIG=/path/config.yml`, `FP_NEST_PUBLIC_HOST=db.example.com`, `FP_<NAME>_CHANNEL=stable|nightly`.
 - Before the first install the installer asks you to accept the [Terms of Service](https://www.mythicalsystems.org/terms), [Privacy Policy](https://www.mythicalsystems.org/privacy), [EULA](https://www.mythicalsystems.org/eula) and the [FeatherPanel license (AGPL-3.0)](https://github.com/MythicalLTD/FeatherPanel/blob/main/LICENSE), once per server. Without a terminal set `FP_ACCEPT_TERMS=yes` (answers file: `accept_terms: yes`).
-- The control center and the prompts take mouse clicks: sections, list rows, actions and buttons; the wheel scrolls. Hold Shift to select text, or set `FEATHERCLI_NO_MOUSE=1`.
+- The control center and the prompts take mouse clicks: sections, list rows, actions and buttons; the wheel scrolls and rows light up on hover. Hold Shift to select text, or set `FEATHERCLI_NO_MOUSE=1`.
+
+### Control center keys
+
+`feathercli install` with no arguments opens the control center. Each section shows its actions as a menu under the content, with a help pane that explains the highlighted one. The bottom bar works like a BIOS:
+
+| Key | Does |
+| --- | --- |
+| `F1` or `?` | all keys |
+| `F2`, `/`, `:` or `Ctrl+K` | search every section and action (fuzzy), `⏎` runs the result |
+| `F3` | activity: what ran from the dashboard, the result and how long it took |
+| `F5` or `R` | refresh |
+| `F9` | next colour theme: feather, aurora, sunset, rose, phosphor, mono. Saved as `TUI_THEME` in `.featherpanel.conf`; `FEATHERCLI_THEME=<name>` overrides it for one run |
+| `F10` or `q` | quit |
+
+The overview shows live CPU, RAM and network charts and a getting-started checklist (panel, domain, HTTPS, Wings, scheduled backups, off-site copies); `g` runs the next step. `FEATHERCLI_NO_ANIMATION=1` stops the colour drift.
 - On LXC (and OpenVZ) the installer explains what Docker needs (Proxmox: nesting + keyctl) and asks with Continue anyway / Cancel instead of refusing.
 
 ### macOS and Windows (Docker Desktop)
