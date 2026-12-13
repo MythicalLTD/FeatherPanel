@@ -1,6 +1,6 @@
 # Docker ignore for OCI build
 # Usage (from repo root):
-#   docker build -f deploy/oci/Dockerfile -t featherpanel-oci . --ignorefile deploy/oci/.dockerignore
+#   docker build -f deploy/oci/Dockerfile -t featherpanel-oci .
 
 # Git
 .git
@@ -17,7 +17,7 @@ docs/
 # Docker / deploy helpers (not needed in build context beyond bin/)
 deploy/oci/Dockerfile
 deploy/oci/docker-compose.yml
-deploy/oci/.dockerignore
+deploy/oci/Dockerfile.dockerignore
 deploy/oci/build.sh
 deploy/demo/
 docker-compose*
@@ -27,9 +27,13 @@ docker-compose*
 frontendv2/node_modules/
 frontendv2/.next/
 frontendv2/dist/
+frontendv2/.pnpm-store/
+frontendv2/.env
+frontendv2/.env.local
 
 # Backend vendor (will be installed fresh)
 backend/vendor/
+backend/storage/packages/
 backend/storage/logs/*
 backend/storage/cache/*
 backend/storage/uploads/*
@@ -37,10 +41,10 @@ backend/storage/temp/*
 backend/public/attachments/*
 backend/.env
 backend/.env.local
+backend/storage/config/.env
 
 # Runner target (will be built fresh)
 runner/target/
-runner/Cargo.lock
 
 # IDE
 .idea/

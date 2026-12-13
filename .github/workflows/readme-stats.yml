@@ -9,10 +9,11 @@ on:
       - "backend/**"
       - "frontendv2/**"
       - "runner/**"
+      - "cli/**"
       - "mcp/**"
       - "installer/**"
       - ".github/tools/count.js"
-      - ".github/workflows/readme-stats.yml"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:

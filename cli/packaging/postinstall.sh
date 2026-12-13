@@ -9,9 +9,10 @@ case "${1:-}" in
     ;;
 esac
 
-if [ -x /usr/local/bin/feathercli ]; then
-  echo "FeatherCli installed at /usr/local/bin/feathercli"
-  echo "Run: feathercli config setup"
+name="${DPKG_MAINTSCRIPT_PACKAGE:-feathercli}"
+if [ -x "/usr/local/bin/$name" ]; then
+  echo "FeatherCLI installed at /usr/local/bin/$name"
+  echo "Run: $name config setup"
 fi
 
 exit 0

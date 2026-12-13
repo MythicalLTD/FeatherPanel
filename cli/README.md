@@ -4,23 +4,39 @@ Official CLI for FeatherPanel. Lives in this monorepo under `cli/` (formerly [My
 
 ## Install
 
-**APT (Debian/Ubuntu, preferred):**
+| Channel | Command | Builds |
+| --- | --- | --- |
+| Stable | `feathercli` | [FeatherPanel releases](https://github.com/mythicalltd/featherpanel/releases/latest) |
+| Development | `feathercli-dev` | [Rolling development release](https://github.com/mythicalltd/featherpanel/releases/tag/feathercli-dev) |
+
+### macOS or Linux
 
 ```bash
-# MythicalSystems APT repo is configured by the FeatherPanel installer
-sudo apt-get install feathercli
-# nightly channel:
-# sudo apt-get install feathercli-dev
+curl -fsSLo install-feathercli.sh https://raw.githubusercontent.com/mythicalltd/featherpanel/develop/cli/scripts/install-feathercli.sh
+bash install-feathercli.sh stable
+bash install-feathercli.sh dev
 ```
 
-**GitHub release binary (fallback):**
+Open a new terminal to use the commands. The installer puts them in `~/.local/bin` and adds that directory to your shell's PATH.
+
+### Windows PowerShell
+
+```powershell
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/mythicalltd/featherpanel/develop/cli/scripts/Install-FeatherCLI.ps1 -OutFile Install-FeatherCLI.ps1
+Unblock-File .\Install-FeatherCLI.ps1
+.\Install-FeatherCLI.ps1 -Channel stable
+.\Install-FeatherCLI.ps1 -Channel dev
+```
+
+The installer puts both commands in your user PATH. No administrator access is required.
+
+### Debian or Ubuntu with the MythicalSystems APT repository
 
 ```bash
-# From the same panel v* release as Docker images
-curl -L -o /usr/local/bin/feathercli \
-  https://github.com/mythicalltd/featherpanel/releases/latest/download/feathercli-linux-x64
-chmod +x /usr/local/bin/feathercli
+sudo apt install feathercli feathercli-dev
 ```
+
+New packages can coexist. If you have an older package that declares a conflict, upgrade it before installing the other channel.
 
 **Build from source:**
 
@@ -64,12 +80,13 @@ feathercli migrate \
 | `--confirm-blueprint` / `--confirm-migrate` | Skip interactive confirmations |
 | `FEATHERCLI_API_URL` / `FEATHERCLI_API_KEY` | Override config file for CI |
 
-## Releases
+## Supported builds
 
-- **stable** — `feathercli` on each FeatherPanel `v*` GitHub release (same tag as Docker) → MythicalSystems APT
-- **nightly** — `feathercli-dev` on every `cli/**` commit to `develop`/`main` → same APT repo
+- Linux: x64, ARM64, ARMv7 (armhf)
+- macOS: Intel, Apple silicon
+- Windows: x64, ARM64, x86
 
-Both packages install the `feathercli` binary; they conflict/replace each other so you can switch channels with `apt`.
+Development builds are published when `cli/` changes on `develop`. Stable builds are published with FeatherPanel version tags.
 
 ## License
 

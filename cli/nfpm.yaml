@@ -14,10 +14,6 @@ depends:
   - ca-certificates
 recommends:
   - curl
-conflicts:
-  - "${NFPM_CONFLICT}"
-replaces:
-  - "${NFPM_CONFLICT}"
 provides:
   - feathercli-agent
 
@@ -28,16 +24,19 @@ deb:
     Vcs-Git: https://github.com/mythicalltd/featherpanel.git
 
 contents:
-  - src: dist/feathercli
-    dst: /usr/local/bin/feathercli
+  - src: "${NFPM_BINARY}"
+    dst: "/usr/local/bin/${NFPM_NAME}"
+    expand: true
     file_info:
       mode: 0755
   - src: packaging/copyright
-    dst: /usr/share/doc/feathercli/copyright
+    dst: "/usr/share/doc/${NFPM_NAME}/copyright"
+    expand: true
     file_info:
       mode: 0644
   - src: packaging/README.Debian
-    dst: /usr/share/doc/feathercli/README.Debian
+    dst: "/usr/share/doc/${NFPM_NAME}/README.Debian"
+    expand: true
     file_info:
       mode: 0644
 

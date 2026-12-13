@@ -1,46 +1,69 @@
 # FeatherPanel All-in-One OCI Dockerfile
-# Combines: MariaDB, Redis, PHP Backend, Next.js Frontend, Rust Async Runner
+# Combines MariaDB, Redis, PHP, Next.js, the async runner, and MCP.
 # Usage (from repo root):
 #   docker build -f deploy/oci/Dockerfile -t featherpanel-oci .
 #   docker run -p 80:80 -v featherpanel_data:/home/container/data featherpanel-oci
 
-FROM node:22-bookworm AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:22-bookworm AS frontend-builder
 
-# Build the Next.js frontend
 WORKDIR /app
 RUN npm install -g pnpm
 COPY frontendv2/package.json frontendv2/pnpm-lock.yaml frontendv2/pnpm-workspace.yaml ./
 COPY frontendv2/patches ./patches
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 COPY frontendv2/ .
-RUN pnpm build
+ARG TARGETARCH
+ARG BUILDARCH
+RUN if [ "$TARGETARCH" = 386 ]; then export FEATHERPANEL_UNOPTIMIZED_IMAGES=1; fi; \
+    pnpm build
 
-# ============================================================================
-# FrankenPHP final image is still Bookworm-based — keep the runner on Bookworm glibc.
-# The standalone runner image (runner/Dockerfile) uses Trixie; this all-in-one cannot yet.
-FROM rust:slim-bookworm AS runner-builder
+# Next builds on the host. Replace native runtime dependencies in cross-builds.
+RUN set -eu; \
+    if [ "$TARGETARCH" = "$BUILDARCH" ]; then exit 0; fi; \
+    case "$TARGETARCH" in amd64) cpu=x64 ;; arm64) cpu=arm64 ;; arm) cpu=arm ;; 386) cpu=ia32 ;; esac; \
+    mkdir /runtime-deps; \
+    cp -r package.json pnpm-lock.yaml pnpm-workspace.yaml patches /runtime-deps; \
+    pnpm --dir /runtime-deps install --prod --frozen-lockfile --ignore-scripts --os linux --cpu "$cpu" --libc glibc; \
+    mkdir -p /runtime-deps/node_modules/@swc; \
+    cp -R .next/standalone/node_modules/@swc/helpers /runtime-deps/node_modules/@swc/; \
+    rm -rf .next/standalone/node_modules; \
+    mv /runtime-deps/node_modules .next/standalone/
 
-# Build the Rust async runner
+FROM --platform=$BUILDPLATFORM node:22-bookworm AS mcp-builder
+WORKDIR /mcp
+RUN npm install -g pnpm@12.29.0
+COPY mcp/package.json mcp/pnpm-lock.yaml mcp/pnpm-workspace.yaml mcp/.npmrc ./
+RUN pnpm install --frozen-lockfile
+COPY mcp/tsconfig.json ./
+COPY mcp/src ./src
+RUN pnpm run build && pnpm prune --prod
+
+# Keep the Rust build and PHP runtime on matching Debian suites.
+FROM --platform=$BUILDPLATFORM rust:slim-bookworm AS rust-amd64
+FROM rust-amd64 AS rust-arm64
+FROM --platform=$BUILDPLATFORM rust:slim-trixie AS rust-386
+FROM rust-386 AS rust-arm
+FROM rust-${TARGETARCH} AS runner-builder
+
 WORKDIR /build
-RUN apt-get update && apt-get install -y pkg-config libssl-dev \
-    && rm -rf /var/lib/apt/lists/*
+ARG TARGETARCH
+ARG TARGETVARIANT
+COPY runner/setup-target.sh /usr/local/bin/setup-rust-target
+RUN sh /usr/local/bin/setup-rust-target
 COPY runner/Cargo.toml runner/Cargo.lock ./
-RUN mkdir -p src && printf "fn main() {}\n" > src/main.rs
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/usr/local/cargo/git \
-    --mount=type=cache,target=/build/target \
-    cargo build --release
+RUN mkdir -p src && printf "fn main() {}\n" > src/main.rs \
+    && cargo build --release --locked \
+    && cargo clean --release -p async-runner \
+    && rm src/main.rs
 COPY runner/src ./src
-RUN find src -type f -exec touch {} +
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/usr/local/cargo/git \
-    --mount=type=cache,target=/build/target \
-    cargo build --release --locked --bin async-runner && \
-    cp /build/target/release/async-runner /build/async-runner
+RUN cargo build --release --locked --bin async-runner \
+    && cp target/*/release/async-runner /build/async-runner
 
-# ============================================================================
-FROM dunglas/frankenphp:php8.5 AS final
+FROM dunglas/frankenphp:php8.5-bookworm AS php-amd64
+FROM php-amd64 AS php-arm64
+FROM dunglas/frankenphp:php8.5-trixie AS php-386
+FROM php-386 AS php-arm
+FROM php-${TARGETARCH} AS final
 
 # Prevent interactive prompts
 ENV DEBIAN_FRONTEND=noninteractive
@@ -60,17 +83,21 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     # Node.js dependencies
     curl ca-certificates gnupg \
     # Backend dependencies
-    git zip unzip cron libssl3 libcap2-bin \
+    git zip unzip cron openssl libcap2-bin \
     && rm -rf /var/lib/apt/lists/*
 
 # Bind :80 as non-root (FeatherWings / Pterodactyl-style UID containers)
 RUN F="$(command -v frankenphp 2>/dev/null || true)"; \
     if [ -n "$F" ] && command -v setcap >/dev/null 2>&1; then setcap 'cap_net_bind_service=+ep' "$F" || true; fi
 
-# Install Node.js 22.x (LTS) for Next.js frontend
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+# NodeSource does not publish 32-bit x86. Trixie ships Node 20.19 on both 32-bit targets.
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+      arm|386) apt-get update ;; \
+      *) curl -fsSLo /tmp/nodesource.sh https://deb.nodesource.com/setup_22.x \
+           && bash /tmp/nodesource.sh && rm /tmp/nodesource.sh ;; \
+    esac \
     && apt-get install -y nodejs \
-    && npm install -g pnpm \
     && rm -rf /var/lib/apt/lists/*
 
 # Install PHP extensions
@@ -347,11 +374,9 @@ else
     echo "phpMyAdmin ensure skipped."
 fi
 
-# Start services that depend on initialization
-sleep 2
-if command -v supervisorctl >/dev/null 2>&1; then
+if [ "${ENABLE_ASYNC_RUNNER:-true}" = "true" ]; then
     echo "Starting async-runner..."
-    supervisorctl start async-runner 2>/dev/null || true
+    supervisorctl -c /etc/supervisor/conf.d/supervisord.conf start async-runner
 fi
 
 echo "Backend initialization complete!"
@@ -413,6 +438,12 @@ COPY --from=runner-builder /build/async-runner /app/runner
 RUN mkdir -p /tmp/runner-logs /var/www/html/storage/logs
 
 # ============================================================================
+# MCP uses the panel backend and stores OAuth state on the data volume.
+COPY --from=mcp-builder --chown=www-data:www-data /mcp/package.json /mcp/package.json
+COPY --from=mcp-builder --chown=www-data:www-data /mcp/node_modules /mcp/node_modules
+COPY --from=mcp-builder --chown=www-data:www-data /mcp/dist /mcp/dist
+ENV MCP_OAUTH_STORE_PATH=/home/container/data/mcp/oauth-store.json
+
 # Main Caddyfile (external - reverse proxies to all services)
 COPY <<'EOF' /etc/caddy/Caddyfile
 {
@@ -423,7 +454,7 @@ COPY <<'EOF' /etc/caddy/Caddyfile
 
 :80 {
     # SSE streams (chatbot, Mercure live updates) must not be buffered by the compressor
-    @compressible not path /api/user/chatbot/chat/stream /api/user/vds-chatbot/chat/stream /api/mercure
+    @compressible not path /api/user/chatbot/chat/stream /api/user/vds-chatbot/chat/stream /api/mercure /mcp /mcp/*
     encode @compressible zstd gzip
 
     request_body {
@@ -458,6 +489,14 @@ COPY <<'EOF' /etc/caddy/Caddyfile
     @components path /components*
     handle @components {
         reverse_proxy 127.0.0.1:8080
+    }
+
+    @mcp path /mcp /mcp/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server /authorize /token /register /revoke /oauth/*
+    handle @mcp {
+        reverse_proxy 127.0.0.1:3001 {
+            header_up Host 127.0.0.1:3001
+            flush_interval -1
+        }
     }
 
     handle {
@@ -693,6 +732,15 @@ fi
 # Create initialization flag for post-startup tasks
 touch /tmp/first-start
 
+if [ "${ENABLE_MCP:-true}" = "true" ]; then
+    mcp_data_dir="$(dirname "$MCP_OAUTH_STORE_PATH")"
+    mkdir -p "$mcp_data_dir"
+    chmod 0700 "$mcp_data_dir"
+    if [ "$OCI_RUN_AS_ROOT" = "1" ]; then
+        chown www-data:www-data "$mcp_data_dir"
+    fi
+fi
+
 # Start all services via supervisor
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
 EOF
@@ -722,6 +770,19 @@ SUPERVISOR_CONF="/etc/supervisor/conf.d/supervisord.conf"
         echo 'logfile=/tmp/supervisord.log'
     fi
 } > "$SUPERVISOR_CONF"
+
+cat >> "$SUPERVISOR_CONF" <<'SUPERVISOR'
+
+[unix_http_server]
+file=/tmp/featherpanel-supervisor.sock
+chmod=0600
+
+[rpcinterface:supervisor]
+supervisor.rpcinterface_factory=supervisor.rpcinterface:make_main_rpcinterface
+
+[supervisorctl]
+serverurl=unix:///tmp/featherpanel-supervisor.sock
+SUPERVISOR
 
 # Add services based on env vars
 if [ "${ENABLE_MARIADB:-true}" = "true" ]; then
@@ -815,6 +876,26 @@ autostart=true
 autorestart=true
 priority=5
 SVCFILE
+fi
+
+if [ "${ENABLE_MCP:-true}" = "true" ]; then
+cat >> "$SUPERVISOR_CONF" <<'SVCFILE'
+
+[program:mcp]
+command=node dist/index.js
+directory=/mcp
+environment=NODE_ENV="production",FEATHERPANEL_URL="http://127.0.0.1:8080",MCP_HOST="127.0.0.1",MCP_PORT="3001",MCP_TRUST_PROXY="1"
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+autostart=true
+autorestart=true
+priority=5
+SVCFILE
+    if [ "${OCI_RUN_AS_ROOT:-1}" = "1" ]; then
+        echo 'user=www-data' >> "$SUPERVISOR_CONF"
+    fi
 fi
 
 if [ "${ENABLE_ASYNC_RUNNER:-true}" = "true" ]; then

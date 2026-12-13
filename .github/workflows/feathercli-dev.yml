@@ -1,0 +1,88 @@
+name: Publish FeatherCLI Dev
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "cli/**"
+      - ".github/workflows/feathercli-dev.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feathercli-dev
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: feathercli-publish-nuget-${{ hashFiles('cli/FeatherCli.csproj') }}
+          restore-keys: feathercli-publish-nuget-
+
+      - name: Build development packages and binaries
+        working-directory: cli
+        env:
+          PACKAGE_CHANNEL: dev
+          ARCHES: amd64 arm64 armhf
+        run: |
+          bash scripts/build-deb.sh
+          VERSION="$(cat dist/.deb-version)"
+          VERSION="${VERSION/\~/-}"
+          VERSION="$VERSION" bash scripts/publish-binaries.sh
+
+      - name: Publish rolling development release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: feathercli-dev
+          target_commitish: ${{ github.sha }}
+          name: FeatherCLI Development
+          prerelease: true
+          make_latest: false
+          body: "Development build from commit ${{ github.sha }}."
+          fail_on_unmatched_files: true
+          files: |
+            cli/dist/feathercli-linux-x64
+            cli/dist/feathercli-linux-arm64
+            cli/dist/feathercli-linux-arm
+            cli/dist/feathercli-osx-x64
+            cli/dist/feathercli-osx-arm64
+            cli/dist/feathercli-win-x64.exe
+            cli/dist/feathercli-win-arm64.exe
+            cli/dist/feathercli-win-x86.exe
+            cli/scripts/install-feathercli.sh
+            cli/scripts/Install-FeatherCLI.ps1
+
+      - name: Upload development packages to Nexus
+        working-directory: cli
+        env:
+          NEXUS_HOST: https://apt.mythicalsystems.org
+          NEXUS_REPOSITORY: MythicalSystems
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+        run: |
+          if [ -z "$NEXUS_USERNAME" ] || [ -z "$NEXUS_PASSWORD" ]; then
+            echo "Nexus credentials are not configured; skipping APT upload."
+            exit 0
+          fi
+          for deb in dist/feathercli-dev_*.deb; do
+            bash scripts/nexus-upload-deb.sh "$deb" || {
+              code=$?
+              if [ "$code" -ne 2 ]; then exit "$code"; fi
+            }
+          done

@@ -54,6 +54,8 @@ This branch ships experimental features that may be unstable, incomplete, or uns
 <td valign="top">
 
 - [Installation guides](https://docs.mythical.systems/docs)
+- [FeatherPanel on Linux VMs](../deploy/oci/README.md)
+- [Install FeatherCLI](../cli/README.md)
 - [Configuration](https://docs.mythical.systems/docs)
 - [Releases](https://github.com/mythicalltd/featherpanel/releases)
 - [Changelog](https://github.com/mythicalltd/featherpanel/blob/develop/CHANGELOG.md)
@@ -236,7 +238,7 @@ Optional environment variables for `build:public-docs`:
 </tr>
 <tr>
 <td><a href="workflows/docker-oci-release.yml">docker-oci-release.yml</a></td>
-<td>OCI release artifacts</td>
+<td>OCI dev and stable images on amd64, ARM64, x86 (32-bit), and ARMv7</td>
 </tr>
 <tr>
 <td><a href="workflows/codeql.yml">codeql.yml</a></td>

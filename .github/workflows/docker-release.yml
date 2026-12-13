@@ -311,6 +311,12 @@ jobs:
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
             cache-key: arm64
+          - platform: linux/386
+            runner: ubuntu-latest
+            cache-key: "386"
+          - platform: linux/arm/v7
+            runner: ubuntu-latest
+            cache-key: armv7
 
     steps:
       - name: Checkout code
@@ -329,6 +335,12 @@ jobs:
             echo "tag=latest" >> $GITHUB_OUTPUT
           fi
 
+      - name: Set up QEMU
+        if: matrix.platform == 'linux/arm/v7' || matrix.platform == 'linux/386'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm,386
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -346,7 +358,7 @@ jobs:
           echo "tag=$PLATFORM_TAG" >> $GITHUB_OUTPUT
 
       - name: Build & Push Async Runner
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: ./runner
           file: ./runner/Dockerfile
@@ -403,13 +415,15 @@ jobs:
           sleep 10
 
       - name: Create and push manifest
+        env:
+          VERSION_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          docker buildx imagetools create --tag ghcr.io/mythicalltd/featherpanel-async-runner:${{ steps.version.outputs.tag }} \
-            ghcr.io/mythicalltd/featherpanel-async-runner:${{ steps.version.outputs.tag }}-linux-amd64 \
-            ghcr.io/mythicalltd/featherpanel-async-runner:${{ steps.version.outputs.tag }}-linux-arm64
-          docker buildx imagetools create --tag ghcr.io/mythicalltd/featherpanel-async-runner:latest \
-            ghcr.io/mythicalltd/featherpanel-async-runner:${{ steps.version.outputs.tag }}-linux-amd64 \
-            ghcr.io/mythicalltd/featherpanel-async-runner:${{ steps.version.outputs.tag }}-linux-arm64
+          IMAGE=ghcr.io/mythicalltd/featherpanel-async-runner
+          SOURCE="$IMAGE:$VERSION_TAG"
+          tags=(--tag "$SOURCE")
+          if [[ "$VERSION_TAG" != latest ]]; then tags+=(--tag "$IMAGE:latest"); fi
+          docker buildx imagetools create "${tags[@]}" \
+            "$SOURCE-linux-amd64" "$SOURCE-linux-arm64" "$SOURCE-linux-386" "$SOURCE-linux-arm-v7"
 
   build-mcp:
     name: Build & Push MCP (Release) - ${{ matrix.platform }}
@@ -557,40 +571,23 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Install nfpm
-        run: |
-          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
-          sudo apt-get update -qq
-          sudo apt-get install -y nfpm
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: feathercli-publish-nuget-${{ hashFiles('cli/FeatherCli.csproj') }}
+          restore-keys: feathercli-publish-nuget-
 
       - name: Build binaries and debs
         working-directory: cli
         env:
           VERSION: ${{ steps.version.outputs.version }}
           PACKAGE_CHANNEL: prod
-          ARCHES: amd64 arm64
+          ARCHES: amd64 arm64 armhf
         run: |
-          chmod +x scripts/build-deb.sh scripts/nexus-upload-deb.sh packaging/postinstall.sh
-          VERSION="$VERSION" ./scripts/build-deb.sh
-          for RID in win-x64 win-arm64 osx-x64 osx-arm64 linux-arm; do
-            echo "Building $RID..."
-            dotnet publish FeatherCli.csproj -c Release -r "$RID" --self-contained true \
-              /p:PublishSingleFile=true /p:PublishTrimmed=false /p:Version="$VERSION" \
-              -o "dist/publish-$RID"
-            if [[ "$RID" == win-* ]]; then
-              cp "dist/publish-$RID/FeatherCli.exe" "dist/feathercli-$RID.exe"
-            else
-              case "$RID" in
-                linux-arm) OUT=feathercli-linux-arm ;;
-                osx-x64) OUT=feathercli-osx-x64 ;;
-                osx-arm64) OUT=feathercli-osx-arm64 ;;
-                *) OUT="feathercli-$RID" ;;
-              esac
-              cp "dist/publish-$RID/FeatherCli" "dist/$OUT"
-              chmod +x "dist/$OUT"
-            fi
-          done
-          ls -lh dist/feathercli-* dist/*.deb
+          if [ "$VERSION" = latest ]; then unset VERSION; fi
+          bash scripts/build-deb.sh
+          VERSION="$(cat dist/.deb-version)" bash scripts/publish-binaries.sh
 
       - name: Upload GitHub Release assets
         if: github.ref_type == 'tag' || github.event.inputs.version != ''
@@ -605,8 +602,11 @@ jobs:
             cli/dist/feathercli-osx-arm64
             cli/dist/feathercli-win-x64.exe
             cli/dist/feathercli-win-arm64.exe
+            cli/dist/feathercli-win-x86.exe
+            cli/scripts/install-feathercli.sh
+            cli/scripts/Install-FeatherCLI.ps1
             cli/dist/*.deb
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -625,7 +625,7 @@ jobs:
           fi
           shopt -s nullglob
           for deb in dist/feathercli_*.deb; do
-            ./scripts/nexus-upload-deb.sh "$deb" || {
+            bash scripts/nexus-upload-deb.sh "$deb" || {
               code=$?
               if [ $code -eq 2 ]; then
                 echo "Already present: $deb"
