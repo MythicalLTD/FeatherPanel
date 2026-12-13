@@ -165,6 +165,10 @@ public sealed class TuiApp
                         Current.Refresh();
                         if (_frame % 33 == 0) _overview.Refresh(); // keeps nav badges and sidebar meters fresh
                         _lastFrame = Frame();
+                        // Live redraws relative to where it drew last ("up N lines"). If anything ever scrolls the
+                        // screen by a line, every later frame would start one row lower and leave a stale header on
+                        // top. Homing the cursor first anchors each frame to the top-left corner.
+                        Console.Write("\u001b[H");
                         ctx.UpdateTarget(_lastFrame);
                         _frame++;
                         await Task.Delay(60);
