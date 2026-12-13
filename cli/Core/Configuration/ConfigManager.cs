@@ -50,6 +50,8 @@ public class ConfigManager
             .Build();
     }
 
+    public string ConfigDirectory => _configPath;
+
     public bool EnsureConfigDirectoryExists()
     {
         try

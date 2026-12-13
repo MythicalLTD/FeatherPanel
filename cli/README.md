@@ -7,7 +7,7 @@ Official CLI for FeatherPanel. Lives in this monorepo under `cli/` (formerly [My
 | Channel | Command | Builds |
 | --- | --- | --- |
 | Stable | `feathercli` | [FeatherPanel releases](https://github.com/mythicalltd/featherpanel/releases/latest) |
-| Development | `feathercli-dev` | [Rolling development release](https://github.com/mythicalltd/featherpanel/releases/tag/feathercli-dev) |
+| Development | `feathercli-dev` | [FeatherPanel Nightly](https://github.com/mythicalltd/featherpanel/releases/tag/featherpanel-nightly) |
 
 ### macOS or Linux
 
@@ -37,6 +37,20 @@ sudo apt install feathercli feathercli-dev
 ```
 
 New packages can coexist. If you have an older package that declares a conflict, upgrade it before installing the other channel.
+
+### Updating
+
+Copies installed with the scripts above update themselves:
+
+```bash
+feathercli update            # newest stable release
+feathercli-dev update        # newest FeatherPanel Nightly build
+feathercli update --check    # only report whether an update exists
+```
+
+`--channel stable|dev` switches channel, and `--force` reinstalls the current build. The download is checked against the SHA-256 in the release's `feathercli-version.json` before it replaces the binary. APT installs are updated with `apt` instead, and `update` prints the command.
+
+Once a day FeatherCLI also checks for a newer build in the background and prints a one-line notice after the command finishes. Set `FEATHERCLI_NO_UPDATE_CHECK=1` to turn that off. It is skipped automatically in CI.
 
 **Build from source:**
 

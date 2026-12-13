@@ -3,7 +3,7 @@ set -euo pipefail
 
 case "${1:-stable}" in
   stable) command_name=feathercli; release=latest/download ;;
-  dev) command_name=feathercli-dev; release=download/feathercli-dev ;;
+  dev) command_name=feathercli-dev; release=download/featherpanel-nightly ;;
   *) echo "Usage: $0 [stable|dev]" >&2; exit 2 ;;
 esac
 

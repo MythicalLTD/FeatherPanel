@@ -35,11 +35,14 @@ VERSION="${VERSION#v}"
 case "${PACKAGE_CHANNEL}" in
   dev)
     NFPM_NAME="feathercli-dev"
+    FEATHER_CHANNEL="dev"
     ;;
   prod|*)
     NFPM_NAME="feathercli"
+    FEATHER_CHANNEL="stable"
     ;;
 esac
+FEATHER_COMMIT="$(git -C "${ROOT}/.." rev-parse HEAD 2>/dev/null || echo unknown)"
 
 rid_for_arch() {
   case "$1" in
@@ -97,6 +100,8 @@ for arch in ${ARCHES}; do
     /p:IncludeNativeLibrariesForSelfExtract=true \
     /p:RuntimeIdentifiers="${rid}" \
     /p:Version="${dotnet_version}" \
+    /p:FeatherChannel="${FEATHER_CHANNEL}" \
+    /p:FeatherCommit="${FEATHER_COMMIT}" \
     -o "${OUT_DIR}/publish-${rid}"
 
   published="${OUT_DIR}/publish-${rid}/FeatherCli"

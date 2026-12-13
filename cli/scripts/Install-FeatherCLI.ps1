@@ -15,7 +15,7 @@ $rid = switch ($architecture) {
 
 if ($Channel -eq 'dev') {
     $commandName = 'feathercli-dev'
-    $release = 'download/feathercli-dev'
+    $release = 'download/featherpanel-nightly'
 } else {
     $commandName = 'feathercli'
     $release = 'latest/download'

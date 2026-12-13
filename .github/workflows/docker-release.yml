@@ -588,6 +588,7 @@ jobs:
           if [ "$VERSION" = latest ]; then unset VERSION; fi
           bash scripts/build-deb.sh
           VERSION="$(cat dist/.deb-version)" bash scripts/publish-binaries.sh
+          bash scripts/write-update-manifest.sh stable "$(cat dist/.deb-version)" "$(git rev-parse HEAD)"
 
       - name: Upload GitHub Release assets
         if: github.ref_type == 'tag' || github.event.inputs.version != ''
@@ -603,6 +604,7 @@ jobs:
             cli/dist/feathercli-win-x64.exe
             cli/dist/feathercli-win-arm64.exe
             cli/dist/feathercli-win-x86.exe
+            cli/dist/feathercli-version.json
             cli/scripts/install-feathercli.sh
             cli/scripts/Install-FeatherCLI.ps1
             cli/dist/*.deb

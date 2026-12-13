@@ -14,7 +14,15 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <PublishTrimmed>false</PublishTrimmed>
     <TrimMode>link</TrimMode>
+    <!-- Update channel (stable or dev) and source commit, read by `feathercli update` -->
+    <FeatherChannel Condition="'$(FeatherChannel)' == ''">stable</FeatherChannel>
+    <FeatherCommit Condition="'$(FeatherCommit)' == ''">unknown</FeatherCommit>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="FeatherChannel" Value="$(FeatherChannel)" />
+    <AssemblyMetadata Include="FeatherCommit" Value="$(FeatherCommit)" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- 2.0+ / 3.0 rewrite SetHandler/AddOption APIs; stay on beta until CLI is migrated -->
