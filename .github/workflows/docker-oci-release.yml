@@ -110,7 +110,8 @@ jobs:
           curl --max-time 15 -fsS "$base_url/.well-known/oauth-protected-resource" \
             | jq -e --arg resource "$base_url/mcp" '.resource == $resource'
           for _ in {1..60}; do
-            if docker exec "$container" supervisorctl -c /etc/supervisor/conf.d/supervisord.conf status async-runner; then
+            if docker exec "$container" supervisorctl -c /etc/supervisor/conf.d/supervisord.conf status async-runner \
+              | grep -E '^async-runner[[:space:]]+RUNNING[[:space:]]'; then
               exit 0
             fi
             sleep 5

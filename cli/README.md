@@ -58,6 +58,104 @@ Once a day FeatherCLI also checks for a newer build in the background and prints
 dotnet publish FeatherCli.csproj -c Release -r linux-x64 --self-contained true /p:PublishSingleFile=true
 ```
 
+## Install FeatherPanel on a server (experimental)
+
+`feathercli install` is a C# port of `installer/install.bash`. It is experimental: the bash installer
+is still the supported path, and `x` in the control center (or `--classic`) opens it at any time.
+
+Run without a subcommand, it opens a full-screen control center with live status and actions for the
+panel, Wings, FeatherQuilld/FeatherTail, web server and Cloudflare Tunnel, certificates, backups and
+migrations, the remote database host, settings, a health check and the install log. Keys: `↑↓` or
+`1`–`0` to pick a section, `Tab`/`Enter` for its actions (or press an action's letter), `Esc` to go
+back, `R` to refresh, `?` for help, `q` to quit. It needs a terminal of at least 70×21.
+
+```bash
+sudo feathercli install            # control center
+sudo feathercli install --classic  # plain menus instead of the full-screen UI
+sudo feathercli install doctor     # check whether this server is ready
+sudo feathercli install panel      # Docker panel + Nginx/Apache/Cloudflare Tunnel + Let's Encrypt
+sudo feathercli install update     # backup, pull, recreate; rolls back if the new version won't start
+sudo feathercli install wings      # FeatherWings (APT or direct binary); --only skips the wizard
+sudo feathercli install quilld     # FeatherQuilld; --only skips the wizard
+sudo feathercli install tail       # FeatherTail (on a Proxmox VE node)
+sudo feathercli install certs      # list, issue, renew, check and delete certificates
+sudo feathercli install backup     # panel backup + retention (what the backup timer runs)
+sudo feathercli install support    # upload install.log for support, secrets removed
+```
+
+From the bash installer, which installs FeatherCLI from the APT repository (or the GitHub binary without APT) and then starts `feathercli install`:
+
+```bash
+curl -sSL https://get.featherpanel.com/installer.sh | sudo FEATHERPANEL_EXPERIMENTAL_INSTALLER=true bash
+# same thing with a flag:
+curl -sSL https://get.featherpanel.com/installer.sh | sudo bash -s -- --cli-installer
+```
+
+Put the variable on the `bash` side of the pipe (or `export` it first); `VAR=1 curl … | bash` only sets it for curl.
+Flags such as `--skip-os-check`, `--dev-branch` and `--wings-install-only` are passed through. If the stable FeatherCLI package predates `feathercli install`, the nightly package is used. If FeatherCLI cannot be installed, the bash installer carries on as usual.
+installs FeatherCLI and starts `feathercli install`.
+
+### macOS and Windows (Docker Desktop)
+
+`feathercli install` also runs the panel on a Mac or a Windows PC, for local use and testing. It uses the same Docker Compose stack as a server, in `~/FeatherPanel` (`%USERPROFILE%\FeatherPanel` on Windows; set `FEATHERPANEL_HOME` to move it). No root or admin rights needed.
+
+- Installs Docker Desktop when it is missing (`brew install --cask docker` on macOS, `winget` on Windows), starts it and waits for the engine.
+- Menu: install, open in browser, start, stop, restart, update (with backup and rollback), backups and restore, logs, uninstall, health check.
+- Commands: `feathercli install panel | update | backup | doctor`.
+- Backups use the server format, so a migration package moves between a Mac/PC and a Linux server in both directions.
+- Not available: Wings, Quilld, Tail, web server, certificates, timers and the in-panel update button (no host updater). Update from the CLI instead.
+
+### Updates
+
+`install update` keeps the release channel the panel runs (`--stable`, `--dev`, `--dev-branch`, `--dev-sha` to
+change it), backs up first when `BACKUP_BEFORE_UPDATE=yes` (`--backup` / `--no-backup` to override), refreshes
+`docker-compose.yml`, pulls and recreates the stack. If the new containers don't come up, the previous images are
+started again and pinned in `docker-compose.rollback.yml` until the next successful update.
+
+Settings → Automatic updates / Scheduled backups in the control center install systemd timers
+(`featherpanel-auto-update.timer`, `featherpanel-auto-backup.timer`). Scheduled backups keep the newest
+`BACKUP_KEEP` panel backups (default 7); migration packages are never deleted.
+
+### In-panel updates (host updater)
+
+The panel's Admin → Updates page talks to `featherpanel-docker-updater.service`, which now runs
+`feathercli install updater serve` instead of install.bash's socat handler:
+
+- listens only on Docker's host-gateway address (`host.docker.internal` inside the panel), not on public interfaces;
+- accepts connections only from the networks the `featherpanel_*` containers are attached to, plus the token;
+- runs each update as its own systemd unit, so it survives the panel and the updater restarting;
+- lets admins pick stable or a development branch / commit, and shows live progress.
+
+`sudo feathercli install updater setup` installs or repairs it. install.bash uses it automatically when FeatherCLI
+is installed, and otherwise falls back to the socat updater (now bound to the Docker gateway only).
+
+| Endpoint | |
+|---|---|
+| `POST /update` | `{"channel":"dev","branch":"develop","sha":"abc1234","backup":true}` → job (202); channel is `stable` or `dev` |
+| `GET /status` | channel, branch, images, auto-update schedule, running job |
+| `GET /job?since=N` | latest job with log lines after N |
+| `GET /branches` | branches of MythicalLTD/FeatherPanel |
+
+All need the `X-Featherpanel-Update-Token` header (`DOCKER_UPDATER_TOKEN` in `.env`).
+
+### Unattended installs
+
+Answer every question up front with `--answers answers.json` (or `KEY=VALUE` lines):
+
+```json
+{ "access": "nginx", "domain": "panel.example.com", "ssl": true, "email": "admin@example.com", "system_upgrade": true }
+```
+
+Keys are install.bash's `FP_*` variables or the short names `access` (`nginx`, `apache`, `direct`, `cloudflare`),
+`domain`, `ssl`, `email`, `system_upgrade`, `cloudflare_mode`, `cloudflare_api_key`, `cloudflare_hostname`,
+`tunnel_token`, `wings_method`, `wings_channel`, `wings_skip_configure`, `quilld_channel`, `tail_channel`,
+`tail_token`, `tail_bind`, `panel_url`. Variables already set in the environment win.
+
+When a step fails, the installer offers to upload the newest part of `install.log` to
+pastes.mythicalsystems.org (unattended runs upload unless `FP_NO_LOG_UPLOAD=1`). Tunnel tokens, API keys and
+passwords are removed from the log, both when it is written and before upload. Set `FEATHERCLI_NO_ANIMATION=1`
+or pass `--no-animation` to turn the banner animation off.
+
 ## Migrate from Pterodactyl / Pelican
 
 ### Interactive

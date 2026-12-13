@@ -5866,104 +5866,223 @@ class SettingsController
             );
         }
 
-        $updaterUrl = trim((string) App::env('DOCKER_UPDATER_URL', ''));
-        $updaterToken = trim((string) App::env('DOCKER_UPDATER_TOKEN', ''));
+        $input = json_decode((string) $request->getContent(), true);
+        $input = is_array($input) ? $input : [];
 
-        if ($updaterUrl === '' || $updaterToken === '') {
-            return ApiResponse::error(
-                'Docker updater is not configured. Missing DOCKER_UPDATER_URL or DOCKER_UPDATER_TOKEN.',
-                'DOCKER_UPDATER_NOT_CONFIGURED',
-                500,
-            );
+        $channel = isset($input['channel']) ? strtolower(trim((string) $input['channel'])) : '';
+        if ($channel !== '' && !in_array($channel, ['stable', 'dev'], true)) {
+            return ApiResponse::error('Channel must be "stable" or "dev".', 'DOCKER_UPDATE_INVALID_CHANNEL', 400);
+        }
+        $branch = isset($input['branch']) ? trim((string) $input['branch']) : '';
+        if ($branch !== '' && preg_match('/^[A-Za-z0-9._\/-]{1,100}$/', $branch) !== 1) {
+            return ApiResponse::error('Invalid branch name.', 'DOCKER_UPDATE_INVALID_BRANCH', 400);
+        }
+        $sha = isset($input['sha']) ? trim((string) $input['sha']) : '';
+        if ($sha !== '' && preg_match('/^[0-9a-fA-F]{7,40}$/', $sha) !== 1) {
+            return ApiResponse::error('Commit SHA must be 7-40 hex characters.', 'DOCKER_UPDATE_INVALID_SHA', 400);
         }
 
         $user = $request->attributes->get('user');
-        $payload = json_encode([
+        $payload = [
             'requested_by' => [
                 'uuid' => $user['uuid'] ?? null,
                 'username' => $user['username'] ?? null,
                 'email' => $user['email'] ?? null,
             ],
             'requested_at' => date('c'),
-        ]);
-        if ($payload === false) {
-            return ApiResponse::error(
-                'Failed to build updater request payload.',
-                'DOCKER_UPDATER_PAYLOAD_ERROR',
-                500,
-            );
+        ];
+        if ($channel !== '') {
+            $payload['channel'] = $channel;
+        }
+        if ($channel === 'dev' && $branch !== '') {
+            $payload['branch'] = $branch;
+        }
+        if ($channel === 'dev' && $sha !== '') {
+            $payload['sha'] = $sha;
+        }
+        if (array_key_exists('backup', $input)) {
+            $payload['backup'] = (bool) $input['backup'];
         }
 
-        $responseHeaders = [];
-        $responseBody = false;
-        try {
-            $responseBody = @file_get_contents(
-                $updaterUrl,
-                false,
-                stream_context_create([
-                    'http' => [
-                        'method' => 'POST',
-                        'header' => implode("\r\n", [
-                            'Content-Type: application/json',
-                            'X-Featherpanel-Update-Token: ' . $updaterToken,
-                        ]),
-                        'content' => $payload,
-                        'timeout' => 600,
-                        'ignore_errors' => true,
-                    ],
-                ]),
-            );
-            $responseHeaders = $http_response_header ?? [];
-        } catch (\Throwable $exception) {
-            $this->app->getLogger()->error('Docker updater request failed: ' . $exception->getMessage());
-
-            return ApiResponse::error(
-                'Docker updater request failed.',
-                'DOCKER_UPDATER_REQUEST_FAILED',
-                500,
-            );
-        }
-
-        $statusCode = $this->extractStatusCodeFromHttpHeaders($responseHeaders);
-        $decodedResponse = null;
-        if (is_string($responseBody) && $responseBody !== '') {
-            $decoded = json_decode($responseBody, true);
-            if (is_array($decoded)) {
-                $decodedResponse = $decoded;
-            }
+        // The FeatherCLI updater answers right away (202) and runs the update in the background.
+        // The legacy socat updater answers only when done, so keep a long timeout for it.
+        [$statusCode, $decodedResponse, $error] = $this->callDockerUpdater('POST', '/update', $payload, 600);
+        if ($error !== null) {
+            return $error;
         }
 
         if ($statusCode >= 200 && $statusCode < 300 && is_array($decodedResponse) && ($decodedResponse['success'] ?? false) === true) {
             Activity::createActivity([
                 'user_uuid' => $user['uuid'] ?? null,
                 'name' => 'trigger_docker_panel_update',
-                'context' => 'Triggered Docker panel update from admin settings',
+                'context' => 'Triggered Docker panel update from admin settings'
+                    . ($channel !== '' ? ' (channel: ' . $channel . ($branch !== '' ? ', branch: ' . $branch : '') . ($sha !== '' ? ', sha: ' . $sha : '') . ')' : ''),
                 'ip_address' => CloudFlareRealIP::getRealIP(),
             ]);
 
             return ApiResponse::success(
                 [
                     'updater' => $decodedResponse['data'] ?? null,
+                    'async' => $statusCode === 202,
                 ],
                 (string) ($decodedResponse['message'] ?? 'Docker update started successfully.'),
                 200,
             );
         }
 
-        $message = 'Failed to trigger Docker update.';
-        if (is_array($decodedResponse) && isset($decodedResponse['message']) && is_string($decodedResponse['message'])) {
-            $message = $decodedResponse['message'];
+        return $this->dockerUpdaterError($statusCode, $decodedResponse, 'Failed to trigger Docker update.', 'DOCKER_UPDATE_FAILED');
+    }
+
+    #[OA\Get(
+        path: '/api/admin/settings/docker/updater',
+        summary: 'Docker updater status',
+        description: 'Release channel, branch, images and the latest update job, as reported by the host updater.',
+        tags: ['Admin - Settings'],
+        responses: [
+            new OA\Response(response: 200, description: 'Updater status'),
+            new OA\Response(response: 501, description: 'The host updater is too old for this feature'),
+        ],
+    )]
+    public function getDockerUpdaterStatus(Request $request): Response
+    {
+        return $this->proxyDockerUpdaterGet('/status', 'Updater status');
+    }
+
+    #[OA\Get(
+        path: '/api/admin/settings/docker/updater/job',
+        summary: 'Docker update progress',
+        description: 'Latest (or given) update job with its log. Pass since=<log_next> to receive only new lines.',
+        tags: ['Admin - Settings'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'since', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Update job')],
+    )]
+    public function getDockerUpdateJob(Request $request): Response
+    {
+        $query = [];
+        $id = (string) $request->query->get('id', '');
+        if ($id !== '' && preg_match('/^[a-z0-9-]{1,40}$/', $id) === 1) {
+            $query['id'] = $id;
+        }
+        $query['since'] = max(0, (int) $request->query->get('since', 0));
+
+        return $this->proxyDockerUpdaterGet('/job?' . http_build_query($query), 'Update job');
+    }
+
+    #[OA\Get(
+        path: '/api/admin/settings/docker/updater/branches',
+        summary: 'Branches available for development builds',
+        tags: ['Admin - Settings'],
+        responses: [new OA\Response(response: 200, description: 'Branches')],
+    )]
+    public function getDockerUpdaterBranches(Request $request): Response
+    {
+        return $this->proxyDockerUpdaterGet('/branches', 'Branches');
+    }
+
+    private function proxyDockerUpdaterGet(string $path, string $label): Response
+    {
+        if (!$this->isDockerDeployment()) {
+            return ApiResponse::error('Available only for Docker deployments.', 'DOCKER_DEPLOYMENT_REQUIRED', 400);
+        }
+        [$statusCode, $decoded, $error] = $this->callDockerUpdater('GET', $path, null, 15);
+        if ($error !== null) {
+            return $error;
+        }
+        if ($statusCode === 200 && is_array($decoded) && ($decoded['success'] ?? false) === true) {
+            return ApiResponse::success($decoded['data'] ?? null, $label, 200);
+        }
+        // The socat updater from older installers only knows POST /update.
+        if ($statusCode === 404 && !is_array($decoded['data'] ?? null) && ($decoded['message'] ?? '') === 'Not found') {
+            return ApiResponse::error(
+                'The host updater is too old for this. Run "feathercli install updater setup" on the server.',
+                'DOCKER_UPDATER_OUTDATED',
+                501,
+            );
         }
 
-        $errorStatus = $statusCode >= 400 ? $statusCode : 500;
+        return $this->dockerUpdaterError($statusCode, $decoded, $label . ' unavailable.', 'DOCKER_UPDATER_ERROR');
+    }
+
+    /**
+     * @param array<string,mixed>|null $body
+     *
+     * @return array{0:int,1:array<string,mixed>|null,2:Response|null}
+     */
+    private function callDockerUpdater(string $method, string $path, ?array $body, int $timeout): array
+    {
+        $updaterUrl = trim((string) App::env('DOCKER_UPDATER_URL', ''));
+        $updaterToken = trim((string) App::env('DOCKER_UPDATER_TOKEN', ''));
+        if ($updaterUrl === '' || $updaterToken === '') {
+            return [0, null, ApiResponse::error(
+                'Docker updater is not configured. Missing DOCKER_UPDATER_URL or DOCKER_UPDATER_TOKEN.',
+                'DOCKER_UPDATER_NOT_CONFIGURED',
+                500,
+            )];
+        }
+
+        // DOCKER_UPDATER_URL points at /update; the other endpoints live next to it.
+        $base = preg_replace('#/update/?$#', '', rtrim($updaterUrl, '/'));
+        $content = $body === null ? null : json_encode($body);
+        if ($body !== null && $content === false) {
+            return [0, null, ApiResponse::error('Failed to build updater request payload.', 'DOCKER_UPDATER_PAYLOAD_ERROR', 500)];
+        }
+
+        $http = [
+            'method' => $method,
+            'header' => implode("\r\n", array_filter([
+                $content !== null ? 'Content-Type: application/json' : null,
+                'X-Featherpanel-Update-Token: ' . $updaterToken,
+            ])),
+            'timeout' => $timeout,
+            'ignore_errors' => true,
+        ];
+        if ($content !== null) {
+            $http['content'] = $content;
+        }
+
+        $responseBody = @file_get_contents($base . $path, false, stream_context_create(['http' => $http]));
+        // PHP 8.4+: http_get_last_response_headers() replaces the magic $http_response_header.
+        $headers = function_exists('http_get_last_response_headers')
+            ? (http_get_last_response_headers() ?? [])
+            : ($http_response_header ?? []);
+        if ($responseBody === false && empty($headers)) {
+            $this->app->getLogger()->error('Docker updater request failed: ' . $method . ' ' . $path);
+
+            return [0, null, ApiResponse::error(
+                'The host updater is not reachable. Check "systemctl status featherpanel-docker-updater" on the server.',
+                'DOCKER_UPDATER_REQUEST_FAILED',
+                502,
+            )];
+        }
+
+        $decoded = null;
+        if (is_string($responseBody) && $responseBody !== '') {
+            $json = json_decode($responseBody, true);
+            if (is_array($json)) {
+                $decoded = $json;
+            }
+        }
+
+        return [$this->extractStatusCodeFromHttpHeaders($headers), $decoded, null];
+    }
+
+    /**
+     * @param array<string,mixed>|null $decoded
+     */
+    private function dockerUpdaterError(int $statusCode, ?array $decoded, string $fallback, string $code): Response
+    {
+        $message = is_array($decoded) && isset($decoded['message']) && is_string($decoded['message']) ? $decoded['message'] : $fallback;
 
         return ApiResponse::error(
             $message,
-            'DOCKER_UPDATE_FAILED',
-            $errorStatus,
+            $statusCode === 409 ? 'DOCKER_UPDATE_RUNNING' : $code,
+            $statusCode >= 400 ? $statusCode : 500,
             [
                 'updater_status' => $statusCode,
-                'updater_response' => $decodedResponse,
+                'updater_response' => $decoded,
             ],
         );
     }

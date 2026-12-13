@@ -25,6 +25,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Host scripts shared byte-for-byte with installer/install.bash -->
+    <EmbeddedResource Include="Installer/Assets/*.sh" LogicalName="FeatherCli.Installer.Assets.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- 2.0+ / 3.0 rewrite SetHandler/AddOption APIs; stay on beta until CLI is migrated -->
     <PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.0" />

@@ -259,6 +259,7 @@ interface PanelUpdateProgressProps {
 export function PanelUpdateProgress({ startedJob, startedAt }: PanelUpdateProgressProps) {
     const { t } = useTranslation();
     const [job, setJob] = useState<DockerUpdateJob | null>(startedJob);
+    const [jobObservedAt, setJobObservedAt] = useState(0);
     const [log, setLog] = useState<string[]>([]);
     const [reconnecting, setReconnecting] = useState(false);
     const [unsupported, setUnsupported] = useState(false);
@@ -286,6 +287,7 @@ export function PanelUpdateProgress({ startedJob, startedAt }: PanelUpdateProgre
             if (idRef.current && data.id !== idRef.current) return;
             idRef.current = data.id;
             setJob(data);
+            setJobObservedAt(Date.now());
             if (data.log.length > 0) setLog((prev) => [...prev, ...data.log].slice(-500));
             nextRef.current = data.log_next;
         } catch (error) {
@@ -323,7 +325,7 @@ export function PanelUpdateProgress({ startedJob, startedAt }: PanelUpdateProgre
     if (unsupported || !job) return null;
     // Only show finished jobs for a while after they ended.
     const finishedLongAgo =
-        !running && job.finished_at && Date.now() - new Date(job.finished_at).getTime() > 6 * 60 * 60 * 1000;
+        !running && job.finished_at && jobObservedAt - Date.parse(job.finished_at) > 6 * 60 * 60 * 1000;
     if (finishedLongAgo && !startedJob) return null;
 
     const percent = job.steps

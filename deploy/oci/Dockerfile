@@ -109,10 +109,10 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # ============================================================================
 # Setup MariaDB - use /home/container/data for all runtime files
-RUN mkdir -p /var/lib/mysql /home/container/data/mysql /home/container/data/mysql/run \
+RUN mkdir -p /var/lib/mysql /run/mysqld /home/container/data/mysql/run \
     && chown -R mysql:mysql /var/lib/mysql /home/container/data/mysql \
     && chmod -R 777 /home/container/data/mysql \
-    && ln -sf /home/container/data/mysql/run /var/run/mysqld
+    && ln -sfn /home/container/data/mysql/run/mysqld.sock /run/mysqld/mysqld.sock
 
 # Create MySQL init directory (init scripts are generated at runtime if needed)
 RUN mkdir -p /docker-entrypoint-initdb.d/
@@ -367,16 +367,16 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 echo "Addon symlinks resynced."
 
+if [ "${ENABLE_ASYNC_RUNNER:-true}" = "true" ]; then
+    echo "Starting async-runner..."
+    supervisorctl -c /etc/supervisor/conf.d/supervisord.conf start async-runner
+fi
+
 echo "Ensuring phpMyAdmin installation..."
 if php cli module ensure pma; then
     echo "phpMyAdmin ensure completed."
 else
     echo "phpMyAdmin ensure skipped."
-fi
-
-if [ "${ENABLE_ASYNC_RUNNER:-true}" = "true" ]; then
-    echo "Starting async-runner..."
-    supervisorctl -c /etc/supervisor/conf.d/supervisord.conf start async-runner
 fi
 
 echo "Backend initialization complete!"
@@ -550,15 +550,11 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 export OCI_RUN_AS_ROOT=$RUN_AS_ROOT
 
-MYSQL_BOOT_SOCK="/var/run/mysqld/mysqld.sock"
-if [ "$RUN_AS_ROOT" -eq 0 ]; then
-    # Ensure /home/container/data/mysql exists and is writable by any user (for non-root execution)
-    if [ -d "/home/container/data/mysql" ]; then
-        chmod 777 /home/container/data/mysql 2>/dev/null || true
-    fi
-    mkdir -p /home/container/data/mysql/run 2>/dev/null || { echo "ERROR: Cannot create /home/container/data/mysql/run - check volume permissions"; exit 1; }
-    chmod 777 /home/container/data/mysql/run 2>/dev/null || true
-    MYSQL_BOOT_SOCK="/home/container/data/mysql/run/mysqld.sock"
+MYSQL_RUN_DIR=/home/container/data/mysql/run
+MYSQL_BOOT_SOCK="$MYSQL_RUN_DIR/mysqld.sock"
+mkdir -p "$MYSQL_RUN_DIR"
+if [ "$RUN_AS_ROOT" -eq 1 ]; then
+    chown mysql:mysql "$MYSQL_RUN_DIR"
 fi
 
 # Generate encryption key for database
@@ -633,34 +629,42 @@ create_first_admin() {
 }
 
 # Initialize MariaDB data directory if empty
-if [ ! -d "/home/container/data/mysql/mysql" ]; then
-    echo "Initializing MariaDB data directory..."
-    if [ "$RUN_AS_ROOT" -eq 1 ]; then
-        mysql_install_db --user=mysql --datadir=/home/container/data/mysql --rpm
-        chown -R mysql:mysql /home/container/data/mysql
-    else
-        mysql_install_db --datadir=/home/container/data/mysql --rpm 2>/dev/null || mariadb-install-db --datadir=/home/container/data/mysql --skip-test-db
-    fi
-fi
-
-# Start MariaDB temporarily for init
+mysql_user=()
 if [ "$RUN_AS_ROOT" -eq 1 ]; then
-    mysqld_safe --datadir=/home/container/data/mysql --skip-networking &
-else
-    mariadbd --datadir=/home/container/data/mysql --skip-networking --socket="$MYSQL_BOOT_SOCK" &
+    mysql_user=(--user=mysql)
 fi
-MYSQL_PID=$!
+if [ ! -d /home/container/data/mysql/mysql ]; then
+    echo "Initializing MariaDB data directory..."
+    mariadb-install-db "${mysql_user[@]}" --datadir=/home/container/data/mysql --skip-test-db
+fi
 
-# Wait for MariaDB socket
-for i in {1..30}; do
-    if mysqladmin ping --socket="$MYSQL_BOOT_SOCK" --silent 2>/dev/null; then
+# Use an explicit socket and PID path on both Debian suites, even with a fresh data volume.
+mariadbd "${mysql_user[@]}" --datadir=/home/container/data/mysql --skip-networking \
+    --socket="$MYSQL_BOOT_SOCK" --pid-file="$MYSQL_RUN_DIR/bootstrap.pid" &
+mysql_pid=$!
+trap 'kill "$mysql_pid" 2>/dev/null || true; wait "$mysql_pid" 2>/dev/null || true' EXIT
+
+for _ in {1..30}; do
+    if mariadb-admin --socket="$MYSQL_BOOT_SOCK" --silent ping >/dev/null 2>&1; then
         break
+    fi
+    if ! kill -0 "$mysql_pid" 2>/dev/null; then
+        echo "MariaDB exited before creating $MYSQL_BOOT_SOCK" >&2
+        exit 1
     fi
     sleep 1
 done
+if ! mariadb-admin --socket="$MYSQL_BOOT_SOCK" --silent ping >/dev/null 2>&1; then
+    echo "MariaDB did not become ready at $MYSQL_BOOT_SOCK" >&2
+    exit 1
+fi
 
-# Run init SQL
-mysql --socket="$MYSQL_BOOT_SOCK" -u root <<MYSQL
+# Fresh databases allow socket login; existing databases may use the configured root password.
+mysql_auth=()
+if ! mariadb --socket="$MYSQL_BOOT_SOCK" -u root -e 'SELECT 1' >/dev/null 2>&1; then
+    mysql_auth=(--password="$MARIADB_ROOT_PASSWORD")
+fi
+mariadb --socket="$MYSQL_BOOT_SOCK" -u root "${mysql_auth[@]}" <<MYSQL
 ALTER USER 'root'@'localhost' IDENTIFIED BY '${MARIADB_ROOT_PASSWORD}';
 CREATE DATABASE IF NOT EXISTS ${DATABASE_DATABASE} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${DATABASE_USER}'@'127.0.0.1' IDENTIFIED BY '${DATABASE_PASSWORD}';
@@ -670,10 +674,9 @@ GRANT ALL PRIVILEGES ON ${DATABASE_DATABASE}.* TO '${DATABASE_USER}'@'localhost'
 FLUSH PRIVILEGES;
 MYSQL
 
-# Stop temp MariaDB
-mysqladmin --socket="$MYSQL_BOOT_SOCK" -u root -p"${MARIADB_ROOT_PASSWORD}" shutdown 2>/dev/null || true
-kill $MYSQL_PID 2>/dev/null || true
-sleep 2
+mariadb-admin --socket="$MYSQL_BOOT_SOCK" -u root --password="$MARIADB_ROOT_PASSWORD" shutdown
+wait "$mysql_pid"
+trap - EXIT
 
 echo "MariaDB initialized!"
 
@@ -703,8 +706,8 @@ if [ -d /var/www/html/public/pma ] && [ ! -L /var/www/html/public/pma ]; then
 fi
 ln -sfn /home/container/data/pma /var/www/html/public/pma 2>/dev/null || true
 
-# Create symlink for async-runner config (expects /app/config/.env)
-ln -sf /home/container/data/config /app/config 2>/dev/null || true
+# Let the runner read /app/config/.env directly so dotenv preserves the encryption key.
+ln -sfn /home/container/data/config /app/config 2>/dev/null || true
 
 # Setup environment file
 setup_env_file
@@ -720,10 +723,9 @@ echo "  All services running in single container"
 echo "  http://localhost"
 echo "========================================"
 
-# Export DATABASE_ENCRYPTION_KEY from .env file for async-runner
-if [ -f /home/container/data/config/.env ]; then
-    export DATABASE_ENCRYPTION_KEY=$(grep '^DATABASE_ENCRYPTION_KEY=' /home/container/data/config/.env | cut -d'=' -f2)
-    echo "Exported DATABASE_ENCRYPTION_KEY for services"
+# Export PHP worker and Mercure settings before Supervisor starts its services.
+if [ "${ENABLE_BACKEND:-true}" = "true" ]; then
+    . /etc/caddy/caddy/frankenphp-env.sh
 fi
 
 # Generate supervisord config based on enabled services
@@ -787,9 +789,9 @@ SUPERVISOR
 # Add services based on env vars
 if [ "${ENABLE_MARIADB:-true}" = "true" ]; then
 # Always use /home/container/data for PID file to ensure writability in all environments
-MYSQLD_CMD="/usr/sbin/mysqld --user=mysql --datadir=/home/container/data/mysql --pid-file=/home/container/data/mysql/mysqld.pid"
+MYSQLD_CMD="/usr/sbin/mariadbd --user=mysql --datadir=/home/container/data/mysql --socket=/home/container/data/mysql/run/mysqld.sock --pid-file=/home/container/data/mysql/run/mysqld.pid"
 if [ "${OCI_RUN_AS_ROOT:-1}" != "1" ]; then
-    MYSQLD_CMD="/usr/sbin/mysqld --datadir=/home/container/data/mysql --pid-file=/home/container/data/mysql/mysqld.pid"
+    MYSQLD_CMD="/usr/sbin/mariadbd --datadir=/home/container/data/mysql --socket=/home/container/data/mysql/run/mysqld.sock --pid-file=/home/container/data/mysql/run/mysqld.pid"
 fi
 cat >> "$SUPERVISOR_CONF" <<SV1
 
@@ -825,8 +827,6 @@ RS1
 fi
 
 if [ "${ENABLE_BACKEND:-true}" = "true" ]; then
-# PHP mode (FRANKENPHP_WORKER, default true) and worker pool sizes, shared with backend/init.sh
-. /etc/caddy/caddy/frankenphp-env.sh
 mkdir -p /var/www/html/storage/caches/runtime && chmod 0777 /var/www/html/storage/caches/runtime
 cat >> "$SUPERVISOR_CONF" <<'SVCFILE'
 
@@ -857,7 +857,7 @@ stopwaitsecs=30
 priority=4
 SVCFILE
 cat >> "$SUPERVISOR_CONF" <<SVCENV
-environment=SERVER_NAME=":8080",CADDY_ADMIN_ADDRESS="localhost:2020",FEATHERPANEL_ROOT="/var/www/html",FEATHERPANEL_PHP_MODE="${FEATHERPANEL_PHP_MODE}",FEATHERPANEL_WORKERS="${FEATHERPANEL_WORKERS}",FEATHERPANEL_SLOW_WORKERS="${FEATHERPANEL_SLOW_WORKERS}",FEATHERPANEL_SLOW_MAX_THREADS="${FEATHERPANEL_SLOW_MAX_THREADS}"
+environment=SERVER_NAME=":8080",CADDY_ADMIN_ADDRESS="localhost:2020",FEATHERPANEL_ROOT="/var/www/html"
 SVCENV
 fi
 
