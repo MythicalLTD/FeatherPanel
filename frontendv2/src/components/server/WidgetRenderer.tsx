@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -28,9 +29,15 @@ import { PluginWidget } from '@/types/plugin-widgets';
 import { isCloudflareChallengeDocument, withCacheBuster } from '@/lib/cloudflare-challenge';
 import { getPluginIframeThemeOverrideCss } from '@/lib/pluginIframeThemeCss';
 import { PluginErrorBoundary } from '@/components/plugins/PluginErrorBoundary';
-import { PluginSurfaceRenderer } from '@/components/plugins/PluginSurfaceRenderer';
 import { isNativeSurface, type SurfaceRoute } from '@/lib/plugin-surface';
 import type { BuilderBlock } from '@/lib/plugin-builder';
+
+// Native plugin surfaces are rare compared to iframe widgets, and their renderer pulls in a
+// lot of UI code. Load it on demand so pages that only show iframe widgets (or none) stay light.
+const PluginSurfaceRenderer = dynamic(
+    () => import('@/components/plugins/PluginSurfaceRenderer').then((m) => m.PluginSurfaceRenderer),
+    { ssr: false },
+);
 
 interface WidgetRendererProps {
     widgets: PluginWidget[];

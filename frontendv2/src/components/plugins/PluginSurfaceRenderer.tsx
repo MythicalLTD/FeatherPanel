@@ -17,19 +17,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import axios from 'axios';
-import {
-    Bar,
-    BarChart,
-    CartesianGrid,
-    Line,
-    LineChart,
-    Pie,
-    PieChart,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -78,6 +66,12 @@ interface PluginSurfaceRendererProps {
     /** Defaults to plugin-builder-surface. Pass false to omit (e.g. canvas vs live preview). */
     testId?: string | false;
 }
+
+// recharts is large; load it only when a surface actually contains a chart block.
+const PluginSurfaceChart = dynamic(() => import('./PluginSurfaceChart'), {
+    ssr: false,
+    loading: () => <div className='bg-muted/30 h-full w-full animate-pulse rounded-lg' />,
+});
 
 interface BoundState {
     loading: boolean;
@@ -677,30 +671,7 @@ function ChartBlock({
     const kind = str(props.chart) || 'bar';
     return (
         <div className='fp-surface h-56 rounded-xl border p-3' data-testid='plugin-builder-chart'>
-            <ResponsiveContainer width='100%' height='100%'>
-                {kind === 'line' ? (
-                    <LineChart data={rows}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-border' />
-                        <XAxis dataKey='label' />
-                        <YAxis />
-                        <Tooltip />
-                        <Line type='monotone' dataKey='value' stroke='currentColor' dot={false} />
-                    </LineChart>
-                ) : kind === 'pie' ? (
-                    <PieChart>
-                        <Tooltip />
-                        <Pie data={rows} dataKey='value' nameKey='label' innerRadius={40} outerRadius={70} />
-                    </PieChart>
-                ) : (
-                    <BarChart data={rows}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-border' />
-                        <XAxis dataKey='label' />
-                        <YAxis />
-                        <Tooltip />
-                        <Bar dataKey='value' fill='currentColor' radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                )}
-            </ResponsiveContainer>
+            <PluginSurfaceChart kind={kind} rows={rows} />
         </div>
     );
 }
