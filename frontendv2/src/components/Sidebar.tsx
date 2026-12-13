@@ -74,9 +74,6 @@ function navIconSize(sizeClass: string): number {
     return 18;
 }
 
-/** Above this many entries the sidebar folds groups that do not hold the current page. */
-const ACCORDION_THRESHOLD = 24;
-
 function NavIcon({ item, sizeClass }: { item: NavigationItem; sizeClass: string }) {
     return <PanelIcon source={item} size={navIconSize(sizeClass)} label={item.name} className='shrink-0' />;
 }
@@ -242,31 +239,6 @@ function SidebarContent({
     /** A hub entry stands for several pages, so it is active on any of them. */
     const isItemActive = (item: NavigationItem): boolean =>
         item.hubItems?.length ? item.hubItems.some((page) => isActive(page.url)) : isActive(item.url);
-
-    // Long menus (the admin area has dozens of pages) open as an accordion: only the group of the
-    // current page is expanded, so the sidebar shows a handful of headings instead of every page.
-    // Short menus keep every group open unless the user folds one.
-    const totalNavItems = Object.values(groupedItems).reduce((sum, list) => sum + list.length, 0);
-    const accordion = totalNavItems > ACCORDION_THRESHOLD;
-    const activeGroup =
-        Object.keys(groupedItems).find((group) =>
-            groupedItems[group].some(
-                (item) => isItemActive(item) || (item.children ?? []).some((child) => isActive(child.url)),
-            ),
-        ) ?? null;
-    const [openGroups, setOpenGroups] = useState<string[]>([]);
-    useEffect(() => {
-        setOpenGroups(activeGroup ? [activeGroup] : []);
-    }, [activeGroup]);
-    const isGroupCollapsed = (group: string) =>
-        accordion ? !openGroups.includes(group) : collapsedGroups.includes(group);
-    const onGroupHeaderClick = (group: string) => {
-        if (!accordion) {
-            toggleGroup(group);
-            return;
-        }
-        setOpenGroups((open) => (open.includes(group) ? open.filter((g) => g !== group) : [...open, group]));
-    };
 
     const renderGroupTitle = (group: string) => {
         const translationKey = `navigation.groups.${group}`;
@@ -556,7 +528,7 @@ function SidebarContent({
                 ) : (
                     <>
                         {sortedGroups.map((group, groupIndex) => {
-                            const isCollapsed = isGroupCollapsed(group);
+                            const isCollapsed = collapsedGroups.includes(group);
 
                             return (
                                 <div key={group} className={cn(isBottomDock && 'flex shrink-0 items-center gap-1')}>
@@ -572,7 +544,7 @@ function SidebarContent({
                                     {(!collapsed || mobile) && !isBottomDock && (
                                         <button
                                             type='button'
-                                            onClick={() => onGroupHeaderClick(group)}
+                                            onClick={() => toggleGroup(group)}
                                             aria-expanded={!isCollapsed}
                                             className={cn(
                                                 'group/header mb-2 flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-semibold tracking-wider uppercase transition-colors',
