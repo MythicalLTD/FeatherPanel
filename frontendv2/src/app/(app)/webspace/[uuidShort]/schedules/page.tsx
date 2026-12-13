@@ -16,7 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
@@ -73,7 +73,6 @@ interface WebSpaceSchedule {
 
 export default function WebSpaceSchedulesPage() {
     const params = useParams();
-    const router = useRouter();
     const { t } = useTranslation();
     const dateOpts = useDateFormatOptions();
     const uuidShort = String(params.uuidShort || '');
