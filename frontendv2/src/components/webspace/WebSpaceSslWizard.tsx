@@ -157,7 +157,7 @@ export function WebSpaceSslWizard({
     const stepId = STEPS[current];
 
     return (
-        <div className={cn('border-border/50 bg-card/60 overflow-hidden rounded-2xl border shadow-sm', className)}>
+        <div className={cn('border-border/50 bg-card/60 overflow-hidden rounded-xl border shadow-sm', className)}>
             <div className='flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='space-y-2'>
                     <div className='flex flex-wrap items-center gap-2'>

@@ -129,17 +129,13 @@ export function WebSpaceCard({
                         className='flex min-w-0 cursor-pointer flex-wrap items-start gap-x-6 gap-y-2 text-sm'
                     >
                         <div className='min-w-0'>
-                            <div className='text-muted-foreground text-[10px] tracking-wider uppercase sm:text-xs'>
-                                {t('webSpaces.webNode')}
-                            </div>
+                            <div className='text-muted-foreground text-xs sm:text-xs'>{t('webSpaces.webNode')}</div>
                             <div className='max-w-[10rem] text-xs font-medium sm:max-w-[14rem] sm:text-sm'>
                                 <OverflowText>{webspace.web_node_name || '-'}</OverflowText>
                             </div>
                         </div>
                         <div className='min-w-0'>
-                            <div className='text-muted-foreground text-[10px] tracking-wider uppercase sm:text-xs'>
-                                {t('webSpaces.webPlate')}
-                            </div>
+                            <div className='text-muted-foreground text-xs sm:text-xs'>{t('webSpaces.webPlate')}</div>
                             <div className='max-w-[10rem] text-xs font-medium sm:max-w-[14rem] sm:text-sm'>
                                 <OverflowText>{webspace.webplate_name || '-'}</OverflowText>
                             </div>

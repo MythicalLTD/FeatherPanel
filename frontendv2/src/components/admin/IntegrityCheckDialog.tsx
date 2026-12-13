@@ -173,19 +173,19 @@ export function IntegrityCheckDialog({ open, onOpenChange }: IntegrityCheckDialo
                         <div className='space-y-4 text-sm'>
                             <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
                                 <div className='border-border/50 bg-muted/20 rounded-lg border px-3 py-2'>
-                                    <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                    <p className='text-muted-foreground text-xs font-bold'>
                                         {t('admin.version.integrity_files')}
                                     </p>
                                     <p className='text-lg font-semibold tabular-nums'>{data.files_scanned}</p>
                                 </div>
                                 <div className='border-border/50 bg-muted/20 rounded-lg border px-3 py-2'>
-                                    <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                    <p className='text-muted-foreground text-xs font-bold'>
                                         {t('admin.version.integrity_duration')}
                                     </p>
                                     <p className='text-lg font-semibold tabular-nums'>{data.duration_ms} ms</p>
                                 </div>
                                 <div className='border-border/50 bg-muted/20 col-span-2 rounded-lg border px-3 py-2 sm:col-span-1'>
-                                    <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                    <p className='text-muted-foreground text-xs font-bold'>
                                         {t('admin.version.integrity_bytes')}
                                     </p>
                                     <p className='text-lg font-semibold tabular-nums'>

@@ -88,10 +88,10 @@ export function TicketSidebar({
                                     </div>
                                 </div>
                                 <div className='space-y-0.5'>
-                                    <h3 className='text-foreground text-lg font-black tracking-tighter uppercase'>
+                                    <h3 className='text-foreground text-lg font-semibold tracking-tighter'>
                                         {userDetails.username}
                                     </h3>
-                                    <p className='text-muted-foreground text-[10px] font-black tracking-widest uppercase opacity-60'>
+                                    <p className='text-muted-foreground text-xs font-semibold opacity-60'>
                                         <Sensitive>{userDetails.email}</Sensitive>
                                     </p>
                                 </div>
@@ -101,11 +101,11 @@ export function TicketSidebar({
                                             role={userDetails.role}
                                             variant='solid'
                                             size='sm'
-                                            className='px-2 py-0.5 text-[9px] font-black tracking-widest uppercase shadow-sm'
+                                            className='px-2 py-0.5 text-xs font-semibold shadow-sm'
                                         />
                                     )}
                                     {userDetails.banned === 'true' && (
-                                        <Badge variant='destructive' className='px-2 py-0.5 text-[9px] uppercase'>
+                                        <Badge variant='destructive' className='px-2 py-0.5 text-xs uppercase'>
                                             {t('common.banned')}
                                         </Badge>
                                     )}
@@ -260,7 +260,7 @@ export function TicketSidebar({
                             <TabsContent value='servers' className='pt-3'>
                                 <div className='scrollbar-hide max-h-50 space-y-2 overflow-y-auto'>
                                     {userServers.length === 0 ? (
-                                        <p className='text-muted-foreground py-4 text-center text-xs italic'>
+                                        <p className='text-muted-foreground py-4 text-center text-xs'>
                                             {t('admin.tickets.sidebar.empty.servers')}
                                         </p>
                                     ) : (
@@ -275,7 +275,7 @@ export function TicketSidebar({
                                                         <span className='truncate pr-2 text-xs font-bold'>
                                                             {s.name}
                                                         </span>
-                                                        <Badge variant='outline' className='h-4 px-1 text-[9px]'>
+                                                        <Badge variant='outline' className='h-4 px-1 text-xs'>
                                                             {s.status}
                                                         </Badge>
                                                     </div>
@@ -289,7 +289,7 @@ export function TicketSidebar({
                             <TabsContent value='tickets' className='pt-3'>
                                 <div className='scrollbar-hide max-h-50 space-y-2 overflow-y-auto'>
                                     {userTickets.filter((t) => t.uuid !== ticket.uuid).length === 0 ? (
-                                        <p className='text-muted-foreground py-4 text-center text-xs italic'>
+                                        <p className='text-muted-foreground py-4 text-center text-xs'>
                                             {t('admin.tickets.sidebar.empty.tickets')}
                                         </p>
                                     ) : (
@@ -302,7 +302,7 @@ export function TicketSidebar({
                                                             <span className='truncate text-xs font-bold'>
                                                                 {ut.title}
                                                             </span>
-                                                            <Badge variant='outline' className='h-4 px-1 text-[9px]'>
+                                                            <Badge variant='outline' className='h-4 px-1 text-xs'>
                                                                 {ut.status?.name}
                                                             </Badge>
                                                         </div>
@@ -316,7 +316,7 @@ export function TicketSidebar({
                             <TabsContent value='emails' className='pt-3'>
                                 <div className='scrollbar-hide max-h-50 space-y-2 overflow-y-auto'>
                                     {!userDetails.mails || userDetails.mails.length === 0 ? (
-                                        <p className='text-muted-foreground py-4 text-center text-xs italic'>
+                                        <p className='text-muted-foreground py-4 text-center text-xs'>
                                             {t('admin.tickets.sidebar.empty.emails')}
                                         </p>
                                     ) : (
@@ -330,7 +330,7 @@ export function TicketSidebar({
                                                     <span className='truncate text-xs font-bold'>{email.subject}</span>
                                                     <Badge
                                                         variant={email.status === 'sent' ? 'secondary' : 'destructive'}
-                                                        className='h-4 px-1 text-[9px] uppercase'
+                                                        className='h-4 px-1 text-xs uppercase'
                                                     >
                                                         {email.status}
                                                     </Badge>
@@ -346,7 +346,7 @@ export function TicketSidebar({
                     <Card className='fp-surface space-y-3 border p-5'>
                         <div className='border-border/5 flex items-center gap-2 border-b pb-2'>
                             <Settings className='text-primary h-4 w-4' />
-                            <h4 className='text-foreground text-[10px] font-black tracking-widest uppercase'>
+                            <h4 className='text-foreground text-xs font-semibold'>
                                 {t('admin.tickets.sidebar.ticket_info')}
                             </h4>
                         </div>
@@ -383,9 +383,7 @@ export function TicketSidebar({
             <Card className='fp-surface space-y-3 border p-4'>
                 <div className='border-border/5 flex items-center gap-2 border-b pb-2'>
                     <Info className='text-primary h-3.5 w-3.5' />
-                    <h4 className='text-foreground text-[10px] font-black tracking-widest uppercase'>
-                        {t('admin.tickets.sidebar.ticket_info')}
-                    </h4>
+                    <h4 className='text-foreground text-xs font-semibold'>{t('admin.tickets.sidebar.ticket_info')}</h4>
                 </div>
                 <div className='space-y-3'>
                     <div className='flex items-center justify-between'>

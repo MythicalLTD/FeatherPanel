@@ -178,7 +178,7 @@ export function ModulesTab({ node }: ModulesTabProps) {
                                 {[1, 2, 3, 4].map((i) => (
                                     <div
                                         key={i}
-                                        className='bg-muted/20 border-border/50 h-48 animate-pulse rounded-2xl border'
+                                        className='bg-muted/20 border-border/50 h-48 animate-pulse rounded-xl border'
                                     />
                                 ))}
                             </div>

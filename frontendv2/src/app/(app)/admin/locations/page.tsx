@@ -195,7 +195,7 @@ function TypeSelector({
 
                             {opt.comingSoon && !readOnly && (
                                 <span className='bg-background/30 absolute inset-0 flex items-end justify-center rounded-xl pb-2 backdrop-blur-[1px]'>
-                                    <span className='text-muted-foreground/80 bg-card/80 border-border/40 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-black tracking-widest uppercase'>
+                                    <span className='text-muted-foreground/80 bg-card/80 border-border/40 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold'>
                                         <Lock className='h-2.5 w-2.5' />
                                         {t(`admin.locations.type.${opt.value}.coming_soon`)}
                                     </span>
@@ -235,7 +235,7 @@ function TypeBadge({ type }: { type: LocationType }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-black tracking-widest uppercase',
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
                 cfg.badgeClass,
             )}
         >

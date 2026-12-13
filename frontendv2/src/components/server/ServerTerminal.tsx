@@ -216,7 +216,7 @@ function ConsoleCompletionMenu({ menu, commandInput, listRef, onHighlight, onSel
 
     return (
         <div
-            className='border-border/60 bg-popover/95 animate-in fade-in-0 slide-in-from-bottom-1 absolute right-0 bottom-full left-0 z-20 mb-2 overflow-hidden rounded-xl border shadow-xl backdrop-blur-md duration-150'
+            className='border-border/60 bg-popover/95 animate-in fade-in-0 slide-in-from-bottom-1 absolute right-0 bottom-full left-0 z-20 mb-2 overflow-hidden rounded-xl border shadow-sm backdrop-blur-md duration-150'
             role='listbox'
             aria-label={t('servers.console.terminal.completions')}
         >

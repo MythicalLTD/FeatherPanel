@@ -746,7 +746,7 @@ export default function AdminLogsPage() {
                 />
 
                 {/* Mode switcher tabs */}
-                <div className='fp-surface flex w-fit items-center gap-1 rounded-2xl border p-1'>
+                <div className='fp-surface flex w-fit items-center gap-1 rounded-xl border p-1'>
                     <button
                         onClick={() => setViewMode('panel')}
                         className={cn(
@@ -777,7 +777,7 @@ export default function AdminLogsPage() {
 
                 {/* Panel logs view */}
                 {viewMode === 'panel' && (
-                    <div className='fp-surface overflow-hidden rounded-3xl border'>
+                    <div className='fp-surface overflow-hidden rounded-xl border'>
                         {/* Panel toolbar */}
                         <div className='border-border/40 bg-muted/20 flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center'>
                             {/* Log type pills */}
@@ -815,7 +815,7 @@ export default function AdminLogsPage() {
                                     <ChevronDown className='h-3 w-3' />
                                 </button>
                                 {panelLineDropdownOpen && (
-                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-xl border shadow-xl'>
+                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-xl border shadow-sm'>
                                         {LINE_OPTIONS.map((n) => (
                                             <button
                                                 key={n}
@@ -919,7 +919,7 @@ export default function AdminLogsPage() {
 
                 {/* Panel log file inventory */}
                 {viewMode === 'panel' && logFiles.length > 0 && (
-                    <div className='fp-surface overflow-hidden rounded-2xl border'>
+                    <div className='fp-surface overflow-hidden rounded-xl border'>
                         <div className='border-border/30 flex items-center gap-2 border-b px-4 py-2.5'>
                             <HardDrive className='text-muted-foreground h-3.5 w-3.5' />
                             <span className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
@@ -974,7 +974,7 @@ export default function AdminLogsPage() {
 
                 {/* Wings node logs view */}
                 {viewMode === 'wings' && (
-                    <div className='fp-surface overflow-hidden rounded-3xl border'>
+                    <div className='fp-surface overflow-hidden rounded-xl border'>
                         {/* Wings toolbar */}
                         <div className='border-border/40 bg-muted/20 flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center'>
                             {/* Node picker */}
@@ -993,7 +993,7 @@ export default function AdminLogsPage() {
                                     <ChevronDown className='h-3 w-3 shrink-0' />
                                 </button>
                                 {wingsNodeDropdownOpen && nodes.length > 0 && (
-                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 max-h-60 min-w-50 overflow-hidden overflow-y-auto rounded-xl border shadow-xl'>
+                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 max-h-60 min-w-50 overflow-hidden overflow-y-auto rounded-xl border shadow-sm'>
                                         {nodes.map((node) => (
                                             <button
                                                 key={node.id}
@@ -1027,7 +1027,7 @@ export default function AdminLogsPage() {
                                     </div>
                                 )}
                                 {wingsNodeDropdownOpen && !nodesLoading && nodes.length === 0 && (
-                                    <div className='fp-menu-surface text-muted-foreground absolute top-full left-0 z-50 mt-1 min-w-45 rounded-xl border p-3 text-xs shadow-xl'>
+                                    <div className='fp-menu-surface text-muted-foreground absolute top-full left-0 z-50 mt-1 min-w-45 rounded-xl border p-3 text-xs shadow-sm'>
                                         {t('admin.logs.wings_no_nodes')}
                                     </div>
                                 )}
@@ -1043,7 +1043,7 @@ export default function AdminLogsPage() {
                                     <ChevronDown className='h-3 w-3' />
                                 </button>
                                 {wingsLineDropdownOpen && (
-                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-xl border shadow-xl'>
+                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-xl border shadow-sm'>
                                         {LINE_OPTIONS.map((n) => (
                                             <button
                                                 key={n}
@@ -1186,7 +1186,7 @@ export default function AdminLogsPage() {
 
                 {/* Wings node switcher grid */}
                 {viewMode === 'wings' && nodes.length > 0 && (
-                    <div className='fp-surface overflow-hidden rounded-2xl border'>
+                    <div className='fp-surface overflow-hidden rounded-xl border'>
                         <div className='border-border/30 flex items-center gap-2 border-b px-4 py-2.5'>
                             <Server className='text-muted-foreground h-3.5 w-3.5' />
                             <span className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>

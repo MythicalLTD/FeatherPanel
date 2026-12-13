@@ -301,7 +301,7 @@ export default function KnowledgeBaseCategoriesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-knowledgebase-categories', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-2xl border p-4 sm:flex-row'>
+            <div className='fp-surface flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -673,7 +673,7 @@ export default function KnowledgeBaseCategoriesPage() {
 
                     <div className='mt-8 flex-1 space-y-6'>
                         <div className='flex justify-center'>
-                            <div className='bg-primary/5 border-border/50 flex h-32 w-32 items-center justify-center overflow-hidden rounded-3xl border'>
+                            <div className='bg-primary/5 border-border/50 flex h-32 w-32 items-center justify-center overflow-hidden rounded-xl border'>
                                 {selectedCategory?.icon ? (
                                     <Image
                                         src={selectedCategory?.icon}
@@ -690,13 +690,13 @@ export default function KnowledgeBaseCategoriesPage() {
                         </div>
 
                         <div className='grid grid-cols-2 gap-4'>
-                            <div className='bg-muted/50 rounded-2xl p-4'>
+                            <div className='bg-muted/50 rounded-xl p-4'>
                                 <p className='text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase'>
                                     {t('admin.knowledgebase.categories.form.position')}
                                 </p>
                                 <p className='text-lg font-bold'>{selectedCategory?.position}</p>
                             </div>
-                            <div className='bg-muted/50 rounded-2xl p-4'>
+                            <div className='bg-muted/50 rounded-xl p-4'>
                                 <p className='text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase'>
                                     {t('admin.roles.labels.created')}
                                 </p>
@@ -712,7 +712,7 @@ export default function KnowledgeBaseCategoriesPage() {
                             <p className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
                                 {t('admin.knowledgebase.categories.form.description')}
                             </p>
-                            <p className='text-muted-foreground bg-muted/30 rounded-2xl p-4 text-sm leading-relaxed'>
+                            <p className='text-muted-foreground bg-muted/30 rounded-xl p-4 text-sm leading-relaxed'>
                                 {selectedCategory?.description || t('admin.knowledgebase.categories.no_results')}
                             </p>
                         </div>

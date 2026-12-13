@@ -475,7 +475,7 @@ function FileEditor({
 
                 <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-xl border p-1'>
                     <div className='relative z-10 flex flex-col items-center gap-6'>
-                        <div className='bg-primary/10 border-primary/20 flex h-20 w-20 items-center justify-center rounded-3xl border'>
+                        <div className='bg-primary/10 border-primary/20 flex h-20 w-20 items-center justify-center rounded-xl border'>
                             <Loader2 className='text-primary h-10 w-10 animate-spin' />
                         </div>
                         <div className='space-y-2 text-center'>

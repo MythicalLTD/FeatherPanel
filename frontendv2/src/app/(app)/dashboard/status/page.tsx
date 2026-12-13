@@ -448,7 +448,7 @@ export default function StatusPage() {
                 className={cn(
                     'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between',
                     isPublicStatusPage &&
-                        'border-border/60 from-card via-card/90 to-primary/5 rounded-2xl border bg-linear-to-b p-5 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)] md:p-7',
+                        'border-border/60 from-card via-card/90 to-primary/5 rounded-xl border bg-linear-to-b p-5 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)] md:p-7',
                 )}
             >
                 <div>
@@ -537,7 +537,7 @@ export default function StatusPage() {
                     {/* Total nodes */}
                     <div className='fp-surface flex items-center justify-between rounded-xl border p-4'>
                         <div className='space-y-0.5'>
-                            <p className='text-muted-foreground text-[10px] font-black tracking-widest uppercase'>
+                            <p className='text-muted-foreground text-xs font-semibold'>
                                 {t('dashboard.status.totalNodes')}
                             </p>
                             <p className='text-2xl font-bold md:text-3xl'>{global.total_nodes}</p>
@@ -550,7 +550,7 @@ export default function StatusPage() {
                     {/* Healthy nodes */}
                     <div className='fp-surface flex items-center justify-between rounded-xl border p-4'>
                         <div className='space-y-0.5'>
-                            <p className='text-muted-foreground text-[10px] font-black tracking-widest uppercase'>
+                            <p className='text-muted-foreground text-xs font-semibold'>
                                 {t('dashboard.status.healthyNodes')}
                             </p>
                             <p className='text-2xl font-bold text-green-500 md:text-3xl'>{global.healthy_nodes}</p>
@@ -563,7 +563,7 @@ export default function StatusPage() {
                     {/* Total servers */}
                     <div className='fp-surface flex items-center justify-between rounded-xl border p-4'>
                         <div className='space-y-0.5'>
-                            <p className='text-muted-foreground text-[10px] font-black tracking-widest uppercase'>
+                            <p className='text-muted-foreground text-xs font-semibold'>
                                 {t('dashboard.status.totalServers')}
                             </p>
                             <p className='text-primary text-2xl font-bold md:text-3xl'>
@@ -578,7 +578,7 @@ export default function StatusPage() {
                     {/* Avg CPU */}
                     <div className='fp-surface flex items-center justify-between rounded-xl border p-4'>
                         <div className='space-y-0.5'>
-                            <p className='text-muted-foreground text-[10px] font-black tracking-widest uppercase'>
+                            <p className='text-muted-foreground text-xs font-semibold'>
                                 {t('dashboard.status.avgCpuUsage')}
                             </p>
                             <p className='text-2xl font-bold md:text-3xl'>{Math.round(global.avg_cpu_percent || 0)}%</p>
@@ -674,7 +674,7 @@ export default function StatusPage() {
                                                                 </span>
                                                                 <Badge
                                                                     className={cn(
-                                                                        'shrink-0 rounded border-0 px-1.5 py-0 text-[10px] font-black tracking-tighter uppercase',
+                                                                        'shrink-0 rounded border-0 px-1.5 py-0 text-[10px] font-semibold tracking-tighter uppercase',
                                                                         node.status === 'healthy'
                                                                             ? 'bg-green-500/10 text-green-500'
                                                                             : 'bg-red-500/10 text-red-500',
@@ -714,7 +714,7 @@ export default function StatusPage() {
                                                         <div className='flex items-center gap-4 md:gap-6'>
                                                             {/* CPU pill */}
                                                             <div className='flex min-w-14 flex-col items-end gap-1'>
-                                                                <span className='text-muted-foreground text-[9px] font-black tracking-widest uppercase opacity-60'>
+                                                                <span className='text-muted-foreground text-xs font-semibold opacity-60'>
                                                                     {t('dashboard.status.cpuShort')}
                                                                 </span>
                                                                 <div className='flex items-center gap-1.5'>
@@ -729,7 +729,7 @@ export default function StatusPage() {
                                                             </div>
                                                             {/* RAM pill */}
                                                             <div className='flex min-w-14 flex-col items-end gap-1'>
-                                                                <span className='text-muted-foreground text-[9px] font-black tracking-widest uppercase opacity-60'>
+                                                                <span className='text-muted-foreground text-xs font-semibold opacity-60'>
                                                                     {t('dashboard.status.ramShort')}
                                                                 </span>
                                                                 <div className='flex items-center gap-1.5'>
@@ -744,7 +744,7 @@ export default function StatusPage() {
                                                             </div>
                                                             {/* Disk pill */}
                                                             <div className='flex min-w-14 flex-col items-end gap-1'>
-                                                                <span className='text-muted-foreground text-[9px] font-black tracking-widest uppercase opacity-60'>
+                                                                <span className='text-muted-foreground text-xs font-semibold opacity-60'>
                                                                     {t('dashboard.status.diskShort')}
                                                                 </span>
                                                                 <div className='flex items-center gap-1.5'>
@@ -768,7 +768,7 @@ export default function StatusPage() {
                                                             />
                                                         </div>
                                                     ) : (
-                                                        <div className='flex items-center gap-2 text-xs font-black tracking-widest text-red-500 uppercase'>
+                                                        <div className='flex items-center gap-2 text-xs font-semibold tracking-widest text-red-500 uppercase'>
                                                             <AlertTriangle className='h-4 w-4' />
                                                             {t('dashboard.status.offline')}
                                                         </div>
@@ -817,7 +817,7 @@ export default function StatusPage() {
                 <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
                     <div className='fp-surface rounded-xl border p-5'>
                         <div className='mb-3 flex items-center justify-between'>
-                            <span className='text-muted-foreground flex items-center gap-2 text-[10px] font-black tracking-widest uppercase'>
+                            <span className='text-muted-foreground flex items-center gap-2 text-xs font-semibold'>
                                 <MemoryStick className='h-4 w-4 text-blue-500 opacity-60' />
                                 {t('dashboard.status.globalMemoryUsage')}
                             </span>
@@ -836,7 +836,7 @@ export default function StatusPage() {
                     </div>
                     <div className='fp-surface rounded-xl border p-5'>
                         <div className='mb-3 flex items-center justify-between'>
-                            <span className='text-muted-foreground flex items-center gap-2 text-[10px] font-black tracking-widest uppercase'>
+                            <span className='text-muted-foreground flex items-center gap-2 text-xs font-semibold'>
                                 <HardDrive className='h-4 w-4 text-green-500 opacity-60' />
                                 {t('dashboard.status.globalDiskUsage')}
                             </span>

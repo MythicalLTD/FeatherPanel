@@ -66,7 +66,7 @@ function Section({
     children: React.ReactNode;
 }) {
     return (
-        <section className='fp-surface rounded-2xl border p-5'>
+        <section className='fp-surface rounded-xl border p-5'>
             <div className='mb-4 flex items-start gap-3'>
                 <div className='bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
                     <Icon className='h-4 w-4' />

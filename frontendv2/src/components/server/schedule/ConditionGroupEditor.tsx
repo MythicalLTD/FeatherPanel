@@ -108,7 +108,7 @@ export function ConditionGroupEditor({
                         >
                             <span
                                 className={cn(
-                                    'text-muted-foreground w-12 shrink-0 text-[10px] font-bold tracking-widest uppercase',
+                                    'text-muted-foreground w-12 shrink-0 text-xs font-bold',
                                     index === 0 && 'opacity-0',
                                 )}
                             >

@@ -36,9 +36,7 @@ export default function PrivacySettingsPanel() {
                 <HideIpsToggle />
 
                 <div className='fp-surface-inset rounded-xl border p-4'>
-                    <p className='text-muted-foreground mb-2 text-[10px] font-black tracking-widest uppercase'>
-                        {t('privacy.example')}
-                    </p>
+                    <p className='text-muted-foreground mb-2 text-xs font-semibold'>{t('privacy.example')}</p>
                     <div className='text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm'>
                         <span>
                             {t('privacy.exampleAddress')}:{' '}

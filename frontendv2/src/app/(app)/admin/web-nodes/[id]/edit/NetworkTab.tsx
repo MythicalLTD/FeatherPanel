@@ -52,7 +52,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             error={!!errors.fqdn}
                         />
                         {errors.fqdn && <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.fqdn}</p>}
-                        <p className='text-muted-foreground/70 text-xs italic'>{t('admin.webNodes.form.fqdn_help')}</p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.fqdn_help')}</p>
                     </div>
                     <div className='space-y-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.ssl')}</Label>
@@ -66,9 +66,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             <option value='http'>{t('admin.webNodes.form.ssl_http')}</option>
                         </Select>
                         {form.scheme === 'https' && (
-                            <p className='text-xs font-medium text-yellow-500 italic'>
-                                {t('admin.node.form.ssl_warning')}
-                            </p>
+                            <p className='text-xs font-medium text-yellow-500'>{t('admin.node.form.ssl_warning')}</p>
                         )}
                     </div>
                     <div className='space-y-2'>
@@ -82,7 +80,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             <option value='false'>{t('admin.webNodes.form.proxy_none')}</option>
                             <option value='true'>{t('admin.webNodes.form.proxy_yes')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>{t('admin.node.form.proxy_help')}</p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.proxy_help')}</p>
                     </div>
                     <div className='space-y-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.proxy_enabled')}</Label>
@@ -95,7 +93,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             <option value='true'>{t('common.enabled')}</option>
                             <option value='false'>{t('common.disabled')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.proxy_enabled_help')}
                         </p>
                     </div>
@@ -124,9 +122,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             }
                             disabled={form.proxyEnabled !== 'true'}
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.acme_email_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.acme_email_help')}</p>
                     </div>
                     <div className='space-y-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.acme_staging')}</Label>
@@ -140,9 +136,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             <option value='false'>{t('common.disabled')}</option>
                             <option value='true'>{t('common.enabled')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.acme_staging_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.acme_staging_help')}</p>
                     </div>
                 </div>
             </PageCard>
@@ -168,9 +162,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                         {errors.daemonListen && (
                             <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.daemonListen}</p>
                         )}
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.daemon_port_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.daemon_port_help')}</p>
                     </div>
                     <div className='space-y-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.sftp_port')}</Label>
@@ -188,9 +180,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                         {errors.sftpPort && (
                             <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.sftpPort}</p>
                         )}
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.sftp_port_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.sftp_port_help')}</p>
                     </div>
                 </div>
             </PageCard>
@@ -216,7 +206,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                         {errors.backendPortMin && (
                             <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.backendPortMin}</p>
                         )}
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.backend_port_min_help')}
                         </p>
                     </div>
@@ -235,7 +225,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                         {errors.backendPortMax && (
                             <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.backendPortMax}</p>
                         )}
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.backend_port_max_help')}
                         </p>
                     </div>
@@ -248,7 +238,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                                 setForm({ ...form, proxyBackendHost: e.target.value })
                             }
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.proxy_backend_host_help')}
                         </p>
                     </div>
@@ -263,7 +253,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                                 setForm({ ...form, proxyBackendBindHost: e.target.value })
                             }
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.proxy_backend_bind_host_help')}
                         </p>
                     </div>

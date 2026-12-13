@@ -74,7 +74,7 @@ export function WelcomeWidget({ version, chips = [], updateAvailable }: WelcomeW
     const versionLoading = version === undefined;
 
     return (
-        <section className='fp-surface relative min-w-0 overflow-hidden rounded-2xl border p-5 sm:p-6'>
+        <section className='fp-surface relative min-w-0 overflow-hidden rounded-xl border p-5 sm:p-6'>
             <div className='flex min-w-0 flex-col gap-5 lg:flex-row lg:items-end lg:justify-between'>
                 <div className='min-w-0'>
                     <p className='text-muted-foreground truncate text-xs font-medium'>

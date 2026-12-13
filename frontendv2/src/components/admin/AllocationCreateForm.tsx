@@ -220,7 +220,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                             onChange={(e) => setPresetPortCount(Number(e.target.value))}
                         />
                     </div>
-                    <div className='bg-muted/30 border-border/50 flex items-center gap-2 rounded-2xl border p-4'>
+                    <div className='bg-muted/30 border-border/50 flex items-center gap-2 rounded-xl border p-4'>
                         <input
                             type='checkbox'
                             id='includeDefaultAllocationCreate'
@@ -233,7 +233,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                                 {t('admin.node.allocations.create.include_default')}
                             </span>
                             {selectedGamePreset && (
-                                <span className='text-muted-foreground mt-0.5 block text-[10px] font-bold tracking-wider uppercase'>
+                                <span className='text-muted-foreground mt-0.5 block text-xs font-bold'>
                                     {includeDefaultPort
                                         ? t('admin.node.allocations.create.include_default_help', {
                                               port: String(
@@ -265,7 +265,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                         className='h-11 font-mono'
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, port: e.target.value }))}
                     />
-                    <p className='text-muted-foreground text-[10px] italic'>
+                    <p className='text-muted-foreground text-[10px]'>
                         {t('admin.node.allocations.create.port_range_help')}
                     </p>
                 </div>
@@ -289,7 +289,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                     className='min-h-25'
                     onChange={(e) => setCreateForm((prev) => ({ ...prev, notes: e.target.value }))}
                 />
-                <p className='text-muted-foreground text-[10px] italic'>{t('admin.node.allocations.notes_help')}</p>
+                <p className='text-muted-foreground text-[10px]'>{t('admin.node.allocations.notes_help')}</p>
             </div>
 
             {showFooter && (

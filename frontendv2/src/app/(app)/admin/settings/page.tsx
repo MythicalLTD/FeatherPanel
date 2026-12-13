@@ -673,7 +673,7 @@ export default function SettingsPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-settings', 'after-header')} />
 
-            <div className='fp-surface relative rounded-2xl border p-1.5'>
+            <div className='fp-surface relative rounded-xl border p-1.5'>
                 <Search
                     className='text-muted-foreground pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2'
                     aria-hidden
@@ -725,7 +725,7 @@ export default function SettingsPage() {
                         </label>
                         <ScrollableTabsList
                             wrapperClassName='hidden sm:block'
-                            className='fp-surface flex h-auto w-full flex-row gap-1 rounded-2xl border p-2 lg:max-h-[calc(100vh-12rem)] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto'
+                            className='fp-surface flex h-auto w-full flex-row gap-1 rounded-xl border p-2 lg:max-h-[calc(100vh-12rem)] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto'
                         >
                             {Object.entries(organizedSettings).map(([key, data]) => {
                                 const Icon = getIconForCategory(key);
@@ -864,7 +864,7 @@ export default function SettingsPage() {
                                         ) : (
                                             <div className='space-y-6'>
                                                 {key === 'backup_storage' && (
-                                                    <div className='border-border/50 rounded-2xl border p-6'>
+                                                    <div className='border-border/50 rounded-xl border p-6'>
                                                         <div className='flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center'>
                                                             <div className='space-y-1'>
                                                                 <h3 className='text-foreground flex items-center gap-2 text-base font-semibold'>
@@ -900,7 +900,7 @@ export default function SettingsPage() {
                                                             )}
                                                             t={t}
                                                         />
-                                                        <div className='border-border/50 rounded-2xl border p-6'>
+                                                        <div className='border-border/50 rounded-xl border p-6'>
                                                             <div className='flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center'>
                                                                 <div className='space-y-1'>
                                                                     <h3 className='text-foreground flex items-center gap-2 text-base font-semibold'>

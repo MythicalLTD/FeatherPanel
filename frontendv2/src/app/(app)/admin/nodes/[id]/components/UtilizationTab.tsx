@@ -43,7 +43,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
 
     if (error) {
         return (
-            <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-2xl border p-6 text-center'>
+            <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-xl border p-6 text-center'>
                 <div className='bg-destructive/20 mx-auto w-fit rounded-full p-3'>
                     <AlertCircle className='text-destructive h-6 w-6' />
                 </div>
@@ -126,9 +126,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                             <div className='border-border/50 grid grid-cols-3 gap-4 border-t pt-4'>
                                 {item.stats.map((stat, sIndex) => (
                                     <div key={sIndex}>
-                                        <p className='text-muted-foreground mb-1 text-[10px] font-bold tracking-wider uppercase'>
-                                            {stat.label}
-                                        </p>
+                                        <p className='text-muted-foreground mb-1 text-xs font-bold'>{stat.label}</p>
                                         <p className='text-sm font-semibold'>{stat.value}</p>
                                     </div>
                                 ))}
@@ -156,7 +154,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                             />
 
                             <div className='border-border/50 border-t pt-4'>
-                                <p className='text-muted-foreground mb-1 text-[10px] font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-bold'>
                                     {t('admin.node.view.utilization.swap_percent')}
                                 </p>
                                 <p className='text-sm font-semibold'>
@@ -174,16 +172,16 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                         <table className='w-full text-sm'>
                             <thead>
                                 <tr className='border-border/50 border-b text-left'>
-                                    <th className='text-muted-foreground p-4 text-[10px] font-medium tracking-wider uppercase'>
+                                    <th className='text-muted-foreground p-4 text-xs font-medium'>
                                         {t('admin.node.view.utilization.mountpoint')}
                                     </th>
-                                    <th className='text-muted-foreground p-4 text-[10px] font-medium tracking-wider uppercase'>
+                                    <th className='text-muted-foreground p-4 text-xs font-medium'>
                                         {t('admin.node.view.utilization.device')}
                                     </th>
-                                    <th className='text-muted-foreground p-4 text-[10px] font-medium tracking-wider uppercase'>
+                                    <th className='text-muted-foreground p-4 text-xs font-medium'>
                                         {t('admin.node.view.utilization.usage')}
                                     </th>
-                                    <th className='text-muted-foreground p-4 text-[10px] font-medium tracking-wider uppercase'>
+                                    <th className='text-muted-foreground p-4 text-xs font-medium'>
                                         {t('admin.node.view.utilization.tags')}
                                     </th>
                                 </tr>
@@ -217,7 +215,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                                                     <Badge
                                                         key={tIndex}
                                                         variant='outline'
-                                                        className='text-[9px] tracking-tighter uppercase'
+                                                        className='text-xs tracking-tighter uppercase'
                                                     >
                                                         {tag}
                                                     </Badge>

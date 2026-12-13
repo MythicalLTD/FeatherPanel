@@ -53,9 +53,7 @@ export function CronPresetButtons({
     const { t } = useTranslation();
     return (
         <div className='space-y-2' data-testid='cron-presets'>
-            <p className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                {t('serverSchedules.presets.title')}
-            </p>
+            <p className='text-muted-foreground ml-1 text-xs font-semibold'>{t('serverSchedules.presets.title')}</p>
             <div className='flex flex-wrap gap-2'>
                 {CRON_PRESETS.map((preset) => {
                     const active = matches(preset, values);

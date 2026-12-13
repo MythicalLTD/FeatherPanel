@@ -255,7 +255,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                         </div>
 
                         {options.includeLogs && (
-                            <div className='bg-muted/30 border-border/50 animate-in fade-in slide-in-from-top-1 space-y-4 rounded-2xl border p-6'>
+                            <div className='bg-muted/30 border-border/50 animate-in fade-in slide-in-from-top-1 space-y-4 rounded-xl border p-6'>
                                 <div>
                                     <Label className='text-muted-foreground mb-2 block text-xs font-bold tracking-wider uppercase'>
                                         {t('admin.node.view.diagnostics.log_lines')}
@@ -268,7 +268,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                                         onChange={(e) => setOptions({ ...options, logLines: parseInt(e.target.value) })}
                                         className='h-10 max-w-[200px]'
                                     />
-                                    <p className='text-muted-foreground mt-1.5 text-[10px] italic'>
+                                    <p className='text-muted-foreground mt-1.5 text-[10px]'>
                                         {t('admin.node.view.diagnostics.log_lines_help')}
                                     </p>
                                 </div>
@@ -276,7 +276,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                         )}
 
                         {options.format === 'url' && (
-                            <div className='bg-muted/30 border-border/50 animate-in fade-in slide-in-from-top-1 space-y-4 rounded-2xl border p-6'>
+                            <div className='bg-muted/30 border-border/50 animate-in fade-in slide-in-from-top-1 space-y-4 rounded-xl border p-6'>
                                 <div>
                                     <Label className='text-muted-foreground mb-2 block text-xs font-bold tracking-wider uppercase'>
                                         {t('admin.node.view.diagnostics.custom_url')}
@@ -288,7 +288,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                                         placeholder='https://paste.mythicalsystems.org'
                                         className='h-10 font-mono text-sm'
                                     />
-                                    <p className='text-muted-foreground mt-1.5 text-[10px] italic'>
+                                    <p className='text-muted-foreground mt-1.5 text-[10px]'>
                                         {t('admin.node.view.diagnostics.custom_url_help')}
                                     </p>
                                 </div>
@@ -342,7 +342,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                                         {t('common.copy')}
                                     </Button>
                                 </div>
-                                <pre className='bg-muted/30 border-border/50 max-h-[400px] overflow-auto rounded-2xl border p-6 font-mono text-[11px] leading-relaxed whitespace-pre-wrap'>
+                                <pre className='bg-muted/30 border-border/50 max-h-[400px] overflow-auto rounded-xl border p-6 font-mono text-[11px] leading-relaxed whitespace-pre-wrap'>
                                     {Array.isArray(systemLogs) ? systemLogs.join('\n') : systemLogs}
                                 </pre>
                             </div>
@@ -364,7 +364,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                     <div className='space-y-6'>
                         {result.format === 'url' && result.url ? (
                             <div className='space-y-4'>
-                                <div className='fp-surface flex items-center gap-3 rounded-2xl border p-4'>
+                                <div className='fp-surface flex items-center gap-3 rounded-xl border p-4'>
                                     <CheckCircle2 className='h-5 w-5 text-green-500' />
                                     <p className='text-sm font-bold text-green-500'>
                                         {t('admin.node.view.diagnostics.upload_success')}
@@ -393,7 +393,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                                         {t('common.copy')}
                                     </Button>
                                 </div>
-                                <pre className='bg-muted/30 border-border/50 max-h-[500px] overflow-auto rounded-2xl border p-6 font-mono text-[11px] leading-relaxed whitespace-pre-wrap'>
+                                <pre className='bg-muted/30 border-border/50 max-h-[500px] overflow-auto rounded-xl border p-6 font-mono text-[11px] leading-relaxed whitespace-pre-wrap'>
                                     {result.content}
                                 </pre>
                             </div>
@@ -403,7 +403,7 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
             )}
 
             {error && (
-                <div className='bg-destructive/10 border-destructive/20 animate-in fade-in zoom-in-95 rounded-2xl border p-6 text-center'>
+                <div className='bg-destructive/10 border-destructive/20 animate-in fade-in zoom-in-95 rounded-xl border p-6 text-center'>
                     <AlertTriangle className='text-destructive mx-auto mb-4 h-8 w-8' />
                     <h3 className='text-destructive mb-2 text-lg font-bold'>
                         {t('admin.node.view.diagnostics.generate_failed')}

@@ -44,7 +44,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                     <div className='max-w-md space-y-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.daemon_type')}</Label>
                         <Input value='FeatherQuilld' disabled readOnly />
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.daemon_type_immutable_help')}
                         </p>
                     </div>
@@ -142,9 +142,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                         {errors.daemonBase && (
                             <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.daemonBase}</p>
                         )}
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.daemon_base_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.daemon_base_help')}</p>
                     </div>
                     <div className='space-y-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.websites_path')}</Label>
@@ -155,7 +153,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 setForm({ ...form, websitesPath: e.target.value })
                             }
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.websites_path_help')}
                         </p>
                     </div>
@@ -168,9 +166,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 setForm({ ...form, backupsPath: e.target.value })
                             }
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.backups_path_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.backups_path_help')}</p>
                     </div>
                     <div className='space-y-2 md:col-span-2'>
                         <Label className='text-sm font-semibold'>{t('admin.webNodes.form.addons_path')}</Label>
@@ -181,9 +177,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                 setForm({ ...form, addonsPath: e.target.value })
                             }
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.addons_path_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.addons_path_help')}</p>
                     </div>
                 </div>
             </PageCard>
@@ -207,7 +201,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                             <option value='restic'>Restic</option>
                             <option value='pbs'>Proxmox Backup Server</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.webNodes.form.backups_provider_help')}
                         </p>
                     </div>
@@ -298,7 +292,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                     <option value='false'>{t('common.no')}</option>
                                     <option value='true'>{t('common.yes')}</option>
                                 </Select>
-                                <p className='text-muted-foreground/70 text-xs italic'>
+                                <p className='text-muted-foreground/70 text-xs'>
                                     {t('admin.webNodes.form.backups_s3_force_path_style_help')}
                                 </p>
                             </div>
@@ -330,7 +324,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                         setForm({ ...form, backupsResticPassword: e.target.value })
                                     }
                                 />
-                                <p className='text-muted-foreground/70 text-xs italic'>
+                                <p className='text-muted-foreground/70 text-xs'>
                                     {t('ui.admin.webNodes.edit.configurationTab.leaveBlankOnUpdateToKeep')}
                                 </p>
                             </div>
@@ -374,7 +368,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                                         setForm({ ...form, backupsPbsPassword: e.target.value })
                                     }
                                 />
-                                <p className='text-muted-foreground/70 text-xs italic'>
+                                <p className='text-muted-foreground/70 text-xs'>
                                     {t('ui.admin.webNodes.edit.configurationTab.leaveBlankOnUpdateToKeep')}
                                 </p>
                             </div>
@@ -421,9 +415,7 @@ export function ConfigurationTab({ form, setForm, errors }: ConfigurationTabProp
                         className='min-h-[160px] font-mono text-xs'
                         placeholder={'{\n  "api": { "port": 8989 },\n  "docker": { "enable_native_kvm": true }\n}'}
                     />
-                    <p className='text-muted-foreground/70 text-xs italic'>
-                        {t('admin.webNodes.form.config_overrides_help')}
-                    </p>
+                    <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.config_overrides_help')}</p>
                 </div>
             </PageCard>
         </div>

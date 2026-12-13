@@ -380,7 +380,7 @@ export default function WebSpaceBackupsPage() {
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent
                                                 align='end'
-                                                className='bg-card/90 border-border/40 w-56 rounded-2xl p-2'
+                                                className='bg-card/90 border-border/40 w-56 rounded-xl p-2'
                                             >
                                                 {canDownload &&
                                                     (!b.status || ['completed', 'successful'].includes(b.status)) && (

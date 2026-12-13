@@ -131,7 +131,7 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
             >
                 <div className='space-y-6'>
                     {error ? (
-                        <div className='border-destructive/20 bg-destructive/5 rounded-2xl border p-6 text-center'>
+                        <div className='border-destructive/20 bg-destructive/5 rounded-xl border p-6 text-center'>
                             <AlertTriangle className='text-destructive mx-auto mb-3 h-8 w-8' />
                             <h3 className='text-destructive mb-1 text-sm font-bold'>
                                 {t('admin.node.view.config.load_failed_title')}
@@ -144,7 +144,7 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
                     ) : (
                         <>
                             <SensitiveBlock className='h-[500px]'>
-                                <div className='border-border/50 bg-card relative h-[500px] overflow-hidden rounded-2xl border shadow-xl'>
+                                <div className='border-border/50 bg-card relative h-[500px] overflow-hidden rounded-xl border shadow-sm'>
                                     {loading && (
                                         <div className='bg-background/50 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-sm'>
                                             <Loader2 className='text-primary h-8 w-8 animate-spin' />
@@ -170,7 +170,7 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
                                 </div>
                             </SensitiveBlock>
 
-                            <div className='border-border/50 bg-muted/30 rounded-2xl border p-4'>
+                            <div className='border-border/50 bg-muted/30 rounded-xl border p-4'>
                                 <div className='flex items-center space-x-3'>
                                     <Checkbox
                                         id='restart-wings'
@@ -196,7 +196,7 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
                 </div>
             </PageCard>
 
-            <div className='fp-surface rounded-2xl border p-4'>
+            <div className='fp-surface rounded-xl border p-4'>
                 <div className='flex items-start gap-4'>
                     <div className='rounded-xl bg-blue-500/10 p-2'>
                         <Settings2 className='h-5 w-5 text-blue-500' />

@@ -171,7 +171,7 @@ export function SelfUpdateTab({ nodeId, currentVersion, onRefresh }: SelfUpdateT
                             )}
                         </h3>
                         {versionStatus?.update_available && (
-                            <div className='rounded-md border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-[10px] font-bold tracking-wider text-orange-500 uppercase'>
+                            <div className='rounded-md border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-xs font-bold text-orange-500'>
                                 {t('admin.node.view.self_update.update_ready')}
                             </div>
                         )}

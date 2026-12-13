@@ -98,7 +98,7 @@ export function DashboardHero({ panelName, name, subtitle, subtitleTone = 'neutr
     return (
         <section
             data-tour='dashboard-hero'
-            className='fp-surface relative min-w-0 overflow-hidden rounded-2xl border p-5 sm:p-6'
+            className='fp-surface relative min-w-0 overflow-hidden rounded-xl border p-5 sm:p-6'
         >
             <div className='flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='min-w-0'>

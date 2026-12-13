@@ -383,7 +383,7 @@ export default function WebSpacesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-webspaces', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-2xl border p-4'>
+            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-xl border p-4'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
@@ -816,8 +816,8 @@ export default function WebSpacesPage() {
                             </SheetHeader>
 
                             <div className='mt-8 space-y-6'>
-                                <div className='bg-muted/30 border-border/50 rounded-2xl border p-5'>
-                                    <h4 className='text-primary mb-4 text-xs font-black tracking-widest uppercase'>
+                                <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                    <h4 className='text-primary mb-4 text-xs font-semibold tracking-widest uppercase'>
                                         {t('admin.webSpaces.detail.details')}
                                     </h4>
                                     <div className='space-y-4'>

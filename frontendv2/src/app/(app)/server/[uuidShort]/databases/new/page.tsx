@@ -178,10 +178,10 @@ export default function CreateDatabasePage() {
     if (!canCreate) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
+                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
                 <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
                 <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
                     {t('common.goBack')}
@@ -223,9 +223,9 @@ export default function CreateDatabasePage() {
             <WidgetRenderer widgets={getWidgets('server-databases-new', 'after-header')} />
 
             {(databasesDisabled || limitReached) && (
-                <div className='rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-5'>
+                <div className='rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-5'>
                     <div className='flex items-start gap-4'>
-                        <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
+                        <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
                             <AlertTriangle className='h-5 w-5 text-yellow-600 dark:text-yellow-400' />
                         </div>
                         <div className='space-y-1'>
@@ -251,17 +251,17 @@ export default function CreateDatabasePage() {
                             <ServerIcon className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                            <h2 className='text-xl font-semibold tracking-tight'>
                                 {t('serverDatabases.databaseHost')}
                             </h2>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                 {t('serverDatabases.createDatabaseDescription')}
                             </p>
                         </div>
                     </div>
 
                     <div className='space-y-2.5'>
-                        <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                        <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                             {t('serverDatabases.databaseHost')} <span className='text-primary'>*</span>
                         </Label>
                         <HeadlessSelect
@@ -295,17 +295,17 @@ export default function CreateDatabasePage() {
                             <Database className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                            <h2 className='text-xl font-semibold tracking-tight'>
                                 {t('serverDatabases.databaseCredentials')}
                             </h2>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                 {t('ui.server.databases.new.configuration')}
                             </p>
                         </div>
                     </div>
 
                     <div className='space-y-2.5'>
-                        <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                        <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                             {t('serverDatabases.databaseName')} <span className='text-primary'>*</span>
                         </Label>
                         <Input
@@ -320,7 +320,7 @@ export default function CreateDatabasePage() {
 
                     {isNestHost && (
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverDatabases.instance.engine')} <span className='text-primary'>*</span>
                             </Label>
                             <HeadlessSelect
@@ -339,7 +339,7 @@ export default function CreateDatabasePage() {
 
                     <div className={isNestHost ? 'hidden' : 'grid grid-cols-1 gap-5 md:grid-cols-2'}>
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverDatabases.remoteAccess')}
                             </Label>
                             <Input
@@ -353,7 +353,7 @@ export default function CreateDatabasePage() {
                             </p>
                         </div>
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverDatabases.maxConnections')}
                             </Label>
                             <Input

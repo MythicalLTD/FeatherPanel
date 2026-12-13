@@ -48,7 +48,7 @@ export function TeamInvitesBanner({ invites, onChanged }: { invites: TeamInvite[
     };
 
     return (
-        <div className='fp-surface space-y-3 rounded-2xl border p-4' data-testid='team-invites'>
+        <div className='fp-surface space-y-3 rounded-xl border p-4' data-testid='team-invites'>
             <div className='flex items-center gap-2'>
                 <Mail className='text-primary h-4 w-4' />
                 <h2 className='text-sm font-semibold'>{t('teams.invites.title', { count: String(invites.length) })}</h2>

@@ -235,7 +235,7 @@ export function NavbarUserMenu({
                 leaveFrom='transform opacity-100 scale-100 translate-y-0'
                 leaveTo='transform opacity-0 scale-[0.97] translate-y-1'
             >
-                <Menu.Items className='border-border/40 bg-card/95 ring-border/20 absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1rem))] origin-top-right overflow-hidden rounded-2xl border shadow-xl ring-1 backdrop-blur-xl focus:outline-none sm:w-80'>
+                <Menu.Items className='border-border/40 bg-card/95 ring-border/20 absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1rem))] origin-top-right overflow-hidden rounded-xl border shadow-sm ring-1 backdrop-blur-xl focus:outline-none sm:w-80'>
                     <div className='relative border-b border-[var(--fp-surface-border)] px-4 py-4'>
                         <div className='flex items-start gap-3'>
                             <UserAvatar

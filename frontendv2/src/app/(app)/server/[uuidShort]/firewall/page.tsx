@@ -322,10 +322,10 @@ export default function ServerFirewallPage() {
     if (!canRead) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Shield className='h-10 w-10 text-red-500' />
                 </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
+                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
                 <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
                 <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
                     {t('common.goBack')}
@@ -401,13 +401,13 @@ export default function ServerFirewallPage() {
             />
             <WidgetRenderer widgets={getWidgets('server-firewall', 'after-header')} />
 
-            <div className='animate-in slide-in-from-top relative overflow-hidden rounded-3xl border border-blue-500/10 bg-blue-500/5 p-6 backdrop-blur-xl duration-500'>
+            <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-blue-500/10 bg-blue-500/5 p-6 backdrop-blur-xl duration-500'>
                 <div className='relative z-10 flex items-start gap-5'>
-                    <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-blue-500/20 bg-blue-500/10'>
+                    <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10'>
                         <Info className='h-6 w-6 text-blue-500' />
                     </div>
                     <div className='space-y-1'>
-                        <h3 className='text-lg leading-none font-bold tracking-tight text-blue-500 uppercase'>
+                        <h3 className='text-lg leading-none font-bold tracking-tight text-blue-500'>
                             {t('serverFirewall.rulesInfoTitle')}
                         </h3>
                         <p className='text-sm leading-relaxed font-medium text-blue-500/80'>
@@ -462,12 +462,12 @@ export default function ServerFirewallPage() {
                             description={
                                 <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
                                     <div className='text-muted-foreground flex items-center gap-2'>
-                                        <span className='bg-secondary border-border/50 rounded-md border px-2 py-0.5 text-[10px] font-black tracking-widest uppercase opacity-60'>
+                                        <span className='bg-secondary border-border/50 rounded-md border px-2 py-0.5 text-xs font-semibold opacity-60'>
                                             {t('serverFirewall.priority')} {rule.priority}
                                         </span>
                                     </div>
                                     <div className='text-muted-foreground ml-auto flex items-center gap-2 opacity-60 sm:ml-0'>
-                                        <span className='text-[10px] font-black tracking-widest uppercase italic'>
+                                        <span className='text-xs font-semibold'>
                                             {new Date(rule.created_at).toLocaleString()}
                                         </span>
                                     </div>

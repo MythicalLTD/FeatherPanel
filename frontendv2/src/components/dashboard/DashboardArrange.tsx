@@ -93,7 +93,7 @@ export function ArrangeBar({
             aria-label={t('dashboard.arrange.title')}
             className='animate-in fade-in slide-in-from-top-2 sticky top-2 z-30 duration-200'
         >
-            <div className='border-border bg-card/95 flex flex-col gap-3 rounded-2xl border p-3 shadow-lg backdrop-blur-md lg:flex-row lg:items-center lg:gap-4 lg:px-4'>
+            <div className='border-border bg-card/95 flex flex-col gap-3 rounded-xl border p-3 shadow-lg backdrop-blur-md lg:flex-row lg:items-center lg:gap-4 lg:px-4'>
                 <div className='flex min-w-0 flex-1 items-start gap-3'>
                     <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
                         <LayoutGrid className='h-4.5 w-4.5' aria-hidden />
@@ -231,7 +231,7 @@ export function ArrangeFrame({
             }}
             onDrop={onDrop}
             className={cn(
-                'border-border/80 relative rounded-2xl border-2 border-dashed p-2 transition-colors',
+                'border-border/80 relative rounded-xl border-2 border-dashed p-2 transition-colors',
                 dragging && 'opacity-50',
                 dropAt && 'border-primary/70',
             )}
@@ -306,7 +306,7 @@ export function ArrangePlaceholder() {
 export function HiddenTray({ items, onAdd }: { items: { id: string; label: string }[]; onAdd: (id: string) => void }) {
     const { t } = useTranslation();
     return (
-        <div className='border-border/80 rounded-2xl border-2 border-dashed p-3'>
+        <div className='border-border/80 rounded-xl border-2 border-dashed p-3'>
             <div className='flex flex-wrap items-center gap-2'>
                 <span className='text-muted-foreground mr-1 text-sm font-medium'>
                     {t('dashboard.arrange.hidden_cards')}

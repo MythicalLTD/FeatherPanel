@@ -153,7 +153,7 @@ export function PwaInstaller() {
     return (
         <div
             className={cn(
-                'animate-fade-in-up border-border/60 bg-card/95 fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-[80] mx-auto max-w-md rounded-2xl border p-4 shadow-2xl backdrop-blur-md sm:right-4 sm:left-auto',
+                'animate-fade-in-up border-border/60 bg-card/95 fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-[80] mx-auto max-w-md rounded-xl border p-4 shadow-sm backdrop-blur-md sm:right-4 sm:left-auto',
             )}
             role='dialog'
             aria-label={t('pwa.installTitle', { name: appName })}

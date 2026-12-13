@@ -67,7 +67,7 @@ export function OAuthConsentShell({ children, className }: { children: ReactNode
 }
 
 function Panel({ children, className }: { children: ReactNode; className?: string }) {
-    return <section className={cn('fp-surface rounded-2xl border p-5 sm:p-7', className)}>{children}</section>;
+    return <section className={cn('fp-surface rounded-xl border p-5 sm:p-7', className)}>{children}</section>;
 }
 
 export function OAuthConsentButton({
@@ -131,7 +131,7 @@ export function OAuthConsentCard({
     return (
         <Panel>
             <div className='flex items-start gap-4'>
-                <div className='border-border/60 bg-muted/40 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border'>
+                <div className='border-border/60 bg-muted/40 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border'>
                     {appLogo ? (
                         <Image
                             src={appLogo}

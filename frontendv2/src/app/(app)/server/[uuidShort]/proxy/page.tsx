@@ -200,13 +200,13 @@ export default function ServerProxyPage() {
             />
             <WidgetRenderer widgets={getWidgets('server-proxy', 'after-header')} />
 
-            <div className='animate-in slide-in-from-top relative overflow-hidden rounded-3xl border border-blue-500/20 bg-blue-500/10 p-6 backdrop-blur-xl duration-500'>
+            <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-blue-500/20 bg-blue-500/10 p-6 backdrop-blur-xl duration-500'>
                 <div className='relative z-10 flex items-start gap-5'>
-                    <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-blue-500/30 bg-blue-500/20'>
+                    <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/20'>
                         <Info className='h-6 w-6 text-blue-500' />
                     </div>
                     <div className='space-y-1'>
-                        <h3 className='text-lg leading-none font-bold tracking-tight text-blue-500 uppercase'>
+                        <h3 className='text-lg leading-none font-bold tracking-tight text-blue-500'>
                             {t('serverProxy.infoTitle')}
                         </h3>
                         <p className='text-sm leading-relaxed font-medium text-blue-500/80'>

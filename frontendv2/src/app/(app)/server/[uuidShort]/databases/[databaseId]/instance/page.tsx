@@ -290,10 +290,10 @@ export default function DatabaseInstancePage() {
     if (!canRead) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
+                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
                 <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
             </div>
         );
@@ -357,7 +357,7 @@ export default function DatabaseInstancePage() {
             />
 
             {loadError && (
-                <div className='rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-500'>
+                <div className='rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-500'>
                     {loadError}
                 </div>
             )}

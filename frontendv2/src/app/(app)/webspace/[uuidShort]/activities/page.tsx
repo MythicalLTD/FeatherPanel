@@ -226,7 +226,7 @@ export default function WebSpaceActivitiesPage() {
                     description={
                         <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                             <span>{t('webSpaces.activities.description')}</span>
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-black tracking-widest whitespace-nowrap uppercase'>
+                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap'>
                                 {pagination.total} {t('serverActivities.events')}
                             </span>
                         </div>
@@ -306,7 +306,7 @@ export default function WebSpaceActivitiesPage() {
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent
                                             align='end'
-                                            className='bg-card/90 border-border/40 w-56 rounded-2xl p-2'
+                                            className='bg-card/90 border-border/40 w-56 rounded-xl p-2'
                                         >
                                             <DropdownMenuItem
                                                 onClick={() => {
@@ -345,7 +345,7 @@ export default function WebSpaceActivitiesPage() {
                             >
                                 <ChevronLeft className='h-5 w-5' />
                             </Button>
-                            <span className='bg-primary/5 text-primary border-primary/20 flex h-10 min-w-12 items-center justify-center rounded-xl border px-4 text-sm font-black'>
+                            <span className='bg-primary/5 text-primary border-primary/20 flex h-10 min-w-12 items-center justify-center rounded-xl border px-4 text-sm font-semibold'>
                                 {pagination.current_page} / {pagination.last_page}
                             </span>
                             <Button
@@ -387,10 +387,10 @@ export default function WebSpaceActivitiesPage() {
                                 </div>
                             </DialogHeader>
 
-                            <div className='border-border/50 bg-card/40 space-y-4 rounded-2xl border p-5'>
+                            <div className='border-border/50 bg-card/40 space-y-4 rounded-xl border p-5'>
                                 <dl className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                        <dt className='text-muted-foreground text-xs font-bold'>
                                             {t('serverActivities.details.executingUser')}
                                         </dt>
                                         <dd className='text-sm font-semibold'>
@@ -398,7 +398,7 @@ export default function WebSpaceActivitiesPage() {
                                         </dd>
                                     </div>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                        <dt className='text-muted-foreground text-xs font-bold'>
                                             {t('serverActivities.details.timestamp')}
                                         </dt>
                                         <dd className='flex items-center gap-2 text-sm font-semibold'>
@@ -412,8 +412,8 @@ export default function WebSpaceActivitiesPage() {
                             </div>
 
                             {detailsPairs.length > 0 && (
-                                <div className='border-border/50 bg-card/40 space-y-3 rounded-2xl border p-5'>
-                                    <h3 className='text-muted-foreground text-[10px] font-semibold tracking-widest uppercase'>
+                                <div className='border-border/50 bg-card/40 space-y-3 rounded-xl border p-5'>
+                                    <h3 className='text-muted-foreground text-xs font-semibold'>
                                         {t('serverActivities.details.metadataPayload')}
                                     </h3>
                                     <dl className='space-y-4'>
@@ -422,7 +422,7 @@ export default function WebSpaceActivitiesPage() {
                                                 key={pair.key}
                                                 className='border-border/30 space-y-1.5 border-b pb-4 last:border-0 last:pb-0'
                                             >
-                                                <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                                <dt className='text-muted-foreground text-xs font-bold'>
                                                     {pair.key.replace(/_/g, ' ')}
                                                 </dt>
                                                 <dd className='text-foreground font-mono text-sm break-all'>

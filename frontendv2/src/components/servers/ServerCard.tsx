@@ -147,24 +147,20 @@ export function ServerCard({
                         className='flex min-w-0 cursor-pointer flex-wrap items-start gap-x-6 gap-y-2 text-sm'
                     >
                         <div className='min-w-0'>
-                            <div className='text-muted-foreground text-[10px] tracking-wider uppercase sm:text-xs'>
-                                {t('servers.node')}
-                            </div>
+                            <div className='text-muted-foreground text-xs sm:text-xs'>{t('servers.node')}</div>
                             <div className='max-w-[10rem] text-xs font-medium sm:max-w-[14rem] sm:text-sm'>
                                 <OverflowText>{server.node?.name}</OverflowText>
                             </div>
                         </div>
                         <div className='min-w-0'>
-                            <div className='text-muted-foreground text-[10px] tracking-wider uppercase sm:text-xs'>
-                                {t('servers.spell')}
-                            </div>
+                            <div className='text-muted-foreground text-xs sm:text-xs'>{t('servers.spell')}</div>
                             <div className='max-w-[10rem] text-xs font-medium sm:max-w-[14rem] sm:text-sm'>
                                 <OverflowText>{server.spell?.name}</OverflowText>
                             </div>
                         </div>
                         {server.expires_at ? (
                             <div className='min-w-0'>
-                                <div className='text-muted-foreground text-[10px] tracking-wider uppercase sm:text-xs'>
+                                <div className='text-muted-foreground text-xs sm:text-xs'>
                                     {t('service_expiry.label')}
                                 </div>
                                 <div className='mt-0.5'>
@@ -254,7 +250,7 @@ export function ServerCard({
                                                 </MenuItem>
                                             ))}
                                             {folders.length === 0 && (
-                                                <div className='text-muted-foreground px-4 py-2 text-sm italic'>
+                                                <div className='text-muted-foreground px-4 py-2 text-sm'>
                                                     {t('servers.noFolders')}
                                                 </div>
                                             )}
@@ -409,7 +405,7 @@ export function ServerCard({
                                                 </MenuItem>
                                             ))}
                                             {folders.length === 0 && (
-                                                <div className='text-muted-foreground px-4 py-2 text-sm italic'>
+                                                <div className='text-muted-foreground px-4 py-2 text-sm'>
                                                     {t('servers.noFolders')}
                                                 </div>
                                             )}

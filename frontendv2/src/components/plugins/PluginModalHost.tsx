@@ -54,7 +54,7 @@ export function PluginModalHost() {
         >
             <div
                 className={cn(
-                    'border-border bg-card text-card-foreground relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border shadow-xl',
+                    'border-border bg-card text-card-foreground relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border shadow-sm',
                     sizeClass,
                 )}
                 onClick={(e) => e.stopPropagation()}

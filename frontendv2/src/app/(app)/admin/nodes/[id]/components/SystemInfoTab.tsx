@@ -110,14 +110,14 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                     </div>
 
                     {versionLoading ? (
-                        <div className='bg-muted/30 flex items-center gap-2 rounded-2xl p-4'>
+                        <div className='bg-muted/30 flex items-center gap-2 rounded-xl p-4'>
                             <RefreshCw className='text-primary h-4 w-4 animate-spin' />
                             <span className='text-muted-foreground text-sm'>
                                 {t('admin.node.view.system.checking_updates')}
                             </span>
                         </div>
                     ) : versionStatus?.update_available ? (
-                        <div className='flex items-start gap-4 rounded-2xl border border-orange-500/25 bg-orange-500/[0.06] p-4'>
+                        <div className='flex items-start gap-4 rounded-xl border border-orange-500/25 bg-orange-500/[0.06] p-4'>
                             <div className='h-fit rounded-xl bg-orange-500/20 p-2'>
                                 <AlertTriangle className='h-5 w-5 text-orange-500' />
                             </div>
@@ -131,13 +131,13 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                                     {t('admin.node.view.system.latest')}:{' '}
                                     <span className='font-mono'>v{versionStatus.latest_version}</span>
                                 </p>
-                                <p className='text-xs leading-relaxed text-orange-500/60 italic'>
+                                <p className='text-xs leading-relaxed text-orange-500/60'>
                                     {t('admin.node.view.system.update_help')}
                                 </p>
                             </div>
                         </div>
                     ) : versionStatus?.is_up_to_date ? (
-                        <div className='fp-surface flex items-center gap-4 rounded-2xl border p-4'>
+                        <div className='fp-surface flex items-center gap-4 rounded-xl border p-4'>
                             <div className='h-fit rounded-xl bg-green-500/20 p-2'>
                                 <Check className='h-5 w-5 text-green-500' />
                             </div>
@@ -149,7 +149,7 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                             </div>
                         </div>
                     ) : versionStatus?.github_error ? (
-                        <div className='bg-muted/30 text-muted-foreground flex items-center gap-3 rounded-2xl p-4'>
+                        <div className='bg-muted/30 text-muted-foreground flex items-center gap-3 rounded-xl p-4'>
                             <AlertTriangle className='h-4 w-4' />
                             <span className='text-sm italic'>{versionStatus.github_error}</span>
                         </div>

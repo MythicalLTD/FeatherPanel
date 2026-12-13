@@ -254,7 +254,7 @@ export default function ProductDetailPage() {
                     <Loader2 className='h-4 w-4 animate-spin' /> {t('admin.marketplace.plugins.detail.loading')}
                 </div>
             ) : !product ? (
-                <div className='bg-muted/40 rounded-2xl px-6 py-16 text-center'>
+                <div className='bg-muted/40 rounded-xl px-6 py-16 text-center'>
                     <Package className='text-muted-foreground mx-auto mb-3 h-10 w-10' />
                     <p className='font-medium'>{t('admin.marketplace.plugins.detail.not_found_title')}</p>
                     <p className='text-muted-foreground mt-1 text-sm'>
@@ -270,7 +270,7 @@ export default function ProductDetailPage() {
                 </div>
             ) : (
                 <>
-                    <section className='bg-muted/30 overflow-hidden rounded-2xl'>
+                    <section className='bg-muted/30 overflow-hidden rounded-xl'>
                         <div className='relative h-48 sm:h-64'>
                             {bannerUrl(product) ? (
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -285,7 +285,7 @@ export default function ProductDetailPage() {
                                     <img
                                         src={product.icon_url}
                                         alt=''
-                                        className='ring-background h-16 w-16 rounded-2xl object-cover shadow-lg ring-2'
+                                        className='ring-background h-16 w-16 rounded-xl object-cover shadow-lg ring-2'
                                     />
                                 ) : null}
                                 <div className='min-w-0 flex-1 space-y-1'>
@@ -463,7 +463,7 @@ export default function ProductDetailPage() {
                             </div>
                         ) : tab === 'reviews' ? (
                             <div className='space-y-6'>
-                                <div className='bg-muted/25 space-y-4 rounded-2xl p-4 sm:p-5'>
+                                <div className='bg-muted/25 space-y-4 rounded-xl p-4 sm:p-5'>
                                     <div>
                                         <p className='text-foreground mb-2 text-sm font-semibold'>
                                             {t('admin.marketplace.plugins.detail.your_rating')}
@@ -536,7 +536,7 @@ export default function ProductDetailPage() {
                             </div>
                         ) : (
                             <div className='space-y-6'>
-                                <div className='bg-muted/25 flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-end sm:p-5'>
+                                <div className='bg-muted/25 flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-end sm:p-5'>
                                     <Textarea
                                         rows={3}
                                         value={questionBody}

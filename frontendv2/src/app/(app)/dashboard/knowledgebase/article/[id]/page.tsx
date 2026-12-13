@@ -244,7 +244,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
                                     </pre>
                                 ),
                                 blockquote: ({ children }) => (
-                                    <blockquote className='border-primary/30 text-muted-foreground my-6 border-l-4 pl-4 italic'>
+                                    <blockquote className='border-primary/30 text-muted-foreground my-6 border-l-4 pl-4'>
                                         {children}
                                     </blockquote>
                                 ),

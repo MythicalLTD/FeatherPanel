@@ -183,7 +183,7 @@ export default function VdsNetworkingPage() {
                             networking.assigned_ips.map((ip) => (
                                 <div
                                     key={`${ip.network_key}-${ip.vm_ip_id}`}
-                                    className='border-border/30 bg-muted/20 space-y-3 rounded-2xl border p-4'
+                                    className='border-border/30 bg-muted/20 space-y-3 rounded-xl border p-4'
                                 >
                                     <div className='flex flex-wrap items-center justify-between gap-2'>
                                         <div className='flex items-center gap-2'>
@@ -229,7 +229,7 @@ export default function VdsNetworkingPage() {
                                 </div>
                             ))
                         ) : (
-                            <div className='border-border/40 bg-muted/10 text-muted-foreground rounded-2xl border border-dashed p-6 text-sm'>
+                            <div className='border-border/40 bg-muted/10 text-muted-foreground rounded-xl border border-dashed p-6 text-sm'>
                                 {t('vds.networking.assigned_ips.empty')}
                             </div>
                         )}
@@ -275,7 +275,7 @@ export default function VdsNetworkingPage() {
                             </div>
                         )}
 
-                        <div className='border-border/20 bg-muted/10 space-y-2 rounded-2xl border px-4 py-3'>
+                        <div className='border-border/20 bg-muted/10 space-y-2 rounded-xl border px-4 py-3'>
                             <div className='text-muted-foreground/60 text-[10px] font-semibold tracking-wide uppercase'>
                                 {t('vds.networking.primary_ip_label')}
                             </div>
@@ -290,7 +290,7 @@ export default function VdsNetworkingPage() {
                                 </Button>
                             </div>
                         ) : (
-                            <div className='border-border/20 bg-muted/10 text-muted-foreground rounded-2xl border px-4 py-3 text-sm'>
+                            <div className='border-border/20 bg-muted/10 text-muted-foreground rounded-xl border px-4 py-3 text-sm'>
                                 {t('vds.networking.dns.readonly_notice')}
                             </div>
                         )}
@@ -306,11 +306,11 @@ export default function VdsNetworkingPage() {
                     </CardTitle>
                 </CardHeader>
                 <CardContent className='text-muted-foreground grid grid-cols-1 gap-4 text-sm md:grid-cols-2'>
-                    <div className='border-border/20 bg-muted/10 rounded-2xl border p-4'>
+                    <div className='border-border/20 bg-muted/10 rounded-xl border p-4'>
                         <div className='text-foreground mb-1 font-semibold'>QEMU / KVM</div>
                         <p>{t('vds.networking.notes.qemu')}</p>
                     </div>
-                    <div className='border-border/20 bg-muted/10 rounded-2xl border p-4'>
+                    <div className='border-border/20 bg-muted/10 rounded-xl border p-4'>
                         <div className='text-foreground mb-1 font-semibold'>LXC</div>
                         <p>{t('vds.networking.notes.lxc')}</p>
                     </div>

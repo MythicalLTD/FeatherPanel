@@ -175,7 +175,7 @@ export default function WebPlatesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-webplates', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-2xl border p-4'>
+            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-xl border p-4'>
                 <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
                     <div className='group relative w-full flex-1'>
                         <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />

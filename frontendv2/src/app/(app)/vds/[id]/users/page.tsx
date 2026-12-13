@@ -256,7 +256,7 @@ export default function VdsSubusersPage() {
                             <Button
                                 size='default'
                                 onClick={() => setIsAddOpen(true)}
-                                className='shadow-primary/20 order-1 w-full rounded-2xl shadow-lg sm:order-2 sm:w-auto'
+                                className='shadow-primary/20 order-1 w-full rounded-xl shadow-lg sm:order-2 sm:w-auto'
                             >
                                 <Plus className='mr-2 h-4 w-4' />
                                 {t('vds.subusers.add')}
@@ -267,7 +267,7 @@ export default function VdsSubusersPage() {
                             size='default'
                             onClick={fetchSubusers}
                             disabled={loading}
-                            className='order-2 rounded-2xl sm:order-1'
+                            className='order-2 rounded-xl sm:order-1'
                             aria-label={t('common.refresh')}
                         >
                             <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
@@ -365,7 +365,7 @@ export default function VdsSubusersPage() {
                                 onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
                                 type='email'
                                 placeholder={t('vds.subusers.email_placeholder')}
-                                className='h-14 rounded-2xl pl-12'
+                                className='h-14 rounded-xl pl-12'
                             />
                         </div>
                     </div>
@@ -378,7 +378,7 @@ export default function VdsSubusersPage() {
                                 <label
                                     key={permKey}
                                     className={cn(
-                                        'flex cursor-pointer items-start gap-4 rounded-2xl border p-4 transition-all',
+                                        'flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-all',
                                         addPermissions.includes(permKey)
                                             ? 'bg-primary/5 border-primary/20'
                                             : 'bg-card/30 border-border/10 hover:border-border/30',
@@ -504,7 +504,7 @@ export default function VdsSubusersPage() {
                         <label
                             key={permKey}
                             className={cn(
-                                'flex cursor-pointer items-start gap-4 rounded-2xl border p-4 transition-all',
+                                'flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-all',
                                 editPerms.includes(permKey)
                                     ? 'bg-primary/5 border-primary/20'
                                     : 'bg-card/30 border-border/10 hover:border-border/30',
@@ -538,7 +538,7 @@ export default function VdsSubusersPage() {
                             </div>
                         </label>
                     ))}
-                    <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-2xl border px-5 py-4 text-xs font-semibold tracking-wide uppercase'>
+                    <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-xl border px-5 py-4 text-xs font-semibold tracking-wide uppercase'>
                         <Shield className='h-4 w-4' />
                         {editPerms.length} permission{editPerms.length !== 1 ? 's' : ''} selected
                     </div>

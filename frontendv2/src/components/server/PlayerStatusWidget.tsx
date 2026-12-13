@@ -173,9 +173,7 @@ export default function PlayerStatusWidget({ uuidShort, pollingInterval = 30000 
                     ))}
                 </div>
             ) : data.player_count > 0 ? (
-                <p className='text-muted-foreground px-2 text-xs italic'>
-                    {t('servers.console.players.names_unavailable')}
-                </p>
+                <p className='text-muted-foreground px-2 text-xs'>{t('servers.console.players.names_unavailable')}</p>
             ) : (
                 <p className='text-muted-foreground px-2 text-xs'>{t('servers.console.players.empty')}</p>
             )}

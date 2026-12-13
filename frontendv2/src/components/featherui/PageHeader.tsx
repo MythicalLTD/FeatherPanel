@@ -61,7 +61,7 @@ export function PageHeader({ title, description, icon: Icon, actions, className 
         </div>
     );
     return (
-        <div data-fp-page-header className={cn('fp-surface w-full rounded-2xl border p-4 sm:p-5', className)}>
+        <div data-fp-page-header className={cn('fp-surface w-full rounded-xl border p-4 sm:p-5', className)}>
             {withCrumbs ? (
                 <AdminBreadcrumbs className='mb-3 border-b border-[var(--fp-surface-border)] pb-2.5' />
             ) : null}

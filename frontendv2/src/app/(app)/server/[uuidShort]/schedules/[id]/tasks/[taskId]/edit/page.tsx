@@ -260,10 +260,10 @@ export default function EditTaskPage() {
     if (!canUpdate) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
+                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
                 <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
                 <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
                     {t('common.goBack')}
@@ -312,10 +312,8 @@ export default function EditTaskPage() {
                             <ListCheck className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                {t('serverTasks.action')}
-                            </h2>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <h2 className='text-xl font-semibold tracking-tight'>{t('serverTasks.action')}</h2>
+                            <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                 {t('serverTasks.actionHelp')}
                             </p>
                         </div>
@@ -323,7 +321,7 @@ export default function EditTaskPage() {
 
                     <div className='space-y-6'>
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverTasks.action')} <span className='text-primary'>*</span>
                             </Label>
                             <StepActionPicker
@@ -338,7 +336,7 @@ export default function EditTaskPage() {
                             />
                         </div>
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverTasks.sequenceId')}
                             </Label>
                             <Input
@@ -360,14 +358,14 @@ export default function EditTaskPage() {
                             <ListCheck className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                            <h2 className='text-xl font-semibold tracking-tight'>
                                 {form.action === 'backup'
                                     ? t('serverTasks.backupSettings')
                                     : programmable
                                       ? t(`serverTasks.steps.actions.${form.action}.name`)
                                       : t('serverTasks.payload')}
                             </h2>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                 {t('ui.server.schedules.tasks.edit.configuration')}
                             </p>
                         </div>
@@ -383,7 +381,7 @@ export default function EditTaskPage() {
                         />
                     ) : form.action === 'power' ? (
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverTasks.payload')} <span className='text-primary'>*</span>
                             </Label>
                             <HeadlessSelect
@@ -413,7 +411,7 @@ export default function EditTaskPage() {
                         />
                     ) : (
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverTasks.payload')}
                                 {form.action === 'command' && <span className='text-primary'> *</span>}
                             </Label>
@@ -441,10 +439,10 @@ export default function EditTaskPage() {
                             <ListCheck className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                            <h2 className='text-xl font-semibold tracking-tight'>
                                 {t('ui.server.schedules.tasks.edit.options')}
                             </h2>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                 {t('ui.server.schedules.tasks.edit.execution')}
                             </p>
                         </div>
@@ -452,7 +450,7 @@ export default function EditTaskPage() {
 
                     <div className='grid gap-6 sm:grid-cols-2'>
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverTasks.timeOffset')}
                             </Label>
                             <Input
@@ -465,7 +463,7 @@ export default function EditTaskPage() {
                             <p className='text-muted-foreground ml-1 text-xs'>{t('serverTasks.timeOffsetHelp')}</p>
                         </div>
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverTasks.continueOnFailure')}
                             </Label>
                             <HeadlessSelect

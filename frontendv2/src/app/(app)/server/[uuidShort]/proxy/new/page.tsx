@@ -249,10 +249,10 @@ export default function CreateProxyPage() {
                                 <Globe className='text-primary h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                                <h2 className='text-xl font-semibold tracking-tight'>
                                     {t('serverProxy.domain')} & {t('serverProxy.targetPort')}
                                 </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('serverProxy.configuration')}
                                 </p>
                             </div>
@@ -260,7 +260,7 @@ export default function CreateProxyPage() {
 
                         <div className='space-y-6'>
                             <div className='space-y-2.5'>
-                                <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('serverProxy.domain')} <span className='text-primary'>*</span>
                                 </label>
                                 <Input
@@ -272,7 +272,7 @@ export default function CreateProxyPage() {
                                     }}
                                     placeholder='play.example.com'
                                     disabled={saving}
-                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl text-sm font-extrabold transition-all'
+                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl text-sm font-semibold transition-all'
                                 />
                                 <p className='text-muted-foreground ml-1 text-xs'>
                                     {t('serverProxy.domainDescription')}
@@ -280,7 +280,7 @@ export default function CreateProxyPage() {
                             </div>
 
                             <div className='space-y-2.5'>
-                                <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('serverProxy.targetPort')} <span className='text-primary'>*</span>
                                 </label>
                                 <HeadlessSelect
@@ -295,11 +295,11 @@ export default function CreateProxyPage() {
                                     }))}
                                     placeholder={t('serverProxy.selectPort')}
                                     disabled={saving}
-                                    buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-extrabold transition-all'
+                                    buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-semibold transition-all'
                                 />
                             </div>
 
-                            <div className='border-primary/20 bg-primary/5 space-y-4 rounded-2xl border p-5'>
+                            <div className='border-primary/20 bg-primary/5 space-y-4 rounded-xl border p-5'>
                                 <div className='flex items-start gap-4'>
                                     <div className='bg-primary/20 border-primary/30 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border'>
                                         <Info className='text-primary h-4 w-4' />
@@ -370,10 +370,8 @@ export default function CreateProxyPage() {
                                 <ShieldCheck className='h-5 w-5 text-emerald-500' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                    {t('serverProxy.enableSsl')}
-                                </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                                <h2 className='text-xl font-semibold tracking-tight'>{t('serverProxy.enableSsl')}</h2>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('serverProxy.secureWithHttps')}
                                 </p>
                             </div>
@@ -395,7 +393,7 @@ export default function CreateProxyPage() {
 
                         {formData.ssl && (
                             <div className='animate-in fade-in slide-in-from-top-4 space-y-6 duration-500'>
-                                <div className='bg-secondary/30 border-border/20 flex items-center justify-between rounded-2xl border p-4'>
+                                <div className='bg-secondary/30 border-border/20 flex items-center justify-between rounded-xl border p-4'>
                                     <div className='space-y-0.5'>
                                         <h4 className='text-foreground text-sm font-bold'>
                                             {t('serverProxy.letsEncrypt')}
@@ -422,7 +420,7 @@ export default function CreateProxyPage() {
 
                                 {formData.use_lets_encrypt ? (
                                     <div className='space-y-2.5'>
-                                        <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                        <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                             {t('serverProxy.email')} <span className='text-primary'>*</span>
                                         </label>
                                         <div className='group relative'>
@@ -436,7 +434,7 @@ export default function CreateProxyPage() {
                                                     setFormData({ ...formData, client_email: e.target.value })
                                                 }
                                                 placeholder='admin@example.com'
-                                                className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl pl-11 text-sm font-extrabold transition-all'
+                                                className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl pl-11 text-sm font-semibold transition-all'
                                                 disabled={saving}
                                                 required
                                             />
@@ -445,7 +443,7 @@ export default function CreateProxyPage() {
                                 ) : (
                                     <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                                         <div className='space-y-2.5'>
-                                            <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                            <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                                 {t('serverProxy.certificate')}
                                             </label>
                                             <Textarea
@@ -457,7 +455,7 @@ export default function CreateProxyPage() {
                                             />
                                         </div>
                                         <div className='space-y-2.5'>
-                                            <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                            <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                                 {t('serverProxy.privateKey')}
                                             </label>
                                             <Textarea
@@ -481,10 +479,10 @@ export default function CreateProxyPage() {
                             <Info className='h-5 w-5 text-blue-500' />
                         </div>
                         <div className='relative z-10 space-y-2'>
-                            <h3 className='text-lg leading-none font-black tracking-tight text-blue-500 uppercase italic'>
+                            <h3 className='text-lg leading-none font-semibold tracking-tight text-blue-500'>
                                 {t('serverProxy.infoTitle')}
                             </h3>
-                            <p className='text-[11px] leading-relaxed font-bold text-blue-500/70 italic'>
+                            <p className='text-[11px] leading-relaxed font-bold text-blue-500/70'>
                                 {t('serverProxy.infoDescription')}
                             </p>
                         </div>
@@ -496,10 +494,8 @@ export default function CreateProxyPage() {
                                 <Settings2 className='text-muted-foreground h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                    {t('serverProxy.helpfulTips')}
-                                </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase italic opacity-50'>
+                                <h2 className='text-xl font-semibold tracking-tight'>{t('serverProxy.helpfulTips')}</h2>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('serverProxy.guide')}
                                 </p>
                             </div>

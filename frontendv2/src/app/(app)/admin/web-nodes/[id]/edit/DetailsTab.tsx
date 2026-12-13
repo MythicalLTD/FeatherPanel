@@ -152,9 +152,7 @@ export function DetailsTab({
                             <option value='true'>{t('admin.webNodes.form.visibility_public')}</option>
                             <option value='false'>{t('admin.webNodes.form.visibility_private')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.node.form.visibility_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.visibility_help')}</p>
                     </div>
                 </div>
             </PageCard>

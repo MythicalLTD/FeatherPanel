@@ -233,8 +233,8 @@ export default function VmsPage() {
             {!loading && !error && (
                 <>
                     {filteredVms.length === 0 ? (
-                        <div className='border-border/50 bg-card/50 flex flex-col items-center justify-center gap-4 rounded-2xl border py-16 text-center'>
-                            <div className='bg-muted/40 flex h-16 w-16 items-center justify-center rounded-2xl'>
+                        <div className='border-border/50 bg-card/50 flex flex-col items-center justify-center gap-4 rounded-xl border py-16 text-center'>
+                            <div className='bg-muted/40 flex h-16 w-16 items-center justify-center rounded-xl'>
                                 <Server className='text-muted-foreground h-8 w-8' />
                             </div>
                             <div>

@@ -45,7 +45,7 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
                     <div className='space-y-2'>
                         <Label className='text-sm font-semibold'>{t('admin.node.form.daemon_type')}</Label>
                         <Input value={daemonLabel} disabled readOnly />
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground/70 text-xs'>
                             {t('admin.node.form.daemon_type_immutable_help')}
                         </p>
                     </div>
@@ -131,9 +131,7 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
                             }
                             error={!!errors.daemonBase}
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.node.form.daemon_base_help')}
-                        </p>
+                        <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.daemon_base_help')}</p>
                     </div>
                 </div>
             </div>

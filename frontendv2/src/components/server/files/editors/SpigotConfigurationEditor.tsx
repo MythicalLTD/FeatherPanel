@@ -385,7 +385,7 @@ export function SpigotConfigurationEditor({
                     </div>
 
                     <div className='bg-card/30 border-border/30 space-y-6 rounded-xl border p-6'>
-                        <h4 className='text-lg font-black tracking-tight uppercase'>
+                        <h4 className='text-lg font-semibold tracking-tight'>
                             {t('files.editors.spigotConfig.sections.attributeLimits')}
                         </h4>
                         <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
@@ -418,7 +418,7 @@ export function SpigotConfigurationEditor({
                                 },
                             ].map((field) => (
                                 <div key={field.key} className='space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                         {field.label}
                                     </label>
                                     <Input
@@ -449,10 +449,10 @@ export function SpigotConfigurationEditor({
                             <MessageSquare className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h3 className='text-xl font-black tracking-tight uppercase italic'>
+                            <h3 className='text-xl font-semibold tracking-tight'>
                                 {t('files.editors.spigotConfig.sections.messages')}
                             </h3>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                 {t('files.editors.spigotConfig.sectionsDescriptions.messages')}
                             </p>
                         </div>
@@ -495,7 +495,7 @@ export function SpigotConfigurationEditor({
                             },
                         ].map((field) => (
                             <div key={field.key} className='space-y-3'>
-                                <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {field.label}
                                 </label>
                                 <Textarea

@@ -111,7 +111,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
                         {brand}
                         <div className='max-w-xl space-y-6'>
                             {asideImage ? (
-                                <div className='fp-surface overflow-hidden rounded-2xl border'>
+                                <div className='fp-surface overflow-hidden rounded-xl border'>
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img src={asideImage} alt='' className='aspect-[16/9] w-full object-cover' />
                                 </div>
@@ -167,7 +167,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
                                 className='bg-primary/20 pointer-events-none absolute inset-x-8 top-10 -z-10 h-2/3 rounded-full opacity-70 blur-3xl dark:opacity-60'
                             />
                             {showSpotlight ? (
-                                <div className='border-primary/20 bg-primary/[0.06] mb-5 rounded-2xl border p-5 sm:p-6'>
+                                <div className='border-primary/20 bg-primary/[0.06] mb-5 rounded-xl border p-5 sm:p-6'>
                                     <div className='flex items-start gap-3'>
                                         <span className='bg-primary/12 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
                                             <Server className='h-5 w-5' />

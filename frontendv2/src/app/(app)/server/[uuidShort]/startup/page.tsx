@@ -373,13 +373,11 @@ export default function ServerStartupPage() {
     if (!canRead) {
         return (
             <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
-                <div className='relative flex h-32 w-32 items-center justify-center rounded-3xl border-2 border-red-500/20 bg-red-500/10'>
+                <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
                     <Lock className='h-16 w-16 text-red-500' />
                 </div>
                 <div className='max-w-md space-y-3 px-4'>
-                    <h2 className='text-3xl font-black tracking-tight uppercase'>
-                        {t('serverStartup.featureDisabled')}
-                    </h2>
+                    <h2 className='text-3xl font-semibold tracking-tight'>{t('serverStartup.featureDisabled')}</h2>
                     <p className='text-muted-foreground text-lg leading-relaxed font-medium'>
                         {t('serverStartup.noStartupPermission')}
                     </p>
@@ -387,7 +385,7 @@ export default function ServerStartupPage() {
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-2xl px-10'
+                    className='mt-8 h-14 rounded-xl px-10'
                     onClick={() => router.push(`/server/${uuidShort}`)}
                 >
                     {t('common.goBack')}
@@ -480,7 +478,7 @@ export default function ServerStartupPage() {
                         description={t('serverStartup.variablesHelp')}
                         icon={Settings}
                         action={
-                            <div className='bg-secondary/50 border-border/10 text-muted-foreground/60 rounded-2xl border px-5 py-2 text-[10px] font-black tracking-widest uppercase'>
+                            <div className='bg-secondary/50 border-border/10 text-muted-foreground/60 rounded-xl border px-5 py-2 text-xs font-semibold'>
                                 {variableCount}{' '}
                                 {variableCount === 1
                                     ? t('serverStartup.variableSingular')
@@ -509,12 +507,12 @@ export default function ServerStartupPage() {
                                                             : 'bg-primary/50 group-hover/var:bg-primary',
                                                     )}
                                                 />
-                                                <label className='text-muted-foreground group-hover/var:text-foreground text-[9px] font-black tracking-[0.2em] uppercase transition-colors'>
+                                                <label className='text-muted-foreground group-hover/var:text-foreground text-xs font-semibold transition-colors'>
                                                     {v.name}
                                                 </label>
                                             </div>
                                             {!isEnabled(v.user_editable) && (
-                                                <span className='text-muted-foreground/40 bg-secondary/50 border-border/10 rounded-md border px-2 py-0.5 text-[8px] font-black tracking-widest uppercase'>
+                                                <span className='text-muted-foreground/40 bg-secondary/50 border-border/10 rounded-md border px-2 py-0.5 text-xs font-semibold'>
                                                     {t('serverStartup.readOnly')}
                                                 </span>
                                             )}
@@ -540,12 +538,12 @@ export default function ServerStartupPage() {
                                         </div>
 
                                         {variableErrors[v.variable_id] ? (
-                                            <p className='animate-in slide-in-from-left-2 ml-2 text-[9px] font-black tracking-widest text-red-500 uppercase'>
+                                            <p className='animate-in slide-in-from-left-2 ml-2 text-xs font-semibold text-red-500'>
                                                 {variableErrors[v.variable_id]}
                                             </p>
                                         ) : (
                                             v.description && (
-                                                <p className='text-muted-foreground/40 ml-2 line-clamp-1 text-[9px] font-bold transition-all group-hover/var:line-clamp-none'>
+                                                <p className='text-muted-foreground/40 ml-2 line-clamp-1 text-xs font-bold transition-all group-hover/var:line-clamp-none'>
                                                     {v.description}
                                                 </p>
                                             )
@@ -558,7 +556,7 @@ export default function ServerStartupPage() {
                         <div className='border-border/50 mt-10 space-y-6 border-t pt-8'>
                             <div className='flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between'>
                                 <div>
-                                    <h3 className='text-sm font-black tracking-widest uppercase'>
+                                    <h3 className='text-sm font-semibold tracking-widest uppercase'>
                                         {t('serverStartup.customEnv.title')}
                                     </h3>
                                     <p className='text-muted-foreground/50 mt-1 text-xs font-medium'>
@@ -572,10 +570,10 @@ export default function ServerStartupPage() {
                                     {customVariables.map((variable) => (
                                         <div
                                             key={variable.id}
-                                            className='bg-card/50 border-border/10 flex items-center justify-between gap-3 rounded-2xl border p-4'
+                                            className='bg-card/50 border-border/10 flex items-center justify-between gap-3 rounded-xl border p-4'
                                         >
                                             <div className='min-w-0'>
-                                                <p className='truncate text-xs font-black tracking-widest uppercase'>
+                                                <p className='truncate text-xs font-semibold tracking-widest uppercase'>
                                                     {variable.name}
                                                 </p>
                                                 <p className='text-muted-foreground/50 mt-1 truncate font-mono text-[10px]'>
@@ -603,7 +601,7 @@ export default function ServerStartupPage() {
                             )}
 
                             {canManageCustomVariables && (
-                                <div className='bg-secondary/20 border-border/10 grid grid-cols-1 gap-3 rounded-3xl border p-4 md:grid-cols-3'>
+                                <div className='bg-secondary/20 border-border/10 grid grid-cols-1 gap-3 rounded-xl border p-4 md:grid-cols-3'>
                                     <Input
                                         value={customVariableForm.name}
                                         onChange={(e) =>
@@ -679,7 +677,7 @@ export default function ServerStartupPage() {
                         <div className='space-y-6'>
                             {allowCustomDockerImage ? (
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                         {t('serverStartup.dockerImage')}
                                     </label>
                                     <Input
@@ -692,7 +690,7 @@ export default function ServerStartupPage() {
                                 </div>
                             ) : (
                                 <div className='space-y-2.5'>
-                                    <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                    <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                         {t('serverStartup.dockerImage')}
                                     </label>
                                     <div className='bg-muted/30 border-border/50 rounded-xl border px-3 py-2.5 text-xs'>
@@ -712,7 +710,7 @@ export default function ServerStartupPage() {
                             )}
 
                             <div className='space-y-3'>
-                                <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('serverStartup.availableImages')}
                                 </label>
                                 {availableDockerImages.length === 0 ? (
@@ -776,14 +774,14 @@ export default function ServerStartupPage() {
                     {canChangeSpell && (
                         <FormSection className='bg-primary/5 border-primary/10 group relative overflow-hidden'>
                             <div className='relative z-10 flex items-center gap-5'>
-                                <div className='bg-primary/10 border-primary/20 flex h-12 w-12 items-center justify-center rounded-2xl border'>
+                                <div className='bg-primary/10 border-primary/20 flex h-12 w-12 items-center justify-center rounded-xl border'>
                                     <Zap className='text-primary h-6 w-6' />
                                 </div>
                                 <div className='space-y-1'>
-                                    <h3 className='text-xl font-black tracking-tight uppercase'>
+                                    <h3 className='text-xl font-semibold tracking-tight'>
                                         {t('serverStartup.softwareEnvironment')}
                                     </h3>
-                                    <p className='text-muted-foreground/60 text-[10px] font-bold tracking-widest uppercase'>
+                                    <p className='text-muted-foreground/60 text-xs font-bold'>
                                         {t('navigation.items.transferSpell')}
                                     </p>
                                 </div>

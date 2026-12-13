@@ -40,7 +40,7 @@ export function StepActionPicker({ value, onChange, available, disabled }: StepA
                 if (items.length === 0) return null;
                 return (
                     <div key={category} className='space-y-2'>
-                        <p className='text-muted-foreground ml-1 text-[10px] font-black tracking-[0.2em] uppercase'>
+                        <p className='text-muted-foreground ml-1 text-xs font-semibold'>
                             {t(`serverTasks.steps.categories.${category}`)}
                         </p>
                         <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3'>

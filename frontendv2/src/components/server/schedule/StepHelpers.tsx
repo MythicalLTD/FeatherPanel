@@ -37,9 +37,7 @@ export function VariableHints({ variables, className }: { variables: string[]; c
     };
     return (
         <div className={cn('space-y-1.5', className)} data-testid='variable-hints'>
-            <p className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
-                {t('serverTasks.steps.variables.available')}
-            </p>
+            <p className='text-muted-foreground text-xs font-bold'>{t('serverTasks.steps.variables.available')}</p>
             <div className='flex flex-wrap gap-1.5'>
                 {variables.map((name) => (
                     <button
@@ -67,9 +65,7 @@ export function RegexTester({ pattern, caseInsensitive }: { pattern: string; cas
 
     return (
         <div className='border-border/60 bg-muted/20 space-y-2 rounded-xl border p-3' data-testid='regex-tester'>
-            <p className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
-                {t('serverTasks.steps.regex.tester')}
-            </p>
+            <p className='text-muted-foreground text-xs font-bold'>{t('serverTasks.steps.regex.tester')}</p>
             <Input
                 value={sample}
                 onChange={(e) => setSample(e.target.value)}

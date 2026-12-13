@@ -154,7 +154,7 @@ export function ApplicationTab({
                             {spellVariables.map((v) => (
                                 <div
                                     key={v.id}
-                                    className='border-border/50 bg-muted/10 space-y-4 rounded-2xl border p-4'
+                                    className='border-border/50 bg-muted/10 space-y-4 rounded-xl border p-4'
                                 >
                                     <div className='space-y-3'>
                                         <Label className='flex items-center gap-1.5 text-base font-semibold'>

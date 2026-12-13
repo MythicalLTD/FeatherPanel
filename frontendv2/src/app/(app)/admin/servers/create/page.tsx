@@ -1112,7 +1112,7 @@ export default function CreateServerPage() {
             <WidgetRenderer widgets={getWidgets('admin-servers-create', 'after-header')} />
 
             {(fromBackup || fromBackupLoading) && (
-                <div className='fp-surface mt-6 rounded-2xl border p-4'>
+                <div className='fp-surface mt-6 rounded-xl border p-4'>
                     {fromBackupLoading || !fromBackup ? (
                         <div className='text-muted-foreground flex items-center gap-2 text-sm'>
                             <Loader2 className='h-4 w-4 animate-spin' />
@@ -1173,7 +1173,7 @@ export default function CreateServerPage() {
             )}
 
             {infraGate.status === 'blocked' && (
-                <div className='fp-surface mt-6 rounded-2xl border'>
+                <div className='fp-surface mt-6 rounded-xl border'>
                     <div className='flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
                         <div className='flex min-w-0 flex-1 gap-3'>
                             <div className='bg-primary/12 text-primary ring-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1'>

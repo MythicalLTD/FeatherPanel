@@ -131,7 +131,7 @@ export function QrResultScreen({
 
     return (
         <div className='animate-fade-in-up mx-auto flex min-h-[70svh] w-full max-w-md flex-col justify-center px-1 pb-[max(1rem,env(safe-area-inset-bottom))]'>
-            <div className='fp-surface space-y-5 rounded-2xl border p-6 text-center'>
+            <div className='fp-surface space-y-5 rounded-xl border p-6 text-center'>
                 <div
                     className={cn(
                         'animate-qr-pop mx-auto flex h-16 w-16 items-center justify-center rounded-full',
@@ -222,9 +222,9 @@ export function QrApprovePrompt({
                     <div className='relative mx-auto flex h-16 w-16 items-center justify-center'>
                         <span
                             aria-hidden
-                            className='border-primary/30 animate-qr-ring absolute inset-0 rounded-2xl border'
+                            className='border-primary/30 animate-qr-ring absolute inset-0 rounded-xl border'
                         />
-                        <div className='bg-primary/12 text-primary animate-qr-pop relative flex h-14 w-14 items-center justify-center rounded-2xl'>
+                        <div className='bg-primary/12 text-primary animate-qr-pop relative flex h-14 w-14 items-center justify-center rounded-xl'>
                             <MonitorSmartphone className='h-7 w-7' />
                         </div>
                     </div>
@@ -234,7 +234,7 @@ export function QrApprovePrompt({
                     <p className='text-muted-foreground mx-auto max-w-xs text-sm leading-relaxed'>{subtitle}</p>
                 </div>
 
-                <div className='fp-surface space-y-4 rounded-2xl border p-4 sm:p-5'>
+                <div className='fp-surface space-y-4 rounded-xl border p-4 sm:p-5'>
                     {error ? (
                         <p className='text-destructive animate-fade-in text-center text-sm' role='alert'>
                             {error}

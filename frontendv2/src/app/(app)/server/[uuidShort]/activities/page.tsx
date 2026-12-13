@@ -155,7 +155,7 @@ function BlurredIp({ ip, className }: { ip: string; className?: string }) {
     return (
         <span
             className={cn(
-                'font-mono font-bold italic blur-sm transition-all duration-200 hover:blur-none',
+                'font-mono font-bold blur-sm transition-all duration-200 hover:blur-none',
                 'text-xs opacity-60',
                 className,
             )}
@@ -747,13 +747,13 @@ export default function ServerActivityPage() {
                         </DialogHeader>
 
                         <div className='space-y-4 px-1'>
-                            <div className='border-border/50 bg-card/40 space-y-4 rounded-2xl border p-5'>
-                                <h3 className='text-muted-foreground text-[10px] font-semibold tracking-widest uppercase'>
+                            <div className='border-border/50 bg-card/40 space-y-4 rounded-xl border p-5'>
+                                <h3 className='text-muted-foreground text-xs font-semibold'>
                                     {t('serverActivities.details.eventSummary')}
                                 </h3>
                                 <dl className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                        <dt className='text-muted-foreground text-xs font-bold'>
                                             {t('serverActivities.details.executingUser')}
                                         </dt>
                                         <dd className='flex items-center gap-2 text-sm font-semibold'>
@@ -766,7 +766,7 @@ export default function ServerActivityPage() {
                                         </dd>
                                     </div>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                        <dt className='text-muted-foreground text-xs font-bold'>
                                             {t('serverActivities.details.timestamp')}
                                         </dt>
                                         <dd className='flex items-center gap-2 text-sm font-semibold'>
@@ -780,7 +780,7 @@ export default function ServerActivityPage() {
                                     </div>
                                     {selectedItem.ip ? (
                                         <div className='space-y-1.5 sm:col-span-2'>
-                                            <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                            <dt className='text-muted-foreground text-xs font-bold'>
                                                 {t('serverActivities.details.ipAddress')}
                                             </dt>
                                             <dd className='flex items-center gap-2 text-sm'>
@@ -793,9 +793,9 @@ export default function ServerActivityPage() {
                             </div>
 
                             {detailsPairs.length > 0 ? (
-                                <div className='border-border/50 bg-card/40 space-y-3 rounded-2xl border p-5'>
+                                <div className='border-border/50 bg-card/40 space-y-3 rounded-xl border p-5'>
                                     <div className='flex items-center justify-between gap-2'>
-                                        <h3 className='text-muted-foreground text-[10px] font-semibold tracking-widest uppercase'>
+                                        <h3 className='text-muted-foreground text-xs font-semibold'>
                                             {t('serverActivities.details.metadataPayload')}
                                         </h3>
                                         <span className='text-muted-foreground text-[10px] tabular-nums'>
@@ -810,7 +810,7 @@ export default function ServerActivityPage() {
                                                 key={pair.key}
                                                 className='border-border/30 space-y-1.5 border-b pb-4 last:border-0 last:pb-0'
                                             >
-                                                <dt className='text-muted-foreground text-[10px] font-bold tracking-widest wrap-break-word uppercase'>
+                                                <dt className='text-muted-foreground text-xs font-bold wrap-break-word'>
                                                     {pair.key}
                                                 </dt>
                                                 <dd
@@ -829,9 +829,9 @@ export default function ServerActivityPage() {
                                 </div>
                             ) : null}
 
-                            <div className='border-border/50 bg-muted/30 space-y-3 rounded-2xl border p-4'>
+                            <div className='border-border/50 bg-muted/30 space-y-3 rounded-xl border p-4'>
                                 <div className='flex items-center justify-between gap-2'>
-                                    <h3 className='text-muted-foreground text-[10px] font-semibold tracking-widest uppercase'>
+                                    <h3 className='text-muted-foreground text-xs font-semibold'>
                                         {t('serverActivities.details.diagnosticOutput')}
                                     </h3>
                                     <Button

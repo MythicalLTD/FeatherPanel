@@ -51,7 +51,7 @@ export function FeatherIDE({ className, containerClassName, options, title, ...p
     return (
         <div
             className={cn(
-                'border-border/50 bg-card flex flex-col overflow-hidden rounded-2xl border shadow-xl',
+                'border-border/50 bg-card flex flex-col overflow-hidden rounded-xl border shadow-sm',
                 containerClassName,
             )}
         >

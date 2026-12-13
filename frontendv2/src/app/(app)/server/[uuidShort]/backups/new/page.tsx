@@ -258,10 +258,10 @@ export default function CreateBackupPage() {
     if (!canCreate) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
+                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
                 <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
                 <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
                     {t('common.goBack')}
@@ -310,10 +310,8 @@ export default function CreateBackupPage() {
                             <Archive className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                {t('serverTasks.backupType')}
-                            </h2>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <h2 className='text-xl font-semibold tracking-tight'>{t('serverTasks.backupType')}</h2>
+                            <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                 {t('serverTasks.backupTypeHelp')}
                             </p>
                         </div>
@@ -356,7 +354,7 @@ export default function CreateBackupPage() {
                                         }
                                     }}
                                     className={cn(
-                                        'relative flex flex-col items-start gap-3 rounded-2xl border p-5 text-left transition-all',
+                                        'relative flex flex-col items-start gap-3 rounded-xl border p-5 text-left transition-all',
                                         selected
                                             ? 'border-primary/50 bg-primary/10 shadow-primary/20 shadow-[0_0_0_1px]'
                                             : 'border-border/50 hover:border-border bg-black/10 hover:bg-black/20',
@@ -386,7 +384,7 @@ export default function CreateBackupPage() {
                                         </span>
                                     </div>
                                     <div className='space-y-1'>
-                                        <p className='text-sm font-black tracking-wide uppercase'>{option.title}</p>
+                                        <p className='text-sm font-semibold tracking-wide uppercase'>{option.title}</p>
                                         <p className='text-muted-foreground text-xs leading-relaxed'>{option.help}</p>
                                     </div>
                                 </button>
@@ -425,12 +423,12 @@ export default function CreateBackupPage() {
                                 <HardDrive className='text-primary h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                                <h2 className='text-xl font-semibold tracking-tight'>
                                     {kind === 'full'
                                         ? t('serverTasks.backupTypeFull')
                                         : t('serverTasks.backupTypeFiles')}
                                 </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('ui.server.backups.new.configuration')}
                                 </p>
                             </div>
@@ -454,7 +452,7 @@ export default function CreateBackupPage() {
                         )}
 
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('serverBackups.name')} <span className='text-primary'>*</span>
                             </Label>
                             <Input
@@ -475,7 +473,7 @@ export default function CreateBackupPage() {
 
                         {kind === 'files' && (
                             <div className='space-y-3'>
-                                <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('serverBackups.ignoreFiles')}
                                 </Label>
                                 <div className='flex gap-2'>
@@ -501,7 +499,7 @@ export default function CreateBackupPage() {
                                 </p>
                                 {ignoredFiles.length > 0 && (
                                     <div className='space-y-2 pt-1'>
-                                        <div className='text-muted-foreground ml-1 flex items-center gap-1.5 text-[10px] font-bold tracking-widest uppercase'>
+                                        <div className='text-muted-foreground ml-1 flex items-center gap-1.5 text-xs font-bold'>
                                             <FileX className='h-3 w-3' />
                                             {t('serverBackups.ignoreFilesList')}
                                         </div>
@@ -536,12 +534,12 @@ export default function CreateBackupPage() {
                                 <Database className='text-primary h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                                <h2 className='text-xl font-semibold tracking-tight'>
                                     {kind === 'full'
                                         ? t('serverTasks.fullMetadataSection')
                                         : t('serverTasks.backupTypeDatabases')}
                                 </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('ui.server.backups.new.configuration')}
                                 </p>
                             </div>

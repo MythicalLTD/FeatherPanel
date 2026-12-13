@@ -229,7 +229,7 @@ function StaticPreviewTile({
             type='button'
             onClick={onClick}
             className={cn(
-                'group relative flex flex-col overflow-hidden rounded-2xl border text-left transition-all',
+                'group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all',
                 active ? 'border-primary' : 'border-border/50 hover:border-primary/35',
             )}
         >
@@ -268,7 +268,7 @@ function MotionOptionCard({
             type='button'
             onClick={onClick}
             className={cn(
-                'flex flex-col gap-2 rounded-2xl border p-5 text-left transition-all',
+                'flex flex-col gap-2 rounded-xl border p-5 text-left transition-all',
                 active
                     ? 'border-primary bg-primary/10'
                     : 'border-border/60 bg-background/40 hover:border-primary/30 hover:bg-muted/50',
@@ -310,7 +310,7 @@ function LanguageOptionCard({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                'group relative flex items-center gap-3 rounded-2xl border p-4 text-left transition-all',
+                'group relative flex items-center gap-3 rounded-xl border p-4 text-left transition-all',
                 active
                     ? 'border-primary bg-primary/10'
                     : 'border-border/60 bg-background/40 hover:border-primary/30 hover:bg-muted/50',
@@ -465,7 +465,7 @@ export default function AppearanceSettingsPanel() {
     if (!mounted) {
         return (
             <div className='space-y-4'>
-                <div className='bg-muted/30 h-64 animate-pulse rounded-2xl' />
+                <div className='bg-muted/30 h-64 animate-pulse rounded-xl' />
             </div>
         );
     }
@@ -474,7 +474,7 @@ export default function AppearanceSettingsPanel() {
         <div className='grid gap-6 lg:grid-cols-[minmax(0,220px)_1fr]'>
             <nav
                 ref={navRef}
-                className='fp-surface flex gap-1 self-start overflow-x-auto rounded-2xl border p-2 lg:sticky lg:top-4 lg:flex-col lg:overflow-visible'
+                className='fp-surface flex gap-1 self-start overflow-x-auto rounded-xl border p-2 lg:sticky lg:top-4 lg:flex-col lg:overflow-visible'
             >
                 {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;

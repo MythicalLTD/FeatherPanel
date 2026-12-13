@@ -299,7 +299,7 @@ export default function ServerSubusersPage() {
     if (!isEnabled(settings?.server_allow_subusers)) {
         return (
             <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
-                <div className='relative flex h-32 w-32 items-center justify-center rounded-3xl border-2 border-red-500/20 bg-red-500/10'>
+                <div className='relative flex h-32 w-32 items-center justify-center rounded-xl border-2 border-red-500/20 bg-red-500/10'>
                     <Lock className='h-16 w-16 text-red-500' />
                 </div>
                 <div className='max-w-md space-y-3 px-4'>
@@ -311,7 +311,7 @@ export default function ServerSubusersPage() {
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-2xl px-10'
+                    className='mt-8 h-14 rounded-xl px-10'
                     onClick={() => router.push(`/server/${uuidShort}`)}
                 >
                     {t('common.goBack')}
@@ -332,7 +332,7 @@ export default function ServerSubusersPage() {
     if (!canRead) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
                 <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
@@ -417,7 +417,7 @@ export default function ServerSubusersPage() {
                             size='default'
                             onClick={() => fetchSubusers(1)}
                             disabled={loading}
-                            className='h-14 rounded-2xl px-8'
+                            className='h-14 rounded-xl px-8'
                         >
                             <Search className='mr-2 h-5 w-5' />
                             {t('common.search')}
@@ -712,7 +712,7 @@ export default function ServerSubusersPage() {
                                                 <label
                                                     key={perm}
                                                     className={cn(
-                                                        'group flex cursor-pointer items-start gap-4 rounded-2xl border p-4 transition-all',
+                                                        'group flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-all',
                                                         selectedPermissions.includes(perm)
                                                             ? 'bg-primary/5 border-primary/20'
                                                             : 'fp-surface border-border/5 hover:border-border/20',
@@ -784,7 +784,7 @@ export default function ServerSubusersPage() {
                         </div>
                     )}
 
-                    <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-2xl border px-5 py-4 text-xs font-semibold'>
+                    <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-xl border px-5 py-4 text-xs font-semibold'>
                         <Shield className='h-4 w-4' />
                         {selectedPermissions.length} {t('serverSubusers.permissionsSelected')}
                     </div>

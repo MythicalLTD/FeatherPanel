@@ -375,9 +375,7 @@ export default function ServerFilesIDEPage({
                         <img src={appLogo} alt={appName} className='h-6 w-6 object-contain' />
                     </div>
                     <div className='flex flex-col'>
-                        <span className='text-muted-foreground text-[10px] font-semibold tracking-[0.25em] uppercase'>
-                            {appName}
-                        </span>
+                        <span className='text-muted-foreground text-xs font-semibold'>{appName}</span>
                         <span className='text-foreground text-sm font-semibold'>
                             {t('files.editor.window_title', { defaultValue: 'File Editor' })}
                         </span>
@@ -1000,7 +998,7 @@ export default function ServerFilesIDEPage({
                                     {currentFileName || t('files.list.empty_title')}
                                 </span>
                                 {hasUnsavedChanges && currentFileName && (
-                                    <span className='text-[10px] font-medium tracking-[0.2em] text-yellow-600 uppercase dark:text-yellow-400'>
+                                    <span className='text-xs font-medium text-yellow-600 dark:text-yellow-400'>
                                         {t('files.editor.unsaved_prompt')}
                                     </span>
                                 )}

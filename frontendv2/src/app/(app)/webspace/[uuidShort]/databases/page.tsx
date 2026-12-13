@@ -300,7 +300,7 @@ export default function WebSpaceDatabasesPage() {
                     description={
                         <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                             <span>{t('webSpaces.databases.description')}</span>
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-black tracking-widest whitespace-nowrap uppercase'>
+                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap'>
                                 {rows.length} / {databaseLimit > 0 ? databaseLimit : '∞'}
                             </span>
                         </div>
@@ -335,9 +335,9 @@ export default function WebSpaceDatabasesPage() {
                 <WebSpacePageTips page='databases' />
 
                 {atLimit && (
-                    <div className='relative overflow-hidden rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-6'>
+                    <div className='relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6'>
                         <div className='relative z-10 flex items-start gap-5'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
+                            <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
                                 <AlertTriangle className='h-6 w-6 text-yellow-500' />
                             </div>
                             <div className='space-y-1'>
@@ -399,17 +399,17 @@ export default function WebSpaceDatabasesPage() {
                                         badges={
                                             <>
                                                 {db.database_type && (
-                                                    <span className='bg-primary/10 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] leading-none font-black tracking-widest uppercase'>
+                                                    <span className='bg-primary/10 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs leading-none font-semibold'>
                                                         {db.database_type}
                                                     </span>
                                                 )}
                                                 {db.remote === '%' ? (
-                                                    <span className='flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] leading-none font-black tracking-widest text-emerald-500 uppercase'>
+                                                    <span className='flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs leading-none font-semibold text-emerald-500'>
                                                         <Globe className='h-3 w-3' />
                                                         {t('serverDatabases.allHosts')}
                                                     </span>
                                                 ) : db.remote ? (
-                                                    <span className='bg-muted border-border/50 text-muted-foreground rounded-full border px-3 py-1 font-mono text-[10px] leading-none font-black tracking-widest uppercase'>
+                                                    <span className='bg-muted border-border/50 text-muted-foreground rounded-full border px-3 py-1 font-mono text-xs leading-none font-semibold'>
                                                         {db.remote}
                                                     </span>
                                                 ) : null}
@@ -438,7 +438,7 @@ export default function WebSpaceDatabasesPage() {
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent
                                                         align='end'
-                                                        className='bg-card/90 border-border/40 w-56 rounded-2xl p-2'
+                                                        className='bg-card/90 border-border/40 w-56 rounded-xl p-2'
                                                     >
                                                         {canViewPassword && (
                                                             <DropdownMenuItem
@@ -548,10 +548,10 @@ export default function WebSpaceDatabasesPage() {
                 <Dialog open={sensitiveWarningOpen} onClose={() => setSensitiveWarningOpen(false)} className='max-w-md'>
                     <div className='space-y-6 p-2'>
                         <DialogHeader className='text-center'>
-                            <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl border border-yellow-500/20 bg-yellow-500/10 shadow-inner'>
+                            <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl border border-yellow-500/20 bg-yellow-500/10 shadow-inner'>
                                 <ShieldAlert className='h-8 w-8 text-yellow-500' />
                             </div>
-                            <DialogTitle className='text-2xl leading-tight font-black text-yellow-500'>
+                            <DialogTitle className='text-2xl leading-tight font-semibold text-yellow-500'>
                                 {t('serverDatabases.sensitiveInfoWarning')}
                             </DialogTitle>
                             <DialogDescription className='px-4 text-sm leading-relaxed opacity-70'>
@@ -614,8 +614,8 @@ export default function WebSpaceDatabasesPage() {
                                 </div>
                             </DialogHeader>
                             <div className='space-y-6 px-1'>
-                                <div className='border-primary/20 bg-primary/5 space-y-5 rounded-3xl border p-6'>
-                                    <h3 className='text-primary/60 flex items-center gap-2 text-[10px] font-black tracking-[0.2em] uppercase'>
+                                <div className='border-primary/20 bg-primary/5 space-y-5 rounded-xl border p-6'>
+                                    <h3 className='text-primary/60 flex items-center gap-2 text-xs font-semibold'>
                                         <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
                                         {t('serverDatabases.connectionDetails')}
                                     </h3>
@@ -635,9 +635,7 @@ export default function WebSpaceDatabasesPage() {
                                             },
                                         ].map((item) => (
                                             <div key={item.label} className='space-y-2'>
-                                                <label className='text-[10px] font-bold tracking-widest uppercase opacity-40'>
-                                                    {item.label}
-                                                </label>
+                                                <label className='text-xs font-bold opacity-40'>{item.label}</label>
                                                 <div className='group relative'>
                                                     <Input
                                                         readOnly
@@ -657,14 +655,14 @@ export default function WebSpaceDatabasesPage() {
                                         ))}
                                     </div>
                                 </div>
-                                <div className='border-primary/20 bg-primary/5 space-y-5 rounded-3xl border p-6'>
-                                    <h3 className='text-primary/60 flex items-center gap-2 text-[10px] font-black tracking-[0.2em] uppercase'>
+                                <div className='border-primary/20 bg-primary/5 space-y-5 rounded-xl border p-6'>
+                                    <h3 className='text-primary/60 flex items-center gap-2 text-xs font-semibold'>
                                         <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
                                         {t('serverDatabases.loginCredentials')}
                                     </h3>
                                     <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                         <div className='space-y-2'>
-                                            <label className='text-[10px] font-bold tracking-widest uppercase opacity-40'>
+                                            <label className='text-xs font-bold opacity-40'>
                                                 {t('serverDatabases.username')}
                                             </label>
                                             <div className='group relative'>
@@ -685,11 +683,11 @@ export default function WebSpaceDatabasesPage() {
                                         </div>
                                         <div className='space-y-2'>
                                             <div className='flex items-center justify-between'>
-                                                <label className='text-[10px] font-bold tracking-widest uppercase opacity-40'>
+                                                <label className='text-xs font-bold opacity-40'>
                                                     {t('serverDatabases.password')}
                                                 </label>
                                                 <button
-                                                    className='text-primary text-[10px] font-black uppercase hover:underline'
+                                                    className='text-primary text-[10px] font-semibold uppercase hover:underline'
                                                     onClick={() => setShowPassword(!showPassword)}
                                                 >
                                                     {showPassword ? t('common.hide') : t('common.show')}
@@ -732,7 +730,7 @@ export default function WebSpaceDatabasesPage() {
                                         localStorage.removeItem('featherpanel-remember-sensitive-info');
                                         toast.success(t('serverDatabases.rememberedChoiceCleared'));
                                     }}
-                                    className='text-[10px] font-black tracking-widest uppercase opacity-40 transition-opacity hover:opacity-100 sm:mr-auto'
+                                    className='text-xs font-semibold opacity-40 transition-opacity hover:opacity-100 sm:mr-auto'
                                 >
                                     {t('serverDatabases.resetWarning')}
                                 </Button>
@@ -755,10 +753,10 @@ export default function WebSpaceDatabasesPage() {
                 >
                     <div className='space-y-6 p-2'>
                         <DialogHeader className='text-center'>
-                            <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl border border-red-500/20 bg-red-500/10 shadow-inner'>
+                            <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 shadow-inner'>
                                 <Trash2 className='h-8 w-8 text-red-500' />
                             </div>
-                            <DialogTitle className='text-2xl leading-tight font-black text-red-500'>
+                            <DialogTitle className='text-2xl leading-tight font-semibold text-red-500'>
                                 {t('webSpaces.databases.confirmDeleteTitle')}
                             </DialogTitle>
                             <DialogDescription className='px-4 text-sm leading-relaxed opacity-70'>

@@ -1332,7 +1332,7 @@ export default function LoginForm() {
 
             <div
                 className={cn(
-                    'fp-surface flex w-full flex-col overflow-hidden rounded-2xl border',
+                    'fp-surface flex w-full flex-col overflow-hidden rounded-xl border',
                     showQrLogin && 'md:flex-row',
                 )}
             >
@@ -1613,7 +1613,7 @@ export default function LoginForm() {
                                     renderDiscordPrimaryPanel()
                                 ) : showLdapLogin && ldapEnabled ? (
                                     <form onSubmit={handleLdapLogin} className='space-y-4'>
-                                        <div className='border-primary/20 bg-primary/5 rounded-2xl border p-4'>
+                                        <div className='border-primary/20 bg-primary/5 rounded-xl border p-4'>
                                             <div className='flex items-start gap-3'>
                                                 <div className='bg-primary/15 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
                                                     <Network className='h-5 w-5' />

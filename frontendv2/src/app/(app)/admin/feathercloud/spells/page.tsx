@@ -542,7 +542,7 @@ export default function SpellsPage() {
                                 <article
                                     key={spell.identifier}
                                     className={cn(
-                                        'fp-surface hover:border-primary/30 flex flex-col overflow-hidden rounded-2xl border transition-colors',
+                                        'fp-surface hover:border-primary/30 flex flex-col overflow-hidden rounded-xl border transition-colors',
                                         'hover:border-primary/30',
                                     )}
                                 >
@@ -705,7 +705,7 @@ export default function SpellsPage() {
 
                     <div className='-mr-2 flex-1 space-y-6 overflow-y-auto pr-2'>
                         {selectedSpell && !selectedSpell.verified && (
-                            <div className='fp-surface flex items-start gap-4 rounded-2xl border p-5'>
+                            <div className='fp-surface flex items-start gap-4 rounded-xl border p-5'>
                                 <Info className='mt-0.5 h-5 w-5 shrink-0 text-blue-600' />
                                 <div className='space-y-1'>
                                     <p className='text-sm font-bold text-blue-700'>
@@ -719,7 +719,7 @@ export default function SpellsPage() {
                         )}
 
                         {installedSpellIds.includes(selectedSpell?.name || '') && (
-                            <div className='fp-surface flex items-start gap-4 rounded-2xl border p-5'>
+                            <div className='fp-surface flex items-start gap-4 rounded-xl border p-5'>
                                 <Info className='mt-0.5 h-5 w-5 shrink-0 text-blue-600' />
                                 <div className='space-y-1'>
                                     <p className='text-sm font-bold text-blue-700'>
@@ -951,7 +951,7 @@ export default function SpellsPage() {
 
                     <div className='-mr-2 flex-1 space-y-6 overflow-y-auto pr-2'>
                         {(reviewsMeta?.averageRating != null || (reviewsMeta?.reviewCount ?? 0) > 0) && (
-                            <div className='bg-muted/25 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3'>
+                            <div className='bg-muted/25 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3'>
                                 <StarDisplay rating={Number(reviewsMeta?.averageRating || 0)} size='md' />
                                 <div className='min-w-0'>
                                     <p className='text-sm font-medium'>
@@ -970,7 +970,7 @@ export default function SpellsPage() {
                             </div>
                         )}
 
-                        <div className='bg-muted/25 space-y-4 rounded-2xl p-4 sm:p-5'>
+                        <div className='bg-muted/25 space-y-4 rounded-xl p-4 sm:p-5'>
                             <div>
                                 <p className='text-foreground mb-2 text-sm font-semibold'>
                                     {t('ui.admin.feathercloud.spells.yourRating')}

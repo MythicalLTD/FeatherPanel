@@ -160,7 +160,7 @@ export default function AuditLogPage() {
                 }
             />
 
-            <div className='fp-surface grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-6'>
+            <div className='fp-surface grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-6'>
                 <div className='group relative sm:col-span-2 lg:col-span-3'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input

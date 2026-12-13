@@ -50,7 +50,7 @@ export function AdvancedTab({ form, setForm, errors }: AdvancedTabProps) {
                         <option value='false'>{t('admin.webNodes.form.maintenance_disabled')}</option>
                         <option value='true'>{t('admin.webNodes.form.maintenance_enabled')}</option>
                     </Select>
-                    <p className='text-muted-foreground/70 text-xs italic'>{t('admin.node.form.maintenance_help')}</p>
+                    <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.maintenance_help')}</p>
                 </div>
             </PageCard>
 
@@ -75,7 +75,7 @@ export function AdvancedTab({ form, setForm, errors }: AdvancedTabProps) {
                             {t('admin.node.form.memory_mib')}
                         </span>
                     </div>
-                    <p className='text-muted-foreground/70 text-xs italic'>{t('admin.node.form.upload_size_help')}</p>
+                    <p className='text-muted-foreground/70 text-xs'>{t('admin.node.form.upload_size_help')}</p>
                 </div>
             </PageCard>
 

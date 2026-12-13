@@ -55,8 +55,8 @@ export function CustomHeadersEditor({ entries, onChange, error }: CustomHeadersE
             </div>
 
             {entries.length === 0 ? (
-                <div className='fp-surface rounded-2xl border border-dashed px-4 py-8 text-center'>
-                    <p className='text-muted-foreground text-xs italic'>
+                <div className='fp-surface rounded-xl border border-dashed px-4 py-8 text-center'>
+                    <p className='text-muted-foreground text-xs'>
                         {t('admin.webNodes.form.remote_custom_headers_empty')}
                     </p>
                 </div>
@@ -65,7 +65,7 @@ export function CustomHeadersEditor({ entries, onChange, error }: CustomHeadersE
                     {entries.map((entry, index) => (
                         <div
                             key={index}
-                            className='border-border/40 bg-background/40 grid grid-cols-1 gap-3 rounded-2xl border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_auto] md:items-center'
+                            className='border-border/40 bg-background/40 grid grid-cols-1 gap-3 rounded-xl border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_auto] md:items-center'
                         >
                             <Input
                                 placeholder={t('admin.webNodes.form.remote_custom_headers_key_placeholder')}
@@ -122,9 +122,7 @@ export function CustomHeadersEditor({ entries, onChange, error }: CustomHeadersE
             )}
 
             {error && <p className='text-[10px] font-bold text-red-500 uppercase'>{error}</p>}
-            <p className='text-muted-foreground/70 text-xs italic'>
-                {t('admin.webNodes.form.remote_custom_headers_help')}
-            </p>
+            <p className='text-muted-foreground/70 text-xs'>{t('admin.webNodes.form.remote_custom_headers_help')}</p>
         </div>
     );
 }

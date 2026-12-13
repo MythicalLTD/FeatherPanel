@@ -553,7 +553,7 @@ export default function MailTemplatesPage() {
                 />
             ) : (
                 <>
-                    <div className='fp-surface flex flex-col gap-4 rounded-2xl border p-4'>
+                    <div className='fp-surface flex flex-col gap-4 rounded-xl border p-4'>
                         <div className='group relative w-full'>
                             <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                             <Input

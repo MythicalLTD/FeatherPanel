@@ -181,7 +181,7 @@ export default function OAuth2DeviceAuthorizePage() {
             <div className='mx-auto w-full max-w-2xl space-y-5'>
                 <div className='fp-surface rounded-xl border p-6 sm:p-8'>
                     <div className='flex items-start gap-4'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border'>
+                        <div className='bg-primary/10 text-primary border-primary/20 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border'>
                             <KeyRound className='h-6 w-6' />
                         </div>
                         <div className='min-w-0 flex-1'>

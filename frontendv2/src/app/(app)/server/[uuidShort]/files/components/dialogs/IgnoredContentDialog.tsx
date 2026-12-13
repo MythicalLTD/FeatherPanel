@@ -116,7 +116,7 @@ export function IgnoredContentDialog({ open, onOpenChange, uuid, onSuccess }: Ig
 
                     <div className='custom-scrollbar flex max-h-50 flex-wrap gap-2 overflow-y-auto pr-2'>
                         {patterns.length === 0 ? (
-                            <p className='text-muted-foreground border-border/60 bg-muted/30 w-full rounded-xl border border-dashed py-8 text-center text-xs italic'>
+                            <p className='text-muted-foreground border-border/60 bg-muted/30 w-full rounded-xl border border-dashed py-8 text-center text-xs'>
                                 {t('files.dialogs.ignored.empty')}
                             </p>
                         ) : (

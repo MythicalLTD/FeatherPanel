@@ -137,7 +137,7 @@ function SiblingFolders({
             <MenuItems
                 transition
                 anchor='bottom start'
-                className='fp-menu-surface fp-menu-anim z-50 mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border p-1 shadow-xl focus:outline-none'
+                className='fp-menu-surface fp-menu-anim z-50 mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border p-1 shadow-sm focus:outline-none'
             >
                 {folders === null ? (
                     <div className='text-muted-foreground px-3 py-2 text-xs'>{t('common.loading')}</div>
@@ -273,7 +273,7 @@ export function FileBreadcrumbs({
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
                         placeholder={t('files.breadcrumbs.search_placeholder')}
-                        className='focus:border-primary/50 focus:ring-primary/10 border-border/60 bg-background/60 h-10 rounded-2xl pr-10 pl-10 text-sm font-medium transition-all focus:ring-4'
+                        className='focus:border-primary/50 focus:ring-primary/10 border-border/60 bg-background/60 h-10 rounded-xl pr-10 pl-10 text-sm font-medium transition-all focus:ring-4'
                     />
                     {searchQuery && (
                         <button

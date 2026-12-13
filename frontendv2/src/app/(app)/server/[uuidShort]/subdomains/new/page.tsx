@@ -145,10 +145,10 @@ export default function CreateSubdomainPage() {
     if (!canManage) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
+                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
                 <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
                 <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
                     {t('common.goBack')}
@@ -163,18 +163,18 @@ export default function CreateSubdomainPage() {
     if (availableDomains.length === 0 && !loading) {
         return (
             <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
-                <div className='bg-primary/10 border-primary/20 relative flex h-32 w-32 items-center justify-center rounded-3xl border-2'>
+                <div className='bg-primary/10 border-primary/20 relative flex h-32 w-32 items-center justify-center rounded-xl border-2'>
                     <Globe className='text-primary h-16 w-16' />
                 </div>
                 <div className='max-w-md space-y-3 px-4'>
-                    <h2 className='text-3xl font-black tracking-tight uppercase'>
+                    <h2 className='text-3xl font-semibold tracking-tight'>
                         {t('serverSubdomains.noDomainsAvailable')}
                     </h2>
                 </div>
                 <Button
                     variant='outline'
                     size='default'
-                    className='mt-8 h-14 rounded-2xl px-10'
+                    className='mt-8 h-14 rounded-xl px-10'
                     onClick={() => safeBack(router)}
                 >
                     {t('common.goBack')}
@@ -226,7 +226,7 @@ export default function CreateSubdomainPage() {
             <div className='grid grid-cols-1 gap-8 lg:grid-cols-12'>
                 <div className='space-y-8 lg:col-span-8'>
                     {limitReached && (
-                        <div className='flex items-start gap-4 rounded-2xl border border-yellow-500/20 bg-yellow-500/5 p-5'>
+                        <div className='flex items-start gap-4 rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-5'>
                             <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
                                 <Info className='h-5 w-5 text-yellow-600 dark:text-yellow-400' />
                             </div>
@@ -249,10 +249,10 @@ export default function CreateSubdomainPage() {
                                 <Globe className='text-primary h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                                <h2 className='text-xl font-semibold tracking-tight'>
                                     {t('serverSubdomains.configuration')}
                                 </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('ui.server.subdomains.new.setup')}
                                 </p>
                             </div>
@@ -260,7 +260,7 @@ export default function CreateSubdomainPage() {
 
                         <div className='space-y-6'>
                             <div className='space-y-2.5'>
-                                <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('serverSubdomains.domainLabel')} <span className='text-primary'>*</span>
                                 </label>
                                 <HeadlessSelect
@@ -274,12 +274,12 @@ export default function CreateSubdomainPage() {
                                     }))}
                                     placeholder={t('serverSubdomains.domainPlaceholder')}
                                     disabled={saving}
-                                    buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-extrabold transition-all'
+                                    buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-semibold transition-all'
                                 />
                             </div>
 
                             <div className='space-y-2.5'>
-                                <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                <label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('serverSubdomains.subdomainLabel')} <span className='text-primary'>*</span>
                                 </label>
                                 <Input
@@ -287,7 +287,7 @@ export default function CreateSubdomainPage() {
                                     onChange={(e) => setFormData({ ...formData, subdomain: e.target.value })}
                                     placeholder={t('serverSubdomains.subdomainPlaceholder')}
                                     disabled={saving}
-                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl text-sm font-extrabold transition-all'
+                                    className='bg-secondary/50 border-border/10 focus:border-primary/50 h-12 rounded-xl text-sm font-semibold transition-all'
                                 />
                                 <p className='text-muted-foreground ml-1 text-xs'>
                                     {t('serverSubdomains.subdomainHint')}
@@ -303,10 +303,10 @@ export default function CreateSubdomainPage() {
                             <Info className='h-5 w-5 text-blue-500' />
                         </div>
                         <div className='relative z-10 space-y-2'>
-                            <h3 className='text-lg leading-none font-black tracking-tight text-blue-500 uppercase italic'>
+                            <h3 className='text-lg leading-none font-semibold tracking-tight text-blue-500'>
                                 {t('serverSubdomains.helpfulTips')}
                             </h3>
-                            <p className='text-[11px] leading-relaxed font-bold text-blue-500/70 italic'>
+                            <p className='text-[11px] leading-relaxed font-bold text-blue-500/70'>
                                 {t('serverSubdomains.noSubdomainsDescription')}
                             </p>
                         </div>
@@ -318,10 +318,8 @@ export default function CreateSubdomainPage() {
                                 <Settings2 className='text-muted-foreground h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                    {t('serverSubdomains.guide')}
-                                </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase italic opacity-50'>
+                                <h2 className='text-xl font-semibold tracking-tight'>{t('serverSubdomains.guide')}</h2>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('ui.server.subdomains.new.info')}
                                 </p>
                             </div>

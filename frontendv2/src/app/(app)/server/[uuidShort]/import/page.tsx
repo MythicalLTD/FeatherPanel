@@ -230,18 +230,14 @@ export default function ServerImportPage() {
                                             <span className='text-foreground/80 font-medium'>
                                                 {item.source_location}
                                             </span>
-                                            <span className='text-[10px] tracking-wider uppercase opacity-50'>
-                                                {t('serverImport.source')}
-                                            </span>
+                                            <span className='text-xs opacity-50'>{t('serverImport.source')}</span>
                                         </div>
                                         <span className='text-muted-foreground/30'>→</span>
                                         <div className='flex flex-col items-start'>
                                             <span className='text-foreground/80 font-medium'>
                                                 {item.destination_location}
                                             </span>
-                                            <span className='text-[10px] tracking-wider uppercase opacity-50'>
-                                                {t('serverImport.destination')}
-                                            </span>
+                                            <span className='text-xs opacity-50'>{t('serverImport.destination')}</span>
                                         </div>
                                     </div>
                                 }

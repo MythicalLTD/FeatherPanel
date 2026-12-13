@@ -52,7 +52,7 @@ export function WebSpaceScheduleCalendar({ schedules }: { schedules: CalendarSch
     }, [schedules]);
 
     return (
-        <div className='border-border/50 bg-card/40 rounded-2xl border p-4'>
+        <div className='border-border/50 bg-card/40 rounded-xl border p-4'>
             <div className='mb-3 flex items-center gap-2 text-sm font-semibold'>
                 <CalendarDays className='text-primary h-4 w-4' />
                 {t('webSpaces.schedules.calendar.title')}

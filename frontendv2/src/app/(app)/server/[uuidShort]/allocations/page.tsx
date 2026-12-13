@@ -316,7 +316,7 @@ export default function ServerAllocationsPage() {
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('serverAllocations.description')}</span>
                         {server && (
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-black tracking-widest whitespace-nowrap uppercase'>
+                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap'>
                                 {server.current_allocations || allocations.length} /{' '}
                                 {server.allocation_limit === 0 ? '∞' : server.allocation_limit}
                             </span>
@@ -370,9 +370,9 @@ export default function ServerAllocationsPage() {
             <WidgetRenderer widgets={getWidgets('server-allocations', 'allocation-header')} />
 
             {limitReached && (
-                <div className='animate-in slide-in-from-top relative overflow-hidden rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
+                <div className='animate-in slide-in-from-top relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
                     <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
+                        <div className='flex h-12 w-12 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
                             <AlertTriangle className='h-6 w-6 text-yellow-600 dark:text-yellow-400' />
                         </div>
                         <div className='space-y-1'>
@@ -407,7 +407,7 @@ export default function ServerAllocationsPage() {
                 {permissionsLoading || loading ? (
                     <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
                         {[1, 2, 3, 4, 5, 6].map((i) => (
-                            <div key={i} className='bg-card/20 h-40 animate-pulse rounded-3xl' />
+                            <div key={i} className='bg-card/20 h-40 animate-pulse rounded-xl' />
                         ))}
                     </div>
                 ) : allocations.length === 0 ? (
@@ -443,7 +443,7 @@ export default function ServerAllocationsPage() {
                                     allocation.is_primary && (
                                         <Badge
                                             variant='secondary'
-                                            className='bg-primary/20 text-primary border-primary/20 px-3 py-1 text-[10px] leading-none font-bold tracking-widest uppercase'
+                                            className='bg-primary/20 text-primary border-primary/20 px-3 py-1 text-xs leading-none font-bold'
                                         >
                                             {t('serverAllocations.primary')}
                                         </Badge>
@@ -474,7 +474,7 @@ export default function ServerAllocationsPage() {
                                                 title={t('serverAllocations.notes.adminNote')}
                                             >
                                                 <div className='h-1 w-1 rounded-full bg-white/20' />
-                                                <span className='text-sm italic opacity-70'>
+                                                <span className='text-sm opacity-70'>
                                                     &quot;{allocation.notes}&quot;
                                                 </span>
                                             </div>
@@ -515,7 +515,7 @@ export default function ServerAllocationsPage() {
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent
                                                     align='end'
-                                                    className='bg-card/90 border-border/40 w-56 rounded-2xl p-2 backdrop-blur-xl'
+                                                    className='bg-card/90 border-border/40 w-56 rounded-xl p-2 backdrop-blur-xl'
                                                 >
                                                     {canUpdate && (
                                                         <DropdownMenuItem
@@ -580,7 +580,7 @@ export default function ServerAllocationsPage() {
                                 </div>
                             </DialogHeader>
 
-                            <div className='rounded-2xl border border-red-500/20 bg-red-500/5 p-4 backdrop-blur-sm'>
+                            <div className='rounded-xl border border-red-500/20 bg-red-500/5 p-4 backdrop-blur-sm'>
                                 <div className='flex items-center justify-between font-mono text-sm'>
                                     <span>
                                         <Sensitive>
@@ -631,7 +631,7 @@ export default function ServerAllocationsPage() {
                                 </div>
                             </DialogHeader>
 
-                            <div className='bg-primary/10 border-primary/20 flex items-center justify-between rounded-2xl border p-4'>
+                            <div className='bg-primary/10 border-primary/20 flex items-center justify-between rounded-xl border p-4'>
                                 <span className='font-mono text-sm font-bold'>
                                     <Sensitive>
                                         {maskEndpoint(selectedAllocation?.ip, selectedAllocation?.port, false)}
@@ -688,7 +688,7 @@ export default function ServerAllocationsPage() {
                                         <Loader2 className='text-primary h-8 w-8 animate-spin opacity-50' />
                                     </div>
                                 ) : availableAllocations.length === 0 ? (
-                                    <div className='border-border/60 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed py-12 text-center'>
+                                    <div className='border-border/60 flex flex-col items-center justify-center rounded-xl border-2 border-dashed py-12 text-center'>
                                         <p className='text-muted-foreground font-medium'>
                                             {t('serverAllocations.noAvailableAllocations')}
                                         </p>
@@ -698,7 +698,7 @@ export default function ServerAllocationsPage() {
                                         <div
                                             key={item.id}
                                             className={cn(
-                                                'flex cursor-pointer items-center justify-between rounded-2xl border p-4 transition-all duration-200',
+                                                'flex cursor-pointer items-center justify-between rounded-xl border p-4 transition-all duration-200',
                                                 selectedAssignId === item.id
                                                     ? 'bg-primary/10 border-primary/50 scale-[1.02]'
                                                     : 'border-border/60 bg-muted/60 hover:border-border hover:bg-muted dark:border-white/5 dark:bg-black/20 dark:hover:border-white/10 dark:hover:bg-black/40',

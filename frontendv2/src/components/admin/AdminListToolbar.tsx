@@ -55,7 +55,7 @@ export function AdminListToolbar({
     const { t } = useTranslation();
 
     return (
-        <div className={cn('fp-surface fp-list-toolbar rounded-2xl border p-3 sm:p-4', className)}>
+        <div className={cn('fp-surface fp-list-toolbar rounded-xl border p-3 sm:p-4', className)}>
             <div className={cn('flex flex-col items-stretch gap-3', !stacked && 'sm:flex-row sm:items-center')}>
                 <div className='group relative w-full flex-1'>
                     <Search

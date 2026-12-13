@@ -204,7 +204,7 @@ export function BulkServerActions({ selected, onClear, onFinished, className }: 
                         className,
                     )}
                 >
-                    <div className='border-border bg-card/95 mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border p-3 shadow-lg backdrop-blur-md sm:flex-row sm:items-center sm:gap-4 sm:px-4'>
+                    <div className='border-border bg-card/95 mx-auto flex max-w-3xl flex-col gap-3 rounded-xl border p-3 shadow-lg backdrop-blur-md sm:flex-row sm:items-center sm:gap-4 sm:px-4'>
                         <div className='flex min-w-0 flex-1 items-center gap-2' aria-live='polite'>
                             <button
                                 type='button'

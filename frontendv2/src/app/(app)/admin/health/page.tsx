@@ -117,7 +117,7 @@ export default function AdminHealthPage() {
         const check = data?.checks[key];
         const Icon = icon;
         return (
-            <section key={key} className='fp-surface rounded-2xl border p-5'>
+            <section key={key} className='fp-surface rounded-xl border p-5'>
                 <div className='mb-3 flex items-center justify-between gap-3'>
                     <div className='flex items-center gap-2'>
                         <Icon className='text-primary h-4 w-4' />
@@ -155,7 +155,7 @@ export default function AdminHealthPage() {
             {data && (
                 <div
                     className={cn(
-                        'flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4',
+                        'flex flex-wrap items-center justify-between gap-3 rounded-xl border px-5 py-4',
                         STATUS_STYLE[data.status].className,
                     )}
                 >
@@ -266,7 +266,7 @@ export default function AdminHealthPage() {
                             </div>
                         );
                     })}
-                    <section className='fp-surface rounded-2xl border p-5'>
+                    <section className='fp-surface rounded-xl border p-5'>
                         <div className='mb-3 flex items-center gap-2'>
                             <Info className='text-primary h-4 w-4' />
                             <h2 className='font-semibold'>{t('adminHealth.versions')}</h2>

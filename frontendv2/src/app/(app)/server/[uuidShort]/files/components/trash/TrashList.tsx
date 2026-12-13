@@ -160,7 +160,7 @@ export function TrashList({ entries, loading, selectedIds, onToggle, onToggleAll
     if (entries.length === 0) {
         return (
             <div className='fp-surface text-muted-foreground flex h-[400px] flex-col items-center justify-center gap-6 rounded-xl border border-dashed'>
-                <div className='fp-icon-tile flex h-24 w-24 items-center justify-center rounded-2xl'>
+                <div className='fp-icon-tile flex h-24 w-24 items-center justify-center rounded-xl'>
                     <Trash2 className='h-10 w-10 opacity-40' />
                 </div>
 
@@ -179,7 +179,7 @@ export function TrashList({ entries, loading, selectedIds, onToggle, onToggleAll
     return (
         <div className='fp-surface overflow-hidden rounded-xl border'>
             <div
-                className='text-muted-foreground border-border/60 flex items-center gap-3 border-b px-4 py-4 text-[10px] font-bold tracking-[0.2em] uppercase'
+                className='text-muted-foreground border-border/60 flex items-center gap-3 border-b px-4 py-4 text-xs font-bold'
                 style={{ color: 'hsl(var(--foreground))', opacity: 0.6 }}
             >
                 <div className='flex shrink-0 items-center'>

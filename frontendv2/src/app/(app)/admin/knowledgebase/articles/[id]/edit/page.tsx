@@ -430,7 +430,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                 <div className='space-y-6 lg:col-span-2'>
                     <WidgetRenderer widgets={getWidgets('admin-knowledgebase-article-edit', 'before-content')} />
                     <Tabs defaultValue='content' className='w-full'>
-                        <div className='fp-surface mb-6 flex items-center justify-between rounded-2xl border p-2'>
+                        <div className='fp-surface mb-6 flex items-center justify-between rounded-xl border p-2'>
                             <TabsList className='h-10 bg-transparent'>
                                 <TabsTrigger
                                     value='content'
@@ -478,7 +478,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </div>
 
                         <TabsContent value='content' className='m-0 border-none p-0 outline-none'>
-                            <div className='fp-surface space-y-4 rounded-2xl border p-6'>
+                            <div className='fp-surface space-y-4 rounded-xl border p-6'>
                                 <div className='space-y-2'>
                                     <Label htmlFor='title'>{t('admin.knowledgebase.articles.form.title')}</Label>
                                     <Input
@@ -491,7 +491,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                 </div>
 
                                 {previewMode ? (
-                                    <div className='prose dark:prose-invert bg-muted/30 border-border/50 min-h-[400px] max-w-none rounded-2xl border p-6'>
+                                    <div className='prose dark:prose-invert bg-muted/30 border-border/50 min-h-[400px] max-w-none rounded-xl border p-6'>
                                         <ReactMarkdown
                                             remarkPlugins={[remarkGfm]}
                                             components={{
@@ -511,7 +511,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                                     </pre>
                                                 ),
                                                 blockquote: ({ children }) => (
-                                                    <blockquote className='border-primary/30 text-muted-foreground my-6 border-l-4 pl-4 italic'>
+                                                    <blockquote className='border-primary/30 text-muted-foreground my-6 border-l-4 pl-4'>
                                                         {children}
                                                     </blockquote>
                                                 ),
@@ -587,7 +587,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                     <textarea
                                         value={form.content}
                                         onChange={(e) => setForm({ ...form, content: e.target.value })}
-                                        className='bg-muted/30 border-border/50 focus:ring-primary/20 min-h-[400px] w-full resize-y rounded-2xl border p-6 font-mono text-sm leading-relaxed transition-all focus:ring-2 focus:outline-none'
+                                        className='bg-muted/30 border-border/50 focus:ring-primary/20 min-h-[400px] w-full resize-y rounded-xl border p-6 font-mono text-sm leading-relaxed transition-all focus:ring-2 focus:outline-none'
                                         placeholder={t('admin.knowledgebase.articles.form.content')}
                                     />
                                 )}
@@ -595,7 +595,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </TabsContent>
 
                         <TabsContent value='attachments' className='m-0 border-none p-0 outline-none'>
-                            <div className='fp-surface space-y-6 rounded-2xl border p-6'>
+                            <div className='fp-surface space-y-6 rounded-xl border p-6'>
                                 <div className='flex items-center justify-between'>
                                     <div>
                                         <h3 className='text-lg font-bold'>
@@ -637,7 +637,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                 </div>
 
                                 {attachments.length === 0 ? (
-                                    <div className='border-border/50 text-muted-foreground flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-12'>
+                                    <div className='border-border/50 text-muted-foreground flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-12'>
                                         <Paperclip className='mb-4 h-12 w-12 opacity-20' />
                                         <p>{t('admin.knowledgebase.edit.attachments.no_attachments')}</p>
                                     </div>
@@ -646,7 +646,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                         {attachments.map((att) => (
                                             <div
                                                 key={att.id}
-                                                className='bg-muted/30 border-border/30 hover:border-primary/30 group rounded-2xl border p-4 transition-all'
+                                                className='bg-muted/30 border-border/30 hover:border-primary/30 group rounded-xl border p-4 transition-all'
                                             >
                                                 <div className='flex items-start justify-between gap-4'>
                                                     <div className='flex items-center gap-3 overflow-hidden'>
@@ -695,7 +695,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </TabsContent>
 
                         <TabsContent value='tags' className='m-0 border-none p-0 outline-none'>
-                            <div className='fp-surface space-y-6 rounded-2xl border p-6'>
+                            <div className='fp-surface space-y-6 rounded-xl border p-6'>
                                 <div className='flex items-center justify-between'>
                                     <div>
                                         <h3 className='text-lg font-bold'>
@@ -712,7 +712,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                 </div>
 
                                 {tags.length === 0 ? (
-                                    <div className='border-border/50 text-muted-foreground flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-12'>
+                                    <div className='border-border/50 text-muted-foreground flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-12'>
                                         <Tags className='mb-4 h-12 w-12 opacity-20' />
                                         <p>{t('admin.knowledgebase.edit.tags.no_tags')}</p>
                                     </div>
@@ -753,7 +753,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                 </div>
 
                 <div className='space-y-6'>
-                    <div className='fp-surface space-y-6 overflow-hidden rounded-2xl border p-6'>
+                    <div className='fp-surface space-y-6 overflow-hidden rounded-xl border p-6'>
                         <h3 className='mb-2 text-lg font-bold'>{t('common.details')}</h3>
 
                         <div className='space-y-2'>
@@ -801,7 +801,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         <div className='border-border/30 space-y-3 border-t pt-2'>
                             <Label>{t('admin.knowledgebase.articles.form.icon')}</Label>
                             <div className='flex items-center gap-4'>
-                                <div className='bg-primary/5 border-border/50 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border'>
+                                <div className='bg-primary/5 border-border/50 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border'>
                                     {iconPreview ? (
                                         <Image
                                             src={iconPreview}
@@ -951,7 +951,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                             onChange={(e) => setNewTags(e.target.value)}
                             className='focus-visible:ring-primary/20 h-12 rounded-xl'
                         />
-                        <p className='text-muted-foreground mt-2 text-center text-[10px] font-medium tracking-wider uppercase'>
+                        <p className='text-muted-foreground mt-2 text-center text-xs font-medium'>
                             {t('admin.knowledgebase.edit.tags.messages.added_help')}
                         </p>
                     </div>

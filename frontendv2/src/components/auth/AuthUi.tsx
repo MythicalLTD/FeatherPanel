@@ -92,7 +92,7 @@ export function AuthAlert({
 }
 
 export function AuthPanel({ children, className }: { children: ReactNode; className?: string }) {
-    return <div className={cn('fp-surface rounded-2xl border p-6 sm:p-8', className)}>{children}</div>;
+    return <div className={cn('fp-surface rounded-xl border p-6 sm:p-8', className)}>{children}</div>;
 }
 
 export function AuthPage({
@@ -180,7 +180,7 @@ export function AuthHeroCard({
     return (
         <div
             className={cn(
-                'space-y-2 rounded-2xl border p-5 text-center',
+                'space-y-2 rounded-xl border p-5 text-center',
                 tone === 'primary' && 'border-primary/20 bg-primary/5',
                 tone === 'discord' && 'border-[#5865F2]/30 bg-[#5865F2]/10',
                 className,
@@ -188,7 +188,7 @@ export function AuthHeroCard({
         >
             <div
                 className={cn(
-                    'mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-2xl',
+                    'mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-xl',
                     tone === 'primary' && 'bg-primary/15 text-primary',
                     tone === 'discord' && 'bg-[#5865F2]/20 text-[#5865F2]',
                 )}

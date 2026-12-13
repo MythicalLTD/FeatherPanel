@@ -125,7 +125,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                 className={cn(
                     'flex flex-col justify-between gap-3 sm:flex-row sm:items-center',
                     isPublicKnowledgebasePage &&
-                        'border-border/60 from-card via-card/90 to-primary/5 rounded-2xl border bg-linear-to-b p-5 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)] md:p-7',
+                        'border-border/60 from-card via-card/90 to-primary/5 rounded-xl border bg-linear-to-b p-5 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)] md:p-7',
                 )}
             >
                 <div className='flex items-center gap-4'>
@@ -213,7 +213,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                                 {article.title}
                                             </h3>
                                             {article.pinned === 'true' && (
-                                                <Badge className='bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase transition-colors'>
+                                                <Badge className='bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 px-2 py-0.5 text-xs font-bold transition-colors'>
                                                     {t('dashboard.knowledgebase.pinned')}
                                                 </Badge>
                                             )}

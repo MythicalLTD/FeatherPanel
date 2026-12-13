@@ -123,7 +123,7 @@ export function SettingsAccordionSections({
                     <section
                         key={def.id}
                         className={cn(
-                            'border-border/60 bg-card/40 overflow-hidden rounded-2xl border transition-colors',
+                            'border-border/60 bg-card/40 overflow-hidden rounded-xl border transition-colors',
                             expanded ? 'border-primary/20' : 'hover:border-primary/20',
                         )}
                     >

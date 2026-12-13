@@ -164,10 +164,10 @@ export default function EditSchedulePage() {
     if (!canUpdate) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
+                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
                 <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
                 <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
                     {t('common.goBack')}
@@ -220,20 +220,15 @@ export default function EditSchedulePage() {
                             <Calendar className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                {t('serverSchedules.name')}
-                            </h2>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <h2 className='text-xl font-semibold tracking-tight'>{t('serverSchedules.name')}</h2>
+                            <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                 {t('ui.server.schedules.edit.basicInfo')}
                             </p>
                         </div>
                     </div>
 
                     <div className='space-y-2.5'>
-                        <Label
-                            htmlFor='schedule-name'
-                            className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'
-                        >
+                        <Label htmlFor='schedule-name' className='text-muted-foreground ml-1 text-xs font-semibold'>
                             {t('serverSchedules.name')} <span className='text-primary'>*</span>
                         </Label>
                         <Input
@@ -255,10 +250,10 @@ export default function EditSchedulePage() {
                                 <Calendar className='text-primary h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                                <h2 className='text-xl font-semibold tracking-tight'>
                                     {t('serverSchedules.cronExpression')}
                                 </h2>
-                                <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                                <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                     {t('ui.server.schedules.edit.scheduleTiming')}
                                 </p>
                             </div>
@@ -355,10 +350,7 @@ export default function EditSchedulePage() {
                     />
 
                     <div className='space-y-2.5'>
-                        <Label
-                            htmlFor='schedule-timezone'
-                            className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'
-                        >
+                        <Label htmlFor='schedule-timezone' className='text-muted-foreground ml-1 text-xs font-semibold'>
                             {t('serverSchedules.timezone')}
                         </Label>
                         <HeadlessSelect
@@ -366,7 +358,7 @@ export default function EditSchedulePage() {
                             onChange={(val) => setFormData({ ...formData, timezone: String(val) })}
                             options={timezoneOptions}
                             disabled={saving}
-                            buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-extrabold transition-all'
+                            buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-semibold transition-all'
                         />
                         <p className='text-muted-foreground ml-1 text-xs'>{t('serverSchedules.timezoneHelp')}</p>
                     </div>
@@ -378,10 +370,8 @@ export default function EditSchedulePage() {
                             <Calendar className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h2 className='text-xl font-black tracking-tight uppercase italic'>
-                                {t('serverSchedules.options')}
-                            </h2>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <h2 className='text-xl font-semibold tracking-tight'>{t('serverSchedules.options')}</h2>
+                            <p className='text-muted-foreground text-xs font-bold opacity-50'>
                                 {t('serverSchedules.configuration')}
                             </p>
                         </div>
@@ -400,7 +390,7 @@ export default function EditSchedulePage() {
                                     { id: '1', name: t('serverSchedules.runOnlyOnline') },
                                 ]}
                                 disabled={saving}
-                                buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-extrabold transition-all'
+                                buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-semibold transition-all'
                             />
                             <p className='text-muted-foreground ml-1 text-xs'>
                                 {t('serverSchedules.onlyWhenOnlineHelp')}
@@ -428,7 +418,7 @@ export default function EditSchedulePage() {
                                     { id: '0', name: t('ui.server.schedules.edit.disabledScheduleWillNotRun') },
                                 ]}
                                 disabled={saving}
-                                buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-extrabold transition-all'
+                                buttonClassName='h-12 bg-secondary/50 border-border/10 focus:border-primary/50 rounded-xl text-sm font-semibold transition-all'
                             />
                             <p className='text-muted-foreground ml-1 text-xs'>
                                 {t('serverSchedules.scheduleEnabledHelp')}

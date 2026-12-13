@@ -137,10 +137,10 @@ export default function CreateWebSpaceDatabasePage() {
     if (!canCreate) {
         return (
             <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
+                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-xl bg-red-500/10'>
                     <Lock className='h-10 w-10 text-red-500' />
                 </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
+                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
                 <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
                 <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
                     {t('common.goBack')}
@@ -181,9 +181,9 @@ export default function CreateWebSpaceDatabasePage() {
                 />
 
                 {(databasesDisabled || limitReached) && (
-                    <div className='rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-5'>
+                    <div className='rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-5'>
                         <div className='flex items-start gap-4'>
-                            <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
+                            <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-yellow-500/30 bg-yellow-500/20'>
                                 <AlertTriangle className='h-5 w-5 text-yellow-500' />
                             </div>
                             <div className='space-y-1'>
@@ -207,13 +207,13 @@ export default function CreateWebSpaceDatabasePage() {
                                 <ServerIcon className='text-primary h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                                <h2 className='text-xl font-semibold tracking-tight'>
                                     {t('webSpaces.databases.databaseHost')}
                                 </h2>
                             </div>
                         </div>
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('webSpaces.databases.databaseHost')} <span className='text-primary'>*</span>
                             </Label>
                             <HeadlessSelect
@@ -249,13 +249,13 @@ export default function CreateWebSpaceDatabasePage() {
                                 <Database className='text-primary h-5 w-5' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h2 className='text-xl font-black tracking-tight uppercase italic'>
+                                <h2 className='text-xl font-semibold tracking-tight'>
                                     {t('serverDatabases.databaseCredentials')}
                                 </h2>
                             </div>
                         </div>
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                            <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                 {t('webSpaces.databases.databaseName')} <span className='text-primary'>*</span>
                             </Label>
                             <Input
@@ -271,7 +271,7 @@ export default function CreateWebSpaceDatabasePage() {
                         </div>
                         <div className='grid grid-cols-1 gap-5 md:grid-cols-2'>
                             <div className='space-y-2.5'>
-                                <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('serverDatabases.remoteAccess')}
                                 </Label>
                                 <Input
@@ -285,7 +285,7 @@ export default function CreateWebSpaceDatabasePage() {
                                 </p>
                             </div>
                             <div className='space-y-2.5'>
-                                <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
+                                <Label className='text-muted-foreground ml-1 text-xs font-semibold'>
                                     {t('serverDatabases.maxConnections')}
                                 </Label>
                                 <Input

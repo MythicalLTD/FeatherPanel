@@ -467,7 +467,7 @@ export default function WebSpaceEmailPage() {
                     description={
                         <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                             <span>{t('webSpaces.email.description')}</span>
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-black tracking-widest whitespace-nowrap uppercase'>
+                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap'>
                                 {rows.length}
                                 {mailboxLimit > 0 ? ` / ${mailboxLimit}` : ''}
                             </span>
@@ -559,17 +559,17 @@ export default function WebSpaceEmailPage() {
                                         badges={
                                             <>
                                                 {!enabled && (
-                                                    <span className='bg-muted border-border/50 text-muted-foreground rounded-full border px-3 py-1 text-[10px] leading-none font-black tracking-widest uppercase'>
+                                                    <span className='bg-muted border-border/50 text-muted-foreground rounded-full border px-3 py-1 text-xs leading-none font-semibold'>
                                                         {t('webSpaces.email.disabled')}
                                                     </span>
                                                 )}
                                                 {arOn && (
-                                                    <span className='rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] leading-none font-black tracking-widest text-emerald-500 uppercase'>
+                                                    <span className='rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs leading-none font-semibold text-emerald-500'>
                                                         {t('webSpaces.email.autorespond')}
                                                     </span>
                                                 )}
                                                 {!spamOn && (
-                                                    <span className='rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-[10px] leading-none font-black tracking-widest text-amber-600 uppercase'>
+                                                    <span className='rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs leading-none font-semibold text-amber-600'>
                                                         {t('webSpaces.email.spamFilterOff')}
                                                     </span>
                                                 )}
@@ -601,7 +601,7 @@ export default function WebSpaceEmailPage() {
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent
                                                         align='end'
-                                                        className='bg-card/90 border-border/40 w-56 rounded-2xl p-2'
+                                                        className='bg-card/90 border-border/40 w-56 rounded-xl p-2'
                                                     >
                                                         {canViewPassword && (
                                                             <DropdownMenuItem
@@ -734,7 +734,7 @@ export default function WebSpaceEmailPage() {
                                                 title={`${source} → ${row.destination}`}
                                                 badges={
                                                     (row.is_catch_all || row.source_local === '*') && (
-                                                        <span className='bg-primary/10 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] leading-none font-black tracking-widest uppercase'>
+                                                        <span className='bg-primary/10 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs leading-none font-semibold'>
                                                             {t('webSpaces.email.catchAllBadge')}
                                                         </span>
                                                     )
