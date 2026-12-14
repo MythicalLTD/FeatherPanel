@@ -75,4 +75,28 @@ class SettingsControllerTest extends TestCase
         $this->assertTrue($data['success']);
         $this->assertArrayHasKey('categories', $data['data']);
     }
+
+    public function testMailSettingsOfferMailkube()
+    {
+        $request = Request::create('/api/admin/settings', 'GET');
+        $response = $this->controller->index($request);
+        $settings = json_decode($response->getContent(), true)['data']['settings'];
+        $this->assertContains('mailkube', $settings['mail_transport']['options']);
+        $this->assertMatchesRegularExpression('/\bin:[^|]*\bmailkube\b/', $settings['mail_transport']['validation']);
+        $this->assertContains('mailkube', $settings['mail_provider_preset']['options']);
+        $this->assertContains('mailkube_smtp', $settings['mail_provider_preset']['options']);
+    }
+
+    public function testMailkubeTransportPassesMailValidation()
+    {
+        // update() would write the settings to the test database.
+        $validate = new ReflectionMethod(SettingsController::class, 'validateMailSettingsBeforeUpdate');
+        $response = $validate->invoke($this->controller, [
+            'smtp_enabled' => true,
+            'mail_transport' => 'mailkube',
+            'smtp_from' => 'noreply@example.com',
+            'mail_api_key' => 'mk_test',
+        ]);
+        $this->assertNull($response);
+    }
 }

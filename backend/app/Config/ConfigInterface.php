@@ -127,7 +127,7 @@ interface ConfigInterface
     public const SMTP_PASS = 'smtp_pass';
     public const SMTP_FROM = 'smtp_from';
     public const SMTP_ENCRYPTION = 'smtp_encryption';
-    /** smtp | resend | sendgrid | mailgun | postmark | brevo | mailersend | sparkpost | ses */
+    /** smtp | resend | sendgrid | mailgun | postmark | brevo | mailersend | sparkpost | ses | mailkube */
     public const MAIL_TRANSPORT = 'mail_transport';
     public const MAIL_API_KEY = 'mail_api_key';
     /** Mailgun sending domain; unused by most other API transports. */
