@@ -21,6 +21,7 @@
 - Server databases get a table browser, dashboard server groups are saved to the account, admins can map OAuth / OIDC claims to roles and retry failed backup deletions in bulk, and new password hashes use Argon2id (existing bcrypt passwords keep working and upgrade on sign-in). by @nayskutzu
 - Servers get a **Crash history** page (latest 100 crashes with exit code, out of memory badge and console log) and per-server crash settings that inherit from the spell, subusers can get hidden file patterns, and admins can pass host devices such as `/dev/net/tun` into servers from **Admin → Devices**. by @nayskutzu
 - **Private networks** (FeatherProxy): an encrypted WireGuard mesh between FeatherWings nodes with private Docker networks, internal DNS (`<alias>.<network>.internal`), allow/deny rules and L4 proxies with optional PROXY protocol v2. Admins enable nodes and manage networks under **Admin → Private networks**; users and teams (new `team.networks.manage` permission) can run their own networks, servers join from their settings page or automatically through spell configurations. Needs the FeatherProxy agent on the node; nothing changes until a node is enabled. by @nayskutzu
+- Mailkube can deliver panel mail through its HTTP API in the async runner, or through the new Mailkube (SMTP) preset. by @walidtra
 
 ### Improved
 - The node edit page header shows the node name: "Edit Node - <name>" and "Edit the selected node - <name>".

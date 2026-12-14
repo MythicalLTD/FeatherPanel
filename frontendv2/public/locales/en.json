@@ -13760,6 +13760,8 @@
                     "sparkpost_smtp": "SMTP username is usually SMTP_Injection; password is your API key.",
                     "ses": "Set region (e.g. us-east-1) and API key as ACCESS_KEY:SECRET_KEY. Verify identities in SES.",
                     "ses_smtp": "Use the SES SMTP endpoint for your region and SMTP credentials from the SES console.",
+                    "mailkube": "Paste your Mailkube API key (it starts with mk_). The From address must use the domain the key belongs to. Mail with too many link domains is refused.",
+                    "mailkube_smtp": "SMTP username is your credential's username plus @ and its domain (e.g. myapp01@example.com); password is the credential's secret, not an API key. From must use that domain. Mail with too many link domains is refused.",
                     "gmail": "Enable 2FA and create an App Password. From must match the Gmail account.",
                     "outlook": "Use smtp.office365.com with your Microsoft account or app password.",
                     "mailtrap": "Sandbox only - great for testing; messages stay in Mailtrap.",
@@ -14019,6 +14021,8 @@
                         "sparkpost_smtp": "SparkPost (SMTP)",
                         "ses": "Amazon SES (API)",
                         "ses_smtp": "Amazon SES (SMTP)",
+                        "mailkube": "Mailkube (API)",
+                        "mailkube_smtp": "Mailkube (SMTP)",
                         "gmail": "Gmail (SMTP)",
                         "outlook": "Outlook / Microsoft 365 (SMTP)",
                         "mailtrap": "Mailtrap (SMTP sandbox)",
@@ -14037,7 +14041,8 @@
                         "brevo": "Brevo API",
                         "mailersend": "MailerSend API",
                         "sparkpost": "SparkPost API",
-                        "ses": "Amazon SES API"
+                        "ses": "Amazon SES API",
+                        "mailkube": "Mailkube API"
                     }
                 },
                 "mail_api_key": {

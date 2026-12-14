@@ -19,7 +19,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 export type MailTransport =
-    'smtp' | 'resend' | 'sendgrid' | 'mailgun' | 'postmark' | 'brevo' | 'mailersend' | 'sparkpost' | 'ses';
+    'smtp' | 'resend' | 'sendgrid' | 'mailgun' | 'postmark' | 'brevo' | 'mailersend' | 'sparkpost' | 'ses' | 'mailkube';
 
 export type MailProviderMode = 'smtp' | 'api';
 
@@ -225,6 +225,27 @@ export const MAIL_PROVIDER_PRESETS: MailProviderPreset[] = [
         regionDefault: 'us-east-1',
         docsUrl: 'https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html',
         noteKey: 'admin.settings.mail_providers.notes.ses_smtp',
+    },
+    {
+        id: 'mailkube',
+        label: 'Mailkube (API)',
+        mode: 'api',
+        transport: 'mailkube',
+        freeTier: true,
+        docsUrl: 'https://docs.mailkube.com/docs/send/rest-api',
+        noteKey: 'admin.settings.mail_providers.notes.mailkube',
+    },
+    {
+        id: 'mailkube_smtp',
+        label: 'Mailkube (SMTP)',
+        mode: 'smtp',
+        transport: 'smtp',
+        host: 'smtp.mailkube.com',
+        port: '587',
+        encryption: 'starttls',
+        freeTier: true,
+        docsUrl: 'https://docs.mailkube.com/smtp-reference/connection',
+        noteKey: 'admin.settings.mail_providers.notes.mailkube_smtp',
     },
     {
         id: 'gmail',
