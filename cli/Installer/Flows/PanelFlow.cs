@@ -20,33 +20,45 @@ public sealed class PanelPlan
 
 public static class PanelFlow
 {
-    private enum Action { Install, Update, Status, Uninstall, More, Back }
+    private enum Action { Install, InstallSource, Update, Status, Uninstall, More, Back }
 
     public static async Task MenuAsync(SystemInfo sys, InstallerOptions o, InstallerConfig config)
     {
         while (true)
         {
             Banner.Section("FeatherPanel");
-            var installed = DockerPanelService.IsInstalled;
+            var source = SourcePanelService.Mode() == "source";
+            var installed = DockerPanelService.IsInstalled || source;
             var choices = new List<Choice<Action>>();
-            if (!installed) choices.Add(new(Action.Install, "Install FeatherPanel", "(Docker)"));
+            if (!installed)
+            {
+                choices.Add(new(Action.Install, "Install FeatherPanel", "(Docker)"));
+                choices.Add(new(Action.InstallSource, "Install from source", "(PHP + Node on the host; advanced)"));
+            }
             if (installed)
             {
-                choices.Add(new(Action.Update, "Update FeatherPanel", "(pull new images and restart)"));
-                choices.Add(new(Action.Status, "Status"));
-                choices.Add(new(Action.Install, "Reinstall / repair"));
-                choices.Add(new(Action.Uninstall, "Uninstall", "(bash installer)"));
+                choices.Add(new(Action.Update, "Update FeatherPanel", source ? "(pull the source and rebuild)" : "(pull new images and restart)"));
+                if (!source) choices.Add(new(Action.Status, "Status"));
+                choices.Add(source ? new(Action.InstallSource, "Reinstall / repair", "(source)") : new(Action.Install, "Reinstall / repair"));
+                choices.Add(new(Action.Uninstall, "Uninstall", source ? "(source)" : "(bash installer)"));
             }
-            choices.Add(new(Action.More, "Backups, migration, firewall, source installs…", "(bash installer)"));
+            if (!source) choices.Add(new(Action.More, "Backups, migration, firewall…", "(bash installer)"));
             choices.Add(new(Action.Back, "Back"));
 
             switch (Ask.Select("Panel", choices))
             {
                 case Action.Back: return;
                 case Action.Install: await InstallAsync(sys, o, config, null); break;
-                case Action.Update: await UpdateAsync(sys, o, config); break;
+                case Action.InstallSource: await Tui.Ops.SourceInstallAsync(new Tui.AppState(sys, o, config)); break;
+                case Action.Update:
+                    if (source) await Tui.Ops.SourceUpdateAsync(o);
+                    else await UpdateAsync(sys, o, config);
+                    break;
                 case Action.Status: await StatusAsync(config); break;
-                case Action.Uninstall: await BashBridge.RunInteractiveAsync("panel", "uninstall"); break;
+                case Action.Uninstall:
+                    if (source) await Tui.Ops.UninstallPanelAsync();
+                    else await BashBridge.RunInteractiveAsync("panel", "uninstall");
+                    break;
                 case Action.More: await BashBridge.RunInteractiveAsync("panel", null); break;
             }
             Ask.Pause();

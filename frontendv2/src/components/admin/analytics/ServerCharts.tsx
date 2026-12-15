@@ -16,120 +16,24 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import React from 'react';
-import {
-    LineChart,
-    Line,
-    PieChart,
-    Pie,
-    Cell,
-    Tooltip,
-    ResponsiveContainer,
-    Legend,
-    BarChart,
-    Bar,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-} from 'recharts';
+import { LineChart, Line, Tooltip, ResponsiveContainer, Legend, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { formatBucketLabel } from '@/lib/kpi-overview';
 
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
-
-interface SimplePieChartProps {
-    title: string;
-    description: string;
-    data: { name: string; value: number }[];
-}
-
-export function SimplePieChart({ title, description, data }: SimplePieChartProps) {
-    return (
-        <Card className='fp-surface col-span-1 border'>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className='h-87.5'>
-                <ResponsiveContainer width='100%' height='100%'>
-                    <PieChart>
-                        <Pie
-                            data={data}
-                            cx='50%'
-                            cy='50%'
-                            innerRadius={60}
-                            outerRadius={80}
-                            paddingAngle={5}
-                            dataKey='value'
-                            nameKey='name'
-                        >
-                            {data.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                            ))}
-                        </Pie>
-                        <Tooltip
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--card))',
-                                borderColor: 'hsl(var(--border))',
-                                borderRadius: '0.5rem',
-                                color: 'hsl(var(--foreground))',
-                            }}
-                            itemStyle={{ color: 'hsl(var(--foreground))' }}
-                        />
-                        <Legend layout='horizontal' verticalAlign='bottom' align='center' />
-                    </PieChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
-    );
-}
-
-interface TrendChartProps {
-    title: string;
-    description: string;
-    data: { date: string; count: number }[];
-    color?: string;
-}
-
-export function TrendChart({ title, description, data, color = '#3b82f6' }: TrendChartProps) {
-    return (
-        <Card className='fp-surface col-span-1 border lg:col-span-2'>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className='h-87.5'>
-                <ResponsiveContainer width='100%' height='100%'>
-                    <LineChart data={data}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-muted' />
-                        <XAxis dataKey='date' className='text-xs' />
-                        <YAxis className='text-xs' />
-                        <Tooltip
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--card))',
-                                borderColor: 'hsl(var(--border))',
-                                borderRadius: '0.5rem',
-                                color: 'hsl(var(--foreground))',
-                            }}
-                            itemStyle={{ color: 'hsl(var(--foreground))' }}
-                        />
-                        <Line type='monotone' dataKey='count' stroke={color} strokeWidth={2} activeDot={{ r: 8 }} />
-                    </LineChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
-    );
-}
+export { SimplePieChart, SimpleBarChart } from './SharedCharts';
+export { TrendChart } from './UserCharts';
 
 interface ResourceTrendChartProps {
     title: string;
     description: string;
-    data: { date: string; memory: number; disk: number; cpu: number }[];
+    data: { date: string; memory: number | null; disk: number | null; cpu: number | null }[];
 }
 
 export function ResourceTrendChart({ title, description, data }: ResourceTrendChartProps) {
     const { t } = useTranslation();
     return (
-        <Card className='fp-surface col-span-1 border lg:col-span-2'>
+        <Card className='fp-surface col-span-1 min-w-0 border'>
             <CardHeader>
                 <CardTitle>{title}</CardTitle>
                 <CardDescription>{description}</CardDescription>
@@ -138,7 +42,12 @@ export function ResourceTrendChart({ title, description, data }: ResourceTrendCh
                 <ResponsiveContainer width='100%' height='100%'>
                     <LineChart data={data}>
                         <CartesianGrid strokeDasharray='3 3' className='stroke-muted' />
-                        <XAxis dataKey='date' className='text-xs' />
+                        <XAxis
+                            dataKey='date'
+                            className='text-xs'
+                            minTickGap={24}
+                            tickFormatter={(v: string) => formatBucketLabel(v, 'day')}
+                        />
                         <YAxis className='text-xs' />
                         <Tooltip
                             contentStyle={{
@@ -157,6 +66,7 @@ export function ResourceTrendChart({ title, description, data }: ResourceTrendCh
                             stroke='#3b82f6'
                             strokeWidth={2}
                             dot={false}
+                            connectNulls
                         />
                         <Line
                             type='monotone'
@@ -165,6 +75,7 @@ export function ResourceTrendChart({ title, description, data }: ResourceTrendCh
                             stroke='#10b981'
                             strokeWidth={2}
                             dot={false}
+                            connectNulls
                         />
                         <Line
                             type='monotone'
@@ -173,46 +84,9 @@ export function ResourceTrendChart({ title, description, data }: ResourceTrendCh
                             stroke='#ef4444'
                             strokeWidth={2}
                             dot={false}
+                            connectNulls
                         />
                     </LineChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
-    );
-}
-
-interface SimpleBarChartProps {
-    title: string;
-    description: string;
-    data: { name: string; value: number }[];
-    color?: string;
-}
-
-export function SimpleBarChart({ title, description, data, color = '#3b82f6' }: SimpleBarChartProps) {
-    return (
-        <Card className='fp-surface col-span-1 border lg:col-span-2'>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className='h-87.5'>
-                <ResponsiveContainer width='100%' height='100%'>
-                    <BarChart data={data}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-muted' />
-                        <XAxis dataKey='name' className='text-xs' />
-                        <YAxis className='text-xs' />
-                        <Tooltip
-                            cursor={{ fill: 'hsl(var(--muted))', opacity: 0.1 }}
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--card))',
-                                borderColor: 'hsl(var(--border))',
-                                borderRadius: '0.5rem',
-                                color: 'hsl(var(--foreground))',
-                            }}
-                            itemStyle={{ color: 'hsl(var(--foreground))' }}
-                        />
-                        <Bar dataKey='value' fill={color} radius={[4, 4, 0, 0]} />
-                    </BarChart>
                 </ResponsiveContainer>
             </CardContent>
         </Card>

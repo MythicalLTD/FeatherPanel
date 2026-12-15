@@ -16,23 +16,9 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import React from 'react';
-import {
-    AreaChart,
-    Area,
-    PieChart,
-    Pie,
-    Cell,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-    Legend,
-} from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useTranslation } from '@/contexts/TranslationContext';
-
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
+import { SimplePieChart } from './SharedCharts';
+import { TrendChart } from './UserCharts';
 
 interface ActivityTrendChartProps {
     data: { date: string; count: number }[];
@@ -40,45 +26,14 @@ interface ActivityTrendChartProps {
 
 export function ActivityTrendChart({ data }: ActivityTrendChartProps) {
     const { t } = useTranslation();
-
     return (
-        <Card className='fp-surface col-span-1 border lg:col-span-2'>
-            <CardHeader>
-                <CardTitle>{t('admin.analytics.activity.trend_title')}</CardTitle>
-                <CardDescription>{t('admin.analytics.activity.trend_desc')}</CardDescription>
-            </CardHeader>
-            <CardContent className='h-75'>
-                <ResponsiveContainer width='100%' height='100%'>
-                    <AreaChart data={data || []}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-muted' />
-                        <XAxis dataKey='date' className='text-xs' />
-                        <YAxis className='text-xs' />
-                        <Tooltip
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--card))',
-                                borderColor: 'hsl(var(--border))',
-                                borderRadius: '0.5rem',
-                            }}
-                            itemStyle={{ color: 'hsl(var(--foreground))' }}
-                        />
-                        <defs>
-                            <linearGradient id='activity-trend' x1='0' y1='0' x2='0' y2='1'>
-                                <stop offset='0%' stopColor='#3b82f6' stopOpacity={0.35} />
-                                <stop offset='100%' stopColor='#3b82f6' stopOpacity={0} />
-                            </linearGradient>
-                        </defs>
-                        <Area
-                            type='monotone'
-                            dataKey='count'
-                            stroke='#3b82f6'
-                            strokeWidth={2}
-                            fill='url(#activity-trend)'
-                            activeDot={{ r: 5 }}
-                        />
-                    </AreaChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
+        <TrendChart
+            title={t('admin.analytics.activity.trend_title')}
+            description={t('admin.analytics.activity.trend_desc')}
+            data={data || []}
+            color='#3b82f6'
+            className='lg:col-span-2'
+        />
     );
 }
 
@@ -88,54 +43,11 @@ interface ActivityBreakdownChartProps {
 
 export function ActivityBreakdownChart({ data }: ActivityBreakdownChartProps) {
     const { t } = useTranslation();
-
     return (
-        <Card className='fp-surface col-span-1 border'>
-            <CardHeader>
-                <CardTitle>{t('admin.analytics.activity.breakdown_title')}</CardTitle>
-                <CardDescription>{t('admin.analytics.activity.breakdown_desc')}</CardDescription>
-            </CardHeader>
-            <CardContent className='h-75'>
-                <ResponsiveContainer width='100%' height='100%'>
-                    <PieChart>
-                        <Pie
-                            data={data || []}
-                            cx='50%'
-                            cy='50%'
-                            innerRadius={60}
-                            outerRadius={80}
-                            paddingAngle={5}
-                            dataKey='count'
-                            nameKey='activity_type'
-                        >
-                            {(data || []).map((entry, index) => (
-                                <Cell
-                                    key={`cell-${index}`}
-                                    fill={COLORS[index % COLORS.length]}
-                                    stroke='hsl(var(--card))'
-                                    strokeWidth={2}
-                                />
-                            ))}
-                        </Pie>
-                        <Tooltip
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--card))',
-                                borderColor: 'hsl(var(--border))',
-                                borderRadius: '0.5rem',
-                                color: 'hsl(var(--foreground))',
-                            }}
-                            itemStyle={{ color: 'hsl(var(--foreground))' }}
-                            labelStyle={{ color: 'hsl(var(--muted-foreground))' }}
-                        />
-                        <Legend
-                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                            formatter={(value, entry: any) => {
-                                return entry.payload?.activity_type || value;
-                            }}
-                        />
-                    </PieChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
+        <SimplePieChart
+            title={t('admin.analytics.activity.breakdown_title')}
+            description={t('admin.analytics.activity.breakdown_desc')}
+            data={(data || []).map((d) => ({ name: d.activity_type, value: d.count }))}
+        />
     );
 }

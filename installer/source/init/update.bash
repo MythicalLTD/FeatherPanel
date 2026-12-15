@@ -1,4 +1,6 @@
 #!/bin/bash
+# LEGACY: only installer/install.bash still runs this. FeatherCli installs, updates and removes
+# source installs natively (cli/Installer/Services/SourcePanelService.cs); change both until install.bash is retired.
 
 set -euo pipefail
 
@@ -8,6 +10,13 @@ PANEL_GIT_REF="${PANEL_GIT_REF:-develop}"
 BACKEND_DIR="${BACKEND_DIR:-${PANEL_DIR}/backend}"
 FRONTEND_DIR="${FRONTEND_DIR:-${PANEL_DIR}/frontendv2}"
 RUNNER_DIR="${RUNNER_DIR:-${PANEL_DIR}/runner}"
+MCP_DIR="${MCP_DIR:-${PANEL_DIR}/mcp}"
+MCP_SERVICE_NAME="${MCP_SERVICE_NAME:-featherpanel-mcp}"
+# Node major the frontend is built and tested with.
+NODE_VERSION="${NODE_VERSION:-24}"
+# V8 heap for "next build": Node's default limit (sized from RAM) is too small for
+# this frontend on common VPS sizes ("JavaScript heap out of memory").
+FRONTEND_BUILD_HEAP_MB="${FRONTEND_BUILD_HEAP_MB:-4096}"
 
 NEXT_SERVICE_NAME="${NEXT_SERVICE_NAME:-featherpanel-next}"
 RUNNER_SERVICE_NAME="${RUNNER_SERVICE_NAME:-featherpanel-async-runner}"
@@ -145,7 +154,7 @@ run_as_www_data() {
 run_frontend_with_nvm() {
     local cmd="$1"
     # NVM lives under /root - frontend build must run as root.
-    bash -lc "export NVM_DIR=\"/root/.nvm\" && [ -s \"\$NVM_DIR/nvm.sh\" ] && . \"\$NVM_DIR/nvm.sh\" && ${cmd}"
+    bash -lc "export NVM_DIR=\"/root/.nvm\" && [ -s \"\$NVM_DIR/nvm.sh\" ] && . \"\$NVM_DIR/nvm.sh\" && { nvm use --silent ${NODE_VERSION} || nvm install ${NODE_VERSION}; } && ${cmd}"
 }
 
 set_runtime_permissions() {
@@ -198,10 +207,30 @@ update_backend() {
     run_as_www_data "cd '${PANEL_DIR}' && php app module ensure pma" || true
 }
 
+warn_if_low_memory_for_build() {
+    local have needed
+    have="$(awk '/^(MemTotal|SwapTotal):/ { kb += $2 } END { print int(kb / 1024) }' /proc/meminfo 2>/dev/null || echo 0)"
+    needed=$((FRONTEND_BUILD_HEAP_MB + 1024))
+    if [ "${have:-0}" -gt 0 ] && [ "$have" -lt "$needed" ]; then
+        echo "WARNING: ${have} MB of RAM + swap; building the frontend needs about ${needed} MB." >&2
+        echo "         If the build is killed, add swap (e.g. a 4 GB swap file) and run again." >&2
+    fi
+}
+
 update_frontend() {
     step "Installing frontend dependencies and building frontend..."
     run_frontend_with_nvm "cd '${FRONTEND_DIR}' && pnpm install --frozen-lockfile=false"
-    run_frontend_with_nvm "cd '${FRONTEND_DIR}' && pnpm build"
+    warn_if_low_memory_for_build
+    run_frontend_with_nvm "cd '${FRONTEND_DIR}' && NODE_OPTIONS=--max-old-space-size=${FRONTEND_BUILD_HEAP_MB} pnpm build"
+    # The Next service (panel.bash) runs the standalone server, which needs these next to it.
+    if [ -f "${FRONTEND_DIR}/.next/standalone/server.js" ]; then
+        rm -rf "${FRONTEND_DIR}/.next/standalone/.next/static" "${FRONTEND_DIR}/.next/standalone/public"
+        cp -a "${FRONTEND_DIR}/.next/static" "${FRONTEND_DIR}/.next/standalone/.next/static"
+        cp -a "${FRONTEND_DIR}/public" "${FRONTEND_DIR}/.next/standalone/public"
+    fi
+    if [ -f "${MCP_DIR}/package.json" ] && [ -f "/etc/systemd/system/${MCP_SERVICE_NAME}.service" ]; then
+        run_frontend_with_nvm "cd '${MCP_DIR}' && pnpm install --frozen-lockfile=false && pnpm build"
+    fi
 }
 
 update_runner() {
@@ -406,6 +435,7 @@ setup_frankenphp_backend() {
     if ! (fp_start_backend); then
         if [ "$migrated" -eq 1 ]; then
             echo "FrankenPHP did not start: rolling back to nginx + php-fpm." >&2
+            # shellcheck disable=SC2153 # FP_SERVICE_NAME comes from lib/frankenphp.bash
             systemctl disable --now "${FP_SERVICE_NAME}.service" || true
             restore_nginx_backup "$snapshot"
             nginx -t && systemctl restart nginx
@@ -430,6 +460,7 @@ restart_services() {
     step "Restarting services (runner, frontend, nginx)..."
     systemctl restart "$RUNNER_SERVICE_NAME" || true
     systemctl restart "$NEXT_SERVICE_NAME" || true
+    systemctl restart "$MCP_SERVICE_NAME" 2>/dev/null || true
     ensure_nginx_webmail_location
     ensure_nginx_proxy_buffers
     nginx -t && systemctl restart nginx

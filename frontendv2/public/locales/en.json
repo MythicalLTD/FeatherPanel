@@ -12163,7 +12163,9 @@
                 "breakdown_desc": "Distribution of activity types",
                 "hourly_title": "Hourly activity distribution",
                 "hourly_desc": "Activity patterns by hour of day (last 7 days)",
-                "no_recent": "No recent activities found"
+                "no_recent": "No recent activities found",
+                "top_title": "Most frequent events",
+                "top_desc": "All-time count per event type"
             },
             "infrastructure": {
                 "title": "Infrastructure analytics",
@@ -12195,7 +12197,27 @@
                 "assigned_allocations": "Assigned: {count} allocations",
                 "top_ip_total_ports": "Top IP total ports",
                 "ip_usage": "{ip} ({percentage}% used)",
-                "no_allocation_usage_data": "No allocation usage data"
+                "no_allocation_usage_data": "No allocation usage data",
+                "empty_locations": "{count} without nodes",
+                "maintenance_nodes": "In maintenance",
+                "behind_proxy": "{count} behind a proxy",
+                "private_nodes": "{count} private",
+                "available_allocations": "Free allocations",
+                "free_of_total": "of {total} total",
+                "db_hosts_by_type": "{count} types",
+                "node_resources_top": "Busiest {count} nodes by memory and disk allocated",
+                "allocations_by_node": "Allocations by node",
+                "allocations_by_node_desc": "Share of each node allocations in use",
+                "assigned_of": "{assigned} of {total} assigned",
+                "db_by_node": "Database hosts by node",
+                "db_by_node_desc": "Nodes that host databases",
+                "top_ports": "Most used ports",
+                "top_ports_desc": "Ports with the most allocations",
+                "port_label": "Port {port}",
+                "port_hint": "{assigned} assigned, {available} free",
+                "top_ips": "Most used IPs",
+                "top_ips_desc": "IPs with the most allocations",
+                "empty": "Nothing to show yet"
             },
             "languages": {
                 "title": "Language analytics",
@@ -12210,7 +12232,15 @@
                 "breakdown": "Top languages",
                 "all_languages": "All languages",
                 "other": "Other",
-                "trends": "12-month trends"
+                "trends": "12-month trends",
+                "distribution_desc": "Share of users per language",
+                "all_languages_desc": "Every locale set by at least one user",
+                "trends_desc": "New users per month by language",
+                "top_language_share": "{percentage}% of users",
+                "languages_desc": "Locales in use",
+                "total_users_desc": "Across all languages",
+                "new_12m": "New in 12 months",
+                "new_12m_desc": "Users registered in the last year"
             },
             "content": {
                 "title": "Content analytics",
@@ -12236,7 +12266,20 @@
                 "realm_details_desc": "Breakdown of realm statistics",
                 "total_realms": "Total realms",
                 "with_servers": "With servers",
-                "empty_realms": "Empty realms"
+                "empty_realms": "Empty realms",
+                "in_use_unused": "{percentage}% in use, {unused} unused",
+                "spell_variables": "Spell variables",
+                "variables_avg": "{avg} per spell on average",
+                "variables_visibility": "Variable visibility",
+                "variables_visibility_desc": "How many variables users can see or change",
+                "total_variables": "Total",
+                "user_viewable": "Visible to users",
+                "user_editable": "Editable by users",
+                "config_inheritance": "Config inheritance",
+                "config_inheritance_desc": "Spells reusing another spell config",
+                "recent_links": "Recent redirect links",
+                "recent_links_desc": "Newest links first",
+                "no_links": "No redirect links yet"
             },
             "servers": {
                 "title": "Server analytics",
@@ -12280,7 +12323,25 @@
                 "custom_runtime_variables": "Custom runtime variable values",
                 "server_activity_events": "Server activity events",
                 "operational_events": "Operational events across all servers",
-                "unknown": "Unknown"
+                "unknown": "Unknown",
+                "allocated_memory": "Memory allocated",
+                "allocated_disk": "Disk allocated",
+                "allocated_cpu": "CPU allocated",
+                "avg_per_server": "{value} per server on average",
+                "unlimited_servers": "Unlimited servers",
+                "unlimited_desc": "No limit on memory, disk or CPU",
+                "top_spells": "Most used spells",
+                "top_spells_desc": "Spells with the most servers",
+                "top_images": "Most used Docker images",
+                "top_images_desc": "Images servers run on",
+                "db_per_server": "Databases per server",
+                "db_per_server_desc": "{with} servers have databases, {avg} on average, {max} at most",
+                "db_count_label": "{count} databases",
+                "alloc_per_server": "Allocations per server",
+                "alloc_per_server_desc": "{avg} on average, {max} at most",
+                "alloc_limit": "Limit {limit}",
+                "no_limit": "No limit",
+                "empty": "Nothing to show yet"
             },
             "system": {
                 "title": "System analytics",
@@ -12311,7 +12372,10 @@
                     "sent": "Sent",
                     "failed": "Failed",
                     "queued": "Queued"
-                }
+                },
+                "queued_detail": "{locked} locked, {today} added today",
+                "oauth2_detail": "{count} authorizations, {pending} pending",
+                "oidc_detail": "{total} configured in total"
             },
             "users": {
                 "title": "User analytics",
@@ -12350,7 +12414,15 @@
                 "servers_count": "{count} servers",
                 "growth_7d": "Growth rate (7 days)",
                 "growth_30d": "Growth rate (30 days)",
-                "growth_comparison": "{new} new vs {previous} previous"
+                "growth_comparison": "{new} new vs {previous} previous",
+                "active_24h": "Active in 24 hours",
+                "active_7d": "Active in 7 days",
+                "new_in_24h": "{count} new in 24 hours",
+                "new_in_7d": "{count} new in 7 days",
+                "banned_list_title": "Banned users",
+                "banned_list_desc": "Most recently seen banned accounts",
+                "banned_none": "No banned users",
+                "last_seen": "Last seen {date}"
             },
             "vds": {
                 "title": "VDS analytics",
@@ -12378,7 +12450,26 @@
                 "totals_desc": "Total VDS object count",
                 "vds_objects": "VDS objects",
                 "runtime_breakdown": "VDS runtime breakdown",
-                "runtime_breakdown_desc": "Operational VDS entities and usage"
+                "runtime_breakdown_desc": "Operational VDS entities and usage",
+                "running_count": "{count} running",
+                "templates_desc": "Images ready to deploy",
+                "tasks_desc": "Queued and finished jobs",
+                "subusers_desc": "Shared access grants",
+                "ips_desc": "Addresses assigned to instances",
+                "activities_desc": "Logged instance events",
+                "nodes_desc": "Proxmox nodes",
+                "backups_desc": "Stored instance backups",
+                "by_status": "Instances by status",
+                "by_status_desc": "Current power and lifecycle state",
+                "by_type": "Instances by type",
+                "by_type_desc": "QEMU virtual machines vs LXC containers",
+                "trend": "New instances (30 days)",
+                "trend_desc": "Instances created per day",
+                "by_node": "Instances by node",
+                "by_node_desc": "Nodes hosting the most instances",
+                "by_template": "Instances by template",
+                "by_template_desc": "Most deployed templates",
+                "empty": "No instances yet"
             },
             "knowledgebase": {
                 "title": "Knowledge base analytics",
@@ -12449,7 +12540,8 @@
                 "integration_objects": "Plugin integration objects",
                 "integration_objects_desc": "Counts for plugin/integration entities",
                 "endpoint_coverage": "System plugin endpoint coverage",
-                "endpoint_coverage_desc": "Stats behind PluginCss/Js/Sidebar/Widget and ApiDocs"
+                "endpoint_coverage_desc": "Stats behind PluginCss/Js/Sidebar/Widget and ApiDocs",
+                "server_transfers_desc": "{count} SSO tokens issued"
             },
             "nav": {
                 "users_desc": "Registrations, roles, security, and growth",
@@ -12597,6 +12689,10 @@
                     "two_fa": "Using 2FA",
                     "per_user": "Events per active user"
                 }
+            },
+            "charts": {
+                "other": "Other",
+                "empty": "No data yet"
             }
         },
         "nodes": {
@@ -23103,7 +23199,18 @@
             "suspended": "Suspended {subject}",
             "unsuspended": "Unsuspended {subject}",
             "assigned": "Assigned {subject}",
-            "unassigned": "Unassigned {subject}"
+            "unassigned": "Unassigned {subject}",
+            "saved": "Saved {subject}",
+            "mapped": "Mapped {subject}",
+            "synced": "Synced {subject}",
+            "approved": "Approved {subject}",
+            "generated": "Generated {subject}",
+            "connected": "Connected {subject}",
+            "disconnected": "Disconnected {subject}",
+            "revoked": "Revoked {subject}",
+            "imported": "Imported {subject}",
+            "installed": "Installed {subject}",
+            "uninstalled": "Uninstalled {subject}"
         }
     },
     "uiSync": {

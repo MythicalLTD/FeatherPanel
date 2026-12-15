@@ -16,8 +16,18 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { reportPanelInteraction } from '@/lib/panel-analytics';
 
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
 import { toast } from 'sonner';
+
+// The card surface utilities each set the background, so a surface passed by the caller replaces
+// the component's default one instead of both landing in the class list.
+const twMerge = extendTailwindMerge<'fp-surface'>({
+    extend: {
+        classGroups: {
+            'fp-surface': ['fp-surface', 'fp-surface-solid', 'fp-surface-inset', 'fp-surface-field'],
+        },
+    },
+});
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));

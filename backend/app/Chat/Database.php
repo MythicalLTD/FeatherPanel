@@ -623,6 +623,8 @@ class Database
      */
     private function connect(): \PDO
     {
+        self::assertTestDatabase((string) $this->dbName);
+
         $dsn = "mysql:host={$this->host};port={$this->port};dbname={$this->dbName}";
         try {
             $pdo = new \PDO($dsn, $this->username, $this->password);
@@ -646,5 +648,26 @@ class Database
         }
 
         return $pdo;
+    }
+
+    /**
+     * Under PHPUnit, refuse to connect to anything but a test database. The tests create and delete
+     * users, roles, nodes and servers, so pointed at a panel's own database they leave their data behind
+     * in it. A test database has "test" in its name (CI uses "testing"); another one can be allowed by
+     * naming it in FEATHERPANEL_TEST_DATABASE.
+     *
+     * @throws \RuntimeException when PHPUnit runs against a database that is not a test database
+     */
+    private static function assertTestDatabase(string $dbName): void
+    {
+        if (!defined('PHPUNIT_RUNNING') || !PHPUNIT_RUNNING || stripos($dbName, 'test') !== false) {
+            return;
+        }
+        $allowed = getenv('FEATHERPANEL_TEST_DATABASE');
+        if (is_string($allowed) && $allowed !== '' && $allowed === $dbName) {
+            return;
+        }
+
+        throw new \RuntimeException(sprintf('The tests refuse to run against the database "%s": it is not a test database and the tests write to it. Point storage/config/.env at a database with "test" in its name, or set FEATHERPANEL_TEST_DATABASE=%s if this one is meant for tests.', $dbName, $dbName));
     }
 }

@@ -1,11 +1,17 @@
 #!/bin/bash
+# LEGACY: only installer/install.bash still runs this. FeatherCli installs, updates and removes
+# source installs natively (cli/Installer/Services/SourcePanelService.cs); change both until install.bash is retired.
 
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 
 NVM_VERSION="${NVM_VERSION:-v0.40.4}"
-NODE_MAJOR="${NODE_MAJOR:-lts/*}"
+# Node 24 is what frontendv2 and its CI build with. "lts/*" moved to newer majors
+# over time and is not what the panel is tested on.
+NODE_MAJOR="${NODE_MAJOR:-24}"
+# Matches "packageManager" in frontendv2/package.json and mcp/package.json.
+PNPM_VERSION="${PNPM_VERSION:-12}"
 TARGET_USER="${TARGET_USER:-root}"
 TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 APT_LOCK_TIMEOUT="${APT_LOCK_TIMEOUT:-900}"
@@ -85,7 +91,7 @@ configure_node_toolchain() {
     local nvm_init="export NVM_DIR=\"${nvm_dir}\" && [ -s \"${nvm_dir}/nvm.sh\" ] && . \"${nvm_dir}/nvm.sh\""
 
     run_as_target_user "${nvm_init} && nvm install ${NODE_MAJOR} && nvm alias default ${NODE_MAJOR}"
-    run_as_target_user "${nvm_init} && npm install -g pnpm npm-check-updates"
+    run_as_target_user "${nvm_init} && nvm use ${NODE_MAJOR} && npm install -g pnpm@${PNPM_VERSION} npm-check-updates"
 }
 
 install_rust_if_missing() {

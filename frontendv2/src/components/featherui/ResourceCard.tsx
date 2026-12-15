@@ -308,7 +308,7 @@ export function ResourceCard({
                     </div>
                     {subtitle && <div className='text-muted-foreground -mt-0.5 text-[13px]'>{subtitle}</div>}
 
-                    {description && <div className='w-full min-w-0'>{description}</div>}
+                    {description && <div className='w-full min-w-0 wrap-anywhere'>{description}</div>}
                 </div>
 
                 {actions && (

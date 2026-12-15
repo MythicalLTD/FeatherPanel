@@ -33,6 +33,8 @@ interface MailQueueStats {
     total_queued: number;
     total_sent: number;
     total_failed: number;
+    total_locked?: number;
+    today?: number;
     success_rate: number;
     recent_queued: {
         id: number;
@@ -51,6 +53,8 @@ interface FeatureAdoptionStats {
     avg_messages_per_conversation: number;
     api_clients: number;
     oauth2_authorizations: number;
+    oauth2_pending_authorizations?: number;
+    oidc_providers?: number;
     oidc_enabled_providers: number;
 }
 
@@ -117,7 +121,10 @@ export default function SystemAnalyticsPage() {
                             <ResourceCard
                                 title={stats.total_queued.toString()}
                                 subtitle={t('admin.analytics.system.queued')}
-                                description={t('admin.analytics.system.pending_emails')}
+                                description={t('admin.analytics.system.queued_detail', {
+                                    locked: String(stats.total_locked ?? 0),
+                                    today: String(stats.today ?? 0),
+                                })}
                                 icon={Mail}
                                 className='fp-surface border'
                             />
@@ -167,8 +174,9 @@ export default function SystemAnalyticsPage() {
                                 <ResourceCard
                                     title={featureStats.api_clients.toString()}
                                     subtitle={t('admin.analytics.system.api_clients')}
-                                    description={t('admin.analytics.system.oauth2_authorizations', {
+                                    description={t('admin.analytics.system.oauth2_detail', {
                                         count: featureStats.oauth2_authorizations.toString(),
+                                        pending: String(featureStats.oauth2_pending_authorizations ?? 0),
                                     })}
                                     icon={KeyRound}
                                     className='fp-surface border'
@@ -176,7 +184,9 @@ export default function SystemAnalyticsPage() {
                                 <ResourceCard
                                     title={featureStats.oidc_enabled_providers.toString()}
                                     subtitle={t('admin.analytics.system.enabled_oidc_providers')}
-                                    description={t('admin.analytics.system.identity_providers_configured')}
+                                    description={t('admin.analytics.system.oidc_detail', {
+                                        total: String(featureStats.oidc_providers ?? 0),
+                                    })}
                                     icon={ShieldCheck}
                                     className='fp-surface border'
                                 />
@@ -205,21 +215,23 @@ export default function SystemAnalyticsPage() {
                                 </CardHeader>
                                 <CardContent>
                                     {stats.recent_queued.length > 0 ? (
-                                        <div className='space-y-6'>
+                                        <div className='space-y-4'>
                                             {stats.recent_queued.map((item) => {
                                                 const statusKey = item.status === 'pending' ? 'queued' : item.status;
                                                 return (
                                                     <div
                                                         key={item.id}
-                                                        className='flex items-center justify-between border-b pb-4 last:border-0 last:pb-0'
+                                                        className='flex items-center justify-between gap-3 border-b pb-4 last:border-0 last:pb-0'
                                                     >
-                                                        <div className='space-y-1'>
-                                                            <p className='text-sm font-medium'>{item.subject}</p>
-                                                            <p className='text-muted-foreground text-xs'>
+                                                        <div className='min-w-0 space-y-1'>
+                                                            <p className='truncate text-sm font-medium'>
+                                                                {item.subject}
+                                                            </p>
+                                                            <p className='text-muted-foreground truncate text-xs'>
                                                                 {item.recipient}
                                                             </p>
                                                         </div>
-                                                        <div className='text-right'>
+                                                        <div className='shrink-0 text-right'>
                                                             <span
                                                                 className={`rounded-full px-2 py-1 text-xs ${
                                                                     item.status === 'sent'

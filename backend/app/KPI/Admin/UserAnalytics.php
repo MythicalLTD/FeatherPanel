@@ -116,20 +116,7 @@ class UserAnalytics
      */
     public static function getRegistrationTrend(int $days = 30): array
     {
-        $pdo = Database::getPdoConnection();
-
-        $stmt = $pdo->prepare("
-            SELECT 
-                DATE(first_seen) as date,
-                COUNT(*) as count
-            FROM featherpanel_users
-            WHERE first_seen >= DATE_SUB(NOW(), INTERVAL :days DAY)
-            AND deleted = 'false'
-            GROUP BY DATE(first_seen)
-            ORDER BY date ASC
-        ");
-        $stmt->execute(['days' => $days]);
-        $results = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $results = self::dailyCounts('featherpanel_users', 'first_seen', $days, "AND deleted = 'false'");
 
         return [
             'period_days' => $days,
@@ -425,19 +412,7 @@ class UserAnalytics
      */
     public static function getActivityTrend(int $days = 7): array
     {
-        $pdo = Database::getPdoConnection();
-
-        $stmt = $pdo->prepare('
-            SELECT 
-                DATE(created_at) as date,
-                COUNT(*) as count
-            FROM featherpanel_activity
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL :days DAY)
-            GROUP BY DATE(created_at)
-            ORDER BY date ASC
-        ');
-        $stmt->execute(['days' => $days]);
-        $results = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $results = self::dailyCounts('featherpanel_activity', 'created_at', $days);
 
         return [
             'period_days' => $days,
@@ -665,5 +640,46 @@ class UserAnalytics
             'period_days' => $days,
             'data' => $chartData,
         ];
+    }
+
+    /**
+     * Count rows per day over the last $days days (today included), one entry per day even when
+     * nothing happened, so charts get a continuous date axis.
+     *
+     * @param string $table Table to count (internal constant, never user input)
+     * @param string $column Datetime column to bucket by (internal constant, never user input)
+     * @param string $extraWhere Extra SQL condition starting with AND (internal constant)
+     *
+     * @return array<int, array{date: string, count: int}>
+     */
+    private static function dailyCounts(string $table, string $column, int $days, string $extraWhere = ''): array
+    {
+        $pdo = Database::getPdoConnection();
+        $days = max(1, $days);
+
+        // Anchor on the database's own date so the buckets match DATE($column).
+        $today = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
+        $start = (new \DateTimeImmutable($today))->modify('-' . ($days - 1) . ' days');
+
+        $stmt = $pdo->prepare("
+            SELECT DATE({$column}) as date, COUNT(*) as count
+            FROM {$table}
+            WHERE {$column} >= :start {$extraWhere}
+            GROUP BY DATE({$column})
+        ");
+        $stmt->execute(['start' => $start->format('Y-m-d')]);
+
+        $counts = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $counts[(string) $row['date']] = (int) $row['count'];
+        }
+
+        $results = [];
+        for ($i = 0; $i < $days; ++$i) {
+            $date = $start->modify('+' . $i . ' days')->format('Y-m-d');
+            $results[] = ['date' => $date, 'count' => $counts[$date] ?? 0];
+        }
+
+        return $results;
     }
 }

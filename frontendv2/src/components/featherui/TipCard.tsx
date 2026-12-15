@@ -42,7 +42,7 @@ const TipGroupContext = createContext(false);
 export function TipCard({ title, icon: Icon = Lightbulb, children, variant = 'default', className }: TipCardProps) {
     const grouped = useContext(TipGroupContext);
     return (
-        <section className={cn('flex gap-3', grouped ? 'p-0' : 'fp-surface-solid rounded-lg border p-4', className)}>
+        <section className={cn('flex gap-3', grouped ? 'p-0' : 'fp-surface rounded-lg border p-4', className)}>
             <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconTone[variant])} />
             <div className='min-w-0 flex-1 space-y-1'>
                 {title ? <h3 className='text-foreground text-sm font-medium'>{title}</h3> : null}
@@ -74,7 +74,7 @@ export function TipGrid({
     const count = React.Children.toArray(children).filter(Boolean).length;
     if (count === 0) return null;
     return (
-        <details className={cn('group fp-surface-solid rounded-lg border', className)}>
+        <details className={cn('group fp-surface rounded-lg border', className)}>
             <summary className='text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm select-none [&::-webkit-details-marker]:hidden'>
                 <Lightbulb className='h-4 w-4 shrink-0' aria-hidden />
                 <span className='font-medium'>{t('ui.pageTips.summary')}</span>

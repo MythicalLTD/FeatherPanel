@@ -36,6 +36,7 @@ import { ArrowDownRight, ArrowUpRight, ChevronRight, Minus, TriangleAlert } from
 import { useTranslation } from '@/contexts/TranslationContext';
 import { ModuleBadge } from '@/components/ui/module-badge';
 import { cn } from '@/lib/utils';
+import { activityLabel } from '@/lib/activity-labels';
 import {
     formatBucketLabel,
     formatCompact,
@@ -85,14 +86,14 @@ export function Panel({
                 </div>
                 {actions}
             </div>
-            <div className='min-w-0 flex-1'>{children}</div>
+            <div className='flex min-w-0 flex-1 flex-col'>{children}</div>
         </section>
     );
 }
 
 function EmptyHint({ children }: { children: ReactNode }) {
     return (
-        <div className='text-muted-foreground flex h-full min-h-32 items-center justify-center rounded-lg border border-dashed text-sm'>
+        <div className='text-muted-foreground flex min-h-32 flex-1 items-center justify-center rounded-lg border border-dashed text-sm'>
             {children}
         </div>
     );
@@ -821,7 +822,9 @@ export function ActivityPanel({ data, className }: { data: KpiOverview; classNam
                                         style={{ width: `${(e.count / max) * 100}%` }}
                                     />
                                     <span className='relative flex items-center justify-between gap-2'>
-                                        <span className='truncate font-mono'>{e.name}</span>
+                                        <span className='truncate' title={e.name}>
+                                            {activityLabel(e.name, t)}
+                                        </span>
                                         <span className='font-semibold tabular-nums'>{formatCompact(e.count)}</span>
                                     </span>
                                 </li>

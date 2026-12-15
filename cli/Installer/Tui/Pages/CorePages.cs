@@ -48,12 +48,12 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
     public History Rx { get; } = new();
     public History Tx { get; } = new();
 
-    public bool PanelInstalled => DockerPanelService.IsInstalled || SourceInstallService.Mode() == "source";
+    public bool PanelInstalled => DockerPanelService.IsInstalled || SourcePanelService.Mode() == "source";
     public int Running => _containers.Count(c => c.State == "running");
 
     public override Badge Badge => !PanelInstalled ? Badge.None
         : _containers.Count > 0 && Running == _containers.Count ? Badge.Good
-        : Running > 0 ? Badge.Warn : SourceInstallService.Mode() == "source" ? Badge.Good : Badge.Bad;
+        : Running > 0 ? Badge.Warn : SourcePanelService.Mode() == "source" ? Badge.Good : Badge.Bad;
 
     /// <summary>Short status words for the header: panel, wings and certificates.</summary>
     public IEnumerable<(string Label, Badge State)> Chips()
@@ -157,7 +157,7 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
                 else if (DateTime.Now - _lastBackup.Created > TimeSpan.FromDays(7))
                     list.Add(new Alert(Badge.Warn, $"Last panel backup is {(int)(DateTime.Now - _lastBackup.Created).TotalDays} days old", "Backups", backup));
                 var down = _containers.Where(c => c.State != "running").Select(c => c.Service).ToList();
-                if (down.Count > 0 && SourceInstallService.Mode() != "source")
+                if (down.Count > 0 && SourcePanelService.Mode() != "source")
                     list.Add(new Alert(Badge.Bad, $"Panel container{(down.Count > 1 ? "s" : "")} down: {string.Join(", ", down)}", "Services",
                         new TuiAction('s', "Start the panel containers", () => Ops.ComposeAsync("up"))));
             }
@@ -382,7 +382,7 @@ public sealed class OverviewPage(AppState app) : TuiPage(app)
         var perRow = ctx.Width >= 70 ? 3 : 2;
         var tw = Math.Max(18, (ctx.Width - 2 - 2 * (perRow - 1)) / perRow);
         var tileText = tw - 4;
-        var mode = SourceInstallService.Mode();
+        var mode = SourcePanelService.Mode();
         var panelTile = !PanelInstalled
             ? Draw.Tile("Panel", Badge.None, ctx.Frame, "[grey]not installed[/]", $"[grey]press[/] {Draw.Cap("i")} [grey]to install[/]")
             : Draw.Tile("Panel", Badge, ctx.Frame,
@@ -459,7 +459,7 @@ public sealed class PanelPage(AppState app) : TuiPage(app)
 
     protected override async Task LoadAsync()
     {
-        _mode = DockerPanelService.IsInstalled || File.Exists(InstallerPaths.InstallModeFile) ? SourceInstallService.Mode() : "unknown";
+        _mode = DockerPanelService.IsInstalled || File.Exists(InstallerPaths.InstallModeFile) ? SourcePanelService.Mode() : "unknown";
         _containers = await LiveStats.PanelContainersAsync();
         _responds = await DockerPanelService.PanelRespondsAsync(App.Config.PanelPort);
         _domain = ReverseProxyService.FindConfiguredDomain() ?? EnvFile.Get("CF_HOSTNAME");

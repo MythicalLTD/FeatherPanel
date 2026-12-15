@@ -29,77 +29,84 @@ public static class Ops
         await SourceInstallAsync(app);
     }
 
-    public static async Task SourceInstallAsync(AppState app)
+    /// <summary>Asks the source-install questions up front; null when the user backs out.</summary>
+    public static SourcePlan? AskSourcePlan(InstallerOptions o)
     {
         AnsiConsole.Write(new Panel(new Markup(
-                "Source installs put PHP, Node, MariaDB and Redis directly on this server.\n" +
+                "Source installs put PHP (FrankenPHP), Node.js, MariaDB, Redis and Rust directly on this server\n" +
+                "and build the panel from its git repository.\n" +
                 "[yellow]They get best-effort support only.[/] Docker is the recommended way to run FeatherPanel."))
             .Header("[yellow] source install [/]").BorderColor(Theme.Warn).Border(BoxBorder.Rounded));
-        if (!Ask.Confirm("Continue with a source install?", false)) return;
+        if (!o.Yes && !Ask.Confirm("Continue with a source install?", false)) return null;
 
-        var o = app.Options;
-        o.UseDev = Ask.Select("Version", new List<Choice<bool>>
+        var plan = new SourcePlan();
+        var devEnv = InstallerOptions.Env("FP_DEV");
+        plan.UseDev = o.UseDev || devEnv is "true" or "1" || (devEnv == null && Ask.Select("Version", new List<Choice<bool>>
         {
             new(false, "Latest stable release"),
             new(true, "Development branch"),
-        });
-        if (o.UseDev) o.DevBranch = Ask.Text("Branch", "develop");
+        }, false));
+        if (plan.UseDev) plan.Branch = o.DevBranch ?? InstallerOptions.Env("FP_DEV_BRANCH") ?? Ask.Text("Branch", "develop");
 
-        var cf = Ask.Confirm("Serve the panel through a Cloudflare Tunnel?", false);
-        var env = new Dictionary<string, string> { ["CF_TUNNEL_SETUP"] = cf ? "true" : "false" };
-        if (cf)
+        var access = InstallerOptions.Env("FP_ACCESS_METHOD");
+        plan.CloudflareTunnel = access == "1" || (access == null && Ask.Confirm("Serve the panel through a Cloudflare Tunnel?", false));
+        if (plan.CloudflareTunnel)
         {
-            env["CF_TUNNEL_TOKEN"] = Ask.Secret("Cloudflare Tunnel token");
+            plan.TunnelToken = InstallerOptions.Env("FP_CF_TUNNEL_TOKEN") ?? Ask.Secret("Cloudflare Tunnel token");
+            return plan;
         }
-        else
-        {
-            var domain = Ask.Text("Panel domain", validate: Ask.Domain);
-            env["PANEL_DOMAIN"] = domain;
-            var ssl = Ask.Confirm("Get a Let's Encrypt certificate?", true);
-            env["ENABLE_SSL"] = ssl ? "y" : "n";
-            if (ssl) env["SSL_EMAIL"] = Ask.Text("Email for certificate notices", $"admin@{domain}", Ask.Email);
-        }
-
-        string prereq = "", panel = "";
-        await Run("Installing FeatherPanel from source",
-            new InstallStep("Resolve version", async ctx =>
-            {
-                foreach (var (k, v) in await SourceInstallService.RefEnvAsync(o)) env[k] = v;
-                ctx.Note($"{env["PANEL_GIT_REF_TYPE"]} {env["PANEL_GIT_REF"]}");
-            }),
-            new InstallStep("Download install scripts", async ctx =>
-            {
-                prereq = await SourceInstallService.DownloadAsync(o, SourceInstallService.PrereqScript(app.System), ctx.Log);
-                panel = await SourceInstallService.DownloadAsync(o, "init/panel", ctx.Log);
-            }),
-            new InstallStep("Install system prerequisites", ctx => SourceInstallService.RunAsync(prereq, new(env), ctx.Log)),
-            new InstallStep("Install FeatherPanel", ctx => SourceInstallService.RunAsync(panel, new(env), ctx.Log)),
-            new InstallStep("Finish", async ctx =>
-            {
-                SourceInstallService.MarkSource();
-                HostIntegrationService.InstallPanelCommand(ctx.Log);
-            }) { Optional = true });
+        plan.Domain = InstallerOptions.Env("FP_DOMAIN") ?? Ask.Text("Panel domain (e.g. panel.example.com)", validate: Ask.Domain);
+        var ssl = InstallerOptions.Env("FP_SSL")?.ToLowerInvariant();
+        plan.Ssl = ssl != null ? ssl is "y" or "yes" or "true" or "1" : Ask.Confirm("Get a free Let's Encrypt certificate (HTTPS)?", true);
+        if (plan.Ssl) plan.Email = InstallerOptions.Env("FP_EMAIL") ?? Ask.Text("Email for certificate notices", $"admin@{plan.Domain}", Ask.Email);
+        return plan;
     }
 
-    public static async Task SourceScriptAsync(AppState app, string script, string title)
+    public static async Task<bool> SourceInstallAsync(AppState app)
     {
-        string path = "";
-        var env = new Dictionary<string, string>();
-        await Run(title,
-            new InstallStep("Resolve version", async ctx =>
+        if (File.Exists(InstallerPaths.ComposeFile))
+        {
+            AnsiConsole.MarkupLine($"[red]A Docker install of FeatherPanel lives in {InstallerPaths.PanelRoot}.[/] Uninstall it before installing from source.");
+            return false;
+        }
+        var plan = AskSourcePlan(app.Options);
+        if (plan == null) return false;
+        return await Run("Installing FeatherPanel from source", SourcePanelService.InstallSteps(app.System, plan).ToArray());
+    }
+
+    public static async Task<bool> SourceUpdateAsync(InstallerOptions o)
+    {
+        var plan = new SourcePlan { UseDev = o.UseDev, Branch = o.DevBranch ?? "develop" };
+        // Follow what is checked out: a branch stays on that branch, a tag moves to the latest release.
+        var root = InstallerPaths.PanelRoot;
+        var head = await Shell.RunAsync("git", new[] { "-c", $"safe.directory={root}", "-C", root, "symbolic-ref", "--short", "-q", "HEAD" });
+        if (!o.ForceStable && !plan.UseDev && head.Ok && !string.IsNullOrWhiteSpace(head.Output))
+        {
+            plan.UseDev = true;
+            plan.Branch = head.Output.Trim();
+        }
+
+        var discard = false;
+        var changes = await SourcePanelService.LocalChangesAsync();
+        if (changes.Count > 0)
+        {
+            AnsiConsole.MarkupLine($"[yellow]The panel folder has {changes.Count} local change(s):[/]");
+            foreach (var c in changes.Take(15)) AnsiConsole.MarkupLine($"  [grey]{Markup.Escape(c)}[/]");
+            if (o.Unattended || !Theme.Interactive || !Ask.Confirm("Discard ALL local changes and update?", false))
             {
-                foreach (var (k, v) in await SourceInstallService.RefEnvAsync(app.Options)) env[k] = v;
-                ctx.Note(env["PANEL_GIT_REF"]);
-            }),
-            new InstallStep("Download script", async ctx => path = await SourceInstallService.DownloadAsync(app.Options, script, ctx.Log)),
-            new InstallStep(title, ctx => SourceInstallService.RunAsync(path, env, ctx.Log)));
+                AnsiConsole.MarkupLine("[red]Update cancelled.[/] Commit or stash the changes, then update again.");
+                return false;
+            }
+            discard = true;
+        }
+        return await Run("Updating FeatherPanel (source)", SourcePanelService.UpdateSteps(plan, discard).ToArray());
     }
 
     public static async Task UpdatePanelAsync(AppState app)
     {
-        if (SourceInstallService.Mode() == "source")
+        if (SourcePanelService.Mode() == "source")
         {
-            await SourceScriptAsync(app, "init/update", "Updating FeatherPanel (source)");
+            await SourceUpdateAsync(app.Options);
             return;
         }
         await PanelFlow.UpdateAsync(app.System, app.Options, app.Config);
@@ -107,13 +114,11 @@ public static class Ops
 
     public static async Task UninstallPanelAsync()
     {
-        if (SourceInstallService.Mode() == "source")
+        if (SourcePanelService.Mode() == "source")
         {
             if (!Ask.TypeToConfirm("Remove the source install of FeatherPanel?", "yes")) return;
-            var path = "";
-            await Run("Uninstalling FeatherPanel (source)",
-                new InstallStep("Download script", async ctx => path = await SourceInstallService.DownloadAsync(new InstallerOptions(), "init/remove", ctx.Log)),
-                new InstallStep("Remove FeatherPanel", ctx => SourceInstallService.RunAsync(path, new(), ctx.Log)));
+            var removeFiles = Ask.Confirm($"Also delete {InstallerPaths.PanelRoot} (code, uploads, .env)? The database is kept either way.", false, "Delete", "Keep", danger: true);
+            await Run("Uninstalling FeatherPanel (source)", SourcePanelService.RemoveSteps(removeFiles).ToArray());
             return;
         }
 

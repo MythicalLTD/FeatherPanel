@@ -67,24 +67,28 @@ export default function KnowledgebaseAnalyticsPage() {
                 />
                 <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
                     <ResourceCard
+                        className='fp-surface border'
                         title={String(data.knowledgebase.categories ?? 0)}
                         subtitle={t('admin.analytics.knowledgebase.categories')}
                         description={t('admin.analytics.knowledgebase.category_entries')}
                         icon={FolderTree}
                     />
                     <ResourceCard
+                        className='fp-surface border'
                         title={String(data.knowledgebase.articles ?? 0)}
                         subtitle={t('admin.analytics.knowledgebase.articles')}
                         description={t('admin.analytics.knowledgebase.published_articles')}
                         icon={BookOpen}
                     />
                     <ResourceCard
+                        className='fp-surface border'
                         title={String(data.knowledgebase.attachments ?? 0)}
                         subtitle={t('admin.analytics.knowledgebase.attachments')}
                         description={t('admin.analytics.knowledgebase.uploaded_attachments')}
                         icon={Paperclip}
                     />
                     <ResourceCard
+                        className='fp-surface border'
                         title={String(data.totals.knowledgebase_objects ?? 0)}
                         subtitle={t('admin.analytics.knowledgebase.total_kb_objects')}
                         description={t('admin.analytics.knowledgebase.all_entities')}

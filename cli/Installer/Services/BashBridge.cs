@@ -4,8 +4,8 @@ using Spectre.Console;
 namespace FeatherCli.Installer.Services;
 
 /// <summary>
-/// Hands work the C# installer has not ported yet (Cloudflare Tunnel, backups, migrations, FeatherQuilld,
-/// FeatherTail, source installs...) to install.bash, which stays the supported installer for now.
+/// Hands work the C# installer has not ported yet (backups, migrations, firewall...) to install.bash, the legacy
+/// installer kept until everything lives here. Source installs are native (<see cref="SourcePanelService"/>).
 /// </summary>
 public static class BashBridge
 {

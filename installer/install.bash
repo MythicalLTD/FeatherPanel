@@ -1628,6 +1628,7 @@ show_source_mode_support_warning() {
 	echo -e "  ${RED}•${NC} Panel backup restore via installer"
 	echo ""
 	echo -e "${YELLOW}${BOLD}Proceed with care.${NC}"
+	echo -e "${BLUE}Tip:${NC} FeatherCli installs from source natively: ${BOLD}feathercli install${NC} → Panel → Install from source."
 	draw_hr
 }
 

@@ -82,6 +82,9 @@ public static class InstallerApp
             switch (target)
             {
                 case InstallTarget.Panel:
+                    // FP_PANEL_MODE=source mirrors install.bash: build from the git checkout instead of Docker.
+                    if (InstallerOptions.Env("FP_PANEL_MODE")?.ToLowerInvariant() == "source")
+                        return await Tui.Ops.SourceInstallAsync(new Tui.AppState(sys, options, config)) ? 0 : 1;
                     return await PanelFlow.InstallAsync(sys, options, config, null) ? 0 : 1;
                 case InstallTarget.Wings:
                     return await WingsFlow.InstallAsync(sys, options, configure: !options.Only) ? 0 : 1;
@@ -132,10 +135,10 @@ public static class InstallerApp
 
     private static async Task<int> UpdateAsync(SystemInfo sys, InstallerOptions o, InstallerConfig config)
     {
-        if (SourceInstallService.Mode() == "source")
+        if (SourcePanelService.Mode() == "source")
         {
-            AnsiConsole.MarkupLine("[yellow]This is a source install; update it from the control center (Panel → Update).[/]");
-            return o.Unattended ? 0 : 1;
+            InstallLog.Info(o.Unattended ? "Automatic source update started by timer" : "Source panel update started");
+            return await Tui.Ops.SourceUpdateAsync(o) ? 0 : 1;
         }
         if (!DockerPanelService.IsInstalled)
         {
@@ -180,7 +183,7 @@ public static class InstallerApp
     private static async Task<int> BackupAsync(InstallerOptions o)
     {
         var config = InstallerConfig.Load();
-        if (!DockerPanelService.IsInstalled || SourceInstallService.Mode() == "source")
+        if (!DockerPanelService.IsInstalled || SourcePanelService.Mode() == "source")
         {
             AnsiConsole.MarkupLine("[red]Backups need a Docker install of FeatherPanel.[/]");
             return 1;

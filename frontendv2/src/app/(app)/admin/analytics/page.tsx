@@ -366,7 +366,7 @@ export default function AnalyticsDashboardPage() {
                     </div>
                 </section>
             </div>
-            <AdminPageTips page='analytics' />
+            <AdminPageTips page='analytics' className='mt-8' />
 
             <WidgetRenderer widgets={getWidgets('admin-analytics', 'bottom-of-page')} />
         </>

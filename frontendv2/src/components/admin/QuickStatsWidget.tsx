@@ -96,17 +96,15 @@ export function QuickStatsWidget({ stats, loading }: QuickStatsWidgetProps) {
     // One strip of numbers with hairline dividers: no icon tiles, glows or lift on hover.
     return (
         <div
-            className={cn(
-                'fp-surface grid gap-px overflow-hidden rounded-lg border bg-[var(--fp-surface-border)]',
-                STAT_GRID[items.length] ?? STAT_GRID[6],
-            )}
+            className={cn('fp-surface grid overflow-hidden rounded-lg border', STAT_GRID[items.length] ?? STAT_GRID[6])}
         >
             {items.map((item, index) => (
                 <Link
                     key={item.href}
                     href={item.href}
                     className={cn(
-                        'group hover:bg-foreground/[0.02] relative flex min-w-0 items-center gap-3 bg-[hsl(var(--fp-surface-tint))] px-4 py-3 transition-colors',
+                        // Hairline dividers drawn to the top and left; the container clips the outer edges.
+                        'group hover:bg-foreground/[0.02] relative flex min-w-0 items-center gap-3 px-4 py-3 shadow-[-1px_-1px_0_0_var(--fp-surface-border)] transition-colors',
                         // An odd tile left over in the two column phone grid takes the whole row.
                         items.length % 2 === 1 && index === items.length - 1 && 'col-span-2 sm:col-span-1',
                     )}

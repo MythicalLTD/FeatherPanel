@@ -4,7 +4,7 @@
 	"license": "AGPL-3.0-or-later",
 	"type": "module",
 	"scripts": {
-		"dev": "run-p --print-label next mcp",
+		"dev": "node scripts/dev-free-ports.mjs && run-p --print-label next mcp",
 		"dev:next": "next dev --webpack -H 127.0.0.1 -p 3002",
 		"dev:turbo": "NODE_OPTIONS='--max-old-space-size=8192' next dev -H 127.0.0.1 -p 3002",
 		"dev:clean": "rm -rf .next/dev && pnpm dev",

@@ -688,17 +688,25 @@ class ServerAnalytics
                 DATE(created_at) as date,
                 COUNT(*) as count
             FROM featherpanel_servers
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL :days DAY)
+            WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL :days DAY) + INTERVAL 1 DAY
             GROUP BY DATE(created_at)
             ORDER BY date ASC
         ');
         $stmt->execute(['days' => $days]);
-        $results = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $byDate = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $byDate[(string) $row['date']] = (int) $row['count'];
+        }
+
+        $results = [];
+        foreach (self::lastDays($pdo, $days) as $date) {
+            $results[] = ['date' => $date, 'count' => $byDate[$date] ?? 0];
+        }
 
         return [
             'period_days' => $days,
             'data' => $results,
-            'total_new_servers' => array_sum(array_column($results, 'count')),
+            'total_new_servers' => array_sum($byDate),
         ];
     }
 
@@ -721,18 +729,30 @@ class ServerAnalytics
                 AVG(cpu) as avg_cpu,
                 COUNT(*) as server_count
             FROM featherpanel_servers
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL :days DAY)
+            WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL :days DAY) + INTERVAL 1 DAY
             GROUP BY DATE(created_at)
             ORDER BY date ASC
         ');
         $stmt->execute(['days' => $days]);
-        $results = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $byDate = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $item) {
+            $byDate[(string) $item['date']] = [
+                'avg_memory' => round((float) $item['avg_memory'], 2),
+                'avg_disk' => round((float) $item['avg_disk'], 2),
+                'avg_cpu' => round((float) $item['avg_cpu'], 2),
+                'server_count' => (int) $item['server_count'],
+            ];
+        }
 
-        foreach ($results as &$item) {
-            $item['avg_memory'] = round((float) $item['avg_memory'], 2);
-            $item['avg_disk'] = round((float) $item['avg_disk'], 2);
-            $item['avg_cpu'] = round((float) $item['avg_cpu'], 2);
-            $item['server_count'] = (int) $item['server_count'];
+        // Days without new servers have no average: null leaves a gap instead of a fake zero.
+        $results = [];
+        foreach (self::lastDays($pdo, $days) as $date) {
+            $results[] = ['date' => $date] + ($byDate[$date] ?? [
+                'avg_memory' => null,
+                'avg_disk' => null,
+                'avg_cpu' => null,
+                'server_count' => 0,
+            ]);
         }
 
         return [
@@ -1013,5 +1033,22 @@ class ServerAnalytics
         unset($item);
 
         return $rows;
+    }
+
+    /**
+     * The last $days calendar days up to today (database clock), oldest first, as Y-m-d strings.
+     *
+     * @return list<string>
+     */
+    private static function lastDays(\PDO $pdo, int $days): array
+    {
+        $days = max(1, $days);
+        $today = new \DateTimeImmutable((string) $pdo->query('SELECT CURDATE()')->fetchColumn());
+        $dates = [];
+        for ($i = $days - 1; $i >= 0; --$i) {
+            $dates[] = $today->modify('-' . $i . ' days')->format('Y-m-d');
+        }
+
+        return $dates;
     }
 }
