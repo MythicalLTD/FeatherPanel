@@ -24,14 +24,13 @@ const variants = {
     // The fill casts its own colour: a shadow tinted with the primary hue, not a grey one.
     default: 'bg-primary text-primary-foreground shadow-sm shadow-primary/30 hover:bg-primary/90',
     destructive: 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 hover:bg-red-500/15',
-    outline:
-        'border border-[var(--fp-surface-border)] bg-[hsl(var(--fp-surface-tint))] hover:bg-foreground/[0.05] text-foreground',
+    outline: 'fp-control border border-[var(--fp-surface-border)] hover:bg-foreground/[0.05] text-foreground',
     secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
     ghost: 'hover:bg-foreground/[0.05] text-foreground',
     link: 'text-primary underline-offset-4 hover:underline',
     warning: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25 hover:bg-amber-500/15',
     // Kept for callers that ask for it; it is the outline button now that surfaces are flat.
-    glass: 'border border-[var(--fp-surface-border)] bg-[hsl(var(--fp-surface-tint))] hover:bg-foreground/[0.05] text-foreground',
+    glass: 'fp-control border border-[var(--fp-surface-border)] hover:bg-foreground/[0.05] text-foreground',
     plain: 'bg-transparent text-foreground hover:bg-foreground/[0.05]',
     /** Active state of a toggle or filter group: neutral, not a call to action. */
     selected: 'border border-foreground/20 bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.1]',

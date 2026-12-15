@@ -323,7 +323,7 @@ export default function TranslationsPage() {
                             {t('admin.translations.create')}
                         </Button>
                         <DropdownMenu>
-                            <DropdownMenuTrigger className='focus-visible:ring-ring text-foreground hover:bg-foreground/[0.05] inline-flex h-9 items-center justify-center rounded-md border border-[var(--fp-surface-border)] bg-[hsl(var(--fp-surface-tint))] px-3.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'>
+                            <DropdownMenuTrigger className='focus-visible:ring-ring text-foreground hover:bg-foreground/[0.05] fp-control inline-flex h-9 items-center justify-center rounded-md border border-[var(--fp-surface-border)] px-3.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'>
                                 <MoreHorizontal className='mr-2 h-4 w-4' />
                                 {t('common.actions')}
                             </DropdownMenuTrigger>

@@ -22,6 +22,7 @@ import { ReactNode, ComponentType, createContext, useContext } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { OverflowText } from './OverflowText';
 import { COLOUR_TONE_DOT, COLOUR_TONE_TEXT, stripColourClasses, toneFromClasses } from '@/lib/status-tone';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 export interface ResourceBadge {
     label: string;
@@ -159,10 +160,11 @@ export function ResourceCard({
                 }
                 return (
                     <span key={i} className='text-muted-foreground inline-flex items-center gap-1 text-xs font-medium'>
-                        {badge.iconUrl && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={badge.iconUrl} alt='' className='h-3.5 w-3.5 shrink-0 rounded-sm object-cover' />
-                        )}
+                        <FallbackImg
+                            src={badge.iconUrl}
+                            className='h-3.5 w-3.5 shrink-0 rounded-sm object-cover'
+                            fallback={null}
+                        />
                         {badge.label}
                     </span>
                 );
@@ -197,12 +199,16 @@ export function ResourceCard({
                                 stripColourClasses(iconWrapperClassName),
                             )}
                         >
-                            {image ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img src={image} alt={title} className='h-full w-full object-cover' />
-                            ) : (
-                                <Icon className={cn('text-muted-foreground h-4 w-4', wrapperToneText, iconClassName)} />
-                            )}
+                            <FallbackImg
+                                src={image}
+                                alt={title}
+                                className='h-full w-full object-cover'
+                                fallback={
+                                    <Icon
+                                        className={cn('text-muted-foreground h-4 w-4', wrapperToneText, iconClassName)}
+                                    />
+                                }
+                            />
                         </div>
                         <div className='min-w-0 flex-1'>
                             <div
@@ -291,12 +297,14 @@ export function ResourceCard({
                         stripColourClasses(iconWrapperClassName),
                     )}
                 >
-                    {image ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={image} alt={title} className='h-full w-full object-cover' />
-                    ) : (
-                        <Icon className={cn('text-muted-foreground h-4 w-4', wrapperToneText, iconClassName)} />
-                    )}
+                    <FallbackImg
+                        src={image}
+                        alt={title}
+                        className='h-full w-full object-cover'
+                        fallback={
+                            <Icon className={cn('text-muted-foreground h-4 w-4', wrapperToneText, iconClassName)} />
+                        }
+                    />
                 </div>
 
                 <div className='min-w-0 flex-1 space-y-1.5'>

@@ -49,6 +49,7 @@ import {
     type KpiSeriesRow,
     type KpiVdsNode,
 } from '@/lib/kpi-overview';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 export const SERIES_COLORS = {
     signups: 'hsl(var(--primary))',
@@ -624,14 +625,15 @@ export function TopConsumers({ data }: { data: KpiOverview }) {
                                 className='hover:bg-muted/40 -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors'
                             >
                                 <span className='text-muted-foreground w-4 shrink-0 text-xs tabular-nums'>{i + 1}</span>
-                                {r.avatar ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={r.avatar} alt='' className='h-7 w-7 shrink-0 rounded-full object-cover' />
-                                ) : (
-                                    <span className='bg-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold'>
-                                        {r.username.slice(0, 1)}
-                                    </span>
-                                )}
+                                <FallbackImg
+                                    src={r.avatar}
+                                    className='h-7 w-7 shrink-0 rounded-full object-cover'
+                                    fallback={
+                                        <span className='bg-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold'>
+                                            {r.username.slice(0, 1)}
+                                        </span>
+                                    }
+                                />
                                 <span className='min-w-0 flex-1'>
                                     <span className='flex items-center justify-between gap-2'>
                                         <span className='truncate text-sm font-medium'>{r.username}</span>

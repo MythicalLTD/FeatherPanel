@@ -22,6 +22,7 @@ import {
     DatabaseBackup,
     Download,
     FileText,
+    Globe,
     ListChecks,
     Loader2,
     Package,
@@ -34,6 +35,8 @@ import { DataTable, StatusDot, TableIdentity, type DataTableColumn } from '@/com
 import { TipCard, TipGrid } from '@/components/featherui/TipCard';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isModuleEnabled } from '@/lib/modules';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
@@ -115,10 +118,16 @@ export default function AdminUpdatesPage() {
     const { t } = useTranslation();
     const router = useRouter();
     const { data: dashboardData, refresh: refreshDashboard } = useAdminDashboard();
+    const { settings } = useSettings();
+    const webEnabled = isModuleEnabled(settings, 'web');
 
     const [nodes, setNodes] = useState<NodeRow[]>([]);
     const [nodesLoading, setNodesLoading] = useState(true);
     const [nodeVersions, setNodeVersions] = useState<Record<number, NodeVersionInfo>>({});
+
+    const [webNodes, setWebNodes] = useState<NodeRow[]>([]);
+    const [webNodesLoading, setWebNodesLoading] = useState(true);
+    const [webNodeVersions, setWebNodeVersions] = useState<Record<number, NodeVersionInfo>>({});
 
     const [plugins, setPlugins] = useState<PluginRow[]>([]);
     const [pluginsLoading, setPluginsLoading] = useState(true);
@@ -128,8 +137,10 @@ export default function AdminUpdatesPage() {
     const [search, setSearch] = useState('');
     const [pluginFilter, setPluginFilter] = useState<'updates' | 'all'>('updates');
     const [nodeFilter, setNodeFilter] = useState<'updates' | 'all'>('updates');
+    const [webNodeFilter, setWebNodeFilter] = useState<'updates' | 'all'>('updates');
 
     const [selectedNodes, setSelectedNodes] = useState<Set<number>>(new Set());
+    const [selectedWebNodes, setSelectedWebNodes] = useState<Set<number>>(new Set());
     const [selectedPlugins, setSelectedPlugins] = useState<Set<string>>(new Set());
 
     const [isChecking, setIsChecking] = useState(false);
@@ -150,6 +161,24 @@ export default function AdminUpdatesPage() {
             setNodesLoading(false);
         }
     }, [t]);
+
+    const fetchWebNodes = useCallback(async () => {
+        if (!webEnabled) {
+            setWebNodes([]);
+            setWebNodesLoading(false);
+            return;
+        }
+        setWebNodesLoading(true);
+        try {
+            const response = await axios.get('/api/admin/web-nodes?limit=100');
+            setWebNodes(response.data?.data?.web_nodes || []);
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t, 'admin_updates.featherquilld.failed'));
+            setWebNodes([]);
+        } finally {
+            setWebNodesLoading(false);
+        }
+    }, [t, webEnabled]);
 
     const fetchPlugins = useCallback(async (opts?: { silent?: boolean }): Promise<PluginRow[]> => {
         if (!opts?.silent) setPluginsLoading(true);
@@ -196,6 +225,31 @@ export default function AdminUpdatesPage() {
             }));
         } catch {
             setNodeVersions((prev) => ({
+                ...prev,
+                [id]: { ...prev[id], loading: false, error: 'Failed' },
+            }));
+        }
+    }, []);
+
+    const checkWebNodeVersion = useCallback(async (id: number) => {
+        setWebNodeVersions((prev) => ({
+            ...prev,
+            [id]: { ...prev[id], loading: true, error: undefined },
+        }));
+        try {
+            const response = await axios.get(`/api/admin/web-nodes/${id}/version-status`);
+            const data = response.data?.data || {};
+            setWebNodeVersions((prev) => ({
+                ...prev,
+                [id]: {
+                    current_version: data.current_version,
+                    latest_version: data.latest_version ?? undefined,
+                    update_available: Boolean(data.update_available),
+                    loading: false,
+                },
+            }));
+        } catch {
+            setWebNodeVersions((prev) => ({
                 ...prev,
                 [id]: { ...prev[id], loading: false, error: 'Failed' },
             }));
@@ -254,17 +308,27 @@ export default function AdminUpdatesPage() {
     const checkAll = useCallback(async () => {
         setIsChecking(true);
         setSelectedNodes(new Set());
+        setSelectedWebNodes(new Set());
         setSelectedPlugins(new Set());
         try {
             await Promise.all([
                 ...nodes.map((node) => checkNodeVersion(node.id)),
+                ...webNodes.map((node) => checkWebNodeVersion(node.id)),
                 checkPluginUpdatesFromStore(plugins),
                 refreshDashboard(),
             ]);
         } finally {
             setIsChecking(false);
         }
-    }, [nodes, plugins, checkNodeVersion, checkPluginUpdatesFromStore, refreshDashboard]);
+    }, [
+        nodes,
+        webNodes,
+        plugins,
+        checkNodeVersion,
+        checkWebNodeVersion,
+        checkPluginUpdatesFromStore,
+        refreshDashboard,
+    ]);
 
     useEffect(() => {
         void fetchNodes();
@@ -272,10 +336,14 @@ export default function AdminUpdatesPage() {
     }, [fetchNodes, fetchPlugins]);
 
     useEffect(() => {
-        if (nodesLoading || pluginsLoading) return;
+        void fetchWebNodes();
+    }, [fetchWebNodes]);
+
+    useEffect(() => {
+        if (nodesLoading || webNodesLoading || pluginsLoading) return;
         void checkAll();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [nodesLoading, pluginsLoading, nodes.length, plugins.length]);
+    }, [nodesLoading, webNodesLoading, pluginsLoading, nodes.length, webNodes.length, plugins.length]);
 
     const pluginUpdateCount = useMemo(
         () => Object.values(pluginUpdates).filter((u) => u.update_available).length,
@@ -284,6 +352,10 @@ export default function AdminUpdatesPage() {
     const nodeUpdateCount = useMemo(
         () => Object.values(nodeVersions).filter((v) => v.update_available).length,
         [nodeVersions],
+    );
+    const webNodeUpdateCount = useMemo(
+        () => Object.values(webNodeVersions).filter((v) => v.update_available).length,
+        [webNodeVersions],
     );
 
     const filteredPlugins = useMemo(() => {
@@ -306,6 +378,16 @@ export default function AdminUpdatesPage() {
         });
     }, [nodes, nodeVersions, nodeFilter, search]);
 
+    const filteredWebNodes = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return webNodes.filter((node) => {
+            const version = webNodeVersions[node.id];
+            if (webNodeFilter === 'updates' && !version?.update_available) return false;
+            if (!q) return true;
+            return `${node.name} ${node.fqdn}`.toLowerCase().includes(q);
+        });
+    }, [webNodes, webNodeVersions, webNodeFilter, search]);
+
     const selectablePluginIds = useMemo(
         () =>
             filteredPlugins
@@ -327,6 +409,11 @@ export default function AdminUpdatesPage() {
                 })
                 .map((n) => n.id),
         [filteredNodes, nodeVersions],
+    );
+
+    const selectableWebNodeIds = useMemo(
+        () => filteredWebNodes.filter((n) => webNodeVersions[n.id]?.update_available).map((n) => n.id),
+        [filteredWebNodes, webNodeVersions],
     );
 
     const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
@@ -367,7 +454,7 @@ export default function AdminUpdatesPage() {
     };
 
     const handleBulkUpdate = async () => {
-        if (selectedNodes.size === 0 && selectedPlugins.size === 0) return;
+        if (selectedNodes.size === 0 && selectedWebNodes.size === 0 && selectedPlugins.size === 0) return;
         setIsBulkUpdating(true);
         const toastId = toast.loading(t('admin_updates.messages.bulk_starting'));
 
@@ -379,6 +466,13 @@ export default function AdminUpdatesPage() {
                 nodeIds.map((id) => axios.post(`/api/admin/nodes/${id}/self-update`, { source: 'github' })),
             );
             fail += nodeResults.filter((r) => r.status === 'rejected').length;
+
+            const webNodeResults = await Promise.allSettled(
+                [...selectedWebNodes].map((id) =>
+                    axios.post(`/api/admin/web-nodes/${id}/self-update`, { source: 'github' }),
+                ),
+            );
+            fail += webNodeResults.filter((r) => r.status === 'rejected').length;
 
             for (const identifier of selectedPlugins) {
                 try {
@@ -408,10 +502,12 @@ export default function AdminUpdatesPage() {
             }
 
             setSelectedNodes(new Set());
+            setSelectedWebNodes(new Set());
             setSelectedPlugins(new Set());
             const refreshed = await fetchPlugins({ silent: true });
             await Promise.all([
                 ...nodes.map((node) => checkNodeVersion(node.id)),
+                ...webNodes.map((node) => checkWebNodeVersion(node.id)),
                 checkPluginUpdatesFromStore(refreshed),
                 refreshDashboard(),
             ]);
@@ -422,7 +518,7 @@ export default function AdminUpdatesPage() {
         }
     };
 
-    const selectionCount = selectedNodes.size + selectedPlugins.size;
+    const selectionCount = selectedNodes.size + selectedWebNodes.size + selectedPlugins.size;
     const panelUpdate = Boolean(panelVersion?.update_available);
     const currentVersion = panelVersion?.current?.version || '-';
     const latestVersion = panelVersion?.latest?.version || panelVersion?.current?.version || '-';
@@ -522,6 +618,45 @@ export default function AdminUpdatesPage() {
             key: 'status',
             header: t('admin_updates.column_status'),
             cell: (node) => <NodeStatus info={nodeVersions[node.id]} t={t} />,
+        },
+    ];
+
+    const webNodeColumns: DataTableColumn<NodeRow>[] = [
+        {
+            key: 'select',
+            header: '',
+            className: 'w-10',
+            cell: (node) => (
+                <Checkbox
+                    checked={selectedWebNodes.has(node.id)}
+                    disabled={!webNodeVersions[node.id]?.update_available || isBulkUpdating}
+                    onCheckedChange={(value) =>
+                        setSelectedWebNodes((prev) => {
+                            const next = new Set(prev);
+                            if (value) next.add(node.id);
+                            else next.delete(node.id);
+                            return next;
+                        })
+                    }
+                />
+            ),
+        },
+        {
+            key: 'node',
+            header: t('admin_updates.featherquilld.column_node'),
+            cell: (node) => (
+                <TableIdentity title={node.name} subtitle={<Sensitive>{node.fqdn}</Sensitive>} icon={Globe} />
+            ),
+        },
+        {
+            key: 'version',
+            header: t('admin_updates.column_version'),
+            cell: (node) => <NodeVersion info={webNodeVersions[node.id]} t={t} />,
+        },
+        {
+            key: 'status',
+            header: t('admin_updates.column_status'),
+            cell: (node) => <NodeStatus info={webNodeVersions[node.id]} t={t} />,
         },
     ];
 
@@ -650,7 +785,7 @@ export default function AdminUpdatesPage() {
                 onStarted={(job) => setStartedJob({ job, at: Date.now() })}
             />
 
-            <div className='grid gap-3 sm:grid-cols-3'>
+            <div className={cn('grid gap-3', webEnabled ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3')}>
                 <SummaryTile
                     icon={ArrowUpCircle}
                     label={t('admin_updates.overview.panel')}
@@ -695,6 +830,23 @@ export default function AdminUpdatesPage() {
                             : t('admin_updates.overview.up_to_date')
                     }
                 />
+                {webEnabled ? (
+                    <SummaryTile
+                        icon={Globe}
+                        label={t('admin_updates.overview.featherquilld')}
+                        tone={webNodeUpdateCount > 0 ? 'warning' : 'success'}
+                        value={
+                            webNodeUpdateCount > 0
+                                ? t(
+                                      webNodeUpdateCount === 1
+                                          ? 'admin_updates.overview.node_needs_updates_one'
+                                          : 'admin_updates.overview.nodes_need_updates',
+                                      { count: String(webNodeUpdateCount) },
+                                  )
+                                : t('admin_updates.overview.up_to_date')
+                        }
+                    />
+                ) : null}
             </div>
 
             <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]'>
@@ -745,6 +897,7 @@ export default function AdminUpdatesPage() {
                             variant='ghost'
                             onClick={() => {
                                 setSelectedNodes(new Set());
+                                setSelectedWebNodes(new Set());
                                 setSelectedPlugins(new Set());
                             }}
                         >
@@ -921,6 +1074,66 @@ export default function AdminUpdatesPage() {
                     />
                 )}
             </PageCard>
+
+            {webEnabled ? (
+                <PageCard
+                    title={t('admin_updates.featherquilld.title')}
+                    description={t('admin_updates.featherquilld.description')}
+                    icon={Globe}
+                    action={
+                        <div className='flex flex-wrap items-center gap-2'>
+                            <FilterTabs
+                                value={webNodeFilter}
+                                onChange={setWebNodeFilter}
+                                updatesLabel={t('admin_updates.featherquilld.filter_needs_update')}
+                                allLabel={t('admin_updates.featherquilld.filter_all')}
+                            />
+                            <Button
+                                size='sm'
+                                variant='outline'
+                                onClick={() => setSelectedWebNodes(new Set(selectableWebNodeIds))}
+                                disabled={selectableWebNodeIds.length === 0}
+                            >
+                                {t('admin_updates.select_updates')}
+                            </Button>
+                        </div>
+                    }
+                >
+                    {webNodesLoading ? (
+                        <div className='text-muted-foreground flex items-center gap-2 py-10 text-sm'>
+                            <Loader2 className='h-4 w-4 animate-spin' /> {t('admin_updates.featherquilld.loading')}
+                        </div>
+                    ) : filteredWebNodes.length === 0 ? (
+                        <EmptyState
+                            title={
+                                webNodeFilter === 'updates'
+                                    ? t('admin_updates.featherquilld.up_to_date')
+                                    : t('admin_updates.featherquilld.no_nodes')
+                            }
+                            icon={Globe}
+                        />
+                    ) : (
+                        <DataTable
+                            rows={filteredWebNodes}
+                            columns={webNodeColumns}
+                            rowKey={(node) => node.id}
+                            mobileCard={(node) => (
+                                <div className='space-y-2'>
+                                    <TableIdentity
+                                        title={node.name}
+                                        subtitle={<Sensitive>{node.fqdn}</Sensitive>}
+                                        icon={Globe}
+                                    />
+                                    <div className='flex items-center justify-between gap-2'>
+                                        <NodeVersion info={webNodeVersions[node.id]} t={t} />
+                                        <NodeStatus info={webNodeVersions[node.id]} t={t} />
+                                    </div>
+                                </div>
+                            )}
+                        />
+                    )}
+                </PageCard>
+            ) : null}
 
             <TipGrid>
                 <TipCard title={t('admin_updates.tips.backup_title')} icon={DatabaseBackup} variant='warning'>

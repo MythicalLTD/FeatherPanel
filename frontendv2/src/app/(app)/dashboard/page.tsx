@@ -17,7 +17,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import axios from 'axios';
 import { BookOpen, Gamepad2, Globe, History, LayoutGrid, LifeBuoy, MonitorCog, Server, Settings2 } from 'lucide-react';
 
@@ -97,6 +96,7 @@ import {
 import Permissions from '@/lib/permissions';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { toast } from 'sonner';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 /** Rows shown per VDS / web space section; the rest is one click away on the full list. */
 const SECTION_LIMIT = 6;
@@ -798,20 +798,17 @@ export default function DashboardPage() {
             href='/dashboard/account'
             className='fp-surface fp-surface-interactive flex min-w-0 items-center gap-3 rounded-lg border p-4'
         >
-            {user.avatar ? (
-                <Image
-                    src={user.avatar}
-                    alt=''
-                    width={48}
-                    height={48}
-                    unoptimized
-                    className='border-primary/20 h-12 w-12 rounded-full border object-cover'
-                />
-            ) : (
-                <span className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-full text-lg font-semibold'>
-                    {`${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase()}
-                </span>
-            )}
+            <FallbackImg
+                src={user.avatar}
+                width={48}
+                height={48}
+                className='border-primary/20 h-12 w-12 rounded-full border object-cover'
+                fallback={
+                    <span className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-full text-lg font-semibold'>
+                        {`${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase()}
+                    </span>
+                }
+            />
             <div className='min-w-0 flex-1'>
                 <p className='truncate font-semibold'>
                     {user.first_name} {user.last_name}

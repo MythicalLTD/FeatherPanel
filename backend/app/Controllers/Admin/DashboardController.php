@@ -27,6 +27,7 @@ use App\Chat\VmNode;
 use App\Chat\Database;
 use App\Chat\TimedTask;
 use App\Chat\VmInstance;
+use App\Helpers\BuildInfo;
 use App\Routing\RouteCache;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
@@ -320,6 +321,31 @@ class DashboardController
                                     nullable: true,
                                     description: 'When version was last checked',
                                 ),
+                                new OA\Property(
+                                    property: 'build',
+                                    type: 'object',
+                                    description: 'The commit this panel was built from and how it compares with the latest nightly',
+                                    properties: [
+                                        new OA\Property(property: 'channel', type: 'string', description: 'development, stable, or the configured upstream'),
+                                        new OA\Property(property: 'commit', type: 'string', nullable: true, description: 'Full commit hash'),
+                                        new OA\Property(property: 'source', type: 'string', nullable: true, enum: ['image', 'archive', 'git'], description: 'Where the commit came from'),
+                                        new OA\Property(
+                                            property: 'nightly',
+                                            type: 'object',
+                                            nullable: true,
+                                            description: 'Comparison with the featherpanel-nightly tag; development builds only',
+                                            properties: [
+                                                new OA\Property(property: 'status', type: 'string', enum: ['latest', 'behind', 'ahead', 'diverged', 'unknown']),
+                                                new OA\Property(property: 'commit', type: 'string'),
+                                                new OA\Property(property: 'nightly_commit', type: 'string', nullable: true),
+                                                new OA\Property(property: 'behind_by', type: 'integer'),
+                                                new OA\Property(property: 'ahead_by', type: 'integer'),
+                                                new OA\Property(property: 'compare_url', type: 'string', nullable: true),
+                                                new OA\Property(property: 'checked_at', type: 'string', format: 'date-time'),
+                                            ],
+                                        ),
+                                    ],
+                                ),
                             ],
                         ),
                     ],
@@ -353,14 +379,24 @@ class DashboardController
             $version = APP_VERSION;
             $upstream = APP_UPSTREAM;
 
-            // Get version information with caching (15 minutes)
-            $versionCacheKey = "dashboard_version_info_v2_{$upstream}";
+            // Get version information with caching (15 minutes). Keyed on the version too, so a
+            // version bump is not shown with the previous version's result.
+            $versionCacheKey = "dashboard_version_info_v3_{$upstream}_{$version}";
             $versionInfo = Cache::get($versionCacheKey);
 
             if ($versionInfo === null) {
                 $versionInfo = $this->fetchVersionInfo($upstream, $version);
                 Cache::put($versionCacheKey, $versionInfo, 15); // Cache for 15 minutes
             }
+
+            // Development builds: which commit runs here and how far it is from the latest nightly.
+            // Cached on its own, so a new nightly shows up without waiting for the release check.
+            $versionInfo['build'] = [
+                'channel' => BuildInfo::channel(),
+                'commit' => BuildInfo::commit(),
+                'source' => BuildInfo::commitSource(),
+                'nightly' => BuildInfo::isDevelopment() ? BuildInfo::nightlyStatus() : null,
+            ];
 
             // Recent cron/timed task heartbeats
             $recentCronsRaw = TimedTask::getAll(null, 10, 0);
@@ -580,10 +616,9 @@ class DashboardController
                 ) ?: 'unknown';
             }
 
-            $channel = strtolower(
-                (string) getenv('FEATHERPANEL_VERSION_CHANNEL'),
-            );
-            $isDevChannel = \in_array($channel, ['development', 'dev'], true);
+            // Dev images, nightly zips and git checkouts carry the next version number before it is
+            // released, so a plain semver here does not mean a stable build.
+            $isDevChannel = BuildInfo::isDevelopment();
 
             // Plain dotted numeric versions only anything else is treated as a development-style build.
             $isPlainSemver = (bool) preg_match('/^\d+(\.\d+)*$/', $norm);

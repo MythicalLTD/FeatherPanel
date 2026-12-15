@@ -36,13 +36,13 @@ import { PluginSlot } from '@/components/plugins/PluginSlot';
 import { Switch } from '@/components/ui/switch';
 import { HIDDEN_IP_PLACEHOLDER } from '@/lib/ip-mask';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
-import Image from 'next/image';
 import { RoleBadge } from '@/components/RoleBadge';
 import { cn, copyToClipboard } from '@/lib/utils';
 import { PoweredByFeatherPanel } from '@/components/branding/PoweredByFeatherPanel';
 import type { UserInfo } from '@/contexts/SessionContext';
 import type { AppSettings } from '@/types/settings';
 import { isModuleEnabled } from '@/lib/modules';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 type NavbarUserMenuProps = {
     variant: 'classic' | 'modern';
@@ -78,25 +78,25 @@ function UserAvatar({
 }) {
     const dimension = size === 'lg' ? 'h-11 w-11' : size === 'sm' ? 'h-7 w-7' : 'h-9 w-9';
 
-    const avatar = user?.avatar ? (
-        <Image
-            src={user.avatar}
+    const avatar = (
+        <FallbackImg
+            src={user?.avatar}
             alt={getUsername()}
             width={44}
             height={44}
-            unoptimized
             className='h-full w-full rounded-full object-cover'
+            fallback={
+                <div className='bg-muted text-foreground/80 flex h-full w-full items-center justify-center rounded-full'>
+                    {user ? (
+                        <span className={cn('font-medium', size === 'lg' ? 'text-sm' : 'text-[11px]')}>
+                            {getUserInitials()}
+                        </span>
+                    ) : (
+                        <CircleUser className={cn(size === 'lg' ? 'h-5 w-5' : 'h-4 w-4')} aria-hidden />
+                    )}
+                </div>
+            }
         />
-    ) : (
-        <div className='bg-muted text-foreground/80 flex h-full w-full items-center justify-center rounded-full'>
-            {user ? (
-                <span className={cn('font-medium', size === 'lg' ? 'text-sm' : 'text-[11px]')}>
-                    {getUserInitials()}
-                </span>
-            ) : (
-                <CircleUser className={cn(size === 'lg' ? 'h-5 w-5' : 'h-4 w-4')} aria-hidden />
-            )}
-        </div>
     );
 
     if (ringColor) {

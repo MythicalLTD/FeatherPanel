@@ -40,7 +40,8 @@ import { PluginSlot } from '@/components/plugins/PluginSlot';
 import PlayerStatusWidget from '@/components/server/PlayerStatusWidget';
 import ServerBandwidthUsageCard from '@/components/server/ServerBandwidthUsageCard';
 import { toast } from 'sonner';
-import { copyToClipboard, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
+import { cn, copyToClipboard, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
+import { useConsoleStatsLayout } from '@/hooks/useConsoleStatsLayout';
 import { getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { resolveServerSpellBannerStyle } from '@/lib/server-spell-banner';
 import { useServerResourceHistory } from '@/lib/resource-history';
@@ -108,6 +109,7 @@ function ConsoleTerminalFallback() {
 export default function ServerConsolePage() {
     const { t } = useTranslation();
     const { settings } = useSettings();
+    const { statsLayout, setStatsLayout } = useConsoleStatsLayout();
     const consoleAppDisplayName = settings?.app_name?.trim() || 'Panel';
     const params = useParams();
     const searchParams = useSearchParams();
@@ -786,6 +788,50 @@ export default function ServerConsolePage() {
         );
     }
 
+    const statsBeside = statsLayout === 'side';
+    const statsPanel = shouldConnectToWings ? (
+        <ServerConsoleStats
+            orientation={statsBeside ? 'column' : 'band'}
+            className={statsBeside ? 'xl:flex-1' : undefined}
+            statsReady={connectionStatus === 'connected'}
+            diskReady={diskKnown || connectionStatus === 'connected'}
+            cpuUsage={currentCpu}
+            memoryUsage={currentMemory}
+            diskUsage={currentDisk}
+            cpuLimit={server.cpu || 0}
+            memoryLimit={server.memory || 0}
+            diskLimit={server.disk || 0}
+            networkRx={currentNetworkRx}
+            networkTx={currentNetworkTx}
+            networkRxTotal={networkRxTotal}
+            networkTxTotal={networkTxTotal}
+            cpuData={cpuData}
+            memoryData={memoryData}
+            diskData={diskData}
+            networkData={networkData}
+            diskIo={
+                diskIoReported
+                    ? {
+                          read: currentDiskIoRead,
+                          write: currentDiskIoWrite,
+                          readTotal: diskIoReadTotal,
+                          writeTotal: diskIoWriteTotal,
+                          data: diskIoData,
+                      }
+                    : null
+            }
+        />
+    ) : null;
+    // Without a daemon connection there are no stats, so the page keeps the stacked layout.
+    const sideLayout = statsBeside && statsPanel !== null;
+    // Player list and bandwidth only render when the server has them; the wrapper collapses otherwise.
+    const infoCards = (
+        <>
+            <PlayerStatusWidget uuidShort={serverUuid} />
+            <ServerBandwidthUsageCard uuidShort={serverUuid} node={server.node} />
+        </>
+    );
+
     return (
         <div className='space-y-6 pb-12'>
             <WidgetRenderer widgets={getWidgets('server-console', 'top-of-page')} />
@@ -831,126 +877,133 @@ export default function ServerConsolePage() {
 
             <WidgetRenderer widgets={getWidgets('server-console', 'after-header')} />
 
-            {shouldConnectToWings && (
-                <ServerConsoleStats
-                    statsReady={connectionStatus === 'connected'}
-                    diskReady={diskKnown || connectionStatus === 'connected'}
-                    cpuUsage={currentCpu}
-                    memoryUsage={currentMemory}
-                    diskUsage={currentDisk}
-                    cpuLimit={server.cpu || 0}
-                    memoryLimit={server.memory || 0}
-                    diskLimit={server.disk || 0}
-                    networkRx={currentNetworkRx}
-                    networkTx={currentNetworkTx}
-                    networkRxTotal={networkRxTotal}
-                    networkTxTotal={networkTxTotal}
-                    cpuData={cpuData}
-                    memoryData={memoryData}
-                    diskData={diskData}
-                    networkData={networkData}
-                    diskIo={
-                        diskIoReported
-                            ? {
-                                  read: currentDiskIoRead,
-                                  write: currentDiskIoWrite,
-                                  readTotal: diskIoReadTotal,
-                                  writeTotal: diskIoWriteTotal,
-                                  data: diskIoData,
-                              }
-                            : null
-                    }
-                />
-            )}
+            {!statsBeside && statsPanel}
 
-            <div className='flex min-w-0 flex-col gap-4'>
-                {/* Disconnected/error cable message lives in ServerNodeConnectionBanner (layout). */}
-                {shouldConnectToWings && connectionStatus === 'connecting' && (
-                    <div
-                        role='status'
-                        className='border-border flex min-w-0 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm'
-                    >
-                        <connectionInfo.icon
-                            className={`h-4 w-4 shrink-0 ${connectionInfo.color} ${connectionInfo.iconClass}`}
-                        />
-                        <span className='text-foreground font-medium'>{connectionInfo.message}</span>
-                        <span className='text-muted-foreground hidden truncate sm:inline'>{connectionInfo.hint}</span>
-                    </div>
+            {/*
+              Side layout from xl up: console on the left across both rows, stats (growing) and the
+              player / bandwidth cards stacked on the right. Below xl: stats, console, then the cards.
+            */}
+            <div
+                className={cn(
+                    sideLayout &&
+                        'grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_18rem] xl:grid-rows-[1fr_auto] 2xl:grid-cols-[minmax(0,1fr)_20rem]',
                 )}
-
-                <WidgetRenderer widgets={getWidgets('server-console', 'after-wings-status')} />
-
-                {!canConnect && (
-                    <div
-                        role='status'
-                        className='fp-surface-inset flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm'
-                    >
-                        <AlertTriangle className='h-4 w-4 shrink-0 text-amber-500' />
-                        <span className='font-medium'>{t('serverConsole.subuserNoAccess')}</span>
-                    </div>
-                )}
-
-                <WidgetRenderer widgets={getWidgets('server-console', 'before-terminal')} />
-
-                {canConnect && isServerSuspended && (
-                    <div
-                        role='status'
-                        className='fp-surface-inset flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm'
-                    >
-                        <AlertTriangle className='h-4 w-4 shrink-0 text-amber-500' />
-                        <span className='font-medium'>{t('servers.status.suspended')}</span>
-                        <span className='text-muted-foreground truncate'>
-                            {t('servers.console.connection.disconnected')}
-                        </span>
-                    </div>
-                )}
-
-                {hasPermission('settings.reinstall') &&
-                    (serverStatus === 'installing' || server.status === 'installing') &&
-                    supportsDaemonFeature(server.node?.capabilities, 'install_abort', server.node?.daemon_type) && (
-                        <InstallAbortBanner uuidShort={serverUuid} />
+            >
+                {sideLayout && <div className='flex min-w-0 flex-col xl:col-start-2 xl:row-start-1'>{statsPanel}</div>}
+                <div
+                    className={cn(
+                        'flex min-w-0 flex-col gap-4',
+                        sideLayout && 'xl:col-start-1 xl:row-span-2 xl:row-start-1',
                     )}
-
-                {shouldConnectToWings &&
-                    hasPermission('control.console') &&
-                    isEnabledUnlessExplicitlyFalse(settings?.server_command_snippets_enabled) && (
-                        <CommandSnippetsBar
-                            spellUuid={server.spell?.uuid ?? null}
-                            canRun={connectionStatus === 'connected'}
-                            onRun={sendCommand}
-                        />
-                    )}
-
-                {shouldConnectToWings && (
-                    // Full width under the stats band; tall enough to read logs without scrolling the page.
-                    <div className='flex h-[min(70dvh,40rem)] min-h-[22rem] flex-col xl:h-[max(34rem,calc(100dvh-24rem))]'>
-                        <Suspense fallback={<ConsoleTerminalFallback />}>
-                            <ServerTerminal
-                                ref={attachTerminal}
-                                onSendCommand={sendCommand}
-                                onSuggestCommand={suggestCommand}
-                                canSendCommands={connectionStatus === 'connected' && hasPermission('control.console')}
-                                serverStatus={serverStatus}
-                                filters={consoleFilters}
-                                onFiltersChange={setConsoleFilters}
-                                fillContainer
-                                onUploadLogs={
-                                    canConnect && hasPermission('activity.read') ? handleUploadLogs : undefined
-                                }
+                >
+                    {/* Disconnected/error cable message lives in ServerNodeConnectionBanner (layout). */}
+                    {shouldConnectToWings && connectionStatus === 'connecting' && (
+                        <div
+                            role='status'
+                            className='border-border flex min-w-0 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm'
+                        >
+                            <connectionInfo.icon
+                                className={`h-4 w-4 shrink-0 ${connectionInfo.color} ${connectionInfo.iconClass}`}
                             />
-                        </Suspense>
+                            <span className='text-foreground font-medium'>{connectionInfo.message}</span>
+                            <span className='text-muted-foreground hidden truncate sm:inline'>
+                                {connectionInfo.hint}
+                            </span>
+                        </div>
+                    )}
+
+                    <WidgetRenderer widgets={getWidgets('server-console', 'after-wings-status')} />
+
+                    {!canConnect && (
+                        <div
+                            role='status'
+                            className='fp-surface-inset flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm'
+                        >
+                            <AlertTriangle className='h-4 w-4 shrink-0 text-amber-500' />
+                            <span className='font-medium'>{t('serverConsole.subuserNoAccess')}</span>
+                        </div>
+                    )}
+
+                    <WidgetRenderer widgets={getWidgets('server-console', 'before-terminal')} />
+
+                    {canConnect && isServerSuspended && (
+                        <div
+                            role='status'
+                            className='fp-surface-inset flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm'
+                        >
+                            <AlertTriangle className='h-4 w-4 shrink-0 text-amber-500' />
+                            <span className='font-medium'>{t('servers.status.suspended')}</span>
+                            <span className='text-muted-foreground truncate'>
+                                {t('servers.console.connection.disconnected')}
+                            </span>
+                        </div>
+                    )}
+
+                    {hasPermission('settings.reinstall') &&
+                        (serverStatus === 'installing' || server.status === 'installing') &&
+                        supportsDaemonFeature(server.node?.capabilities, 'install_abort', server.node?.daemon_type) && (
+                            <InstallAbortBanner uuidShort={serverUuid} />
+                        )}
+
+                    {shouldConnectToWings &&
+                        hasPermission('control.console') &&
+                        isEnabledUnlessExplicitlyFalse(settings?.server_command_snippets_enabled) && (
+                            <CommandSnippetsBar
+                                spellUuid={server.spell?.uuid ?? null}
+                                canRun={connectionStatus === 'connected'}
+                                onRun={sendCommand}
+                            />
+                        )}
+
+                    {shouldConnectToWings && (
+                        // Tall enough to read logs without scrolling the page; with the stats beside it there is
+                        // no band above, so it can take that height too.
+                        <div
+                            className={cn(
+                                'flex h-[min(70dvh,40rem)] min-h-[22rem] flex-col',
+                                statsBeside
+                                    ? 'xl:h-[max(34rem,calc(100dvh-17rem))]'
+                                    : 'xl:h-[max(34rem,calc(100dvh-24rem))]',
+                            )}
+                        >
+                            <Suspense fallback={<ConsoleTerminalFallback />}>
+                                <ServerTerminal
+                                    ref={attachTerminal}
+                                    onSendCommand={sendCommand}
+                                    onSuggestCommand={suggestCommand}
+                                    canSendCommands={
+                                        connectionStatus === 'connected' && hasPermission('control.console')
+                                    }
+                                    serverStatus={serverStatus}
+                                    filters={consoleFilters}
+                                    onFiltersChange={setConsoleFilters}
+                                    fillContainer
+                                    onUploadLogs={
+                                        canConnect && hasPermission('activity.read') ? handleUploadLogs : undefined
+                                    }
+                                    statsBeside={statsBeside}
+                                    onStatsBesideChange={(beside) => setStatsLayout(beside ? 'side' : 'top')}
+                                />
+                            </Suspense>
+                        </div>
+                    )}
+
+                    <WidgetRenderer widgets={getWidgets('server-console', 'after-terminal')} />
+                </div>
+                {sideLayout && (
+                    <div className='flex min-w-0 flex-col gap-4 empty:hidden xl:col-start-2 xl:row-start-2'>
+                        {infoCards}
+                        <WidgetRenderer widgets={getWidgets('server-console', 'under-server-info-cards')} />
                     </div>
                 )}
-
-                <WidgetRenderer widgets={getWidgets('server-console', 'after-terminal')} />
             </div>
 
-            {/* Player list and bandwidth only render when the server has them; the row collapses otherwise. */}
-            <div className='grid grid-cols-1 gap-4 empty:hidden lg:grid-cols-2'>
-                <PlayerStatusWidget uuidShort={serverUuid} />
-                <ServerBandwidthUsageCard uuidShort={serverUuid} node={server.node} />
-            </div>
-            <WidgetRenderer widgets={getWidgets('server-console', 'under-server-info-cards')} />
+            {!sideLayout && (
+                <>
+                    <div className='grid grid-cols-1 gap-4 empty:hidden lg:grid-cols-2'>{infoCards}</div>
+                    <WidgetRenderer widgets={getWidgets('server-console', 'under-server-info-cards')} />
+                </>
+            )}
 
             {hasPermission('control.console') && (
                 <ServerCrashCard

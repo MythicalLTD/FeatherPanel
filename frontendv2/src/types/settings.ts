@@ -172,6 +172,8 @@ export interface AppSettings {
     app_pwa_vapid_public: string;
     /** Optional: default background image URL for all users (used as a starting point, users can still customize unless locked). */
     app_background_image_url?: string;
+    /** Public source of the running code (AGPL-3.0 section 13). Empty means the upstream repository. */
+    app_source_code_url?: string;
     /** When 'true', force the configured background image URL for all users. */
     app_background_lock?: string;
     /** Default UI locale for users who have not chosen a language (e.g. en, de). */

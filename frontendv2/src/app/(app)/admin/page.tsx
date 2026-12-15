@@ -358,6 +358,11 @@ export default function AdminDashboardPage() {
                     <AdminWidgetFrame widgetId='links' {...frameProps}>
                         <QuickLinksWidget onClearCache={clearCache} isClearingCache={isClearingCache} />
                     </AdminWidgetFrame>
+
+                    {/* In the wide column: the right one already holds the long cron list. */}
+                    <AdminWidgetFrame widgetId='version' {...frameProps}>
+                        <VersionInfoWidget version={data?.version} loading={initialLoading} />
+                    </AdminWidgetFrame>
                 </div>
 
                 <div className='min-w-0 space-y-5'>
@@ -386,10 +391,6 @@ export default function AdminDashboardPage() {
 
                     <AdminWidgetFrame widgetId='cron' {...frameProps}>
                         <CronStatusWidget tasks={data?.cron?.recent} loading={initialLoading} />
-                    </AdminWidgetFrame>
-
-                    <AdminWidgetFrame widgetId='version' {...frameProps}>
-                        <VersionInfoWidget version={data?.version} loading={initialLoading} />
                     </AdminWidgetFrame>
                 </div>
             </div>

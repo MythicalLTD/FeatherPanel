@@ -1119,6 +1119,11 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
 
 /* Form field that sits directly on the page (list search bars): opaque card fill so it matches
    fp-surface-solid cards instead of blending into the page background. */
+/* Fill of outline buttons: opaque on the page, a light overlay inside cards (see the nested rule). */
+@utility fp-control {
+    background-color: hsl(var(--fp-surface-tint) / var(--fp-solid-alpha, 1));
+}
+
 @utility fp-surface-field {
     background-color: hsl(var(--fp-surface-tint) / var(--fp-solid-alpha, 1));
     border-color: var(--fp-surface-border);
@@ -1163,6 +1168,33 @@ html.fp-privacy [data-fp-sensitive]:not(:focus) {
 .fp-chrome-surface .fp-surface {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+}
+
+/* Opaque fills (tables, list search fields, outline buttons) exist so things that sit straight on
+   the page background stay readable. Inside a card the background is already covered, and an
+   opaque near-black fill on top of translucent glass reads as a black hole. There they become a
+   faint overlay of the card instead. Unlayered on purpose: it must beat the utilities' own fill. */
+:is(.fp-surface, .fp-surface-solid, .fp-surface-inset, [role='dialog']) :is(.fp-surface-solid, .fp-surface-field) {
+    background-color: hsl(var(--foreground) / 0.02);
+    box-shadow: none;
+}
+:is(.fp-surface, .fp-surface-solid, .fp-surface-inset, [role='dialog'])
+    :is(.fp-surface-solid, .fp-surface-field).fp-surface-interactive:hover {
+    background-color: hsl(var(--foreground) / 0.05);
+}
+:is(.fp-surface, .fp-surface-solid, .fp-surface-inset, [role='dialog']) .fp-control {
+    background-color: hsl(var(--foreground) / 0.03);
+}
+:is(.fp-surface, .fp-surface-solid, .fp-surface-inset, [role='dialog']) .fp-control:hover:not(:disabled) {
+    background-color: hsl(var(--foreground) / 0.07);
+}
+
+/* A card that holds whole sections (account tabs): cards inside it are panels, not a second layer
+   of glass, so they stay the same shade instead of stacking translucency over the background. */
+.fp-surface-group .fp-surface {
+    background-color: var(--fp-inset-bg, hsl(var(--muted) / 0.35));
+    border-color: var(--fp-inset-border, hsl(var(--border) / 0.65));
+    box-shadow: none;
 }
 
 /* Plain (uniform) page background: blurring it is invisible, so in-flow cards skip the backdrop
@@ -1648,11 +1680,12 @@ html.fp-has-pseudo-fullscreen [data-radix-popper-content-wrapper] {
 }
 
 /* Native <select>/<input> elements that don't go through the field primitives get the same look. */
+/* Same fill and edge as the Input component, so a select or textarea next to an input matches it. */
 @utility fp-field {
     height: 2.25rem;
     border-radius: calc(var(--radius) - 2px);
-    border: 1px solid var(--fp-surface-border);
-    background-color: hsl(var(--fp-surface-tint));
+    border: 1px solid hsl(var(--border));
+    background-color: hsl(var(--foreground) / 0.02);
     padding-inline: 0.75rem;
     font-size: 0.875rem;
     line-height: 1.25rem;

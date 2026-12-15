@@ -30,6 +30,17 @@ class UserDeviceTracker
 
     public const CLIENT_HEADER_META = 'X-FP-UI-Meta';
 
+    /** Set by the panel's cookie banner; device recognition is optional and needs 'granted'. */
+    public const CONSENT_COOKIE_NAME = 'featherpanel_analytics_consent_v2';
+
+    /**
+     * Device recognition runs only after the visitor accepted optional cookies, and never with Global Privacy Control.
+     */
+    public static function hasConsent(?string $consentCookie, ?string $globalPrivacyControl): bool
+    {
+        return $consentCookie === 'granted' && trim((string) $globalPrivacyControl) !== '1';
+    }
+
     public static function trackFromRequest(Request $request, array $user): void
     {
         $clientToken = self::extractClientToken($request);
@@ -48,6 +59,10 @@ class UserDeviceTracker
 
     public static function extractClientToken(Request $request): ?string
     {
+        if (!self::hasConsent($request->cookies->get(self::CONSENT_COOKIE_NAME), $request->headers->get('Sec-GPC'))) {
+            return null;
+        }
+
         $header = trim((string) $request->headers->get(self::CLIENT_HEADER_SYNC, ''));
         if ($header !== '' && preg_match('/^[a-f0-9\-]{16,64}$/i', $header)) {
             return $header;
@@ -98,6 +113,10 @@ class UserDeviceTracker
 
     public static function trackFromGlobals(array $user): void
     {
+        if (!self::hasConsent($_COOKIE[self::CONSENT_COOKIE_NAME] ?? null, $_SERVER['HTTP_SEC_GPC'] ?? null)) {
+            return;
+        }
+
         $clientToken = null;
         $header = trim((string) ($_SERVER['HTTP_X_FP_UI_SYNC'] ?? ''));
         if ($header !== '' && preg_match('/^[a-f0-9\-]{16,64}$/i', $header)) {

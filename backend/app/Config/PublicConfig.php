@@ -59,6 +59,8 @@ class PublicConfig extends ConfigFactory
             // Optional global background image URL and a lock flag to force it for all users.
             ConfigInterface::APP_BACKGROUND_IMAGE_URL => '',
             ConfigInterface::APP_BACKGROUND_LOCK => 'false',
+            // Source code offer shown to every user (AGPL-3.0 section 13). Empty falls back to the upstream repository.
+            ConfigInterface::APP_SOURCE_CODE_URL => '',
             // Optional admin default/lock for panel language (locale).
             ConfigInterface::APP_LOCALE_DEFAULT => 'en',
             ConfigInterface::APP_LOCALE_LOCK => 'false',

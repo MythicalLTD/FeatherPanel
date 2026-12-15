@@ -281,6 +281,7 @@ export default function CRTWarp({
             geometry.dispose();
             material.dispose();
             renderer.dispose();
+            renderer.forceContextLoss();
             renderer.domElement.remove();
             materialRef.current = null;
             rendererRef.current = null;

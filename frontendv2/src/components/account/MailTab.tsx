@@ -156,11 +156,11 @@ export default function MailTab() {
     const getStatusVariant = (status: string) => {
         switch (status) {
             case 'sent':
-                return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200';
+                return 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
             case 'failed':
-                return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+                return 'border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400';
             default:
-                return 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200';
+                return 'border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400';
         }
     };
 

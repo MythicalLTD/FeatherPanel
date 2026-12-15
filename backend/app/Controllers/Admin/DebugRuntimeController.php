@@ -20,6 +20,7 @@ namespace App\Controllers\Admin;
 use App\App;
 use App\Chat\Node;
 use App\Realtime\Mercure;
+use App\Helpers\BuildInfo;
 use App\Helpers\ApiResponse;
 use App\Config\ConfigInterface;
 use App\Helpers\DaemonCapabilities;
@@ -83,16 +84,8 @@ class DebugRuntimeController
             $flags[$key] = $config->getSetting($key, null);
         }
 
-        $commit = $env('FEATHERPANEL_COMMIT') ?? $env('GIT_COMMIT') ?? $env('SOURCE_COMMIT');
-        $headFile = dirname(__DIR__, 4) . '/.git/HEAD';
-        if ($commit === null && is_readable($headFile)) {
-            $head = trim((string) @file_get_contents($headFile));
-            if (str_starts_with($head, 'ref: ')) {
-                $refFile = dirname($headFile) . '/' . substr($head, 5);
-                $head = is_readable($refFile) ? trim((string) @file_get_contents($refFile)) : '';
-            }
-            $commit = $head !== '' ? substr($head, 0, 12) : null;
-        }
+        $commit = BuildInfo::commit();
+        $commit = $commit !== null ? substr($commit, 0, 12) : null;
 
         return ApiResponse::success([
             'build' => [

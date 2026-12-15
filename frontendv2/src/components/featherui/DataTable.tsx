@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import type { ReactNode, ComponentType, MouseEvent, KeyboardEvent, HTMLAttributes } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { FallbackImg } from '@/components/ui/fallback-img';
 import { useTranslation } from '@/contexts/TranslationContext';
 import {
     DropdownMenu,
@@ -251,7 +252,7 @@ export function TableIdentity({
     subtitle?: ReactNode;
     avatarUrl?: string | null;
     icon?: ComponentType<{ className?: string }>;
-    /** Initials shown when there is no avatar or icon. */
+    /** Initials shown when there is no icon and the avatar is missing or fails to load. */
     fallback?: string;
     rounded?: 'lg' | 'full';
 }) {
@@ -263,14 +264,17 @@ export function TableIdentity({
                     rounded === 'full' ? 'rounded-full' : 'rounded-lg',
                 )}
             >
-                {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatarUrl} alt='' className='h-full w-full object-cover' />
-                ) : Icon ? (
-                    <Icon className='text-primary h-4 w-4' />
-                ) : (
-                    <span className='text-primary text-xs font-medium'>{fallback?.slice(0, 2)}</span>
-                )}
+                <FallbackImg
+                    src={avatarUrl}
+                    className='h-full w-full object-cover'
+                    fallback={
+                        Icon ? (
+                            <Icon className='text-primary h-4 w-4' />
+                        ) : (
+                            <span className='text-primary text-xs font-medium uppercase'>{fallback?.slice(0, 2)}</span>
+                        )
+                    }
+                />
             </div>
             <div className='min-w-0'>
                 <div className='text-foreground truncate font-medium'>{title}</div>

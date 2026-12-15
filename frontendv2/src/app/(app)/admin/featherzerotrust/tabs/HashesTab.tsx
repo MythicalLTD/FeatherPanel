@@ -683,7 +683,7 @@ const HashesTab = () => {
                             <textarea
                                 value={hashCheckInput}
                                 onChange={(e) => setHashCheckInput(e.target.value)}
-                                className='border-border focus:border-primary/60 focus:ring-primary/10 min-h-[150px] w-full rounded-lg border bg-[hsl(var(--fp-surface-tint)/0.92)] p-3 font-mono text-xs outline-none focus:ring-4'
+                                className='border-border focus:border-primary/60 focus:ring-primary/10 bg-foreground/[0.02] min-h-[150px] w-full rounded-lg border p-3 font-mono text-xs outline-none focus:ring-4'
                                 placeholder='...'
                             />
                         </div>

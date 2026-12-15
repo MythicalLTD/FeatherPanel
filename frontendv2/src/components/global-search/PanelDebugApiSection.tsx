@@ -277,7 +277,7 @@ export function PanelDebugApiSection() {
                         <select
                             value={method}
                             onChange={(e) => setMethod(e.target.value)}
-                            className='border-border bg-background h-9 rounded-lg border px-2 text-sm font-medium'
+                            className='border-border bg-foreground/[0.02] h-9 rounded-lg border px-2 text-sm font-medium'
                         >
                             {HTTP_METHODS.map((value) => (
                                 <option key={value} value={value}>

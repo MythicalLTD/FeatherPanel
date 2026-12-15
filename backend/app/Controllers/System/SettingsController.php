@@ -18,6 +18,7 @@
 namespace App\Controllers\System;
 
 use App\App;
+use App\Helpers\BuildInfo;
 use App\Config\PublicConfig;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
@@ -80,6 +81,9 @@ class SettingsController
             'telemetry' => UmamiTelemetry::configuration($appInstance->getConfig())['enabled'],
             'startup' => number_format((microtime(true) - RequestContext::startTime()) * 1000, 2) . ' ms',
             'request_id' => RequestContext::id(),
+            'channel' => BuildInfo::channel(),
+            // Only development builds name their commit: a release is identified by its version.
+            'commit' => BuildInfo::isDevelopment() ? BuildInfo::commit() : null,
         ];
 
         return ApiResponse::success(['settings' => $settings, 'core' => $core], 'Providing settings', 200);

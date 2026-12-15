@@ -14,6 +14,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import type { AppSettings } from '@/types/settings';
+import { FEATHERPANEL_REPO_URL } from '@/lib/premium-links';
 
 export interface ConfiguredLink {
     id: string;
@@ -27,6 +28,15 @@ type LinkSource = {
     labelKey: string;
     url?: string;
 };
+
+/**
+ * FeatherPanel is AGPL-3.0, so every user of a running panel must be offered its source (section 13).
+ * A fork that changed the code sets app_source_code_url to its own repository.
+ */
+export function getSourceCodeUrl(settings: Partial<AppSettings> | null | undefined): string {
+    const configured = settings?.app_source_code_url?.trim();
+    return configured && /^https?:\/\//i.test(configured) ? configured : FEATHERPANEL_REPO_URL;
+}
 
 function isExternalUrl(url: string): boolean {
     return /^https?:\/\//i.test(url);
@@ -88,6 +98,9 @@ export function getConfiguredLinks(
             external,
         });
     }
+
+    // Always present, whatever else is configured or hidden: this is the AGPL source offer.
+    links.push({ id: 'source', label: t('links.sourceCode'), href: getSourceCodeUrl(settings), external: true });
 
     return links;
 }

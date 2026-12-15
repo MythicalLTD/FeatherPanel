@@ -16,4 +16,7 @@ parameters:
 		- storage/caches
 		- storage/cron
 	reportUnmatchedIgnoredErrors: false
+	# Set per build (stable, development, ...); do not narrow to the value in this checkout.
+	dynamicConstantNames:
+		- APP_UPSTREAM
 

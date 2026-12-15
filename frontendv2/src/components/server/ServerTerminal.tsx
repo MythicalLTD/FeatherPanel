@@ -45,6 +45,8 @@ import {
     ChevronUp,
     X,
     Check,
+    PanelRight,
+    PanelTop,
 } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
@@ -382,7 +384,7 @@ function FilterSettingsPanel({
                                                 presetId: undefined,
                                             })
                                         }
-                                        className='border-border bg-background rounded-md border px-2 py-1 text-xs'
+                                        className='border-border bg-foreground/[0.02] rounded-md border px-2 py-1 text-xs'
                                         disabled={!onFiltersChange}
                                     >
                                         <option value='replace'>
@@ -472,7 +474,7 @@ function FilterSettingsPanel({
                                                 presetId: undefined,
                                             })
                                         }
-                                        className='border-border bg-background rounded-md border px-2 py-1 text-xs'
+                                        className='border-border bg-foreground/[0.02] rounded-md border px-2 py-1 text-xs'
                                         disabled={!onFiltersChange}
                                     >
                                         <option value='red'>{t('servers.console.terminal.color_red')}</option>
@@ -525,6 +527,9 @@ interface ServerTerminalProps {
     fillContainer?: boolean;
     showPopoutButton?: boolean;
     onUploadLogs?: () => void;
+    /** Shows a toolbar button that moves the stats between above and beside the console when set. */
+    statsBeside?: boolean;
+    onStatsBesideChange?: (beside: boolean) => void;
     subtitle?: string;
     /**
      * `glass` = translucent FeatherOS console (soft mono, no card chrome).
@@ -613,6 +618,8 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
             fillContainer = false,
             showPopoutButton = true,
             onUploadLogs,
+            statsBeside,
+            onStatsBesideChange,
             appearance = 'default',
             glassTone = 'dark',
         },
@@ -1487,6 +1494,33 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                 >
                                     <Eraser className='h-3.5 w-3.5' />
                                 </Button>
+                                {onStatsBesideChange && (
+                                    // Only wide screens have room for the stats column, so the toggle shows from xl up.
+                                    <Button
+                                        type='button'
+                                        variant={statsBeside ? 'secondary' : 'ghost'}
+                                        size='icon'
+                                        className='hidden h-8 w-8 shrink-0 xl:inline-flex'
+                                        onClick={() => onStatsBesideChange(!statsBeside)}
+                                        aria-label={
+                                            statsBeside
+                                                ? t('servers.console.terminal.stats_move_top')
+                                                : t('servers.console.terminal.stats_move_side')
+                                        }
+                                        title={
+                                            statsBeside
+                                                ? t('servers.console.terminal.stats_move_top')
+                                                : t('servers.console.terminal.stats_move_side')
+                                        }
+                                        aria-pressed={statsBeside}
+                                    >
+                                        {statsBeside ? (
+                                            <PanelTop className='h-3.5 w-3.5' />
+                                        ) : (
+                                            <PanelRight className='h-3.5 w-3.5' />
+                                        )}
+                                    </Button>
+                                )}
                                 <DropdownMenu>
                                     <DropdownMenuTrigger
                                         as={Button}

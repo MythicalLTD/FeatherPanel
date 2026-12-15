@@ -2193,7 +2193,8 @@
         "youtube": "YouTube",
         "status": "Status",
         "terms": "Terms of service",
-        "privacy": "Privacy policy"
+        "privacy": "Privacy policy",
+        "sourceCode": "Source code"
     },
     "maintenance": {
         "title": "System maintenance",
@@ -2775,14 +2776,18 @@
         "unexpectedError": "Something went wrong. Try again.",
         "avatarUploadFailed": "Couldn't upload avatar",
         "analytics": "Privacy",
-        "analyticsDescription": "Browser tracking, session recordings, and external error reporting are disabled. Administrators can enable daily aggregate reports about resource totals and feature usage. These reports contain counts, not individual activity records.",
-        "analyticsEnabled": "Allow optional analytics and error reporting",
+        "analyticsDescription": "Optional cookies let the panel recognise this device and, if enabled, collect anonymous usage stats. Declining stops both: no device ID is created and nothing about this device is stored.",
+        "analyticsEnabled": "Allow optional cookies and anonymous usage stats in this browser",
+        "optionalCookiesEnabled": "Allow optional cookies (device recognition) in this browser",
+        "analyticsOn": "Optional cookies are on",
+        "analyticsOff": "Optional cookies are off",
         "analyticsConsent": {
-            "title": "Cookies & privacy",
+            "title": "Cookies",
             "manage": "Privacy choices",
-            "description": "Browser tracking, session recordings, and external error reporting are disabled. Administrators can enable daily aggregate reports about resource totals and feature usage. These reports contain counts, not individual activity records.",
-            "autoAccept": "Browser telemetry is disabled.",
-            "changeLater": "You can change your choice anytime.",
+            "description": "{panel} uses necessary cookies to keep you signed in. With your OK, it also recognises this device and collects anonymous usage stats to improve the panel.",
+            "descriptionNoStats": "{panel} uses necessary cookies to keep you signed in. With your OK, it also recognises this device to spot unusual sign-ins and duplicate accounts.",
+            "autoAccept": "Optional cookies are only used after you accept.",
+            "changeLater": "Change it anytime in Account → Profile.",
             "privacyPolicy": "Privacy policy",
             "accept": "Accept",
             "decline": "Decline"
@@ -3743,7 +3748,9 @@
                 "search_next": "Next match",
                 "search_previous": "Previous match",
                 "fullscreen": "Fullscreen",
-                "exit_fullscreen": "Exit fullscreen"
+                "exit_fullscreen": "Exit fullscreen",
+                "stats_move_side": "Move stats beside the console",
+                "stats_move_top": "Move stats above the console"
             },
             "players": {
                 "title": "Players",
@@ -4155,6 +4162,12 @@
             "onHint": "Keeps the top bar pinned at the top while you scroll.",
             "offHint": "Top bar scrolls away with the page content."
         },
+        "consoleStatsLayout": {
+            "title": "Server console stats",
+            "hint": "Where CPU, memory, disk and network sit on the console page. Beside the console applies on wide screens.",
+            "top": "Above the console",
+            "side": "Beside the console"
+        },
         "chromeLayout": {
             "title": "Shell layout",
             "modern": "Floating (modern)",
@@ -4441,6 +4454,67 @@
         "blockHidden": "This content contains credentials and is hidden by privacy mode.",
         "reveal": "Reveal"
     },
+    "privacyPage": {
+        "title": "Privacy",
+        "intro": "What {panel} stores about you, which cookies it uses, and what you can choose. {panel} is responsible for your data.",
+        "stored": {
+            "title": "What we store",
+            "account": {
+                "label": "Account",
+                "text": "your username, email address, name and avatar."
+            },
+            "security": {
+                "label": "Security",
+                "text": "a hashed password, two-factor and passkey settings, and your active sessions with their IP address and browser, so you can see and sign out devices."
+            },
+            "activity": {
+                "label": "Activity",
+                "text": "a log of actions on your account and services, including the IP address they came from. You and the administrators can see it."
+            },
+            "services": {
+                "label": "Your services",
+                "text": "the servers, files, databases, backups and other resources you create."
+            }
+        },
+        "cookies": {
+            "title": "Cookies",
+            "intro": "{panel} only sets these cookies. None are used for advertising or shared with other websites.",
+            "name": "Cookie",
+            "purpose": "Purpose",
+            "kinds": {
+                "necessary": "Necessary",
+                "preference": "Preference",
+                "optional": "Optional"
+            },
+            "items": {
+                "session": "Keeps you signed in.",
+                "consent": "Remembers your usage stats choice for 6 months.",
+                "display": "Remembers your language and icon style.",
+                "context": "Remembers the server, webspace or VDS you are viewing, for 1 hour.",
+                "device": "Random device ID for device recognition. Only set if you accept."
+            }
+        },
+        "usage": {
+            "title": "Anonymous usage stats",
+            "text": "Only if you accept, your browser sends {panel} anonymous stats about which pages and features are used. Pages are sent as templates such as /server/[id]/files, and actions as fixed names such as \"backup created\".",
+            "never": "Names, email addresses, server IDs, file names, console output and anything you type are never sent. Stats are processed with Umami, a cookie-free analytics service hosted by MythicalSystems, the makers of the panel software. Your IP address is only used for an approximate country and is not stored."
+        },
+        "installation": {
+            "title": "Installation statistics",
+            "text": "Once a day, {panel} sends the makers of the panel software totals such as the number of servers, backups and users. Counts only, nothing about you or your services."
+        },
+        "rights": {
+            "title": "Your choices",
+            "text": "You can update your profile and sign out other sessions in your account settings. To see, correct or delete the data we store about you, contact {panel}.",
+            "contact": "Contact support"
+        },
+        "optional": {
+            "title": "Device recognition",
+            "titleWithStats": "Device recognition & usage stats",
+            "device": "If you accept optional cookies, {panel} gives this browser a random device ID and stores it with your browser, IP address, timezone, language and screen size. This shows you and the administrators which devices use your account and lets {panel} limit duplicate accounts.",
+            "declined": "If you decline, no device ID is created, nothing about this device is stored, and no usage stats are sent."
+        }
+    },
     "navigation": {
         "groups": {
             "overview": "Overview",
@@ -4578,7 +4652,8 @@
             "oauthRoleMappings": "OAuth role mappings",
             "devices": "Devices",
             "crashHistory": "Crash history",
-            "privateNetworks": "Private networks"
+            "privateNetworks": "Private networks",
+            "openSource": "Open source"
         },
         "hubs": {
             "activity": "Activity",
@@ -4885,7 +4960,8 @@
             "plugin_updates_available": "{count} updates available",
             "plugin_update_available_one": "{count} update available",
             "nodes_need_updates": "{count} nodes need updates",
-            "node_needs_updates_one": "{count} node needs updates"
+            "node_needs_updates_one": "{count} node needs updates",
+            "featherquilld": "FeatherQuilld"
         },
         "panel": {
             "title": "FeatherPanel",
@@ -4926,6 +5002,17 @@
             "filter_all": "All nodes",
             "loading": "Loading nodes…",
             "column_node": "Node"
+        },
+        "featherquilld": {
+            "title": "FeatherQuilld web nodes",
+            "description": "Monitor and update the FeatherQuilld daemon on your web hosting nodes.",
+            "up_to_date": "Up to date",
+            "failed": "Couldn't check FeatherQuilld versions",
+            "no_nodes": "No web nodes found.",
+            "filter_needs_update": "Needs update",
+            "filter_all": "All web nodes",
+            "loading": "Loading web nodes…",
+            "column_node": "Web node"
         },
         "plugins": {
             "title": "Plugins",
@@ -5359,7 +5446,9 @@
                 "user": "User",
                 "panel": "Panel",
                 "developerMode": "Developer mode",
-                "memory": "JS heap"
+                "memory": "JS heap",
+                "connection": "Connection",
+                "storage": "Storage"
             },
             "panel": {
                 "adminOnly": "Panel and server diagnostics require admin root permission.",
@@ -5388,7 +5477,16 @@
                 "forceOobeTitle": "Re-run the onboarding wizard?",
                 "forceOobeBody": "Marks setup as not completed so every admin is sent through the onboarding wizard again. Your saved settings are kept.",
                 "confirm": "Yes, continue"
-            }
+            },
+            "groups": {
+                "browser": "This browser",
+                "server": "Panel server",
+                "tools": "Shortcuts"
+            },
+            "online": "Online",
+            "offline": "Offline",
+            "memoryLimit": "of {limit} limit",
+            "keysSwitch": "switch section"
         },
         "loading": "Searching…",
         "clearRecents": "Clear",
@@ -12029,6 +12127,27 @@
             "update_to_latest_hint": "Update to latest stable build",
             "docker_pull_offer_title": "Docker pull available",
             "docker_pull_offer_hint": "The catalog may not resolve this channel or exact build tag. Trigger a Docker update to pull whatever your compose/stack targets.",
+            "commit": "Commit",
+            "nightly": {
+                "latest_title": "Up to date with the latest nightly",
+                "latest_hint": "This build runs the same commit as the latest nightly.",
+                "behind_title": "{count} commits behind the latest nightly",
+                "behind_title_one": "1 commit behind the latest nightly",
+                "behind_hint_image": "Pull the newer development image to get them.",
+                "behind_hint_archive": "Download the latest nightly to get them.",
+                "behind_hint_git": "Run git pull in the panel folder to get them.",
+                "ahead_title": "{count} commits ahead of the latest nightly",
+                "ahead_title_one": "1 commit ahead of the latest nightly",
+                "ahead_hint": "This build has commits that are not in a nightly yet, so there is nothing newer to pull.",
+                "diverged_title": "Diverged from the latest nightly",
+                "diverged_hint": "{behind} commits behind it and {ahead} ahead: this build has changes that are not on develop.",
+                "unknown_title": "Couldn't compare with the latest nightly",
+                "unknown_hint": "GitHub doesn't know this commit (local or forked work), or the check failed. It is tried again in a few minutes.",
+                "no_commit_title": "Development build",
+                "no_commit_hint": "No commit is recorded for this build, so it can't be compared with the latest nightly.",
+                "pull_title": "Newer development image available",
+                "view_compare": "Compare on GitHub"
+            },
             "unlisted_update_server_badge": "Not registered on the MythicalSystems update server",
             "unlisted_update_server_hint": "This build's version string isn't listed on update.mythicalsystems.org. That is normal for development images, custom builds, or forks. Release metadata and comparisons to \"latest stable\" may be limited.",
             "update_description": "Security patches and performance optimizations",
@@ -14347,7 +14466,7 @@
                 },
                 "telemetry": {
                     "label": "Send telemetry",
-                    "description": "Send daily aggregate counts to Umami: resource totals, backup outcomes, scheduling, databases, shared access, API keys, SSH keys, mounts, tickets, mailboxes, and feature usage over the last 30 days. No installation identifiers or individual activity records are sent. Browser tracking, recordings, and external error reporting remain disabled. The collector receives the server connection IP. Disable to stop reports."
+                    "description": "Send daily aggregate counts to Umami: resource totals, backup outcomes, scheduling, databases, shared access, API keys, SSH keys, mounts, tickets, mailboxes, and feature usage over the last 30 days. No installation identifiers or individual activity records are sent. The collector receives the server connection IP. Also controls the optional browser usage statistics: when on, the cookie banner also asks for usage stats and nothing is sent from the browser unless the user accepts. Session recordings and external error reporting remain disabled. Disable to stop reports and hide the banner."
                 },
                 "require_two_fa_admins": {
                     "label": "Require 2FA for admins",
@@ -15354,7 +15473,7 @@
                 },
                 "telemetry": {
                     "name": "Telemetry",
-                    "description": "Installation reports, browser analytics, heatmaps and session recordings."
+                    "description": "Installation reports and consent-based browser usage statistics."
                 },
                 "security": {
                     "name": "Security",
@@ -25126,5 +25245,41 @@
         "left": "Server removed from the network",
         "syncPending": "Saved. The node couldn't be reached, so it applies on the next sync.",
         "saveFailed": "Couldn't change the network"
+    },
+    "openSource": {
+        "title": "Open source",
+        "subtitle": "The license this panel runs under, where to get its code, and the notices of the libraries in it.",
+        "license": {
+            "title": "{name} runs on free software",
+            "description": "FeatherPanel is published under the GNU Affero General Public License. That gives you rights over the code, including as a user of a hosted panel.",
+            "software": "Software",
+            "version": "Version",
+            "licenseLabel": "License",
+            "copyright": "Copyright",
+            "rightsTitle": "What the license lets you do",
+            "rightUse": "Run the panel for any purpose, including commercial hosting.",
+            "rightStudy": "Read the source code and change it.",
+            "rightShare": "Share copies, changed or not, under the same license.",
+            "rightNetwork": "Get the source of the exact version you use, even when someone else hosts it for you.",
+            "forkNote": "{name} links to its own copy of the source, which includes any changes made to this panel.",
+            "viewSource": "View source code",
+            "readLicense": "Read the AGPL-3.0"
+        },
+        "notices": {
+            "title": "Third-party notices",
+            "description": "The interface you are using is sent to your browser with code from these open-source libraries. Their licenses ask that their copyright and license text come with it.",
+            "download": "Download all notices",
+            "licenseFilter": "Filter by license",
+            "allLicenses": "All licenses",
+            "search": "Search libraries",
+            "noMatch": "No libraries match these filters.",
+            "openProject": "Open the {name} project page",
+            "textFailed": "Couldn't load the license text",
+            "loadFailed": "Couldn't load the third-party notices",
+            "showing": "Showing {shown} of {total}",
+            "generated": "Generated {date}",
+            "showMore": "Show more",
+            "scope": "Only libraries whose license requires a notice are listed. The panel's server parts (PHP backend, Rust runner, MCP server) never run in your browser; their notices ship with their releases."
+        }
     }
 }

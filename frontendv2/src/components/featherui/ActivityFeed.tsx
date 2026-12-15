@@ -24,6 +24,7 @@ import { formatDateTimeInTz } from '@/lib/dateUtils';
 import { activityClockTime, activityDayKey, activityDayLabel } from '@/lib/activity-days';
 import { cn } from '@/lib/utils';
 import { COLOUR_TONE_TEXT, toneFromClasses } from '@/lib/status-tone';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 export interface ActivityFeedRow {
     id: string | number;
@@ -85,14 +86,15 @@ export function ActivityFeed({
                                 </span>
                             </span>
                             <span className='hidden w-36 shrink-0 items-center gap-2 sm:flex'>
-                                {row.avatar ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={row.avatar} alt='' className='h-5 w-5 rounded-full' />
-                                ) : (
-                                    <span className='bg-muted text-muted-foreground flex h-5 w-5 items-center justify-center rounded-full'>
-                                        <User className='h-3 w-3' />
-                                    </span>
-                                )}
+                                <FallbackImg
+                                    src={row.avatar}
+                                    className='h-5 w-5 rounded-full'
+                                    fallback={
+                                        <span className='bg-muted text-muted-foreground flex h-5 w-5 items-center justify-center rounded-full'>
+                                            <User className='h-3 w-3' />
+                                        </span>
+                                    }
+                                />
                                 <span className='truncate text-xs font-medium'>{row.who}</span>
                             </span>
                             {row.ip && (

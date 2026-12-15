@@ -21,6 +21,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import type { FileCollabStatus } from '@/hooks/useFileCollaboration';
 import { collabColorFor, type CollabParticipant } from '@/lib/file-collab';
 import { cn } from '@/lib/utils';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 interface CollabPresenceBarProps {
     status: FileCollabStatus;
@@ -93,12 +94,12 @@ export function CollabPresenceBar({
                                     )}
                                     style={{ backgroundColor: collabColorFor(p.user).color }}
                                 >
-                                    {p.avatar ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={p.avatar} alt={p.name} className='h-full w-full object-cover' />
-                                    ) : (
-                                        (p.name || '?').slice(0, 1).toUpperCase()
-                                    )}
+                                    <FallbackImg
+                                        src={p.avatar}
+                                        alt={p.name}
+                                        className='h-full w-full object-cover'
+                                        fallback={(p.name || '?').slice(0, 1).toUpperCase()}
+                                    />
                                 </span>
                             ))}
                             {extra > 0 && (

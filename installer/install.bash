@@ -181,6 +181,24 @@ case "$(printf '%s' "${FEATHERPANEL_EXPERIMENTAL_INSTALLER:-${FP_CLI_INSTALLER:-
 1 | true | yes | on) USE_CLI_INSTALLER=true ;;
 esac
 
+# Offer the experimental C# installer only when this is an interactive run.
+# Keep the supported Bash installer as the default and never block automation.
+if [ "$USE_CLI_INSTALLER" = false ] && { [ -t 0 ] || { [ -t 1 ] && [ -r /dev/tty ]; }; }; then
+	echo ""
+	echo "FeatherPanel has a new experimental C# installer."
+	echo "Would you like to try it? It may be less stable than this Bash installer."
+	printf "Use the experimental C# installer? (y/N): "
+	CLI_INSTALLER_CHOICE=""
+	if [ -t 0 ]; then
+		read -r CLI_INSTALLER_CHOICE || true
+	else
+		read -r CLI_INSTALLER_CHOICE </dev/tty || true
+	fi
+	case "$(printf '%s' "$CLI_INSTALLER_CHOICE" | tr '[:upper:]' '[:lower:]')" in
+	y | yes) USE_CLI_INSTALLER=true ;;
+	esac
+fi
+
 # Flags `feathercli install` understands, collected before load_config can change any of these variables.
 CLI_FORWARD_ARGS=()
 [ "$CLI_SKIP_OS_CHECK_SET" = true ] && CLI_FORWARD_ARGS+=(--skip-os-check)

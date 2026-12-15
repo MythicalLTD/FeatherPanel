@@ -354,6 +354,7 @@ export const Plasma: React.FC<PlasmaProps> = ({
             try {
                 containerEl?.removeChild(canvas);
             } catch {}
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
         };
     }, [
         color,

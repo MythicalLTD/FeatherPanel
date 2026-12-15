@@ -189,6 +189,10 @@ jobs:
       - name: Install production dependencies
         run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
 
+      - name: Record the commit
+        # Read by App\Helpers\BuildInfo: shown in the panel and compared with the latest nightly.
+        run: echo "$GITHUB_SHA" > .build-commit
+
       - name: Package backend.zip
         run: zip -qry "$GITHUB_WORKSPACE/backend.zip" . -x "tests/*" ".phpunit*" ".php-cs-fixer*"
 

@@ -32,10 +32,10 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                 <div className='relative'>
                     <select
                         className={cn(
-                            'placeholder:text-muted-foreground/50 text-foreground h-9 w-full appearance-none rounded-md border bg-[hsl(var(--fp-surface-tint))] py-1.5 pr-9 pl-3 text-sm transition-colors duration-150 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+                            'placeholder:text-muted-foreground/50 text-foreground bg-foreground/[0.02] h-9 w-full appearance-none rounded-md border py-1.5 pr-9 pl-3 text-sm transition-colors duration-150 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
                             error
                                 ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
-                                : 'focus:border-primary/60 focus:ring-primary/15 hover:border-foreground/20 border-[var(--fp-surface-border)]',
+                                : 'border-border focus:border-primary/60 focus:ring-primary/15 hover:border-foreground/20',
                             className,
                         )}
                         ref={ref}

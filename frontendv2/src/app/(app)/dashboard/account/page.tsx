@@ -17,12 +17,23 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import NextImage from 'next/image';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSession } from '@/contexts/SessionContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { formatDateInTz } from '@/lib/dateUtils';
 import { Tab } from '@headlessui/react';
+import {
+    Activity,
+    Bell,
+    Bot,
+    HardDrive,
+    Key,
+    KeyRound,
+    Mail,
+    SlidersHorizontal,
+    UserCircle,
+    type LucideIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ProfileTab from '@/components/account/ProfileTab';
 import SettingsTab from '@/components/account/SettingsTab';
@@ -37,6 +48,7 @@ import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Sensitive } from '@/components/common/Sensitive';
 import { NavigationHubTabs } from '@/components/layout/NavigationHubTabs';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 export default function AccountPage() {
     const { t } = useTranslation();
@@ -51,16 +63,16 @@ export default function AccountPage() {
         fetchWidgets();
     }, [fetchWidgets]);
 
-    const tabs = [
-        { id: 'profile', name: t('account.profile'), component: ProfileTab },
-        { id: 'settings', name: t('account.settings'), component: SettingsTab },
-        { id: 'notifications', name: t('account.notifications.title'), component: NotificationsTab },
-        { id: 'ssh-keys', name: t('account.sshKeys.title'), component: SshKeysTab },
-        { id: 'storage', name: t('account.storage.title'), component: StorageTab },
-        { id: 'api-keys', name: t('account.apiKeys.title'), component: ApiKeysTab },
-        { id: 'mcp', name: t('account.mcp.title'), component: McpTab },
-        { id: 'activity', name: t('account.activity.title'), component: ActivityTab },
-        { id: 'mail', name: t('account.mail.title'), component: MailTab },
+    const tabs: { id: string; name: string; icon: LucideIcon; component: React.ComponentType }[] = [
+        { id: 'profile', name: t('account.profile'), icon: UserCircle, component: ProfileTab },
+        { id: 'settings', name: t('account.settings'), icon: SlidersHorizontal, component: SettingsTab },
+        { id: 'notifications', name: t('account.notifications.title'), icon: Bell, component: NotificationsTab },
+        { id: 'ssh-keys', name: t('account.sshKeys.title'), icon: KeyRound, component: SshKeysTab },
+        { id: 'storage', name: t('account.storage.title'), icon: HardDrive, component: StorageTab },
+        { id: 'api-keys', name: t('account.apiKeys.title'), icon: Key, component: ApiKeysTab },
+        { id: 'mcp', name: t('account.mcp.title'), icon: Bot, component: McpTab },
+        { id: 'activity', name: t('account.activity.title'), icon: Activity, component: ActivityTab },
+        { id: 'mail', name: t('account.mail.title'), icon: Mail, component: MailTab },
     ];
 
     const initialTabIndex = tabs.findIndex((tab) => tab.id === searchParams.get('tab'));
@@ -103,20 +115,20 @@ export default function AccountPage() {
                     </div>
                 ) : (
                     <div className='flex items-center gap-4'>
-                        {user?.avatar ? (
-                            <NextImage
-                                src={user.avatar}
-                                alt={user.username || 'User avatar'}
-                                width={48}
-                                height={48}
-                                unoptimized
-                                className='h-12 w-12 shrink-0 rounded-full object-cover'
-                            />
-                        ) : (
-                            <div className='bg-muted flex h-12 w-12 shrink-0 items-center justify-center rounded-full'>
-                                <span className='text-foreground/80 text-sm font-semibold'>{getUserInitials()}</span>
-                            </div>
-                        )}
+                        <FallbackImg
+                            src={user?.avatar}
+                            alt={user?.username || 'User avatar'}
+                            width={48}
+                            height={48}
+                            className='h-12 w-12 shrink-0 rounded-full object-cover'
+                            fallback={
+                                <div className='bg-muted flex h-12 w-12 shrink-0 items-center justify-center rounded-full'>
+                                    <span className='text-foreground/80 text-sm font-semibold'>
+                                        {getUserInitials()}
+                                    </span>
+                                </div>
+                            }
+                        />
                         <div className='min-w-0'>
                             <h1 className='text-foreground text-xl font-semibold tracking-tight sm:text-[1.375rem]'>
                                 {user?.username}
@@ -143,12 +155,12 @@ export default function AccountPage() {
             <WidgetRenderer widgets={getWidgets('dashboard-account', 'after-profile-card')} />
 
             <Tab.Group selectedIndex={selectedIndex} onChange={handleTabChange}>
-                <div className='grid gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8'>
+                <div className='grid gap-6 lg:grid-cols-[minmax(0,220px)_1fr]'>
                     <div className='lg:hidden'>
                         <select
                             value={selectedIndex}
                             onChange={(e) => handleTabChange(Number(e.target.value))}
-                            className='border-border bg-background focus:ring-primary/20 h-9 w-full rounded-md border px-3 text-sm focus:ring-2 focus:outline-none'
+                            className='border-border bg-foreground/[0.02] focus:ring-primary/20 h-9 w-full rounded-md border px-3 text-sm focus:ring-2 focus:outline-none'
                         >
                             {tabs.map((tab, index) => (
                                 <option key={tab.id} value={index}>
@@ -158,25 +170,31 @@ export default function AccountPage() {
                         </select>
                     </div>
 
-                    <Tab.List className='hidden flex-col gap-0.5 self-start lg:sticky lg:top-20 lg:flex'>
-                        {tabs.map((tab) => (
-                            <Tab
-                                key={tab.id}
-                                className={({ selected }) =>
-                                    cn(
-                                        'h-8 rounded-md px-3 text-left text-[13px] font-medium whitespace-nowrap transition-colors focus:outline-none',
-                                        selected
-                                            ? 'bg-foreground/[0.07] text-foreground'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]',
-                                    )
-                                }
-                            >
-                                {tab.name}
-                            </Tab>
-                        ))}
+                    <Tab.List className='hidden flex-col gap-1 self-start lg:sticky lg:top-20 lg:flex'>
+                        {tabs.map((tab) => {
+                            const Icon = tab.icon;
+                            return (
+                                <Tab
+                                    key={tab.id}
+                                    className={({ selected }) =>
+                                        cn(
+                                            'flex h-9 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]',
+                                            selected
+                                                ? 'bg-muted text-foreground [&>svg]:text-primary'
+                                                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                                        )
+                                    }
+                                >
+                                    <Icon className='h-4 w-4 shrink-0' aria-hidden />
+                                    <span className='truncate'>{tab.name}</span>
+                                </Tab>
+                            );
+                        })}
                     </Tab.List>
 
-                    <Tab.Panels className='min-w-0'>
+                    {/* One opaque card behind every tab, so text never sits straight on a bright or busy
+                        background. Cards inside it render as inset panels (fp-surface-group). */}
+                    <Tab.Panels className='fp-surface fp-surface-group min-w-0 rounded-lg border p-4 sm:p-6'>
                         {tabs.map((tab) => (
                             <Tab.Panel key={tab.id} className='focus:outline-none'>
                                 <tab.component />

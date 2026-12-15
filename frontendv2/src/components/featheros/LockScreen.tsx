@@ -21,6 +21,7 @@ import { useSession } from '@/contexts/SessionContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useFeatherOs } from './FeatherOsContext';
 import { resolveWallpaper } from './wallpapers';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 const STORAGE_KEY = 'featheros:locked';
 const LEAVE_MS = 420;
@@ -182,12 +183,7 @@ export function LockScreen() {
             </div>
             <div className='fos-lock-user'>
                 <span className='fos-lock-avatar'>
-                    {user?.avatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={user.avatar} alt='' />
-                    ) : (
-                        initials || <Lock className='h-6 w-6' />
-                    )}
+                    <FallbackImg src={user?.avatar} fallback={initials || <Lock className='h-6 w-6' />} />
                 </span>
                 {fullName && <span className='fos-lock-name'>{fullName}</span>}
                 <span className='fos-lock-pill'>

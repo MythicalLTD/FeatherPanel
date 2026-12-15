@@ -41,6 +41,7 @@ import ChunkLoadErrorHandler from '@/components/common/ChunkLoadErrorHandler';
 import { PwaInstaller } from '@/components/common/PwaInstaller';
 import ReauthDialog from '@/components/auth/ReauthDialog';
 import AnalyticsScript from '@/components/common/AnalyticsScript';
+import { ANALYTICS_CONSENT_COOKIE_NAME, DEVICE_ID_COOKIE_NAME, DEVICE_ID_STORAGE_KEY } from '@/lib/analytics-cookie';
 
 export async function generateViewport(): Promise<Viewport> {
     const cookieStore = await cookies();
@@ -249,18 +250,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     document.cookie = '${ICON_LIBRARY_COOKIE_NAME}=' + encodeURIComponent(savedIconLibrary) + '; path=/; max-age=' + (365*24*60*60) + '; SameSite=Lax';
                   }
 
-                  // UI preference sync id (keeps theme/layout prefs aligned across tabs).
-                  var syncKey = 'fp:ui:pref:sync';
-                  var syncCookie = '_fp_ui_sid';
-                  var syncId = localStorage.getItem(syncKey);
-                  if (!syncId) {
-                    syncId = ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, function(c){
-                      return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16);
-                    }).replace(/-/g, '');
-                    localStorage.setItem(syncKey, syncId);
-                  }
-                  if (document.cookie.indexOf(syncCookie + '=') === -1) {
-                    document.cookie = syncCookie + '=' + syncId + '; path=/; max-age=' + (365*24*60*60) + '; SameSite=Lax';
+                  // The device ID only exists after the visitor accepted optional cookies; remove leftovers otherwise.
+                  if (!/(?:^|;\\s*)${ANALYTICS_CONSENT_COOKIE_NAME}=granted/.test(document.cookie)) {
+                    localStorage.removeItem('${DEVICE_ID_STORAGE_KEY}');
+                    document.cookie = '${DEVICE_ID_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax';
                   }
                 } catch (e) {}
               })();

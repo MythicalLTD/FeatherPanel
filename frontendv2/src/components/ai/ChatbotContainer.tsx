@@ -53,6 +53,7 @@ import { useSession } from '@/contexts/SessionContext';
 import { type VmInstance } from '@/contexts/VmInstanceContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 const CHATBOT_COMMANDS = [
     {
@@ -134,25 +135,21 @@ const UserAvatar = memo(function UserAvatar({ avatar, username, firstName, size 
         md: 'h-9 w-9 text-sm',
     };
 
-    if (avatar) {
-        return (
-            <Image
-                src={avatar}
-                alt={username || t('ui.components.ai.chatbotContainer.user')}
-                width={size === 'sm' ? 32 : 36}
-                height={size === 'sm' ? 32 : 36}
-                unoptimized
-                className={`${sizeClasses[size]} rounded-full object-cover`}
-            />
-        );
-    }
-
     return (
-        <div
-            className={`${sizeClasses[size]} bg-primary text-primary-foreground flex items-center justify-center rounded-full font-semibold`}
-        >
-            {firstName?.charAt(0) || username?.charAt(0)}
-        </div>
+        <FallbackImg
+            src={avatar}
+            alt={username || t('ui.components.ai.chatbotContainer.user')}
+            width={size === 'sm' ? 32 : 36}
+            height={size === 'sm' ? 32 : 36}
+            className={`${sizeClasses[size]} rounded-full object-cover`}
+            fallback={
+                <div
+                    className={`${sizeClasses[size]} bg-primary text-primary-foreground flex items-center justify-center rounded-full font-semibold`}
+                >
+                    {firstName?.charAt(0) || username?.charAt(0)}
+                </div>
+            }
+        />
     );
 });
 

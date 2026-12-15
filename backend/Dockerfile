@@ -134,6 +134,12 @@ RUN chmod +x /usr/local/bin/setup-cron.sh
 COPY cron-runner.sh /usr/local/bin/cron-runner.sh
 RUN chmod +x /usr/local/bin/cron-runner.sh
 
+# Commit the image was built from. CI sets it for development images (docker-dev.yml) so the
+# panel can show it and compare it with the latest nightly; releases leave it empty. Kept this
+# late so a new commit only rebuilds this layer.
+ARG FEATHERPANEL_COMMIT=""
+ENV FEATHERPANEL_COMMIT=${FEATHERPANEL_COMMIT}
+
 # Expose port 80
 EXPOSE 80
 

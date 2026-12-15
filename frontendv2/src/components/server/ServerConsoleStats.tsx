@@ -195,14 +195,18 @@ function StatCell({
     );
 }
 
-/** Divider classes for cell `i` of `n` in the 2 column (phone) / n column (desktop) band. */
-function cellBorders(i: number, n: number): string {
+/**
+ * Divider classes for cell `i` of `n` in the 2 column (phone) / n column (desktop) band.
+ * `column` stacks the cells in one column from `xl` up, for the layout with stats next to the console.
+ */
+function cellBorders(i: number, n: number, column: boolean): string {
     const out: string[] = [];
     if (i % 2 === 1) out.push('border-l');
     if (i >= 2) out.push('border-t lg:border-t-0');
     if (i > 0) out.push('lg:border-l');
     // An odd last cell spans the phone row and needs no left divider there.
     if (n % 2 === 1 && i === n - 1) out.push('col-span-2 lg:col-span-1');
+    if (column && i > 0) out.push('xl:border-l-0 xl:border-t');
     return out.join(' ');
 }
 
@@ -230,10 +234,12 @@ export interface ServerConsoleStatsProps {
     networkData: Point[];
     /** Block I/O throughput (bytes/s); the card is only shown once the daemon reports disk_io. */
     diskIo?: { read: number; write: number; readTotal: number; writeTotal: number; data: Point[] } | null;
+    /** `band`: one row above the console. `column`: one column next to the console from `xl` up, cells sharing its height. */
+    orientation?: 'band' | 'column';
     className?: string;
 }
 
-/** CPU / memory / disk / network as one band of cells above the console (2 columns on phones). */
+/** CPU / memory / disk / network as one band of cells above the console, or a column beside it (2 columns on phones). */
 export default React.memo(function ServerConsoleStats({
     statsReady,
     diskReady,
@@ -253,6 +259,7 @@ export default React.memo(function ServerConsoleStats({
     diskData,
     networkData,
     diskIo,
+    orientation = 'band',
     className,
 }: ServerConsoleStatsProps) {
     const { t } = useTranslation();
@@ -263,17 +270,21 @@ export default React.memo(function ServerConsoleStats({
     const diskLimitLabel = diskLimit > 0 ? formatMib(diskLimit) : unlimited;
     // When the series carries download/upload, the arrows double as the legend for the two lines.
     const networkSplit = hasDirectionalData(networkData);
+    const column = orientation === 'column';
+    const cellCount = diskIo ? 5 : 4;
+    const borders = (i: number) => cellBorders(i, cellCount, column);
 
     return (
         <section
             className={cn(
                 'fp-surface grid grid-cols-2 overflow-hidden rounded-lg border',
                 diskIo ? 'lg:grid-cols-5' : 'lg:grid-cols-4',
+                column && 'xl:auto-rows-fr xl:grid-cols-1',
                 className,
             )}
         >
             <StatCell
-                className={cellBorders(0, diskIo ? 5 : 4)}
+                className={borders(0)}
                 icon={Cpu}
                 label={t('servers.cpu')}
                 value={<AnimatedNumber value={cpuUsage} duration={450} format={(v) => `${v.toFixed(1)}%`} />}
@@ -285,7 +296,7 @@ export default React.memo(function ServerConsoleStats({
                 ready={statsReady}
             />
             <StatCell
-                className={cellBorders(1, diskIo ? 5 : 4)}
+                className={borders(1)}
                 icon={MemoryStick}
                 label={t('servers.memory')}
                 value={<AnimatedNumber value={memoryUsage} duration={450} format={formatMib} />}
@@ -297,7 +308,7 @@ export default React.memo(function ServerConsoleStats({
                 ready={statsReady}
             />
             <StatCell
-                className={cellBorders(2, diskIo ? 5 : 4)}
+                className={borders(2)}
                 icon={HardDrive}
                 label={t('servers.disk')}
                 value={<AnimatedNumber value={diskUsage} duration={450} format={formatMib} />}
@@ -312,7 +323,7 @@ export default React.memo(function ServerConsoleStats({
                 unavailable={diskSettledUnavailable ? diskLimitLabel : undefined}
             />
             <StatCell
-                className={cellBorders(3, diskIo ? 5 : 4)}
+                className={borders(3)}
                 icon={Network}
                 label={t('servers.console.info_cards.network_title')}
                 value={
@@ -358,7 +369,7 @@ export default React.memo(function ServerConsoleStats({
             />
             {diskIo ? (
                 <StatCell
-                    className={cellBorders(4, diskIo ? 5 : 4)}
+                    className={borders(4)}
                     icon={HardDrive}
                     label={t('servers.console.info_cards.disk_io_title')}
                     value={

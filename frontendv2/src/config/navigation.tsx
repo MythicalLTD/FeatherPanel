@@ -19,6 +19,7 @@ import { applyModulesToNavigation } from '@/lib/modules';
 import type { AppSettings } from '@/types/settings';
 import {
     Disc3,
+    Code2,
     CalendarClock,
     Shield,
     Home,
@@ -1503,6 +1504,17 @@ const buildMainNavigationItems = (
             title: t('appearance.settingsMenuTitle'),
             url: '/dashboard/preferences',
             icon: Palette,
+            isActive: false,
+            category: 'main',
+            group: 'account',
+        },
+        {
+            id: 'open-source',
+            hub: 'account',
+            name: t('navigation.items.openSource'),
+            title: t('openSource.title'),
+            url: '/dashboard/open-source',
+            icon: Code2,
             isActive: false,
             category: 'main',
             group: 'account',

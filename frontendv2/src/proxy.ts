@@ -29,6 +29,7 @@ const STATIC_PUBLIC_ROUTES = [
     '/auth/verify-2fa',
     '/auth/logout',
     '/maintenance',
+    '/privacy',
 ];
 
 function normalizePathname(pathname: string): string {

@@ -52,6 +52,8 @@ interface ConfigInterface
      */
     public const APP_BACKGROUND_IMAGE_URL = 'app_background_image_url';
     public const APP_BACKGROUND_LOCK = 'app_background_lock';
+    /** Where users can get the source of the code this panel runs (AGPL-3.0 section 13). Empty means upstream. */
+    public const APP_SOURCE_CODE_URL = 'app_source_code_url';
     /** Default UI locale code for users who have not chosen a language (e.g. en, de, fr). */
     public const APP_LOCALE_DEFAULT = 'app_locale_default';
     /** When true, force the configured locale for all users (disables per-user language selection). */

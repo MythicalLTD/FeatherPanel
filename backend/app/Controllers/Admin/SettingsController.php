@@ -242,6 +242,7 @@ class SettingsController
                 ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH,
                 ConfigInterface::APP_BACKGROUND_IMAGE_URL,
                 ConfigInterface::APP_BACKGROUND_LOCK,
+                ConfigInterface::APP_SOURCE_CODE_URL,
                 ConfigInterface::APP_LOCALE_DEFAULT,
                 ConfigInterface::APP_LOCALE_LOCK,
                 ConfigInterface::APP_SERVER_SPELL_BANNER_STYLE,
@@ -1493,6 +1494,19 @@ class SettingsController
                 'placeholder' => 'false',
                 'validation' => 'required|string|max:255',
                 'options' => ['true', 'false'],
+                'category' => 'app',
+            ],
+            ConfigInterface::APP_SOURCE_CODE_URL => [
+                'name' => ConfigInterface::APP_SOURCE_CODE_URL,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::APP_SOURCE_CODE_URL, ''),
+                'description' => 'Public URL of the source code this panel runs. FeatherPanel is AGPL-3.0: if you changed the code, link your own repository here so users can get your modified source. Leave empty to link the upstream FeatherPanel repository.',
+                'type' => 'text',
+                'required' => false,
+                'placeholder' => 'https://github.com/MythicalLTD/FeatherPanel',
+                'validation' => 'string|max:2048',
+                'options' => [],
                 'category' => 'app',
             ],
             ConfigInterface::APP_LOCALE_DEFAULT => [

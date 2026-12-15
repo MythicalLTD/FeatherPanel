@@ -79,7 +79,7 @@ test('the Mailkube SMTP preset fills the SMTP connection and keeps the username'
     await expect(page.getByLabel('Mail transport', { exact: true })).toHaveValue('smtp');
     await expect(page.getByLabel('SMTP host', { exact: true })).toHaveValue('smtp.mailkube.com');
     await expect(page.getByLabel('SMTP port', { exact: true })).toHaveValue('587');
-    await expect(page.getByLabel('SMTP Encryption', { exact: true })).toHaveValue('starttls');
+    await expect(page.getByLabel('SMTP encryption', { exact: true })).toHaveValue('starttls');
     await expect(page.getByLabel('SMTP username', { exact: true })).toHaveValue('panel@example.com');
     await expect(page.getByText("SMTP username is your credential's username plus @ and its domain")).toBeVisible();
 });

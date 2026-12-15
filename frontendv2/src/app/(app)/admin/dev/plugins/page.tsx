@@ -94,7 +94,8 @@ interface ConfigField {
     type: 'text' | 'email' | 'url' | 'password' | 'number' | 'boolean';
     description: string;
     required: boolean;
-    validation: {
+    /** Missing when a plugin's conf.yml leaves it out. */
+    validation?: {
         regex?: string;
         message?: string;
         min?: number;
@@ -911,7 +912,7 @@ export default function PluginManagerPage() {
                                                         />
                                                     )}
                                                     <p className='text-muted-foreground text-xs'>{field.description}</p>
-                                                    {field.validation.message && (
+                                                    {field.validation?.message && (
                                                         <p className='text-xs text-amber-600'>
                                                             {field.validation.message}
                                                         </p>

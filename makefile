@@ -159,10 +159,10 @@ feathercli:
 			--self-contained true \
 			/p:PublishSingleFile=true \
 			/p:PublishTrimmed=false \
-			-o $(CLI_OUT); \
-		chmod +x $(CLI_OUT)/FeatherCli; \
-		$(CLI_OUT)/FeatherCli --help >/dev/null; \
-		$(CLI_OUT)/FeatherCli migrate --help >/dev/null; \
+			-o $(CLI_OUT) && \
+		chmod +x $(CLI_OUT)/FeatherCli && \
+		$(CLI_OUT)/FeatherCli --help >/dev/null && \
+		$(CLI_OUT)/FeatherCli migrate --help >/dev/null && \
 		echo -e "${GREEN}${CHECK} FeatherCli published to $(CLI_OUT)${NC}\n"; \
 	fi
 
@@ -263,9 +263,10 @@ test-frontend-e2e:
 	@if [ "$${SKIP_E2E:-}" = "1" ]; then \
 		echo -e "${YELLOW}${WARN} SKIP_E2E=1 — skipping Playwright${NC}\n"; \
 	else \
-		cd $(FRONTENDV2_DIR) && $(PNPM) exec playwright install --with-deps chromium; \
-		cd $(FRONTENDV2_DIR) && $(PNPM) build:next; \
-		cd $(FRONTENDV2_DIR) && $(PNPM) test:e2e; \
+		cd $(FRONTENDV2_DIR) && \
+		$(PNPM) exec playwright install --with-deps chromium && \
+		$(PNPM) build:next && \
+		$(PNPM) test:e2e && \
 		echo -e "${GREEN}${CHECK} Frontend E2E complete${NC}\n"; \
 	fi
 

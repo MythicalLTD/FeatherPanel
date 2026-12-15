@@ -20,14 +20,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
     Check,
+    EyeOff,
     Globe,
     LayoutTemplate,
     Moon,
     Palette,
-    PanelBottom,
     PanelLeft,
-    PanelRight,
-    PanelTop,
     Sparkles,
     Sun,
     Type,
@@ -45,6 +43,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { usePluginUi } from '@/contexts/PluginUiContext';
 import { useNavbarHoverReveal } from '@/hooks/useNavbarHoverReveal';
 import { useNavbarSticky } from '@/hooks/useNavbarSticky';
+import { CONSOLE_STATS_LAYOUTS, useConsoleStatsLayout } from '@/hooks/useConsoleStatsLayout';
 import { useChromeLayout } from '@/hooks/useChromeLayout';
 import { useSidebarPreferences } from '@/hooks/useSidebarPreferences';
 import { useFeatherOsSidebarShortcut } from '@/hooks/useFeatherOsSidebarShortcut';
@@ -56,6 +55,16 @@ import { ACCENT_PRESET_IDS, resolveAccentSwatchCss } from '@/lib/accent-colors';
 import { formatCustomAccent, getCustomAccentHex, isCustomAccent } from '@/lib/accent-color-utils';
 import { isRtlLocale } from '@/lib/locale-flags';
 import LocaleFlag from '@/components/preferences/LocaleFlag';
+import {
+    ConsoleStatsWireframe,
+    DensityWireframe,
+    ShellWireframe,
+    SidebarPositionWireframe,
+    TopBarWireframe,
+    VisualChoiceGroup,
+    VisualOption,
+} from '@/components/preferences/LayoutOptionCards';
+import PrivacySettingsPanel from '@/components/preferences/PrivacySettingsPanel';
 import { cn } from '@/lib/utils';
 import { safeCssUrl } from '@/lib/safe-css-url';
 
@@ -65,7 +74,8 @@ const BackgroundEffectPreview = dynamic(() => import('@/components/theme/Backgro
     ssr: false,
 });
 
-type AppearanceSection = 'theme' | 'background' | 'typography' | 'layout' | 'sidebar' | 'motion' | 'language';
+type AppearanceSection =
+    'theme' | 'background' | 'typography' | 'layout' | 'sidebar' | 'motion' | 'language' | 'privacy';
 type BackgroundTab = 'animated' | 'static' | 'custom';
 
 const BLUR_STEPS = [0, 4, 8, 12, 16, 24];
@@ -108,7 +118,30 @@ const NAV_ITEMS: { id: AppearanceSection; icon: typeof Palette; labelKey: string
         labelKey: 'appearance.sections.language',
         descKey: 'appearance.sections.languageDesc',
     },
+    { id: 'privacy', icon: EyeOff, labelKey: 'privacy.title', descKey: 'privacy.description' },
 ];
+
+const DOCK_SIZE_KEYS = {
+    sm: 'appearance.sidebar.dockSizeSmall',
+    md: 'appearance.sidebar.dockSizeMedium',
+    lg: 'appearance.sidebar.dockSizeLarge',
+} as const;
+const GLOW_KEYS = {
+    none: 'appearance.sidebar.glowNone',
+    subtle: 'appearance.sidebar.glowSubtle',
+    accent: 'appearance.sidebar.glowAccent',
+} as const;
+const ICON_LIBRARY_KEYS = {
+    lucide: 'appearance.sidebar.iconLibraryLucide',
+    tabler: 'appearance.sidebar.iconLibraryTabler',
+    mdi: 'appearance.sidebar.iconLibraryMdi',
+    phosphor: 'appearance.sidebar.iconLibraryPhosphor',
+} as const;
+const TOGGLE_PLACEMENT_KEYS = {
+    sidebar: 'appearance.sidebar.toggleOnSidebar',
+    navbar: 'appearance.sidebar.toggleOnNavbar',
+    both: 'appearance.sidebar.toggleBoth',
+} as const;
 
 function SegmentGroup({
     label,
@@ -171,29 +204,75 @@ function SegmentButton({
     );
 }
 
+/**
+ * Browsers cap a page at roughly 16 WebGL contexts and drop the oldest one past that, which is the
+ * live page background. So the picker keeps at most two live previews (the selected effect and the
+ * one under the pointer or keyboard focus) and paints the rest with a cheap static stand-in.
+ */
+const ANIMATED_PLACEHOLDERS: Record<BackgroundAnimatedVariant, string> = {
+    aurora: 'radial-gradient(120% 70% at 50% 0%, hsl(var(--primary) / 0.55), transparent 70%)',
+    beams: 'repeating-linear-gradient(90deg, hsl(var(--primary) / 0.28) 0 6%, transparent 6% 18%)',
+    colorBends:
+        'radial-gradient(60% 90% at 25% 110%, hsl(var(--primary) / 0.6), transparent 70%), radial-gradient(50% 80% at 85% 0%, hsl(var(--primary) / 0.45), transparent 70%)',
+    floatingLines:
+        'repeating-linear-gradient(165deg, transparent 0 10px, hsl(var(--primary) / 0.35) 10px 12px, transparent 12px 22px)',
+    silk: 'repeating-linear-gradient(150deg, hsl(var(--primary) / 0.45) 0 14%, hsl(var(--primary) / 0.12) 14% 28%)',
+    waves: 'radial-gradient(140% 60% at 50% 120%, hsl(var(--primary) / 0.45), transparent 70%)',
+    softAura: 'linear-gradient(180deg, transparent 40%, hsl(var(--primary) / 0.55) 50%, transparent 60%)',
+    plasmaWave: 'radial-gradient(45% 35% at 50% 50%, hsl(var(--primary) / 0.6), transparent 75%)',
+    plasma: 'radial-gradient(70% 90% at 70% 30%, hsl(var(--primary) / 0.5), transparent 70%)',
+    lineWaves:
+        'repeating-linear-gradient(135deg, transparent 0 6px, hsl(var(--primary) / 0.3) 6px 7px, transparent 7px 12px)',
+    ghostFibers:
+        'radial-gradient(30% 80% at 50% 40%, hsl(var(--primary) / 0.6), transparent 75%), repeating-linear-gradient(90deg, transparent 0 8px, hsl(var(--primary) / 0.12) 8px 9px)',
+    crtWarp:
+        'repeating-linear-gradient(0deg, hsl(var(--primary) / 0.12) 0 2px, transparent 2px 4px), radial-gradient(80% 60% at 50% 50%, hsl(var(--primary) / 0.4), transparent 75%)',
+    ferrofluid:
+        'radial-gradient(8% 12% at 20% 35%, hsl(var(--primary) / 0.7), transparent), radial-gradient(6% 9% at 70% 60%, hsl(var(--primary) / 0.6), transparent), radial-gradient(5% 8% at 45% 80%, hsl(var(--primary) / 0.5), transparent)',
+};
+
 function AnimatedBackgroundTile({
     variant,
     accentColor,
     active,
+    live,
     onClick,
+    onPreviewStart,
+    onPreviewEnd,
     label,
 }: {
     variant: BackgroundAnimatedVariant;
     accentColor: string;
     active: boolean;
+    live: boolean;
     onClick: () => void;
+    onPreviewStart: () => void;
+    onPreviewEnd: () => void;
     label: string;
 }) {
     return (
         <button
             type='button'
             onClick={onClick}
+            onPointerEnter={onPreviewStart}
+            onPointerLeave={onPreviewEnd}
+            onFocus={onPreviewStart}
+            onBlur={onPreviewEnd}
+            aria-pressed={active}
             className={cn(
                 'group relative overflow-hidden rounded-lg border text-left transition-all',
                 active ? 'border-primary' : 'border-border/50 hover:border-primary/40',
             )}
         >
-            <BackgroundEffectPreview variant={variant} accentColor={accentColor} className='h-32 w-full' preview />
+            {live ? (
+                <BackgroundEffectPreview variant={variant} accentColor={accentColor} className='h-32 w-full' preview />
+            ) : (
+                <div
+                    className='bg-background h-32 w-full'
+                    style={{ backgroundImage: ANIMATED_PLACEHOLDERS[variant] }}
+                    aria-hidden
+                />
+            )}
             <div className='fp-fade-t absolute inset-x-0 bottom-0 px-3 pt-10 pb-2.5 [--fp-fade-from:0.85] [--fp-fade:0_0%_0%]'>
                 <p className='truncate text-xs font-semibold text-white'>{label}</p>
             </div>
@@ -367,6 +446,7 @@ export default function AppearanceSettingsPanel() {
     } = useTheme();
     const { navbarHoverReveal, setNavbarHoverReveal } = useNavbarHoverReveal();
     const { navbarSticky, setNavbarSticky } = useNavbarSticky();
+    const { statsLayout, setStatsLayout } = useConsoleStatsLayout();
     const { chromeLayout, setChromeLayout } = useChromeLayout();
     const sidebar = useSidebarPreferences();
     const { showOsInSidebar, setShowOsInSidebar } = useFeatherOsSidebarShortcut();
@@ -379,6 +459,7 @@ export default function AppearanceSettingsPanel() {
     const searchParams = useSearchParams();
 
     const [backgroundTab, setBackgroundTab] = useState<BackgroundTab>('animated');
+    const [previewVariant, setPreviewVariant] = useState<BackgroundAnimatedVariant | null>(null);
     const [fontCategory, setFontCategory] = useState<AppFontCategory>('sans');
     const [imageUrl, setImageUrl] = useState(backgroundImage);
     const [customAccentHex, setCustomAccentHex] = useState('#7c3aed');
@@ -393,7 +474,8 @@ export default function AppearanceSettingsPanel() {
         sectionParam === 'layout' ||
         sectionParam === 'sidebar' ||
         sectionParam === 'motion' ||
-        sectionParam === 'language'
+        sectionParam === 'language' ||
+        sectionParam === 'privacy'
             ? sectionParam
             : 'theme';
 
@@ -752,6 +834,11 @@ export default function AppearanceSettingsPanel() {
                                                     variant={variant}
                                                     accentColor={accentColor}
                                                     active={isActive}
+                                                    live={isActive || previewVariant === variant}
+                                                    onPreviewStart={() => setPreviewVariant(variant)}
+                                                    onPreviewEnd={() =>
+                                                        setPreviewVariant((cur) => (cur === variant ? null : cur))
+                                                    }
                                                     label={t(`appearance.background.variants.${variant}`)}
                                                     onClick={() => {
                                                         setBackgroundType('aurora');
@@ -981,49 +1068,64 @@ export default function AppearanceSettingsPanel() {
 
                 {/* LAYOUT */}
                 {section === 'layout' && (
-                    <div>
+                    <div className='space-y-6'>
                         <FormSection variant='plain' className='space-y-6'>
-                            <SegmentGroup
+                            <VisualChoiceGroup label={t('appearance.chromeLayout.title')}>
+                                {(['modern', 'classic'] as const).map((value) => (
+                                    <VisualOption
+                                        key={value}
+                                        active={chromeLayout === value}
+                                        onClick={() => setChromeLayout(value)}
+                                        label={t(
+                                            value === 'modern'
+                                                ? 'appearance.chromeLayout.compactModern'
+                                                : 'appearance.chromeLayout.compactClassic',
+                                        )}
+                                        hint={t(`appearance.chromeLayout.${value}Hint`)}
+                                        preview={<ShellWireframe variant={value} />}
+                                    />
+                                ))}
+                            </VisualChoiceGroup>
+                            <VisualChoiceGroup
                                 label={t('appearance.density.title')}
                                 hint={t('appearance.density.hint')}
                                 columns={3}
                             >
                                 {UI_DENSITIES.map((value) => (
-                                    <SegmentButton
+                                    <VisualOption
                                         key={value}
                                         active={density === value}
                                         onClick={() => setDensity(value)}
-                                    >
-                                        {t(`appearance.density.${value}`)}
-                                    </SegmentButton>
+                                        label={t(`appearance.density.${value}`)}
+                                        preview={<DensityWireframe density={value} />}
+                                    />
                                 ))}
-                            </SegmentGroup>
-                            <SegmentGroup label={t('appearance.chromeLayout.title')} columns={2}>
-                                <SegmentButton
-                                    active={chromeLayout === 'modern'}
-                                    onClick={() => setChromeLayout('modern')}
-                                >
-                                    <LayoutTemplate className='h-4 w-4' aria-hidden />
-                                    {t('appearance.chromeLayout.compactModern')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={chromeLayout === 'classic'}
-                                    onClick={() => setChromeLayout('classic')}
-                                >
-                                    <PanelTop className='h-4 w-4' aria-hidden />
-                                    {t('appearance.chromeLayout.compactClassic')}
-                                </SegmentButton>
-                            </SegmentGroup>
-                            <SegmentGroup label={t('appearance.navbarSticky.title')} columns={2}>
-                                <SegmentButton active={navbarSticky} onClick={() => setNavbarSticky(true)}>
-                                    {t('appearance.navbarSticky.on')}
-                                </SegmentButton>
-                                <SegmentButton active={!navbarSticky} onClick={() => setNavbarSticky(false)}>
-                                    {t('appearance.navbarSticky.off')}
-                                </SegmentButton>
-                            </SegmentGroup>
+                            </VisualChoiceGroup>
+                        </FormSection>
+
+                        <FormSection variant='plain' className='space-y-6'>
+                            <VisualChoiceGroup label={t('appearance.navbarSticky.title')}>
+                                {([true, false] as const).map((value) => (
+                                    <VisualOption
+                                        key={String(value)}
+                                        active={navbarSticky === value}
+                                        onClick={() => setNavbarSticky(value)}
+                                        label={t(value ? 'appearance.navbarSticky.on' : 'appearance.navbarSticky.off')}
+                                        hint={t(
+                                            value
+                                                ? 'appearance.navbarSticky.onHint'
+                                                : 'appearance.navbarSticky.offHint',
+                                        )}
+                                        preview={<TopBarWireframe sticky={value} />}
+                                    />
+                                ))}
+                            </VisualChoiceGroup>
                             {chromeLayout === 'modern' && (
-                                <SegmentGroup label={t('appearance.navbarHoverReveal.title')} columns={2}>
+                                <SegmentGroup
+                                    label={t('appearance.navbarHoverReveal.title')}
+                                    hint={navbarHoverReveal ? t('appearance.navbarHoverReveal.onHint') : undefined}
+                                    columns={2}
+                                >
                                     <SegmentButton
                                         active={!navbarHoverReveal}
                                         onClick={() => setNavbarHoverReveal(false)}
@@ -1039,39 +1141,59 @@ export default function AppearanceSettingsPanel() {
                                 </SegmentGroup>
                             )}
                         </FormSection>
+
+                        <FormSection variant='plain'>
+                            <VisualChoiceGroup
+                                label={t('appearance.consoleStatsLayout.title')}
+                                hint={t('appearance.consoleStatsLayout.hint')}
+                            >
+                                {CONSOLE_STATS_LAYOUTS.map((value) => (
+                                    <VisualOption
+                                        key={value}
+                                        active={statsLayout === value}
+                                        onClick={() => setStatsLayout(value)}
+                                        label={t(`appearance.consoleStatsLayout.${value}`)}
+                                        preview={<ConsoleStatsWireframe layout={value} />}
+                                    />
+                                ))}
+                            </VisualChoiceGroup>
+                        </FormSection>
                     </div>
                 )}
 
                 {/* SIDEBAR */}
                 {section === 'sidebar' && (
-                    <div>
+                    <div className='space-y-6'>
                         <FormSection variant='plain' className='space-y-6'>
-                            <SegmentGroup label={t('appearance.sidebar.positionTitle')} columns={3}>
-                                <SegmentButton
-                                    active={sidebar.sidebarPosition === 'left'}
-                                    onClick={() => sidebar.setSidebarPosition('left')}
-                                >
-                                    <PanelLeft className='h-4 w-4' aria-hidden />
-                                    {t('appearance.sidebar.positionLeft')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarPosition === 'right'}
-                                    onClick={() => sidebar.setSidebarPosition('right')}
-                                >
-                                    <PanelRight className='h-4 w-4' aria-hidden />
-                                    {t('appearance.sidebar.positionRight')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarPosition === 'bottom'}
-                                    onClick={() => sidebar.setSidebarPosition('bottom')}
-                                >
-                                    <PanelBottom className='h-4 w-4' aria-hidden />
-                                    {t('appearance.sidebar.positionBottom')}
-                                </SegmentButton>
-                            </SegmentGroup>
+                            <VisualChoiceGroup label={t('appearance.sidebar.positionTitle')} columns={3}>
+                                {(
+                                    [
+                                        ['left', 'positionLeft'],
+                                        ['right', 'positionRight'],
+                                        ['bottom', 'positionBottom'],
+                                    ] as const
+                                ).map(([value, key]) => (
+                                    <VisualOption
+                                        key={value}
+                                        active={sidebar.sidebarPosition === value}
+                                        onClick={() => sidebar.setSidebarPosition(value)}
+                                        label={t(`appearance.sidebar.${key}`)}
+                                        hint={t(`appearance.sidebar.${key}Hint`)}
+                                        preview={<SidebarPositionWireframe position={value} />}
+                                    />
+                                ))}
+                            </VisualChoiceGroup>
                             {sidebar.sidebarPosition === 'bottom' && (
                                 <>
-                                    <SegmentGroup label={t('appearance.sidebar.dockDisplayTitle')} columns={2}>
+                                    <SegmentGroup
+                                        label={t('appearance.sidebar.dockDisplayTitle')}
+                                        hint={t(
+                                            sidebar.dockDisplay === 'icons'
+                                                ? 'appearance.sidebar.dockIconsHint'
+                                                : 'appearance.sidebar.dockLabelsHint',
+                                        )}
+                                        columns={2}
+                                    >
                                         <SegmentButton
                                             active={sidebar.dockDisplay === 'icons'}
                                             onClick={() => sidebar.setDockDisplay('icons')}
@@ -1085,64 +1207,32 @@ export default function AppearanceSettingsPanel() {
                                             {t('appearance.sidebar.dockLabels')}
                                         </SegmentButton>
                                     </SegmentGroup>
-                                    <SegmentGroup label={t('appearance.sidebar.dockSizeTitle')} columns={3}>
-                                        <SegmentButton
-                                            active={sidebar.dockSize === 'sm'}
-                                            onClick={() => sidebar.setDockSize('sm')}
-                                        >
-                                            {t('appearance.sidebar.dockSizeSmall')}
-                                        </SegmentButton>
-                                        <SegmentButton
-                                            active={sidebar.dockSize === 'md'}
-                                            onClick={() => sidebar.setDockSize('md')}
-                                        >
-                                            {t('appearance.sidebar.dockSizeMedium')}
-                                        </SegmentButton>
-                                        <SegmentButton
-                                            active={sidebar.dockSize === 'lg'}
-                                            onClick={() => sidebar.setDockSize('lg')}
-                                        >
-                                            {t('appearance.sidebar.dockSizeLarge')}
-                                        </SegmentButton>
+                                    <SegmentGroup
+                                        label={t('appearance.sidebar.dockSizeTitle')}
+                                        hint={t(DOCK_SIZE_KEYS[sidebar.dockSize] + 'Hint')}
+                                        columns={3}
+                                    >
+                                        {(['sm', 'md', 'lg'] as const).map((value) => (
+                                            <SegmentButton
+                                                key={value}
+                                                active={sidebar.dockSize === value}
+                                                onClick={() => sidebar.setDockSize(value)}
+                                            >
+                                                {t(DOCK_SIZE_KEYS[value])}
+                                            </SegmentButton>
+                                        ))}
                                     </SegmentGroup>
                                 </>
                             )}
-                            <SegmentGroup label={t('appearance.sidebar.togglePlacementTitle')} columns={3}>
-                                <SegmentButton
-                                    active={sidebar.sidebarTogglePlacement === 'sidebar'}
-                                    onClick={() => sidebar.setSidebarTogglePlacement('sidebar')}
-                                >
-                                    {t('appearance.sidebar.toggleOnSidebar')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarTogglePlacement === 'navbar'}
-                                    onClick={() => sidebar.setSidebarTogglePlacement('navbar')}
-                                >
-                                    {t('appearance.sidebar.toggleOnNavbar')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarTogglePlacement === 'both'}
-                                    onClick={() => sidebar.setSidebarTogglePlacement('both')}
-                                >
-                                    {t('appearance.sidebar.toggleBoth')}
-                                </SegmentButton>
-                            </SegmentGroup>
-                            <SegmentGroup label={t('appearance.sidebar.densityTitle')} columns={2}>
-                                <SegmentButton
-                                    active={sidebar.sidebarDensity === 'comfortable'}
-                                    onClick={() => sidebar.setSidebarDensity('comfortable')}
-                                >
-                                    {t('appearance.sidebar.comfortable')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarDensity === 'compact'}
-                                    onClick={() => sidebar.setSidebarDensity('compact')}
-                                >
-                                    {t('appearance.sidebar.compact')}
-                                </SegmentButton>
-                            </SegmentGroup>
+                        </FormSection>
+
+                        <FormSection variant='plain' className='space-y-6'>
                             {chromeLayout === 'modern' && (
-                                <SegmentGroup label={t('appearance.sidebar.styleTitle')} columns={2}>
+                                <SegmentGroup
+                                    label={t('appearance.sidebar.styleTitle')}
+                                    hint={t(`appearance.sidebar.${sidebar.sidebarStyle}Hint`)}
+                                    columns={2}
+                                >
                                     <SegmentButton
                                         active={sidebar.sidebarStyle === 'glass'}
                                         onClick={() => sidebar.setSidebarStyle('glass')}
@@ -1157,53 +1247,72 @@ export default function AppearanceSettingsPanel() {
                                     </SegmentButton>
                                 </SegmentGroup>
                             )}
-                            <SegmentGroup label={t('appearance.sidebar.glowTitle')} columns={3}>
+                            <SegmentGroup
+                                label={t('appearance.sidebar.glowTitle')}
+                                hint={t(GLOW_KEYS[sidebar.sidebarGlow] + 'Hint')}
+                                columns={3}
+                            >
+                                {(['none', 'subtle', 'accent'] as const).map((value) => (
+                                    <SegmentButton
+                                        key={value}
+                                        active={sidebar.sidebarGlow === value}
+                                        onClick={() => sidebar.setSidebarGlow(value)}
+                                    >
+                                        {value !== 'none' && <Sparkles className='h-3 w-3' aria-hidden />}
+                                        {t(GLOW_KEYS[value])}
+                                    </SegmentButton>
+                                ))}
+                            </SegmentGroup>
+                            <SegmentGroup
+                                label={t('appearance.sidebar.densityTitle')}
+                                hint={t(`appearance.sidebar.${sidebar.sidebarDensity}Hint`)}
+                                columns={2}
+                            >
                                 <SegmentButton
-                                    active={sidebar.sidebarGlow === 'none'}
-                                    onClick={() => sidebar.setSidebarGlow('none')}
+                                    active={sidebar.sidebarDensity === 'comfortable'}
+                                    onClick={() => sidebar.setSidebarDensity('comfortable')}
                                 >
-                                    {t('appearance.sidebar.glowNone')}
+                                    {t('appearance.sidebar.comfortable')}
                                 </SegmentButton>
                                 <SegmentButton
-                                    active={sidebar.sidebarGlow === 'subtle'}
-                                    onClick={() => sidebar.setSidebarGlow('subtle')}
+                                    active={sidebar.sidebarDensity === 'compact'}
+                                    onClick={() => sidebar.setSidebarDensity('compact')}
                                 >
-                                    <Sparkles className='h-3 w-3' aria-hidden />
-                                    {t('appearance.sidebar.glowSubtle')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarGlow === 'accent'}
-                                    onClick={() => sidebar.setSidebarGlow('accent')}
-                                >
-                                    <Sparkles className='h-3 w-3' aria-hidden />
-                                    {t('appearance.sidebar.glowAccent')}
+                                    {t('appearance.sidebar.compact')}
                                 </SegmentButton>
                             </SegmentGroup>
-                            <SegmentGroup label={t('appearance.sidebar.iconLibraryTitle')} columns={2}>
-                                <SegmentButton
-                                    active={sidebar.iconLibrary === 'lucide'}
-                                    onClick={() => sidebar.setIconLibrary('lucide')}
-                                >
-                                    {t('appearance.sidebar.iconLibraryLucide')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.iconLibrary === 'tabler'}
-                                    onClick={() => sidebar.setIconLibrary('tabler')}
-                                >
-                                    {t('appearance.sidebar.iconLibraryTabler')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.iconLibrary === 'mdi'}
-                                    onClick={() => sidebar.setIconLibrary('mdi')}
-                                >
-                                    {t('appearance.sidebar.iconLibraryMdi')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.iconLibrary === 'phosphor'}
-                                    onClick={() => sidebar.setIconLibrary('phosphor')}
-                                >
-                                    {t('appearance.sidebar.iconLibraryPhosphor')}
-                                </SegmentButton>
+                            <SegmentGroup
+                                label={t('appearance.sidebar.iconLibraryTitle')}
+                                hint={t(ICON_LIBRARY_KEYS[sidebar.iconLibrary] + 'Hint')}
+                                columns={2}
+                            >
+                                {(['lucide', 'tabler', 'mdi', 'phosphor'] as const).map((value) => (
+                                    <SegmentButton
+                                        key={value}
+                                        active={sidebar.iconLibrary === value}
+                                        onClick={() => sidebar.setIconLibrary(value)}
+                                    >
+                                        {t(ICON_LIBRARY_KEYS[value])}
+                                    </SegmentButton>
+                                ))}
+                            </SegmentGroup>
+                        </FormSection>
+
+                        <FormSection variant='plain' className='space-y-6'>
+                            <SegmentGroup
+                                label={t('appearance.sidebar.togglePlacementTitle')}
+                                hint={t(TOGGLE_PLACEMENT_KEYS[sidebar.sidebarTogglePlacement] + 'Hint')}
+                                columns={3}
+                            >
+                                {(['sidebar', 'navbar', 'both'] as const).map((value) => (
+                                    <SegmentButton
+                                        key={value}
+                                        active={sidebar.sidebarTogglePlacement === value}
+                                        onClick={() => sidebar.setSidebarTogglePlacement(value)}
+                                    >
+                                        {t(TOGGLE_PLACEMENT_KEYS[value])}
+                                    </SegmentButton>
+                                ))}
                             </SegmentGroup>
                             {gameModuleEnabled && (
                                 <SegmentGroup
@@ -1292,6 +1401,9 @@ export default function AppearanceSettingsPanel() {
                         </FormSection>
                     </div>
                 )}
+
+                {/* PRIVACY */}
+                {section === 'privacy' && <PrivacySettingsPanel />}
             </PageCard>
         </div>
     );

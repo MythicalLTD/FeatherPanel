@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { useAdminWidgetList } from '@/hooks/useAdminWidgetList';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { realtimeTopics } from '@/lib/realtime';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 interface ActivityItem {
     id: number;
@@ -152,12 +153,11 @@ export function RecentActivityWidget() {
                                     'bg-muted text-foreground flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium',
                                 )}
                             >
-                                {item.avatar ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={item.avatar} alt='' className='h-full w-full object-cover' />
-                                ) : (
-                                    initials(item.username)
-                                )}
+                                <FallbackImg
+                                    src={item.avatar}
+                                    className='h-full w-full object-cover'
+                                    fallback={initials(item.username)}
+                                />
                             </div>
                             <div className='min-w-0 flex-1 space-y-0.5'>
                                 <p className='text-sm font-medium wrap-break-word'>

@@ -20,6 +20,24 @@ import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 
+/** The commit this panel was built from, and where it stands against the latest nightly. */
+export interface PanelBuildInfo {
+    /** "development" for dev images, nightly zips and git checkouts. */
+    channel: string;
+    commit: string | null;
+    /** image: Docker image built by CI; archive: nightly zip; git: a checkout. */
+    source?: 'image' | 'archive' | 'git' | null;
+    nightly: {
+        status: 'latest' | 'behind' | 'ahead' | 'diverged' | 'unknown';
+        commit: string;
+        nightly_commit: string | null;
+        behind_by: number;
+        ahead_by: number;
+        compare_url: string | null;
+        checked_at: string;
+    } | null;
+}
+
 interface AdminDashboardData {
     count: {
         users: number;
@@ -89,6 +107,7 @@ interface AdminDashboardData {
             min_supported_php?: string | null;
             max_supported_php?: string | null;
         } | null;
+        build?: PanelBuildInfo;
     };
 }
 

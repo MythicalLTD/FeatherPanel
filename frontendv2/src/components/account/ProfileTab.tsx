@@ -16,7 +16,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSession } from '@/contexts/SessionContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -30,6 +29,8 @@ import { toast } from 'sonner';
 import { Captcha } from '@/components/Captcha';
 import { isEnabled, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { FallbackImg } from '@/components/ui/fallback-img';
+import { AnalyticsConsentToggle } from '@/components/account/AnalyticsConsentToggle';
 
 interface FormData {
     username: string;
@@ -303,18 +304,16 @@ export default function ProfileTab() {
                             <Field>
                                 <Label className='text-foreground text-sm font-medium'>{t('account.avatar')}</Label>
                                 <div className='mt-2 flex items-center gap-3'>
-                                    {formData.avatar ? (
-                                        <Image
-                                            src={formData.avatar}
-                                            alt={t('ui.components.account.profileTab.avatarPreview')}
-                                            width={40}
-                                            height={40}
-                                            className='border-border h-10 w-10 shrink-0 rounded-full border object-cover'
-                                            unoptimized
-                                        />
-                                    ) : (
-                                        <span className='bg-muted border-border h-10 w-10 shrink-0 rounded-full border' />
-                                    )}
+                                    <FallbackImg
+                                        src={formData.avatar}
+                                        alt={t('ui.components.account.profileTab.avatarPreview')}
+                                        width={40}
+                                        height={40}
+                                        className='border-border h-10 w-10 shrink-0 rounded-full border object-cover'
+                                        fallback={
+                                            <span className='bg-muted border-border h-10 w-10 shrink-0 rounded-full border' />
+                                        }
+                                    />
                                     <Button
                                         type='button'
                                         variant='outline'
@@ -376,6 +375,7 @@ export default function ProfileTab() {
                             <Label className='text-foreground text-sm font-medium'>{t('account.analytics')}</Label>
                             <p className='text-muted-foreground mt-0.5 text-xs'>{t('account.analyticsDescription')}</p>
                         </div>
+                        <AnalyticsConsentToggle />
                     </div>
                 </Fieldset>
 

@@ -84,6 +84,8 @@ jobs:
         with:
           context: ./backend
           platforms: ${{ matrix.platform }}
+          build-args: |
+            FEATHERPANEL_COMMIT=${{ github.sha }}
           push: true
           pull: true
           cache-from: |

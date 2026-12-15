@@ -224,7 +224,7 @@ export function PanelDebugLogsSection({ enabled }: { enabled: boolean }) {
                     <select
                         value={lineCount}
                         onChange={(e) => setLineCount(Number(e.target.value))}
-                        className='border-border bg-background h-9 rounded-lg border px-2 text-sm'
+                        className='border-border bg-foreground/[0.02] h-9 rounded-lg border px-2 text-sm'
                     >
                         {LINE_OPTIONS.map((n) => (
                             <option key={n} value={n}>
