@@ -10524,6 +10524,28 @@
                 "offline": "Offline",
                 "unknown": "Unknown"
             },
+            "network_manager": {
+                "title": "Network Manager",
+                "description": "Read-only host network inventory, protected infrastructure ports, allocation conflicts and FeatherProxy health for this node.",
+                "fetch_failed": "Could not load Network Manager status",
+                "loading": "Loading node network status…",
+                "refresh": "Refresh status",
+                "ready": "Manager ready",
+                "not_ready": "Manager not ready",
+                "read_only": "Discovery is read-only",
+                "conflicts": "{{count}} allocation conflicts",
+                "interfaces": "Interfaces",
+                "listeners": "Listening sockets",
+                "listeners_truncated": "Showing first 20; {{count}} more",
+                "routes": "Routes",
+                "docker_networks": "Docker networks",
+                "protected_ports": "Protected ports",
+                "host": "Host inventory",
+                "firewall": "Firewall capabilities",
+                "agent_available": "FeatherProxy available",
+                "agent_unavailable": "FeatherProxy unavailable",
+                "conflict_title": "Protected-port conflicts"
+            },
             "allocation_firewall": {
                 "title": "Allocation firewall",
                 "description": "Let Wings open the host firewall for ports that are assigned to servers on this node. Rules are only added (ACCEPT), never blocked, and are removed when you turn this off.",

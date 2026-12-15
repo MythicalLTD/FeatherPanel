@@ -24,6 +24,7 @@ use Symfony\Component\Routing\RouteCollection;
 use App\Controllers\Admin\NodeStatusController;
 use App\Controllers\Admin\NodeDaemonMetricsController;
 use App\Controllers\Admin\NodeAllocationFirewallController;
+use App\Controllers\Admin\NodeNetworkManagerController;
 
 return function (RouteCollection $routes): void {
     // Daemon health checks and live metrics (/health/ready, /metrics on the node).
@@ -431,4 +432,21 @@ return function (RouteCollection $routes): void {
         Permissions::ADMIN_SERVERS_EDIT,
         ['POST']
     );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-nodes-network-manager-status',
+        '/api/admin/nodes/{id}/network-manager',
+        function (Request $request, array $args) {
+            $id = $args['id'] ?? null;
+            if (!$id || !is_numeric($id)) {
+                return ApiResponse::error('Missing or invalid ID', 'INVALID_ID', 400);
+            }
+
+            return (new NodeNetworkManagerController())->status($request, (int) $id);
+        },
+        Permissions::ADMIN_NODES_VIEW,
+        ['GET']
+    );
+
 };
