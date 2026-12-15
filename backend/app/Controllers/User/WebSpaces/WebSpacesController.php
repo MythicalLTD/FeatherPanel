@@ -20,6 +20,7 @@ namespace App\Controllers\User\WebSpaces;
 use App\Chat\WebNode;
 use App\Chat\WebPlate;
 use App\Chat\WebSpace;
+use App\Helpers\TeamAccess;
 use App\Helpers\ApiResponse;
 use App\Chat\WebSpaceSubuser;
 use OpenApi\Attributes as OA;
@@ -56,11 +57,17 @@ class WebSpacesController
             $byId[(int) $space['id']] = $space;
         }
 
+        // Shared as a subuser or with a team the user belongs to.
+        $teamGrants = TeamAccess::webspaceGrantsForUser((int) $user['id']);
         $sharedIds = array_values(array_filter(
-            WebSpaceSubuser::listWebSpaceIdsByUserId((int) $user['id']),
+            array_values(array_unique(array_merge(
+                WebSpaceSubuser::listWebSpaceIdsByUserId((int) $user['id']),
+                array_keys($teamGrants),
+            ))),
             static fn (int $id): bool => !isset($byId[$id]),
         ));
         foreach (WebSpace::listByIds($sharedIds) as $space) {
+            $space['team_access'] = $teamGrants[(int) $space['id']]['teams'] ?? [];
             $byId[(int) $space['id']] = $space;
         }
 

@@ -500,7 +500,7 @@ export default function DatabaseInstancePage() {
                             )}
                         </div>
                         <div className='flex flex-wrap gap-2'>
-                            {instance.browsable && (
+                            {instance.browsable && canViewPassword && (
                                 <Button
                                     size='sm'
                                     variant='outline'

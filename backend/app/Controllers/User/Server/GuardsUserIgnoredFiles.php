@@ -198,6 +198,12 @@ trait GuardsUserIgnoredFiles
                     }
                 }
             }
+            // Pull File names its target with root + fileName.
+            foreach (['fileName', 'filename', 'file_name'] as $key) {
+                if (isset($source[$key]) && is_string($source[$key]) && $source[$key] !== '') {
+                    $paths[] = UserIgnoredFiles::join($root ?? (isset($source['directory']) && is_string($source['directory']) ? $source['directory'] : '/'), $source[$key]);
+                }
+            }
             if (isset($source['name']) && is_string($source['name']) && $source['name'] !== '') {
                 $base = $root ?? (isset($source['path']) && is_string($source['path']) ? $source['path'] : null);
                 if ($base !== null) {

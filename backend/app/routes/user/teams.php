@@ -17,6 +17,7 @@
 
 use App\App;
 use RateLimit\Rate;
+use App\Chat\TeamResource;
 use Symfony\Component\HttpFoundation\Request;
 use App\Controllers\User\Teams\TeamController;
 use Symfony\Component\Routing\RouteCollection;
@@ -202,6 +203,21 @@ return function (RouteCollection $routes): void {
 
     App::getInstance(true)->registerAuthRoute(
         $routes,
+        'user-team-member-invite-resend',
+        '/api/user/teams/{uuid}/members/{memberId}/resend',
+        function (Request $request, array $args) {
+            $uuid = (string) ($args['uuid'] ?? '');
+            $memberId = (int) ($args['memberId'] ?? 0);
+
+            return (new TeamController())->resendInvite($request, $uuid, $memberId);
+        },
+        ['POST'],
+        Rate::perMinute(20), // Default: Admin can override in ratelimit.json
+        'user-teams-write'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
         'user-team-roles',
         '/api/user/teams/{uuid}/roles',
         function (Request $request, array $args) {
@@ -309,6 +325,64 @@ return function (RouteCollection $routes): void {
             $server = (string) ($args['server'] ?? '');
 
             return (new TeamController())->detachServer($request, $uuid, $server);
+        },
+        ['DELETE'],
+        Rate::perMinute(20), // Default: Admin can override in ratelimit.json
+        'user-teams-write'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-team-vds-attach',
+        '/api/user/teams/{uuid}/vds',
+        function (Request $request, array $args) {
+            $uuid = (string) ($args['uuid'] ?? '');
+
+            return (new TeamController())->attachResources($request, $uuid, TeamResource::VDS);
+        },
+        ['POST'],
+        Rate::perMinute(20), // Default: Admin can override in ratelimit.json
+        'user-teams-write'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-team-vds-detach',
+        '/api/user/teams/{uuid}/vds/{id}',
+        function (Request $request, array $args) {
+            $uuid = (string) ($args['uuid'] ?? '');
+            $ref = (string) ($args['id'] ?? '');
+
+            return (new TeamController())->detachResource($request, $uuid, TeamResource::VDS, $ref);
+        },
+        ['DELETE'],
+        Rate::perMinute(20), // Default: Admin can override in ratelimit.json
+        'user-teams-write'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-team-webspaces-attach',
+        '/api/user/teams/{uuid}/webspaces',
+        function (Request $request, array $args) {
+            $uuid = (string) ($args['uuid'] ?? '');
+
+            return (new TeamController())->attachResources($request, $uuid, TeamResource::WEBSPACE);
+        },
+        ['POST'],
+        Rate::perMinute(20), // Default: Admin can override in ratelimit.json
+        'user-teams-write'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-team-webspaces-detach',
+        '/api/user/teams/{uuid}/webspaces/{webspace}',
+        function (Request $request, array $args) {
+            $uuid = (string) ($args['uuid'] ?? '');
+            $ref = (string) ($args['webspace'] ?? '');
+
+            return (new TeamController())->detachResource($request, $uuid, TeamResource::WEBSPACE, $ref);
         },
         ['DELETE'],
         Rate::perMinute(20), // Default: Admin can override in ratelimit.json

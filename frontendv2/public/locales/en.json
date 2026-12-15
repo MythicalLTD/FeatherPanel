@@ -1907,8 +1907,9 @@
             "TEAM_TRANSFER_TARGET_INVALID": "Ownership can only go to an active team member.",
             "TEAM_OWNER_CANNOT_LEAVE": "The owner can't leave the team. Transfer ownership or delete it.",
             "TEAM_INVITE_NOT_FOUND": "Invite not found.",
-            "TEAM_INVITE_IDENTIFIER_REQUIRED": "Enter an email or username.",
-            "TEAM_INVITE_USER_NOT_FOUND": "No user with that email or username.",
+            "TEAM_INVITE_IDENTIFIER_REQUIRED": "Enter a username.",
+            "TEAM_INVITE_USER_NOT_FOUND": "No user with that username.",
+            "TEAM_INVITE_USERNAME_ONLY": "Invite members by their username, not their email address.",
             "TEAM_MEMBER_EXISTS": "This user is already a member or has a pending invite.",
             "TEAM_MEMBER_LIMIT_REACHED": "This team reached its member limit.",
             "TEAM_INVITE_FAILED": "The invite couldn't be sent.",
@@ -1960,6 +1961,7 @@
             "DEVICE_NAME_TAKEN": "A device with this name already exists.",
             "DEVICE_NOT_FOUND": "That device wasn't found.",
             "DEVICES_UNSUPPORTED": "The node of this server can't add devices yet.",
+            "FILE_NAME_REQUIRED": "Enter a file name for the download.",
             "FILE_NOT_AVAILABLE": "This file isn't available to you.",
             "AUTOMATIC_MEMBER": "This server joined automatically; an administrator manages it.",
             "FEATHERPROXY_DISABLED": "FeatherProxy isn't enabled for this node.",
@@ -1983,7 +1985,16 @@
             "DOCKER_UPDATE_RUNNING": "An update is already running.",
             "DOCKER_UPDATE_INVALID_CHANNEL": "Select either the stable or dev channel.",
             "DOCKER_UPDATE_INVALID_SHA": "The commit SHA must be 7 to 40 hex characters.",
-            "DOCKER_UPDATE_INVALID_BRANCH": "Invalid branch name."
+            "DOCKER_UPDATE_INVALID_BRANCH": "Invalid branch name.",
+            "TEAM_INVITE_EXPIRED": "This invitation has expired. Ask the team for a new one.",
+            "TEAM_INVITE_BATCH_TOO_LARGE": "Invite at most 20 people at once.",
+            "TEAM_SERVER_BATCH_TOO_LARGE": "Add at most 50 servers at once.",
+            "TEAM_SERVERS_REQUIRED": "Choose at least one server.",
+            "TEAM_RESOURCES_REQUIRED": "Choose at least one VDS or WebSpace.",
+            "TEAM_RESOURCE_NOT_FOUND": "That VDS or WebSpace was not found.",
+            "TEAM_RESOURCE_NOT_OWNED": "You can only add a VDS or WebSpace you own.",
+            "TEAM_RESOURCE_ALREADY_ATTACHED": "This is already shared with the team.",
+            "TEAM_RESOURCE_LIMIT_REACHED": "This team reached the maximum number of shared resources."
         },
         "global": {}
     },
@@ -24920,7 +24931,10 @@
         "memberCount": "{{count}} members",
         "memberCount_one": "1 member",
         "serverCount": "{{count}} servers",
+        "vdsCount": "{{count}} VDS",
+        "webspaceCount": "{{count}} WebSpaces",
         "serverCount_one": "1 server",
+        "webspaceCount_one": "1 WebSpace",
         "open": "Open",
         "noDescription": "No description",
         "notFoundTitle": "Team not found",
@@ -24963,7 +24977,8 @@
             "owner": "Owner",
             "yourRole": "Your role",
             "members": "Members",
-            "servers": "Servers"
+            "servers": "Servers",
+            "shared": "Shared"
         },
         "invites": {
             "title": "You have {{count}} pending team invites",
@@ -24983,8 +24998,8 @@
             "inviteTitle": "Invite a member",
             "editTitle": "Edit {{user}}",
             "editorDescription": "Pick a role and optionally add extra permissions for this member.",
-            "identifier": "Email or username",
-            "identifierPlaceholder": "user@example.com",
+            "identifier": "Username",
+            "identifierPlaceholder": "username",
             "role": "Role",
             "useCustom": "Add extra permissions",
             "sendInvite": "Send invite",
@@ -25005,7 +25020,24 @@
             "customCount": "+{{count}} extra",
             "ownerHint": "Has every permission in this team",
             "invitedBy": "Invited by {{user}} {{time}}",
-            "joined": "Joined {{time}}"
+            "joined": "Joined {{time}}",
+            "invitedMany": "Sent {{count}} invitations.",
+            "identifiers": "Usernames",
+            "identifiersPlaceholder": "alex, sam, jordan",
+            "identifiersHint": "{{count}} of at most {{max}}. Separate usernames with commas, spaces or new lines.",
+            "tooMany": "Invite at most {{max}} people at once.",
+            "searchPlaceholder": "Search members",
+            "filterLabel": "Show",
+            "filterAll": "Everyone",
+            "filterActive": "Members",
+            "filterPending": "Pending invites ({{count}})",
+            "noMatches": "No members match",
+            "expired": "Expired",
+            "expiredHint": "expired, send it again or cancel it",
+            "expiresIn": "expires {{time}}",
+            "resend": "Send invitation again",
+            "resent": "Invitation sent to {{user}} again.",
+            "resendFailed": "Could not send the invitation again."
         },
         "roles": {
             "title": "Roles & presets",
@@ -25055,17 +25087,49 @@
             "emptyDescription": "Add one of your servers to share it with the team.",
             "subtitle": "Owner {{owner}} · {{node}}",
             "addedBy": "Added by {{user}}",
-            "console": "Open"
+            "console": "Open",
+            "attachedMany": "Added {{count}} servers to the team.",
+            "attachMany": "Add {{count}} servers",
+            "runningSummary": "{{running}} of {{total}} running",
+            "searchPlaceholder": "Search servers",
+            "noMatches": "No servers match",
+            "selectedCount": "{{count}} selected",
+            "selectAll": "Select all",
+            "selectNone": "Select none",
+            "tooMany": "Add at most {{max}} servers at once."
         },
         "activity": {
             "title": "Activity",
             "description": "Everything that happened in this team.",
             "emptyTitle": "No activity yet",
             "loadFailed": "Couldn't load activity",
-            "someone": "Someone"
+            "someone": "Someone",
+            "today": "Today",
+            "yesterday": "Yesterday",
+            "filterUser": "Filter by member",
+            "filterCategory": "Filter by event type",
+            "everyone": "Everyone",
+            "allEvents": "All events",
+            "noMatches": "No activity matches these filters",
+            "clearFilters": "Clear filters",
+            "categories": {
+                "team": "Team",
+                "member": "Members",
+                "role": "Roles",
+                "server": "Servers",
+                "network": "Networks",
+                "vds": "VDS",
+                "webspace": "WebSpaces"
+            },
+            "reasons": {
+                "ownerLeft": "the owner left the team",
+                "ownerChanged": "it has a new owner"
+            }
         },
         "permissionGroup": {
-            "name": "Team"
+            "name": "Team",
+            "vds": "VDS",
+            "webspace": "WebSpaces"
         },
         "permissions": {
             "settingsUpdate": {
@@ -25112,7 +25176,48 @@
             "role_updated": "{{actor}} updated the role {{name}} (rank {{priority}})",
             "role_deleted": "{{actor}} deleted the role {{name}}",
             "server_attached": "{{actor}} added the server {{server}}",
-            "server_detached": "{{actor}} removed the server {{server}}"
+            "server_detached": "{{actor}} removed the server {{server}}",
+            "member_invite_resent": "{{actor}} sent the invitation to {{username}} again",
+            "team_network_create": "{{actor}} created the private network {{name}}",
+            "team_network_delete": "{{actor}} deleted the private network {{name}}",
+            "vds_attached": "{{actor}} added the VDS {{vds}}",
+            "vds_detached": "{{actor}} removed the VDS {{vds}}",
+            "webspace_attached": "{{actor}} added the WebSpace {{webspace}}",
+            "webspace_detached": "{{actor}} removed the WebSpace {{webspace}}"
+        },
+        "vds": {
+            "title": "VDS",
+            "description": "Virtual servers shared with this team. Members get the VDS permissions of their role.",
+            "attach": "Add VDS",
+            "attached": "Added {{count}} VDS to the team",
+            "emptyTitle": "No VDS shared yet",
+            "emptyDescription": "Owners can add their own VDS so members can manage them.",
+            "detach": "Remove from team",
+            "detached": "VDS removed from the team",
+            "attachTitle": "Add VDS",
+            "attachDescription": "Pick VDS you own. Team members get access through their role.",
+            "noneAvailable": "You have no VDS that can be added.",
+            "detachTitle": "Remove VDS from team",
+            "detachDescription": "Members lose the access they had to {{name}} through this team."
+        },
+        "webspaces": {
+            "title": "WebSpaces",
+            "description": "Web hosting spaces shared with this team. Members get the WebSpace permissions of their role.",
+            "attach": "Add WebSpaces",
+            "attached": "Added {{count}} WebSpaces to the team",
+            "emptyTitle": "No WebSpaces shared yet",
+            "emptyDescription": "Owners can add their own WebSpaces so members can manage them.",
+            "detach": "Remove from team",
+            "detached": "WebSpace removed from the team",
+            "attachTitle": "Add WebSpaces",
+            "attachDescription": "Pick WebSpaces you own. Team members get access through their role.",
+            "noneAvailable": "You have no WebSpaces that can be added.",
+            "detachTitle": "Remove WebSpace from team",
+            "detachDescription": "Members lose the access they had to {{name}} through this team."
+        },
+        "resources": {
+            "open": "Open",
+            "suspended": "Suspended"
         }
     },
     "serverCrashes": {

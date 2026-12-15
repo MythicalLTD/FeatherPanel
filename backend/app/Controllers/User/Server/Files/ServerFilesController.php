@@ -29,6 +29,7 @@ use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Helpers\WingsUrlHelper;
+use App\Helpers\UserIgnoredFiles;
 use App\Helpers\DaemonCapabilities;
 use App\Plugins\Events\Events\ServerEvent;
 use App\Services\Wings\Services\JwtService;
@@ -1984,6 +1985,23 @@ class ServerFilesController
             $useHeader = $data['useHeader'] ?? true;
             if (($fileName !== null && !is_string($fileName)) || !is_scalar($foreground) || !is_scalar($useHeader)) {
                 return ApiResponse::error('Invalid fileName, foreground or useHeader value', 'INVALID_DATA_TYPE', 400);
+            }
+
+            // With hidden file patterns the target name must be known up front: take it from the
+            // URL when none is given and do not let the remote Content-Disposition pick another one.
+            $ignore = $this->userIgnoredFiles($request, $server);
+            if (!$ignore->isEmpty()) {
+                if ($fileName === null || trim($fileName) === '') {
+                    $urlPath = is_string($data['url']) ? (string) parse_url($data['url'], PHP_URL_PATH) : '';
+                    $fileName = rawurldecode(basename($urlPath));
+                    if ($fileName === '' || $fileName === '.' || $fileName === '..') {
+                        return ApiResponse::error('Enter a file name for the download', 'FILE_NAME_REQUIRED', 400);
+                    }
+                }
+                $useHeader = false;
+                if (!is_string($data['root']) || $ignore->matches(UserIgnoredFiles::join($data['root'], $fileName))) {
+                    return $this->ignoredFilesDenied();
+                }
             }
 
             $wings = $this->createWingsConnection($node);

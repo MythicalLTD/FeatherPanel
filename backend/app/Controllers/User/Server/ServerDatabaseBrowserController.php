@@ -214,6 +214,12 @@ class ServerDatabaseBrowserController
         if ($denied !== null) {
             return $denied;
         }
+        // Browsing reads and writes the data itself, which needs the credentials otherwise:
+        // database.read alone (part of the read-only preset) only lists the databases.
+        $denied = $this->checkPermission($request, $server, SubuserPermissions::DATABASE_VIEW_PASSWORD);
+        if ($denied !== null) {
+            return $denied;
+        }
         $database = ServerDatabase::getServerDatabaseWithDetails($databaseId);
         if (!$database || (int) $database['server_id'] !== (int) $server['id']) {
             return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);

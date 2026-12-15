@@ -20,6 +20,7 @@ namespace Tests\Services\Server\Schedules;
 require_once __DIR__ . '/FakeScheduleStepGateway.php';
 
 use PHPUnit\Framework\TestCase;
+use App\Helpers\UserIgnoredFiles;
 use App\Services\Server\Schedules\ScheduleProgram;
 use App\Services\Server\ScheduleChain\ScheduleRunContext;
 use App\Services\Server\ScheduleChain\ScheduleStepDeferred;
@@ -330,6 +331,47 @@ final class ScheduleProgramTest extends TestCase
         $this->assertSame('failed', $entry['status']);
         $this->assertSame([], $this->gw->files);
         $this->assertSame('failed', $this->step('file_delete', ['paths' => ['{{nothing}}/']], $ctx)['status'], 'deleting the root is refused');
+    }
+
+    public function testFileStepsRespectTheCreatorsHiddenFiles(): void
+    {
+        $seen = [];
+        $program = new ScheduleProgram($this->gw, 40, 2, static function (array $task) use (&$seen): UserIgnoredFiles {
+            $seen[] = $task['created_by'] ?? null;
+
+            return new UserIgnoredFiles(['/secrets', '*.env']);
+        });
+        $run = fn (string $action, array $payload): array => $program->run(
+            $this->task($action, $payload) + ['created_by' => 7],
+            new ScheduleRunContext(),
+            static function (): void {
+            },
+            $this->builtins()
+        );
+        $this->gw->files['/secrets/key.txt'] = 'top secret';
+        $this->gw->files['/config/app.env'] = 'TOKEN=1';
+
+        $denied = [
+            ['file_copy', ['source' => '/secrets/key.txt', 'destination' => '/public']],
+            ['file_copy', ['source' => '/', 'destination' => '/public', 'name' => 'all']],
+            ['file_copy', ['source' => '/motd.txt', 'destination' => '/secrets']],
+            ['file_write', ['path' => '/config/app.env', 'content' => 'x']],
+            ['file_patch', ['path' => '/secrets/key.txt', 'search' => 'top', 'replace' => 'no']],
+            ['file_delete', ['paths' => ['/secrets']]],
+            ['file_compress', ['root' => '/', 'files' => ['config'], 'name' => 'c', 'extension' => 'zip']],
+            ['file_pull', ['url' => 'https://example.com/x', 'directory' => '/secrets', 'file_name' => 'x']],
+            ['file_pull', ['url' => 'https://example.com/x.env', 'directory' => '/', 'file_name' => '']],
+        ];
+        foreach ($denied as [$action, $payload]) {
+            $this->assertSame('failed', $run($action, $payload)['status'], $action . ' ' . json_encode($payload));
+        }
+        $this->assertSame([], $this->gw->calls, 'no hidden path reached the daemon');
+        $this->assertSame('top secret', $this->gw->files['/secrets/key.txt']);
+        $this->assertSame([7], array_values(array_unique($seen)));
+
+        $this->assertSame('success', $run('file_write', ['path' => '/motd.txt', 'content' => 'hi'])['status']);
+        $this->assertSame('success', $run('file_delete', ['paths' => ['/logs/a.log']])['status']);
+        $this->assertSame('success', $run('file_pull', ['url' => 'https://example.com/p.jar', 'directory' => '/plugins', 'file_name' => 'p.jar'])['status']);
     }
 
     public function testUpdateStartupVariable(): void

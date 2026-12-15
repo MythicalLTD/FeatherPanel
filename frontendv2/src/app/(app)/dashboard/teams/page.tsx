@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
-import { Crown, Loader2, Plus, RefreshCw, Server, Users } from 'lucide-react';
+import { Crown, Globe, Loader2, MonitorCog, Plus, RefreshCw, Server, Users } from 'lucide-react';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
@@ -172,6 +172,18 @@ export default function TeamsPage() {
                                             <Server className='h-3.5 w-3.5' />
                                             {t('teams.serverCount', { count: String(team.server_count) })}
                                         </span>
+                                        {(team.vds_count ?? 0) > 0 && (
+                                            <span className='inline-flex items-center gap-1'>
+                                                <MonitorCog className='h-3.5 w-3.5' />
+                                                {t('teams.vdsCount', { count: String(team.vds_count) })}
+                                            </span>
+                                        )}
+                                        {(team.webspace_count ?? 0) > 0 && (
+                                            <span className='inline-flex items-center gap-1'>
+                                                <Globe className='h-3.5 w-3.5' />
+                                                {t('teams.webspaceCount', { count: String(team.webspace_count) })}
+                                            </span>
+                                        )}
                                     </span>
                                 }
                                 actions={

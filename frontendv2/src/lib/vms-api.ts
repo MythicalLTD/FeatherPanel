@@ -39,6 +39,8 @@ export interface VmInstance {
     expires_at?: string | null;
     is_owner?: boolean;
     is_subuser?: boolean;
+    /** Teams that share this VDS with the user. */
+    team_access?: { uuid: string; name: string }[];
     access_password?: string | null;
     created_at?: string;
     updated_at?: string;

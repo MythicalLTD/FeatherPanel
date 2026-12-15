@@ -372,7 +372,7 @@ class AuthMiddleware implements MiddlewareInterface
 
         if (str_starts_with($path, '/api/admin')) {
             $bucket = 'admin';
-        } elseif (preg_match('#^/api/user/(servers|vm-instances)(/|$)#', $path) === 1) {
+        } elseif (preg_match('#^/api/user/(servers|vm-instances|webspaces)(/|$)#', $path) === 1) {
             $bucket = 'server';
         } elseif (str_starts_with($path, '/api/user')) {
             $bucket = 'user';

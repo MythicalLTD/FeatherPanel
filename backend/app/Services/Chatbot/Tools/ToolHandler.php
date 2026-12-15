@@ -18,6 +18,8 @@
 namespace App\Services\Chatbot\Tools;
 
 use App\App;
+use App\Chat\Server;
+use App\Helpers\UserIgnoredFiles;
 use App\Services\Chatbot\Tools\Vds\GetVdsStatusTool;
 use App\Services\Chatbot\Tools\Vds\GetVdsBackupsTool;
 use App\Services\Chatbot\Tools\Vds\GetVdsDetailsTool;
@@ -34,6 +36,20 @@ use App\Services\Chatbot\Tools\Vds\RestoreVdsBackupTool;
  */
 class ToolHandler
 {
+    /** Tools that read, list or change server files. */
+    public const FILE_TOOLS = [
+        'get_files',
+        'get_file_content',
+        'write_file',
+        'copy_files',
+        'rename_file',
+        'delete_files',
+        'create_directory',
+        'compress_files',
+        'decompress_archive',
+        'pull_file',
+    ];
+
     private $app;
     private $tools = [];
     private bool $includeDashboardTools;
@@ -132,6 +148,15 @@ class ToolHandler
             ];
         }
 
+        if (in_array($toolName, self::FILE_TOOLS, true) && self::hasHiddenFiles($params, $user, $pageContext)) {
+            // The file tools do not filter hidden paths, so they are off for subusers with hidden files.
+            return [
+                'success' => false,
+                'data' => null,
+                'error' => 'Some files on this server are hidden from you, so the assistant cannot work with its files. Use the file manager instead.',
+            ];
+        }
+
         try {
             $tool = $this->tools[$toolName];
             $result = $tool->execute($params, $user, $pageContext);
@@ -150,6 +175,30 @@ class ToolHandler
                 'error' => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Whether the user has hidden file patterns on the server a file tool would act on.
+     *
+     * Resolves the server the same way the file tools do: server_uuid / server_name as a UUID
+     * or short UUID, else the server page in context. A name search only covers servers the
+     * user owns, and owners never have hidden files.
+     */
+    public static function hasHiddenFiles(array $params, array $user, array $pageContext = []): bool
+    {
+        $userId = (int) ($user['id'] ?? 0);
+        $identifier = $params['server_uuid'] ?? $params['server_name'] ?? null;
+        $server = null;
+        if (is_string($identifier) && $identifier !== '') {
+            $server = Server::getServerByUuid($identifier) ?: Server::getServerByUuidShort($identifier);
+        } elseif (!$identifier && isset($pageContext['server']['uuidShort']) && is_string($pageContext['server']['uuidShort'])) {
+            $server = Server::getServerByUuidShort($pageContext['server']['uuidShort']);
+        }
+        if (!is_array($server) || $userId <= 0) {
+            return false;
+        }
+
+        return UserIgnoredFiles::forUser($userId, (int) $server['id']) !== [];
     }
 
     /**

@@ -18,9 +18,12 @@
 namespace App\Services\Chatbot;
 
 use App\App;
+use App\Chat\User;
 use App\Permissions;
+use App\Chat\VmSubuser;
 use App\Chat\VmInstance;
 use App\Helpers\VmGateway;
+use App\Helpers\TeamAccess;
 use App\Helpers\PermissionHelper;
 
 class VdsContextBuilder
@@ -207,8 +210,26 @@ class VdsContextBuilder
     {
         try {
             $instances = VmInstance::getByUserUuid($userUuid, 1, 5);
+            $instances = is_array($instances) ? $instances : [];
+            // Then VDS shared with the user as a subuser or through a team, up to five in all.
+            $user = User::getUserByUuid($userUuid);
+            if ($user && count($instances) < 5) {
+                $userId = (int) $user['id'];
+                $seen = array_map(static fn (array $i): int => (int) $i['id'], $instances);
+                $shared = array_merge(array_map('intval', VmSubuser::getVmInstancesByUser($userId)), array_keys(TeamAccess::vdsGrantsForUser($userId)));
+                foreach (array_values(array_unique($shared)) as $id) {
+                    if (count($instances) >= 5) {
+                        break;
+                    }
+                    $instance = in_array($id, $seen, true) ? null : VmInstance::getById($id);
+                    if ($instance !== null) {
+                        $instances[] = $instance;
+                        $seen[] = $id;
+                    }
+                }
+            }
 
-            return is_array($instances) ? $instances : [];
+            return $instances;
         } catch (\Exception $e) {
             $this->app->getLogger()->error('VdsContextBuilder: Failed to get VDS instances: ' . $e->getMessage());
 

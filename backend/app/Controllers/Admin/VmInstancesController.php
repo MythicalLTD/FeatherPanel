@@ -998,6 +998,11 @@ class VmInstancesController
             if ($willBeSystemVm && !$wasSystemVm) {
                 \App\Chat\VmSubuser::deleteByVmInstance($id);
             }
+            // A new owner (or becoming a system VDS) ends the team shares the old owner chose.
+            if (array_key_exists('user_uuid', $dbUpdate) && (string) ($dbUpdate['user_uuid'] ?? '') !== (string) ($instance['user_uuid'] ?? '')) {
+                $hostname = trim((string) ($instance['hostname'] ?? ''));
+                \App\Helpers\TeamAccess::unshareFromAllTeams('vds', $id, $hostname !== '' ? $hostname : 'VDS #' . $id, (int) ($request->attributes->get('user')['id'] ?? 0) ?: null);
+            }
             $instance = VmInstance::getById($id);
         }
 

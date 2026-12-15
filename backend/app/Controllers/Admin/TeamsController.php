@@ -23,6 +23,7 @@ use App\Chat\TeamRole;
 use App\Chat\TeamMember;
 use App\Chat\TeamServer;
 use App\TeamPermissions;
+use App\Chat\TeamResource;
 use App\Helpers\ApiResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,6 +49,8 @@ class TeamsController
             'owner' => ['uuid' => $row['owner_uuid'], 'username' => $row['owner_username'], 'email' => $row['owner_email']],
             'member_count' => (int) $row['member_count'] + 1,
             'server_count' => (int) $row['server_count'],
+            'vds_count' => (int) ($row['vds_count'] ?? 0),
+            'webspace_count' => (int) ($row['webspace_count'] ?? 0),
             'created_at' => $row['created_at'],
         ], $result['teams']);
 
@@ -98,6 +101,16 @@ class TeamsController
                 'name' => $s['name'],
                 'owner_username' => $s['owner_username'],
             ], TeamServer::listByTeam($teamId)),
+            'vds' => array_map(static fn (array $v): array => [
+                'id' => (int) $v['id'],
+                'hostname' => $v['hostname'],
+                'owner_username' => $v['owner_username'],
+            ], TeamResource::listByTeam(TeamResource::VDS, $teamId)),
+            'webspaces' => array_map(static fn (array $w): array => [
+                'uuidShort' => $w['uuidShort'],
+                'name' => $w['name'],
+                'owner_username' => $w['owner_username'],
+            ], TeamResource::listByTeam(TeamResource::WEBSPACE, $teamId)),
         ], 'Team fetched');
     }
 }

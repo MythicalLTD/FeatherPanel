@@ -29,6 +29,7 @@ use App\Chat\Database;
 use App\Chat\Allocation;
 use App\Helpers\UUIDUtils;
 use App\Chat\SpellVariable;
+use App\Helpers\TeamAccess;
 use App\Helpers\TimeHelper;
 use App\Chat\ServerActivity;
 use App\Chat\ServerDatabase;
@@ -2327,6 +2328,10 @@ class ServersController
             }
 
             $pdo->commit();
+            if ($ownerChanging) {
+                // The old owner picked the teams it was shared with; the new owner starts with none.
+                TeamAccess::unshareFromAllTeams('server', (int) $id, (string) ($server['name'] ?? ''), (int) ($request->attributes->get('user')['id'] ?? 0) ?: null);
+            }
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();

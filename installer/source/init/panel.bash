@@ -328,7 +328,14 @@ configure_redis() {
     if grep -qxF "requirepass ${REDIS_PASSWORD}" "$REDIS_CONF"; then
         :
     elif grep -Eq '^[[:space:]]*requirepass[[:space:]]' "$REDIS_CONF"; then
-        sed -i "s|^[[:space:]]*requirepass[[:space:]].*|requirepass ${REDIS_PASSWORD}|" "$REDIS_CONF"
+        # awk reads the password from the environment, so |, & and \ in it are written as they are.
+        local tmp
+        tmp="$(mktemp "${REDIS_CONF}.XXXXXX")"
+        FP_REDIS_PASSWORD="$REDIS_PASSWORD" awk '
+            /^[[:space:]]*requirepass[[:space:]]/ { print "requirepass " ENVIRON["FP_REDIS_PASSWORD"]; next }
+            { print }
+        ' "$REDIS_CONF" >"$tmp" && cat "$tmp" >"$REDIS_CONF"
+        rm -f "$tmp"
     else
         printf '\n# Set by the FeatherPanel source installer (must match REDIS_PASSWORD in the panel .env).\nrequirepass %s\n' "$REDIS_PASSWORD" >>"$REDIS_CONF"
     fi

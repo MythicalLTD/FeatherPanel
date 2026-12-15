@@ -66,7 +66,8 @@ class VmGateway
             return true;
         }
 
-        return false;
+        // Shared with a team the user belongs to.
+        return TeamAccess::vdsGrant((int) $user['id'], $vmInstanceId) !== null;
     }
 
     /**
@@ -95,7 +96,21 @@ class VmGateway
             return true;
         }
 
-        // Check subuser permissions
-        return VmSubuser::hasPermission((int) $user['id'], $vmInstanceId, $permission);
+        // Check subuser permissions, then what a team grants
+        if (VmSubuser::hasPermission((int) $user['id'], $vmInstanceId, $permission)) {
+            return true;
+        }
+
+        return in_array($permission, self::teamPermissions((int) $user['id'], $vmInstanceId), true);
+    }
+
+    /**
+     * VDS permissions a user holds through teams on one VDS.
+     *
+     * @return list<string>
+     */
+    public static function teamPermissions(int $userId, int $vmInstanceId): array
+    {
+        return TeamAccess::vdsGrant($userId, $vmInstanceId)['permissions'] ?? [];
     }
 }

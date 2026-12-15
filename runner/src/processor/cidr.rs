@@ -136,6 +136,16 @@ pub fn bridges_from_meta(meta: &serde_json::Value) -> Vec<(String, String)> {
     bridges
 }
 
+/// The "bridges" task meta map (netN => bridge) for a list of bridges.
+pub fn bridges_to_json(bridges: &[(String, String)]) -> serde_json::Value {
+    serde_json::Value::Object(
+        bridges
+            .iter()
+            .map(|(key, bridge)| (key.clone(), serde_json::Value::String(bridge.clone())))
+            .collect(),
+    )
+}
+
 fn decode_optional_int(row: &sqlx::mysql::MySqlRow, col: &str) -> Option<i32> {
     // tinyint UNSIGNED (the real column type)
     if let Ok(v) = row.try_get::<Option<u8>, _>(col) {
@@ -267,5 +277,15 @@ mod tests {
         );
         assert!(bridges_from_meta(&json!({"bridges": []})).is_empty());
         assert!(bridges_from_meta(&json!({})).is_empty());
+    }
+
+    #[test]
+    fn bridges_round_trip_through_task_meta() {
+        let bridges = vec![
+            ("net0".to_string(), "vmbr18".to_string()),
+            ("net1".to_string(), "vmbr20".to_string()),
+        ];
+        let meta = json!({ "bridges": bridges_to_json(&bridges) });
+        assert_eq!(bridges_from_meta(&meta), bridges);
     }
 }

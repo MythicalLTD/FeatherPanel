@@ -228,13 +228,16 @@ final class DatabaseTableBrowserTest extends TestCase
         $owner = $this->makeUser('owner');
         $this->makeUser('helper');
         $this->makeUser('reader');
+        $this->makeUser('lister');
         $server = $this->makeServer('db', 'owner');
         $this->seedServerDatabase($server);
         $pdo = Database::getPdoConnection();
         $pdo->prepare('INSERT INTO featherpanel_server_subusers (user_id, server_id, permissions) VALUES (:u, :s, :p)')
             ->execute(['u' => $this->users['helper']['id'], 's' => $server['id'], 'p' => json_encode(['control.console'])]);
         $pdo->prepare('INSERT INTO featherpanel_server_subusers (user_id, server_id, permissions) VALUES (:u, :s, :p)')
-            ->execute(['u' => $this->users['reader']['id'], 's' => $server['id'], 'p' => json_encode(['database.read'])]);
+            ->execute(['u' => $this->users['reader']['id'], 's' => $server['id'], 'p' => json_encode(['database.read', 'database.view_password'])]);
+        $pdo->prepare('INSERT INTO featherpanel_server_subusers (user_id, server_id, permissions) VALUES (:u, :s, :p)')
+            ->execute(['u' => $this->users['lister']['id'], 's' => $server['id'], 'p' => json_encode(['database.read'])]);
 
         $controller = new ServerDatabaseBrowserController();
 
@@ -258,6 +261,9 @@ final class DatabaseTableBrowserTest extends TestCase
         $this->assertStringNotContainsString('"password"', $raw);
 
         $this->assertSame(403, $this->call($controller->tables($this->req('helper'), $server, $this->serverDatabaseId))[0]);
+        // database.read alone only lists databases; the data needs database.view_password too.
+        $this->assertSame(403, $this->call($controller->tables($this->req('lister'), $server, $this->serverDatabaseId))[0]);
+        $this->assertSame(403, $this->call($controller->table($this->req('lister'), $server, $this->serverDatabaseId, 'players'))[0]);
 
         [$status, $body] = $this->call($controller->table($this->req('reader', [], ['per_page' => 5, 'page' => 1]), $server, $this->serverDatabaseId, 'players'));
         $this->assertSame(200, $status);

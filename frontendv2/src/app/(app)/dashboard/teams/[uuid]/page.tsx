@@ -52,6 +52,8 @@ import {
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Select } from '@/components/ui/select-native';
 import { TeamServersTab } from '@/components/teams/TeamServersTab';
+import { TeamResourcesSection } from '@/components/teams/TeamResourcesSection';
+import { isModuleEnabled } from '@/lib/modules';
 import { TeamMembersTab } from '@/components/teams/TeamMembersTab';
 import { TeamRolesTab } from '@/components/teams/TeamRolesTab';
 import { TeamActivityTab } from '@/components/teams/TeamActivityTab';
@@ -306,11 +308,25 @@ export default function TeamDetailPage() {
                         />
                         <StatTile
                             icon={Server}
-                            label={t('teams.overview.servers')}
-                            value={String(detail.servers.length)}
+                            label={t('teams.overview.shared')}
+                            value={[
+                                t('teams.serverCount', { count: String(detail.servers.length) }),
+                                ...((detail.vds?.length ?? 0) > 0
+                                    ? [t('teams.vdsCount', { count: String(detail.vds?.length ?? 0) })]
+                                    : []),
+                                ...((detail.webspaces?.length ?? 0) > 0
+                                    ? [t('teams.webspaceCount', { count: String(detail.webspaces?.length ?? 0) })]
+                                    : []),
+                            ].join(' · ')}
                         />
                     </div>
                     <TeamServersTab detail={detail} reload={reload} />
+                    {isModuleEnabled(settings, 'vds') && (
+                        <TeamResourcesSection kind='vds' detail={detail} reload={reload} />
+                    )}
+                    {isModuleEnabled(settings, 'web') && (
+                        <TeamResourcesSection kind='webspaces' detail={detail} reload={reload} />
+                    )}
                 </TabsContent>
                 <TabsContent value='members'>
                     <TeamMembersTab detail={detail} reload={reload} />
@@ -320,7 +336,13 @@ export default function TeamDetailPage() {
                 </TabsContent>
                 {canActivity && (
                     <TabsContent value='activity'>
-                        <TeamActivityTab teamUuid={detail.team.uuid} />
+                        <TeamActivityTab
+                            teamUuid={detail.team.uuid}
+                            people={[
+                                ...(detail.owner ? [detail.owner] : []),
+                                ...activeMembers.map((member) => member.user),
+                            ]}
+                        />
                     </TabsContent>
                 )}
             </Tabs>

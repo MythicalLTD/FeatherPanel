@@ -45,6 +45,8 @@ export interface WebSpace {
     mailbox_limit?: number;
     can_edit_disk?: boolean;
     is_subuser?: boolean;
+    /** Teams that share this WebSpace with the user. */
+    team_access?: { uuid: string; name: string }[];
     is_owner?: boolean;
     subuser_permissions?: string[];
     suspended?: number;

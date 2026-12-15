@@ -17,6 +17,7 @@
 
 namespace App\Services\Server\Schedules;
 
+use App\Helpers\UserIgnoredFiles;
 use App\Services\Server\ScheduleChain\ScheduleRunContext;
 use App\Services\Server\ScheduleChain\ScheduleStepDeferred;
 
@@ -42,6 +43,7 @@ final class ScheduleProgram
         private ScheduleStepGateway $gateway,
         private int $sliceSeconds = self::SLICE_SECONDS,
         private int $pollSeconds = self::POLL_SECONDS,
+        private ?\Closure $hiddenFilesFor = null,
     ) {
     }
 
@@ -246,6 +248,7 @@ final class ScheduleProgram
     private function step(string $action, array $p, array $task, ScheduleRunContext $ctx, array $vars): string
     {
         $r = static fn (string $value): string => ScheduleInterpolator::render($value, $vars);
+        $hidden = $this->hiddenFiles($task);
 
         switch ($action) {
             case ScheduleSteps::SET_VARIABLE:
@@ -319,6 +322,7 @@ final class ScheduleProgram
 
             case ScheduleSteps::FILE_WRITE:
                 $path = ScheduleSteps::cleanPath($r((string) $p['path']));
+                self::guardHidden($hidden, $path);
                 $content = $r((string) $p['content']);
                 if ($p['mode'] === 'append') {
                     $content = ($this->gateway->readFile($path) ?? '') . $content;
@@ -337,6 +341,8 @@ final class ScheduleProgram
                 if ($name !== '' && (str_contains($name, '/') || str_contains($name, '\\') || $name === '..' || $name === '.')) {
                     throw new \RuntimeException('The copy name cannot contain slashes');
                 }
+                self::guardHidden($hidden, $source, true);
+                self::guardHidden($hidden, UserIgnoredFiles::join($destination, $name !== '' ? $name : basename($source)));
                 $this->gateway->copyFile($source, $destination, $name !== '' ? $name : basename($source), (bool) $p['overwrite']);
 
                 return 'Copied ' . $source . ' to ' . rtrim($destination, '/') . '/' . ($name !== '' ? $name : basename($source));
@@ -348,6 +354,7 @@ final class ScheduleProgram
                     if ($path === '/') {
                         throw new \RuntimeException('Deleting the server root is not allowed');
                     }
+                    self::guardHidden($hidden, $path, true);
                     $groups[self::dirname($path)][] = basename($path);
                 }
                 $count = 0;
@@ -366,6 +373,10 @@ final class ScheduleProgram
                     if ($name === '' || ScheduleSteps::hasTraversal($name)) {
                         throw new \RuntimeException('Invalid file name to compress: ' . $name);
                     }
+                    // The daemon is not told about hidden paths here, so nothing hidden may end up inside.
+                    if ($hidden !== null && $hidden->mayContain(UserIgnoredFiles::join($root, $name))) {
+                        throw new \RuntimeException(self::hiddenMessage(UserIgnoredFiles::join($root, $name)));
+                    }
                     $files[] = $name;
                 }
                 $archive = $this->gateway->compressFiles($root, $files, trim($r((string) $p['name'])), (string) $p['extension']);
@@ -381,12 +392,20 @@ final class ScheduleProgram
                 if ($fileName !== '' && (str_contains($fileName, '/') || str_contains($fileName, '\\') || $fileName === '..')) {
                     throw new \RuntimeException('The file name cannot contain slashes');
                 }
+                if ($hidden !== null) {
+                    // Without a name the daemon picks one from the URL or response headers, which cannot be checked first.
+                    if ($fileName === '') {
+                        throw new \RuntimeException('Set a file name for this download');
+                    }
+                    self::guardHidden($hidden, UserIgnoredFiles::join($directory, $fileName));
+                }
                 $this->gateway->pullFile($r((string) $p['url']), $directory, $fileName);
 
                 return 'Started download into ' . $directory;
 
             case ScheduleSteps::FILE_PATCH:
                 $path = ScheduleSteps::cleanPath($r((string) $p['path']));
+                self::guardHidden($hidden, $path);
                 $content = $this->gateway->readFile($path);
                 if ($content === null) {
                     throw new \RuntimeException('File not found: ' . $path);
@@ -565,6 +584,38 @@ final class ScheduleProgram
         $ctx->pending = null;
 
         return $now + $timeout;
+    }
+
+    /**
+     * Hidden file patterns of the subuser who set the step up, or null when nothing is hidden.
+     */
+    private function hiddenFiles(array $task): ?UserIgnoredFiles
+    {
+        if ($this->hiddenFilesFor === null) {
+            return null;
+        }
+        $hidden = ($this->hiddenFilesFor)($task);
+
+        return $hidden instanceof UserIgnoredFiles && !$hidden->isEmpty() ? $hidden : null;
+    }
+
+    /**
+     * Refuse a path hidden from the step's creator. With $whole, a directory that holds a
+     * hidden path is refused too (copying or deleting it would reach the hidden path).
+     */
+    private static function guardHidden(?UserIgnoredFiles $hidden, string $path, bool $whole = false): void
+    {
+        if ($hidden === null) {
+            return;
+        }
+        if ($hidden->matches($path) || ($whole && $hidden->mayContainAnchored($path))) {
+            throw new \RuntimeException(self::hiddenMessage($path));
+        }
+    }
+
+    private static function hiddenMessage(string $path): string
+    {
+        return 'The path ' . $path . ' is hidden from the user who set up this step';
     }
 
     private static function dirname(string $path): string

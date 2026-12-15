@@ -149,7 +149,7 @@ class WebSpaceSubuserController
             $inviter = User::getUserById($inviterId);
             $inviterUuid = (string) ($inviter['uuid'] ?? '');
             $isAdmin = $inviterUuid !== '' && PermissionHelper::hasPermission($inviterUuid, Permissions::ADMIN_WEBSPACES_EDIT);
-            $held = WebSpaceSubuser::getPermissionsList($inviterId, (int) $space['id']);
+            $held = self::heldPermissions($inviterId, (int) $space['id']);
             if (!$isAdmin && (!in_array(WebSpaceSubuserPermissions::USER_CREATE, $held, true) || array_diff($invite['permissions'], $held) !== [])) {
                 return ApiResponse::error('This invite is no longer valid', 'INVITE_INVALID', 410);
             }
@@ -432,7 +432,20 @@ class WebSpaceSubuserController
             return null;
         }
 
-        return WebSpaceSubuser::getPermissionsList((int) ($user['id'] ?? 0), (int) ($space['id'] ?? 0));
+        return self::heldPermissions((int) ($user['id'] ?? 0), (int) ($space['id'] ?? 0));
+    }
+
+    /**
+     * WebSpace permissions a user holds as a subuser plus those a team grants them.
+     *
+     * @return list<string>
+     */
+    private static function heldPermissions(int $userId, int $webspaceId): array
+    {
+        return array_values(array_unique(array_merge(
+            WebSpaceSubuser::getPermissionsList($userId, $webspaceId),
+            WebSpaceGateway::teamPermissions($userId, $webspaceId),
+        )));
     }
 
     /**

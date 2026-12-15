@@ -32,6 +32,7 @@ import { ServiceExpiryChip } from '@/components/common/ServiceExpiryChip';
 import { StatusBadge } from '@/components/servers/StatusBadge';
 import { ResourceBar, ResourceCell } from '@/components/servers/ResourceBar';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { TeamAccessBadge } from '@/components/teams/TeamAccessBadge';
 
 interface VmCardProps {
     vm: VmInstance;
@@ -214,10 +215,14 @@ export function VmCard({ vm, layout }: VmCardProps) {
             <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'>
                 {vm.vm_type}
             </span>
-            {vm.is_subuser && (
-                <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'>
-                    {t('servers.subuser')}
-                </span>
+            {(vm.team_access?.length ?? 0) > 0 ? (
+                <TeamAccessBadge teams={vm.team_access} />
+            ) : (
+                vm.is_subuser && (
+                    <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'>
+                        {t('servers.subuser')}
+                    </span>
+                )
             )}
             <ServiceExpiryChip expiresAt={vm.expires_at} compact />
         </div>
@@ -269,10 +274,14 @@ export function VmCard({ vm, layout }: VmCardProps) {
                 <span className='text-muted-foreground min-w-0 truncate'>
                     {[vm.vm_type?.toUpperCase(), nodeName].filter(Boolean).join(' · ')}
                 </span>
-                {vm.is_subuser && (
-                    <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'>
-                        {t('servers.subuser')}
-                    </span>
+                {(vm.team_access?.length ?? 0) > 0 ? (
+                    <TeamAccessBadge teams={vm.team_access} />
+                ) : (
+                    vm.is_subuser && (
+                        <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium'>
+                            {t('servers.subuser')}
+                        </span>
+                    )
                 )}
                 <ServiceExpiryChip expiresAt={vm.expires_at} compact />
             </Link>

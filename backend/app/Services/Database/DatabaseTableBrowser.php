@@ -157,7 +157,7 @@ class DatabaseTableBrowser
                 'key' => (string) ($row['COLUMN_KEY'] ?? ''),
                 'extra' => $extra,
                 'auto_increment' => str_contains($extra, 'auto_increment'),
-                'generated' => str_contains($extra, 'generated') || str_contains($extra, 'virtual') || str_contains($extra, 'stored'),
+                'generated' => self::isGeneratedExtra($extra),
                 'primary' => in_array((string) $row['COLUMN_NAME'], $primary, true),
             ];
         }
@@ -317,6 +317,20 @@ class DatabaseTableBrowser
     public static function quote(string $identifier): string
     {
         return '`' . str_replace('`', '``', $identifier) . '`';
+    }
+
+    /**
+     * Whether an information_schema EXTRA value marks a generated (computed) column.
+     *
+     * MySQL 8 reports DEFAULT_GENERATED for plain columns with an expression default such as
+     * CURRENT_TIMESTAMP; those stay writable. Only VIRTUAL / STORED / PERSISTENT GENERATED count.
+     */
+    public static function isGeneratedExtra(string $extra): bool
+    {
+        $extra = str_replace('default_generated', '', strtolower($extra));
+
+        return str_contains($extra, 'generated') || str_contains($extra, 'virtual')
+            || str_contains($extra, 'stored') || str_contains($extra, 'persistent');
     }
 
     /**

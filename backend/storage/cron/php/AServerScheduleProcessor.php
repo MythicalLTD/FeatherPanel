@@ -43,6 +43,7 @@ use App\Chat\ServerSchedule;
 use App\Services\Wings\Wings;
 use App\Chat\ServerScheduleRun;
 use App\Config\ConfigInterface;
+use App\Helpers\UserIgnoredFiles;
 use App\Helpers\ScheduleTaskPermissions;
 use App\Services\Backup\BackupFifoEviction;
 use App\Cli\Utils\MinecraftColorCodeSupport;
@@ -139,7 +140,14 @@ class AServerScheduleProcessor implements TimeTask
 
         $node = Node::getNodeById((int) $server['node_id']);
         $gateway = $node ? new WingsScheduleStepGateway($server, $node) : null;
-        $program = $gateway !== null ? new ScheduleProgram($gateway) : null;
+        $serverId = (int) $server['id'];
+        $program = $gateway !== null ? new ScheduleProgram(
+            $gateway,
+            // File steps respect the hidden file patterns of the subuser who set them up.
+            hiddenFilesFor: static fn (array $task): UserIgnoredFiles => new UserIgnoredFiles(
+                UserIgnoredFiles::forUser((int) ($task['created_by'] ?? 0), $serverId)
+            ),
+        ) : null;
         $builtins = ScheduleProgram::builtins($server, $schedule, time());
         $loadedTasks = [];
         $skipReason = 'server_offline';

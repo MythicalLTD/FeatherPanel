@@ -22,6 +22,7 @@ import { Check, Mail, X } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
+import { formatRelativeTime } from '@/lib/dateUtils';
 import type { TeamInvite } from '@/lib/teams';
 
 export function TeamInvitesBanner({ invites, onChanged }: { invites: TeamInvite[]; onChanged: () => void }) {
@@ -68,6 +69,9 @@ export function TeamInvitesBanner({ invites, onChanged }: { invites: TeamInvite[
                                           role: invite.role,
                                       })
                                     : t('teams.invites.from', { user: invite.invited_by ?? invite.owner })}
+                                {invite.expires_at
+                                    ? ` · ${t('teams.members.expiresIn', { time: formatRelativeTime(invite.expires_at) })}`
+                                    : ''}
                             </p>
                         </div>
                         <div className='flex items-center gap-2'>

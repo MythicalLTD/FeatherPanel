@@ -749,6 +749,7 @@ export default function ServerDatabasesPage() {
                                                 router.push(`/server/${uuidShort}/databases/${db.id}/browse`),
                                             hidden:
                                                 !canRead ||
+                                                !canViewPassword ||
                                                 !isBrowsableDatabase(db) ||
                                                 !isEnabledUnlessExplicitlyFalse(
                                                     settings?.server_database_browser_enabled,

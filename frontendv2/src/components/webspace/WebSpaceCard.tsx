@@ -25,6 +25,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { OverflowText } from '@/components/featherui/OverflowText';
 import { displayWebSpaceStatus, isWebSpaceAccessible } from '@/lib/webspace-utils';
 import type { WebSpace } from '@/types/webspace';
+import { TeamAccessBadge } from '@/components/teams/TeamAccessBadge';
 
 export type DashboardWebSpace = WebSpace & {
     id?: number;
@@ -111,6 +112,7 @@ export function WebSpaceCard({
                                 ) : (
                                     <StatusBadge status={status} t={t} />
                                 )}
+                                <TeamAccessBadge teams={webspace.team_access} />
                             </div>
                         </div>
                         {webspace.description ? (
@@ -190,6 +192,7 @@ export function WebSpaceCard({
                 <span className='text-muted-foreground min-w-0 truncate'>
                     {[webspace.webplate_name, webspace.web_node_name].filter(Boolean).join(' · ')}
                 </span>
+                <TeamAccessBadge teams={webspace.team_access} />
             </Link>
 
             <Link

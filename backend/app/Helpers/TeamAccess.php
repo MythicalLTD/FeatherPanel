@@ -20,6 +20,7 @@ namespace App\Helpers;
 use App\Chat\Subuser;
 use App\Chat\Database;
 use App\TeamPermissions;
+use App\Chat\TeamActivity;
 
 /**
  * Team hierarchy and permission math, plus server access granted through teams.
@@ -176,18 +177,19 @@ class TeamAccess
      *
      * @return array<int, array{permissions: list<string>, teams: list<array{uuid: string, name: string}>}>
      */
-    public static function buildGrants(array $rows, int $userId): array
+    public static function buildGrants(array $rows, int $userId, string $idColumn = 'server_id', ?\Closure $filter = null): array
     {
+        $filter ??= TeamPermissions::onlyServer(...);
         $grants = [];
         foreach ($rows as $row) {
             $isOwner = (int) ($row['owner_id'] ?? 0) === $userId;
             $member = $row['member_id'] !== null ? ['custom_permissions' => $row['custom_permissions'] ?? null] : null;
             $role = ($row['role_permissions'] ?? null) !== null ? ['permissions' => $row['role_permissions']] : null;
-            $nodes = TeamPermissions::onlyServer(self::permissions($isOwner, $member, $role));
+            $nodes = $filter(self::permissions($isOwner, $member, $role));
             if ($nodes === []) {
                 continue;
             }
-            $sid = (int) $row['server_id'];
+            $sid = (int) $row[$idColumn];
             $grants[$sid] ??= ['permissions' => [], 'teams' => []];
             $grants[$sid]['permissions'] = array_values(array_unique(array_merge($grants[$sid]['permissions'], $nodes)));
             $grants[$sid]['teams'][] = ['uuid' => (string) $row['uuid'], 'name' => (string) $row['name']];
@@ -199,19 +201,116 @@ class TeamAccess
     /**
      * @return array<int, array{permissions: list<string>, teams: list<array{uuid: string, name: string}>}>
      */
+    /**
+     * Stops sharing a server ("server"), VDS ("vds") or WebSpace ("webspace") with every team, for when it
+     * gets a new owner: the teams were chosen by the old one. Each team's activity log records it.
+     *
+     * @return int how many teams it was removed from
+     */
+    public static function unshareFromAllTeams(string $kind, int $resourceId, string $name, ?int $actorId): int
+    {
+        [$table, $column] = match ($kind) {
+            'server' => ['featherpanel_team_servers', 'server_id'],
+            'vds' => ['featherpanel_team_vm_instances', 'vm_instance_id'],
+            'webspace' => ['featherpanel_team_webspaces', 'webspace_id'],
+            default => throw new \InvalidArgumentException('Unknown team resource kind: ' . $kind),
+        };
+        try {
+            $pdo = Database::getPdoConnection();
+            $stmt = $pdo->prepare('SELECT team_id FROM ' . $table . ' WHERE ' . $column . ' = :id');
+            $stmt->execute(['id' => $resourceId]);
+            $teamIds = array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+            if ($teamIds === []) {
+                return 0;
+            }
+            $pdo->prepare('DELETE FROM ' . $table . ' WHERE ' . $column . ' = :id')->execute(['id' => $resourceId]);
+        } catch (\Throwable) {
+            // Teams tables missing (migrations not applied yet): nothing is shared.
+            return 0;
+        }
+        foreach ($teamIds as $teamId) {
+            TeamActivity::log($teamId, $actorId, $kind . '.detached', [$kind => $name, 'reason' => 'owner_changed'], null);
+        }
+
+        return count($teamIds);
+    }
+
+    /**
+     * VDS access a user gets on one VDS through teams (VDS subuser permissions, no prefix).
+     *
+     * @return array{permissions: list<string>, teams: list<array{uuid: string, name: string}>}|null
+     */
+    public static function vdsGrant(int $userId, int $vmInstanceId): ?array
+    {
+        if ($userId <= 0 || $vmInstanceId <= 0) {
+            return null;
+        }
+
+        return self::resourceQuery('featherpanel_team_vm_instances', 'vm_instance_id', $userId, $vmInstanceId, TeamPermissions::onlyVds(...))[$vmInstanceId] ?? null;
+    }
+
+    /**
+     * Every VDS a user reaches through teams, keyed by VM instance id.
+     *
+     * @return array<int, array{permissions: list<string>, teams: list<array{uuid: string, name: string}>}>
+     */
+    public static function vdsGrantsForUser(int $userId): array
+    {
+        return $userId > 0 ? self::resourceQuery('featherpanel_team_vm_instances', 'vm_instance_id', $userId, null, TeamPermissions::onlyVds(...)) : [];
+    }
+
+    /**
+     * WebSpace access a user gets on one WebSpace through teams (WebSpace subuser permissions, no prefix).
+     *
+     * @return array{permissions: list<string>, teams: list<array{uuid: string, name: string}>}|null
+     */
+    public static function webspaceGrant(int $userId, int $webspaceId): ?array
+    {
+        if ($userId <= 0 || $webspaceId <= 0) {
+            return null;
+        }
+
+        return self::resourceQuery('featherpanel_team_webspaces', 'webspace_id', $userId, $webspaceId, TeamPermissions::onlyWebspace(...))[$webspaceId] ?? null;
+    }
+
+    /**
+     * Every WebSpace a user reaches through teams, keyed by WebSpace id.
+     *
+     * @return array<int, array{permissions: list<string>, teams: list<array{uuid: string, name: string}>}>
+     */
+    public static function webspaceGrantsForUser(int $userId): array
+    {
+        return $userId > 0 ? self::resourceQuery('featherpanel_team_webspaces', 'webspace_id', $userId, null, TeamPermissions::onlyWebspace(...)) : [];
+    }
+
+    /**
+     * @return array<int, array{permissions: list<string>, teams: list<array{uuid: string, name: string}>}>
+     */
     private static function query(int $userId, ?int $serverId): array
     {
+        return self::resourceQuery('featherpanel_team_servers', 'server_id', $userId, $serverId, TeamPermissions::onlyServer(...));
+    }
+
+    /**
+     * Team grants of a user on resources linked through $linkTable ($column = resource id).
+     *
+     * @param \Closure(list<string>): list<string> $filter the team nodes that apply to this kind of resource
+     *
+     * @return array<int, array{permissions: list<string>, teams: list<array{uuid: string, name: string}>}>
+     */
+    private static function resourceQuery(string $linkTable, string $column, int $userId, ?int $resourceId, \Closure $filter): array
+    {
         try {
-            $sql = 'SELECT ts.server_id, t.uuid, t.name, t.owner_id, m.custom_permissions, r.permissions AS role_permissions, m.id AS member_id
-                FROM featherpanel_team_servers ts
+            $sql = 'SELECT ts.' . $column . ' AS resource_id, t.uuid, t.name, t.owner_id, m.custom_permissions, r.permissions AS role_permissions, m.id AS member_id
+                FROM ' . $linkTable . ' ts
                 JOIN featherpanel_teams t ON t.id = ts.team_id
                 LEFT JOIN featherpanel_team_members m ON m.team_id = t.id AND m.user_id = :uid AND m.status = \'active\'
                 LEFT JOIN featherpanel_team_roles r ON r.id = m.role_id
                 WHERE (t.owner_id = :uid2 OR m.id IS NOT NULL)';
             $params = ['uid' => $userId, 'uid2' => $userId];
-            if ($serverId !== null) {
-                $sql .= ' AND ts.server_id = :sid';
-                $params['sid'] = $serverId;
+            if ($resourceId !== null) {
+                $sql .= ' AND ts.' . $column . ' = :rid';
+                $params['rid'] = $resourceId;
             }
             $stmt = Database::getPdoConnection()->prepare($sql);
             $stmt->execute($params);
@@ -221,6 +320,6 @@ class TeamAccess
             return [];
         }
 
-        return self::buildGrants($rows, $userId);
+        return self::buildGrants($rows, $userId, 'resource_id', $filter);
     }
 }

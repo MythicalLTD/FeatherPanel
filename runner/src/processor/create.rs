@@ -832,6 +832,27 @@ async fn saved_reinstall_bridges(
     }
 }
 
+/// Store the bridges a reinstall resolved in the task meta ("bridges": netN => bridge).
+async fn remember_reinstall_bridges(
+    pool: &MySqlPool,
+    task_id: &str,
+    bridges: &[(String, String)],
+) -> Result<()> {
+    let task = sqlx::query("SELECT data FROM featherpanel_vm_tasks WHERE task_id = ?")
+        .bind(task_id)
+        .fetch_one(pool)
+        .await?;
+    let data_str: String = task.try_get("data").unwrap_or_else(|_| "{}".to_string());
+    let mut meta: Value = serde_json::from_str(&data_str)?;
+    meta["bridges"] = cidr::bridges_to_json(bridges);
+    sqlx::query("UPDATE featherpanel_vm_tasks SET data = ? WHERE task_id = ?")
+        .bind(serde_json::to_string(&meta)?)
+        .bind(task_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 async fn apply_reinstall_config(
     pool: &MySqlPool,
     task_id: &str,
@@ -918,6 +939,12 @@ async fn apply_reinstall_config(
     }
 
     client.set_vm_config(node, vmid, vm_type, &config).await?;
+
+    // Bridges read from the old VM (older tasks) are written to the task meta, so the
+    // update_db step records the same bridges the VM now uses.
+    if cidr::bridges_from_meta(meta).is_empty() && !bridges.is_empty() {
+        remember_reinstall_bridges(pool, task_id, &bridges).await?;
+    }
     
     // Move to backups step
     advance_step(pool, task_id, "backups").await?;

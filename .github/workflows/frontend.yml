@@ -39,6 +39,11 @@ jobs:
             echo "pnpm-lock.yaml file not found"
             exit 1
           fi
+      - name: Unit tests
+        run: |
+          pnpm test:session
+          pnpm test:chunked-upload
+          pnpm test:analytics
       - name: Build
         run: pnpm build
   e2e:

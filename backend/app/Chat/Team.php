@@ -106,7 +106,9 @@ class Team
         $sql = 'SELECT t.*, m.id AS member_id, m.role_id AS member_role_id, m.custom_permissions AS member_custom_permissions,
                 r.name AS role_name, r.priority AS role_priority, r.permissions AS role_permissions,
                 (SELECT COUNT(*) FROM featherpanel_team_members mm WHERE mm.team_id = t.id AND mm.status = \'active\') AS member_count,
-                (SELECT COUNT(*) FROM featherpanel_team_servers ts WHERE ts.team_id = t.id) AS server_count
+                (SELECT COUNT(*) FROM featherpanel_team_servers ts WHERE ts.team_id = t.id) AS server_count,
+                (SELECT COUNT(*) FROM featherpanel_team_vm_instances tv WHERE tv.team_id = t.id) AS vds_count,
+                (SELECT COUNT(*) FROM featherpanel_team_webspaces tw WHERE tw.team_id = t.id) AS webspace_count
             FROM ' . self::$table . ' t
             LEFT JOIN featherpanel_team_members m ON m.team_id = t.id AND m.user_id = :uid AND m.status = \'active\'
             LEFT JOIN featherpanel_team_roles r ON r.id = m.role_id
@@ -141,7 +143,9 @@ class Team
         $sql = 'SELECT t.id, t.uuid, t.name, t.description, t.created_at, t.updated_at,
                 u.uuid AS owner_uuid, u.username AS owner_username, u.email AS owner_email,
                 (SELECT COUNT(*) FROM featherpanel_team_members mm WHERE mm.team_id = t.id AND mm.status = \'active\') AS member_count,
-                (SELECT COUNT(*) FROM featherpanel_team_servers ts WHERE ts.team_id = t.id) AS server_count
+                (SELECT COUNT(*) FROM featherpanel_team_servers ts WHERE ts.team_id = t.id) AS server_count,
+                (SELECT COUNT(*) FROM featherpanel_team_vm_instances tv WHERE tv.team_id = t.id) AS vds_count,
+                (SELECT COUNT(*) FROM featherpanel_team_webspaces tw WHERE tw.team_id = t.id) AS webspace_count
             FROM ' . self::$table . ' t LEFT JOIN featherpanel_users u ON u.id = t.owner_id ' . $where . '
             ORDER BY t.id DESC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
         $stmt = $pdo->prepare($sql);

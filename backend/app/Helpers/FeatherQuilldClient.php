@@ -27,6 +27,13 @@ class FeatherQuilldClient
     public const DEFAULT_TIMEOUT = 30;
 
     /**
+     * Test hook: when set, replaces the HTTP call and gets (webNode, method, path, jsonBody).
+     *
+     * @var (\Closure(array<string, mixed>, string, string, ?array<string, mixed>): array{ok: bool, status: int, body: mixed, error: ?string})|null
+     */
+    public static ?\Closure $sender = null;
+
+    /**
      * @param array<string, mixed> $webNode decrypted web node row
      * @param array<string, mixed>|null $jsonBody
      *
@@ -39,6 +46,9 @@ class FeatherQuilldClient
         ?array $jsonBody = null,
         int $timeout = self::DEFAULT_TIMEOUT,
     ): array {
+        if (self::$sender !== null) {
+            return (self::$sender)($webNode, $method, $path, $jsonBody);
+        }
         $baseUrl = WingsUrlHelper::buildFromNode($webNode);
         $tokenId = trim((string) ($webNode['daemon_token_id'] ?? ''));
         $token = trim((string) ($webNode['daemon_token'] ?? ''));

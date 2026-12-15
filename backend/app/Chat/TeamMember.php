@@ -25,6 +25,9 @@ class TeamMember
     public const STATUS_ACTIVE = 'active';
     public const STATUS_INVITED = 'invited';
 
+    /** Pending invitations expire after this many days; the invitee no longer sees them. */
+    public const INVITE_TTL_DAYS = 30;
+
     private static string $table = 'featherpanel_team_members';
 
     /**
@@ -73,7 +76,9 @@ class TeamMember
     {
         $sql = 'SELECT m.*, u.uuid AS user_uuid, u.username, u.email, u.avatar,
                 r.name AS role_name, r.priority AS role_priority, r.permissions AS role_permissions,
-                ib.username AS invited_by_username
+                ib.username AS invited_by_username,
+                ' . self::expiredSql('m') . ' AS invite_expired,
+                CASE WHEN m.status = \'invited\' THEN m.created_at + INTERVAL ' . self::INVITE_TTL_DAYS . ' DAY ELSE NULL END AS invite_expires_at
             FROM ' . self::$table . ' m
             JOIN featherpanel_users u ON u.id = m.user_id
             LEFT JOIN featherpanel_team_roles r ON r.id = m.role_id
@@ -102,13 +107,14 @@ class TeamMember
     public static function invitesForUser(int $userId): array
     {
         $sql = 'SELECT m.id, m.created_at, t.uuid AS team_uuid, t.name AS team_name, t.description AS team_description,
-                r.name AS role_name, ib.username AS invited_by_username, o.username AS owner_username
+                r.name AS role_name, ib.username AS invited_by_username, o.username AS owner_username,
+                m.created_at + INTERVAL ' . self::INVITE_TTL_DAYS . ' DAY AS expires_at
             FROM ' . self::$table . ' m
             JOIN featherpanel_teams t ON t.id = m.team_id
             JOIN featherpanel_users o ON o.id = t.owner_id
             LEFT JOIN featherpanel_team_roles r ON r.id = m.role_id
             LEFT JOIN featherpanel_users ib ON ib.id = m.invited_by
-            WHERE m.user_id = :user_id AND m.status = \'invited\'
+            WHERE m.user_id = :user_id AND m.status = \'invited\' AND NOT ' . self::expiredSql('m') . '
             ORDER BY m.created_at DESC';
         $stmt = Database::getPdoConnection()->prepare($sql);
         $stmt->execute(['user_id' => $userId]);
@@ -147,8 +153,33 @@ class TeamMember
         return Database::getPdoConnection()->prepare('UPDATE ' . self::$table . ' SET ' . implode(', ', $sets) . ' WHERE id = :id')->execute($values);
     }
 
+    /**
+     * Whether a pending invitation is past its expiry (checked by the database clock, which also set created_at).
+     */
+    public static function inviteExpired(int $id): bool
+    {
+        $stmt = Database::getPdoConnection()->prepare('SELECT ' . self::expiredSql('m') . ' FROM ' . self::$table . ' m WHERE m.id = :id');
+        $stmt->execute(['id' => $id]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * Restarts a pending invitation's expiry, sent again by $invitedBy.
+     */
+    public static function renewInvite(int $id, int $invitedBy): bool
+    {
+        return Database::getPdoConnection()->prepare('UPDATE ' . self::$table . ' SET created_at = CURRENT_TIMESTAMP, invited_by = :invited_by WHERE id = :id AND status = \'invited\'')
+            ->execute(['id' => $id, 'invited_by' => $invitedBy]);
+    }
+
     public static function delete(int $id): bool
     {
         return Database::getPdoConnection()->prepare('DELETE FROM ' . self::$table . ' WHERE id = :id')->execute(['id' => $id]);
+    }
+
+    private static function expiredSql(string $alias): string
+    {
+        return '(' . $alias . '.status = \'invited\' AND ' . $alias . '.created_at < NOW() - INTERVAL ' . self::INVITE_TTL_DAYS . ' DAY)';
     }
 }

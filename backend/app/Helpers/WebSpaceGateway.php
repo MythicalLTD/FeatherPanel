@@ -69,7 +69,22 @@ class WebSpaceGateway
             return true;
         }
 
-        return WebSpaceSubuser::getByUserAndWebSpace((int) $user['id'], (int) $space['id']) !== null;
+        if (WebSpaceSubuser::getByUserAndWebSpace((int) $user['id'], (int) $space['id']) !== null) {
+            return true;
+        }
+
+        // Shared with a team the user belongs to.
+        return TeamAccess::webspaceGrant((int) $user['id'], (int) $space['id']) !== null;
+    }
+
+    /**
+     * WebSpace permissions a user holds through teams on one WebSpace.
+     *
+     * @return list<string>
+     */
+    public static function teamPermissions(int $userId, int $webspaceId): array
+    {
+        return TeamAccess::webspaceGrant($userId, $webspaceId)['permissions'] ?? [];
     }
 
     /**
@@ -102,7 +117,11 @@ class WebSpaceGateway
             return false;
         }
 
-        return WebSpaceSubuser::hasPermission((int) $user['id'], (int) ($space['id'] ?? 0), $permission);
+        if (WebSpaceSubuser::hasPermission((int) $user['id'], (int) ($space['id'] ?? 0), $permission)) {
+            return true;
+        }
+
+        return in_array($permission, self::teamPermissions((int) $user['id'], (int) ($space['id'] ?? 0)), true);
     }
 
     /**

@@ -46,6 +46,54 @@ class TeamPermissions
     ];
 
     /** Read-only server nodes (used by the default Viewer preset). */
+    /** Team nodes for a shared VDS are its subuser permissions with this prefix ("vds.power"). */
+    public const VDS_PREFIX = 'vds.';
+
+    /** Team nodes for a shared WebSpace are its subuser permissions with this prefix ("webspace.file.read"). */
+    public const WEBSPACE_PREFIX = 'webspace.';
+
+    /** VDS subuser permissions (the same list the VDS users page offers). */
+    public const VDS_SUBUSER_PERMISSIONS = [
+        'power',
+        'console',
+        'backup',
+        'snapshot',
+        'reinstall',
+        'settings',
+        'iso.upload',
+        'firewall',
+        'schedules',
+        'activity.read',
+    ];
+
+    private const READ_VDS_PERMISSIONS = ['activity.read'];
+
+    private const OPERATE_VDS_PERMISSIONS = ['power', 'console', 'backup', 'activity.read'];
+
+    private const READ_WEBSPACE_PERMISSIONS = [
+        WebSpaceSubuserPermissions::FILE_READ,
+        WebSpaceSubuserPermissions::FILE_READ_CONTENT,
+        WebSpaceSubuserPermissions::CONSOLE_OUTPUT,
+        WebSpaceSubuserPermissions::BACKUP_READ,
+        WebSpaceSubuserPermissions::ACTIVITY_READ,
+        WebSpaceSubuserPermissions::SETTINGS_READ,
+        WebSpaceSubuserPermissions::SCHEDULE_READ,
+        WebSpaceSubuserPermissions::DATABASE_READ,
+        WebSpaceSubuserPermissions::DNS_READ,
+    ];
+
+    private const OPERATE_WEBSPACE_PERMISSIONS = [
+        WebSpaceSubuserPermissions::CONTROL_START,
+        WebSpaceSubuserPermissions::CONTROL_STOP,
+        WebSpaceSubuserPermissions::CONTROL_RESTART,
+        WebSpaceSubuserPermissions::CONSOLE_SEND,
+        WebSpaceSubuserPermissions::FILE_CREATE,
+        WebSpaceSubuserPermissions::FILE_UPDATE,
+        WebSpaceSubuserPermissions::FILE_DELETE,
+        WebSpaceSubuserPermissions::FILE_SFTP,
+        WebSpaceSubuserPermissions::BACKUP_CREATE,
+    ];
+
     private const READ_SERVER_PERMISSIONS = [
         SubuserPermissions::WEBSOCKET_CONNECT,
         SubuserPermissions::FILE_READ,
@@ -75,7 +123,7 @@ class TeamPermissions
      */
     public static function all(): array
     {
-        return array_values(array_unique(array_merge(self::TEAM_PERMISSIONS, self::serverPermissions())));
+        return array_values(array_unique(array_merge(self::TEAM_PERMISSIONS, self::serverPermissions(), self::vdsPermissions(), self::webspacePermissions())));
     }
 
     /**
@@ -92,6 +140,8 @@ class TeamPermissions
             }
             $grouped[(string) $key] = ['permissions' => array_values(array_filter($group['permissions'], 'is_string'))];
         }
+        $grouped['vds'] = ['permissions' => self::vdsPermissions()];
+        $grouped['webspace'] = ['permissions' => self::webspacePermissions()];
 
         return $grouped;
     }
@@ -99,10 +149,52 @@ class TeamPermissions
     /**
      * Keep only the server nodes of a permission list.
      *
+     * @return list<string>
+     */
+    /**
+     * Team nodes for shared VDS ("vds.power", ...).
+     *
+     * @return list<string>
+     */
+    public static function vdsPermissions(): array
+    {
+        return self::prefixed(self::VDS_PREFIX, self::VDS_SUBUSER_PERMISSIONS);
+    }
+
+    /**
+     * Team nodes for shared WebSpaces ("webspace.file.read", ...).
+     *
+     * @return list<string>
+     */
+    public static function webspacePermissions(): array
+    {
+        return self::prefixed(self::WEBSPACE_PREFIX, WebSpaceSubuserPermissions::PERMISSIONS);
+    }
+
+    /**
+     * The VDS subuser permissions among team nodes, without the prefix.
+     *
      * @param list<string> $permissions
      *
      * @return list<string>
      */
+    public static function onlyVds(array $permissions): array
+    {
+        return self::unprefixed(self::VDS_PREFIX, $permissions, self::VDS_SUBUSER_PERMISSIONS);
+    }
+
+    /**
+     * The WebSpace subuser permissions among team nodes, without the prefix.
+     *
+     * @param list<string> $permissions
+     *
+     * @return list<string>
+     */
+    public static function onlyWebspace(array $permissions): array
+    {
+        return self::unprefixed(self::WEBSPACE_PREFIX, $permissions, WebSpaceSubuserPermissions::PERMISSIONS);
+    }
+
     public static function onlyServer(array $permissions): array
     {
         return array_values(array_intersect(array_values(array_unique($permissions)), self::serverPermissions()));
@@ -176,7 +268,7 @@ class TeamPermissions
                     self::SERVERS_MANAGE,
                     self::NETWORKS_MANAGE,
                     self::ACTIVITY_READ,
-                ], $server)),
+                ], $server, self::vdsPermissions(), self::webspacePermissions())),
             ],
             [
                 'name' => 'Operator',
@@ -193,14 +285,42 @@ class TeamPermissions
                     SubuserPermissions::FILE_ARCHIVE,
                     SubuserPermissions::FILE_SFTP,
                     SubuserPermissions::BACKUP_CREATE,
-                ]))),
+                ], self::prefixed(self::VDS_PREFIX, self::OPERATE_VDS_PERMISSIONS), self::prefixed(self::WEBSPACE_PREFIX, array_merge(self::READ_WEBSPACE_PERMISSIONS, self::OPERATE_WEBSPACE_PERMISSIONS))))),
             ],
             [
                 'name' => 'Viewer',
                 'priority' => 10,
                 'is_default' => true,
-                'permissions' => self::READ_SERVER_PERMISSIONS,
+                'permissions' => array_values(array_merge(self::READ_SERVER_PERMISSIONS, self::prefixed(self::VDS_PREFIX, self::READ_VDS_PERMISSIONS), self::prefixed(self::WEBSPACE_PREFIX, self::READ_WEBSPACE_PERMISSIONS))),
             ],
         ];
+    }
+
+    /**
+     * @param list<string> $nodes
+     *
+     * @return list<string>
+     */
+    private static function prefixed(string $prefix, array $nodes): array
+    {
+        return array_values(array_unique(array_map(static fn (string $node): string => $prefix . $node, $nodes)));
+    }
+
+    /**
+     * @param list<string> $permissions
+     * @param list<string> $known
+     *
+     * @return list<string>
+     */
+    private static function unprefixed(string $prefix, array $permissions, array $known): array
+    {
+        $out = [];
+        foreach ($permissions as $permission) {
+            if (str_starts_with($permission, $prefix) && in_array($node = substr($permission, strlen($prefix)), $known, true)) {
+                $out[] = $node;
+            }
+        }
+
+        return array_values(array_unique($out));
     }
 }

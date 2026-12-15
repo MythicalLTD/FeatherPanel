@@ -24,6 +24,8 @@ export interface TeamSummary {
     permissions: string[];
     member_count: number;
     server_count: number;
+    vds_count?: number;
+    webspace_count?: number;
     created_at: string;
 }
 
@@ -35,6 +37,7 @@ export interface TeamInvite {
     invited_by: string | null;
     owner: string;
     created_at: string;
+    expires_at: string | null;
 }
 
 export interface TeamRole {
@@ -57,6 +60,8 @@ export interface TeamMember {
     invited_by: string | null;
     joined_at: string | null;
     created_at: string;
+    invite_expires_at: string | null;
+    invite_expired: boolean;
     rank: number;
     is_self: boolean;
     can_manage: boolean;
@@ -67,6 +72,35 @@ export interface TeamServer {
     uuidShort: string;
     name: string;
     description: string | null;
+    status: string | null;
+    suspended: boolean;
+    owner_username: string | null;
+    node_name: string | null;
+    added_by: string | null;
+    attached_at: string;
+    can_detach: boolean;
+}
+
+/** A VDS shared with a team. */
+export interface TeamVds {
+    id: number;
+    name: string;
+    ip_address: string | null;
+    vm_type: string | null;
+    status: string | null;
+    suspended: boolean;
+    owner_username: string | null;
+    node_name: string | null;
+    added_by: string | null;
+    attached_at: string;
+    can_detach: boolean;
+}
+
+/** A WebSpace shared with a team. */
+export interface TeamWebspace {
+    uuid: string;
+    uuidShort: string;
+    name: string;
     status: string | null;
     suspended: boolean;
     owner_username: string | null;
@@ -88,6 +122,8 @@ export interface TeamDetail {
     members: TeamMember[];
     roles: TeamRole[];
     servers: TeamServer[];
+    vds?: TeamVds[];
+    webspaces?: TeamWebspace[];
     permission_groups: Record<string, { permissions: string[] }>;
 }
 
@@ -99,6 +135,33 @@ export interface TeamActivityEntry {
     created_at: string;
     user: { uuid: string; username: string; avatar: string | null } | null;
 }
+
+/** Batch results from inviting several usernames or adding several servers at once. */
+export interface TeamBatchResult {
+    username?: string;
+    server?: string;
+    resource?: string;
+    name?: string;
+    ok: boolean;
+    error_code?: string;
+    message?: string;
+}
+
+/** Splits pasted usernames on commas, semicolons and whitespace, dropping duplicates (case-insensitive). */
+export function parseUsernames(input: string): string[] {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const part of input.split(/[\s,;]+/)) {
+        const name = part.trim();
+        if (name && !seen.has(name.toLowerCase())) {
+            seen.add(name.toLowerCase());
+            out.push(name);
+        }
+    }
+    return out;
+}
+
+export const MAX_BATCH_INVITES = 20;
 
 export const TEAM_PERMISSIONS = {
     SETTINGS_UPDATE: 'team.settings.update',
@@ -120,20 +183,30 @@ function camel(key: string): string {
     return key.replace(/[-_]([a-z])/g, (_, letter: string) => letter.toUpperCase());
 }
 
-/** Translation key bases for a permission node ("team.members.invite" or a server node like "file.read"). */
-function permissionKeyBases(permission: string): string[] {
+/**
+ * Translation key bases for a permission node: "team.members.invite", a server node like "file.read",
+ * "vds.power" (VDS subuser labels) or "webspace.file.read" (labelled like the server node of the same name).
+ */
+function permissionKeyBases(permission: string): { base: string; nameField: string }[] {
     if (permission.startsWith('team.')) {
-        return [`teams.permissions.${camel(permission.slice(5).replace('.', '_'))}`];
+        return [{ base: `teams.permissions.${camel(permission.slice(5).replace('.', '_'))}`, nameField: 'name' }];
+    }
+    if (permission.startsWith('vds.')) {
+        return [{ base: `vds.subusers.permissions.${permission.slice(4)}`, nameField: 'label' }];
+    }
+    if (permission.startsWith('webspace.')) {
+        return permissionKeyBases(permission.slice(9));
     }
     const [category, key] = permission.split('.');
     if (!category || !key) return [];
     const base = `serverSubusers.permissionCategories.${category}.permissions.`;
-    return camel(key) === key ? [base + key] : [base + camel(key), base + key];
+    const keys = camel(key) === key ? [base + key] : [base + camel(key), base + key];
+    return keys.map((k) => ({ base: k, nameField: 'name' }));
 }
 
 function lookup(t: TranslateFn, permission: string, field: 'name' | 'description'): string | null {
-    for (const base of permissionKeyBases(permission)) {
-        const key = `${base}.${field}`;
+    for (const { base, nameField } of permissionKeyBases(permission)) {
+        const key = `${base}.${field === 'name' ? nameField : field}`;
         const value = t(key);
         if (value !== key) return value;
     }
@@ -150,6 +223,8 @@ export function permissionDescription(t: TranslateFn, permission: string): strin
 
 export function permissionGroupName(t: TranslateFn, group: string): string {
     if (group === 'team') return t('teams.permissionGroup.name');
+    if (group === 'vds') return t('teams.permissionGroup.vds');
+    if (group === 'webspace') return t('teams.permissionGroup.webspace');
     const key = `serverSubusers.permissionCategories.${group}.name`;
     const value = t(key);
     return value !== key ? value : group;

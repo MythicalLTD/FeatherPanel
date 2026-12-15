@@ -22,6 +22,8 @@ namespace App\Chat;
  */
 class TeamActivity
 {
+    /** Filters for the activity feed, by event prefix. */
+    public const CATEGORIES = ['team', 'member', 'role', 'server', 'vds', 'webspace', 'network'];
     private static string $table = 'featherpanel_team_activities';
 
     /**
@@ -46,18 +48,34 @@ class TeamActivity
     /**
      * @return array{activities: list<array<string, mixed>>, total: int}
      */
-    public static function paginate(int $teamId, int $page, int $limit): array
+    public static function paginate(int $teamId, int $page, int $limit, ?string $userUuid = null, ?string $category = null): array
     {
         $pdo = Database::getPdoConnection();
-        $count = $pdo->prepare('SELECT COUNT(*) FROM ' . self::$table . ' WHERE team_id = :team_id');
-        $count->execute(['team_id' => $teamId]);
+        $where = 'a.team_id = :team_id';
+        $params = ['team_id' => $teamId];
+        if ($userUuid !== null && $userUuid !== '') {
+            $where .= ' AND u.uuid = :user_uuid';
+            $params['user_uuid'] = $userUuid;
+        }
+        $where .= match ($category) {
+            'member' => " AND a.event LIKE 'member.%'",
+            'role' => " AND a.event LIKE 'role.%'",
+            'server' => " AND a.event LIKE 'server.%'",
+            'vds' => " AND a.event LIKE 'vds.%'",
+            'webspace' => " AND a.event LIKE 'webspace.%'",
+            'network' => " AND a.event LIKE 'team.network.%'",
+            'team' => " AND a.event LIKE 'team.%' AND a.event NOT LIKE 'team.network.%'",
+            default => '',
+        };
+        $from = ' FROM ' . self::$table . ' a LEFT JOIN featherpanel_users u ON u.id = a.user_id WHERE ' . $where;
+        $count = $pdo->prepare('SELECT COUNT(*)' . $from);
+        $count->execute($params);
         $total = (int) $count->fetchColumn();
         $offset = max(0, ($page - 1) * $limit);
-        $sql = 'SELECT a.id, a.event, a.metadata, a.ip_address, a.created_at, u.uuid AS user_uuid, u.username, u.avatar
-            FROM ' . self::$table . ' a LEFT JOIN featherpanel_users u ON u.id = a.user_id
-            WHERE a.team_id = :team_id ORDER BY a.id DESC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
+        $sql = 'SELECT a.id, a.event, a.metadata, a.ip_address, a.created_at, u.uuid AS user_uuid, u.username, u.avatar'
+            . $from . ' ORDER BY a.id DESC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
         $stmt = $pdo->prepare($sql);
-        $stmt->execute(['team_id' => $teamId]);
+        $stmt->execute($params);
 
         return ['activities' => $stmt->fetchAll(\PDO::FETCH_ASSOC), 'total' => $total];
     }
