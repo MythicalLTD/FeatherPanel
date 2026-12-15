@@ -12,7 +12,7 @@
 //! - SendGrid: community `sendgrid`
 //! - Postmark: community `postmark`
 //! - Amazon SES: official `aws-sdk-sesv2`
-//! - Mailgun / Brevo / MailerSend / SparkPost: thin reqwest clients
+//! - Mailgun / Brevo / MailerSend / SparkPost / Mailkube: thin reqwest clients
 
 mod controller;
 mod controllers;

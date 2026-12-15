@@ -2131,6 +2131,8 @@ class SettingsController
                     'sparkpost_smtp',
                     'ses',
                     'ses_smtp',
+                    'mailkube',
+                    'mailkube_smtp',
                     'gmail',
                     'outlook',
                     'mailtrap',
@@ -2147,7 +2149,7 @@ class SettingsController
                 'type' => 'select',
                 'required' => true,
                 'placeholder' => 'smtp',
-                'validation' => 'required|string|in:smtp,resend,sendgrid,mailgun,postmark,brevo,mailersend,sparkpost,ses',
+                'validation' => 'required|string|in:smtp,resend,sendgrid,mailgun,postmark,brevo,mailersend,sparkpost,ses,mailkube',
                 'options' => [
                     'smtp',
                     'resend',
@@ -2158,6 +2160,7 @@ class SettingsController
                     'mailersend',
                     'sparkpost',
                     'ses',
+                    'mailkube',
                 ],
                 'category' => 'email',
             ],
@@ -6248,6 +6251,7 @@ class SettingsController
             'mailersend',
             'sparkpost',
             'ses',
+            'mailkube',
         ];
 
         if ($transport === 'smtp') {
