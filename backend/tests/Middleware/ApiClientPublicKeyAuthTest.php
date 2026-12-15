@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Public-key Bearer sign-in: kept for keys that existed before v1.5.8, off for new keys,
+ * Public-key Bearer sign-in: kept for keys that existed before v1.6.0, off for new keys,
  * and off for every key once the admin sets api_clients_allow_public_key_auth=false.
  */
 class ApiClientPublicKeyAuthTest extends TestCase

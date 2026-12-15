@@ -86,7 +86,7 @@ class ApiClient
         $data = array_merge($data, self::preparePrivateKeyForStorage($data['private_key']));
 
         // New keys keep the public and the private key apart: only keys that existed
-        // before v1.5.8 may still sign in with their public key.
+        // before v1.6.0 may still sign in with their public key.
         unset($data['public_key_auth'], $data['public_key_auth_last_used_at']);
 
         $pdo = Database::getPdoConnection();

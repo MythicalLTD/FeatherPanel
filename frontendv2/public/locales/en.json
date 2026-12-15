@@ -3047,9 +3047,9 @@
             },
             "publicKeyAuth": {
                 "noticeTitle": "Some keys still accept their public key as a credential",
-                "noticeBody": "{count} keys created before v1.5.8 can still sign in with the public key. This is deprecated and will be removed. Switch your integrations to the private key, then turn public key sign-in off or regenerate the key.",
-                "noticeBody_one": "1 key created before v1.5.8 can still sign in with the public key. This is deprecated and will be removed. Switch your integrations to the private key, then turn public key sign-in off or regenerate the key.",
-                "detail": "This key was created before v1.5.8 and still accepts its public key as a Bearer token. Use the private key instead, then turn this off.",
+                "noticeBody": "{count} keys created before v1.6.0 can still sign in with the public key. This is deprecated and will be removed. Switch your integrations to the private key, then turn public key sign-in off or regenerate the key.",
+                "noticeBody_one": "1 key created before v1.6.0 can still sign in with the public key. This is deprecated and will be removed. Switch your integrations to the private key, then turn public key sign-in off or regenerate the key.",
+                "detail": "This key was created before v1.6.0 and still accepts its public key as a Bearer token. Use the private key instead, then turn this off.",
                 "lastUsed": "Last public key sign-in: {date}",
                 "never": "never",
                 "disable": "Turn off public key sign-in",

@@ -108,7 +108,7 @@ class AuthMiddleware implements MiddlewareInterface
                 $apiClient = null;
 
                 // The private key is the credential. Signing in with the public key is only
-                // kept for keys created before v1.5.8 (public_key_auth = 1), so existing
+                // kept for keys created before v1.6.0 (public_key_auth = 1), so existing
                 // integrations keep working while they move to the private key.
                 $apiClient = ApiClient::getApiClientByPrivateKey($bearerToken);
 
@@ -306,7 +306,7 @@ class AuthMiddleware implements MiddlewareInterface
     /**
      * Panel-wide switch for public-key Bearer sign-in (api_clients_allow_public_key_auth).
      *
-     * "legacy" (default): only keys created before v1.5.8 may still sign in with their
+     * "legacy" (default): only keys created before v1.6.0 may still sign in with their
      * public key. "false": no key may. The old value "true" is read as "legacy", so new
      * keys never accept their public key as a credential.
      */

@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.5.8 STABLE
+## v1.6.0 STABLE
 
 ### Added
 - Schedules 2.0: programmable steps (variables, if / else if / else, wait for state or console line with regex captures, HTTP requests, file write / copy / delete / compress / download / edit, startup variables), weekly cron presets, resource and state run conditions, and a step-by-step run history. by @nayskutzu
@@ -28,7 +28,7 @@
 - The admin Edit User page is more compact and shows resource counts, linked sign-in methods, account dates and addresses in one view, with a Web spaces tab. by @nayskutzu
 
 ### Fixed
-- API keys follow their stored scopes, and only keys created before v1.5.8 can still sign in with their public key (deprecated: shown on the API keys page, can be turned off per key or for the whole panel). (#558) by @redstonerthebest
+- API keys follow their stored scopes, and only keys created before v1.6.0 can still sign in with their public key (deprecated: shown on the API keys page, can be turned off per key or for the whole panel). (#558) by @redstonerthebest
 - Subusers without startup read no longer receive startup details, and owners keep access after a server transfer. (#556) by @Vider06
 - VM create and reinstall task results no longer include access credentials for anyone but the VM owner. (#556) by @Vider06
 - Plugin setting saves and deletes keep a transaction the caller already opened; a save that starts its own transaction is retried when MariaDB reports a changed row. (#553, #556) by @Vider06

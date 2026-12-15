@@ -1692,7 +1692,7 @@ class SettingsController
                 'value' => \App\Middleware\AuthMiddleware::normalizePublicKeyAuthMode($this->app
                     ->getConfig()
                     ->getSetting(ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH, 'legacy')),
-                'description' => 'Public key sign-in for API clients (deprecated). legacy: keys created before v1.5.8 may still use their public key as a Bearer token. false: only the private key works.',
+                'description' => 'Public key sign-in for API clients (deprecated). legacy: keys created before v1.6.0 may still use their public key as a Bearer token. false: only the private key works.',
                 'type' => 'select',
                 'required' => true,
                 'placeholder' => 'legacy',

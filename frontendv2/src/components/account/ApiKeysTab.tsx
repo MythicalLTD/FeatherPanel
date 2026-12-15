@@ -72,7 +72,7 @@ const BADGE = 'rounded-md border px-1.5 py-0.5 text-[11px] font-medium whitespac
 const BADGE_PRIMARY = BADGE + ' border-border text-foreground/85';
 const BADGE_MUTED = BADGE + ' border-border/70 bg-muted/40 text-muted-foreground';
 
-// Keys created before v1.5.8 may still sign in with their public key (deprecated).
+// Keys created before v1.6.0 may still sign in with their public key (deprecated).
 function usesLegacyPublicKeyAuth(client: { public_key_auth?: unknown } | null | undefined): boolean {
     if (!client) return false;
     const v = client.public_key_auth;
