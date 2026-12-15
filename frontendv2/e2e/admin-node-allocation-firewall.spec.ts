@@ -124,14 +124,14 @@ for (const theme of ['dark', 'light'] as const) {
         // Wings reports the firewall on while the saved node still has it off.
         await expect(
             page.getByText(
-                'Wings does not have this setting yet. Save the node, or use Sync now if it is already saved.',
+                "Wings doesn't have this setting yet. Save the node, or use Sync now if it is already saved.",
             ),
         ).toBeVisible();
 
         await page.getByRole('switch').click();
         await expect(
             page.getByText(
-                'Wings does not have this setting yet. Save the node, or use Sync now if it is already saved.',
+                "Wings doesn't have this setting yet. Save the node, or use Sync now if it is already saved.",
             ),
         ).toBeHidden();
 
@@ -146,7 +146,7 @@ for (const theme of ['dark', 'light'] as const) {
         await expect(page.getByText('Firewall rules updated')).toBeVisible();
         await expect(
             page.getByText(
-                /The allocation firewall setting was not pushed to Wings: The node ignores panel config updates/,
+                /The allocation firewall setting wasn't pushed to Wings: The node ignores panel config updates/,
             ),
         ).toBeVisible();
         const reconciles = api.callsTo('POST', `/api/admin/nodes/${node.id}/allocation-firewall/reconcile`);

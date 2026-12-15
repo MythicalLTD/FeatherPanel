@@ -50,7 +50,7 @@ test('server console streams output, sends commands and power actions', async ({
     const terminal = page.locator('.xterm-rows');
     await expect(terminal).toContainText('[E2E] Done (1.234s)!');
 
-    const input = page.getByPlaceholder('Enter command...');
+    const input = page.getByPlaceholder('Enter command…');
     await input.fill('say hello from e2e');
     await input.press('Enter');
     await expect(terminal).toContainText('[E2E] ran: say hello from e2e');

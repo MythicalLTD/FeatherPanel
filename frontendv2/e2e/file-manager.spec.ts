@@ -65,7 +65,8 @@ test('file manager lists folders, opens one and creates a folder', async ({ page
             .some((call) => call.query.get('path') === '/plugins'),
     ).toBe(true);
 
-    await page.getByRole('button', { name: 'New Folder' }).click();
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'New folder' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByPlaceholder('Folder Name').fill('world_backups');
     await dialog.getByRole('button', { name: 'Create', exact: true }).click();

@@ -38,14 +38,17 @@ test.describe('login', () => {
     });
 
     test('shows an error for wrong credentials and stays on the login page', async ({ page, api }) => {
-        api.put('/api/user/auth/login', fail(401, 'INVALID_CREDENTIALS', 'Invalid username or password'));
+        api.put(
+            '/api/user/auth/login',
+            fail(401, 'INVALID_CREDENTIALS', 'Invalid username, email address, or password'),
+        );
 
         await page.goto('/auth/login');
         await page.getByPlaceholder('Username or Email').fill(adminUser.username);
         await page.getByPlaceholder('Password').fill('wrong password');
         await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-        // INVALID_CREDENTIALS is shown with the panel's own translated message.
+        // INVALID_CREDENTIALS carries different messages per login method, so the API's own message is shown.
         await expect(
             page.getByRole('alert').filter({ hasText: /invalid username, email address, or password/i }),
         ).toBeVisible();
