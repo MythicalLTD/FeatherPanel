@@ -357,7 +357,7 @@ export function MailComponentsPanel({
                                             variant='ghost'
                                             size='sm'
                                             title={t('common.delete')}
-                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                            className='hover:text-destructive hover:bg-destructive/10'
                                             onClick={() => void handleDelete(item)}
                                         >
                                             <Trash2 className='h-4 w-4' />

@@ -1340,6 +1340,7 @@ export default function ChatbotContainer({
                                                                                     </div>
                                                                                 </div>
                                                                                 <Button
+                                                                                    aria-label={t('common.delete')}
                                                                                     variant='ghost'
                                                                                     size='icon'
                                                                                     className='hover:bg-destructive/10 hover:text-destructive h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'

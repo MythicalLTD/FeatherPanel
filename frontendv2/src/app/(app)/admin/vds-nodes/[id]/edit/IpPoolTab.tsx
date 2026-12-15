@@ -423,7 +423,14 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                                 </option>
                             ))}
                         </select>
-                        <Button variant='outline' size='icon' onClick={loadIps} loading={loading} className='h-9 w-9'>
+                        <Button
+                            aria-label={t('common.refresh')}
+                            variant='outline'
+                            size='icon'
+                            onClick={loadIps}
+                            loading={loading}
+                            className='h-9 w-9'
+                        >
                             <RefreshCw className='h-4 w-4' />
                         </Button>
                     </TabToolbar>
@@ -523,7 +530,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                                             </td>
                                             <td className='px-4 py-3'>
                                                 {ip.in_use ? (
-                                                    <span className='rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-400'>
+                                                    <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium'>
                                                         {t('admin.vdsNodes.ips.in_use_badge')}
                                                     </span>
                                                 ) : (
@@ -591,7 +598,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                                                         <Button
                                                             variant='ghost'
                                                             size='sm'
-                                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                            className='hover:text-destructive hover:bg-destructive/10'
                                                             onClick={() => !ip.in_use && setDeleteConfirmId(ip.id)}
                                                             disabled={ip.in_use}
                                                             title={
@@ -623,6 +630,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                             </p>
                             <div className='flex items-center gap-2'>
                                 <Button
+                                    aria-label={t('common.previousPage')}
                                     variant='outline'
                                     size='icon'
                                     disabled={!pagination.hasPrev}
@@ -634,6 +642,7 @@ export function IpPoolTab({ nodeId, nodeName }: IpPoolTabProps) {
                                     {page} / {pagination.totalPages}
                                 </span>
                                 <Button
+                                    aria-label={t('common.nextPage')}
                                     variant='outline'
                                     size='icon'
                                     disabled={!pagination.hasNext}

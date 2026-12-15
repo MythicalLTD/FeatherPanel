@@ -43,7 +43,7 @@ export function BlockedState({
             role='alert'
             className={cn('flex min-h-[320px] flex-col items-center justify-center px-4 py-16 text-center', className)}
         >
-            <span className='fp-icon-tile mb-4 h-9 w-9'>
+            <span className='fp-icon-tile mb-4 inline-flex h-9 w-9 items-center justify-center rounded-md'>
                 <Icon className='h-4 w-4' aria-hidden />
             </span>
             <h1 className='text-foreground text-base font-semibold'>{title}</h1>

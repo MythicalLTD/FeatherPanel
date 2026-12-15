@@ -33,6 +33,7 @@ import { toast } from 'sonner';
 import { useFileManagerApi } from '@/contexts/FileManagerApiContext';
 import { supportsDaemonFeature, type DaemonCapabilitiesMap } from '@/lib/daemonCapabilities';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { getApiErrorMessage } from '@/lib/api-errors';
 
 interface CompressDialogProps {
     open: boolean;
@@ -94,7 +95,7 @@ export function CompressDialog({
             setName('');
         } catch (error: unknown) {
             console.error(error);
-            const errorMessage = error instanceof Error ? error.message : t('files.dialogs.compress.error');
+            const errorMessage = getApiErrorMessage(error, t, 'files.dialogs.compress.error');
             toast.error(errorMessage, { id: toastId });
         } finally {
             setCompressing(false);

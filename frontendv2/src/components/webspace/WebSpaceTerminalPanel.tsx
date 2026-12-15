@@ -164,7 +164,7 @@ export function WebSpaceTerminalPanel({
                     icon: AlertTriangle,
                     message: t('webSpaces.console.connection.error'),
                     color: 'text-amber-600 dark:text-amber-400',
-                    border: 'border-amber-500/30',
+                    border: 'border-border',
                     iconClass: '',
                 };
             default:
@@ -172,7 +172,7 @@ export function WebSpaceTerminalPanel({
                     icon: WifiOff,
                     message: t('webSpaces.console.connection.disconnected'),
                     color: 'text-red-600 dark:text-red-400',
-                    border: 'border-red-500/30',
+                    border: 'border-border',
                     iconClass: '',
                 };
         }
@@ -183,7 +183,7 @@ export function WebSpaceTerminalPanel({
             {enabled && connectionStatus !== 'connected' && connectionStatus !== 'idle' && (
                 <div
                     role='status'
-                    className={`flex shrink-0 items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${connectionInfo.border}`}
+                    className={`fp-surface-inset flex shrink-0 items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${connectionInfo.border}`}
                 >
                     <connectionInfo.icon
                         className={`h-4 w-4 shrink-0 ${connectionInfo.color} ${connectionInfo.iconClass}`}

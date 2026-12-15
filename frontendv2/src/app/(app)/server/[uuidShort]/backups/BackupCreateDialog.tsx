@@ -344,7 +344,7 @@ export function BackupCreateDialog({ uuidShort, open, onOpenChange, initialKind,
             {(kind === 'files' || kind === 'full') && (
                 <>
                     {(filesBlocked || limitOnlyForHost) && (
-                        <p className='text-foreground rounded-lg border border-amber-500/30 bg-amber-500/[0.04] px-3 py-2 text-sm [&_svg]:text-amber-500'>
+                        <p className='text-foreground fp-surface-inset rounded-lg border px-3 py-2 text-sm [&_svg]:text-amber-500'>
                             {backupsDisabled
                                 ? t('serverBackups.noBackupsNoLimit')
                                 : filesBlocked

@@ -18,6 +18,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/featherui/EmptyState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
@@ -28,6 +29,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { Sensitive } from '@/components/common/Sensitive';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface SshKey {
     id: number;
@@ -195,8 +197,8 @@ export default function SshKeysTab() {
 
     return (
         <div className='space-y-5'>
-            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-                <div className='border-border min-w-0 flex-1 border-b pb-4'>
+            <div className='border-border flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='min-w-0 flex-1'>
                     <h3 className='text-foreground text-base font-semibold'>{t('account.sshKeys.title')}</h3>
                     <p className='text-muted-foreground mt-1 text-sm'>{t('account.sshKeys.description')}</p>
                 </div>
@@ -212,28 +214,31 @@ export default function SshKeysTab() {
                 </div>
             </div>
 
-            <div className='relative'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
                 <Input
                     type='text'
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t('account.sshKeys.searchPlaceholder')}
+                    aria-label={t('account.sshKeys.searchPlaceholder')}
+                    className='min-w-0 flex-1'
                 />
-            </div>
-
-            <div className='text-muted-foreground text-center text-sm'>
-                {t('account.sshKeys.totalKeys', { count: String(filteredKeys.length) })}
+                <span className='text-muted-foreground shrink-0 px-1 text-sm'>
+                    {t('account.sshKeys.totalKeys', { count: String(filteredKeys.length) })}
+                </span>
             </div>
 
             {filteredKeys.length === 0 ? (
-                <div className='border-border bg-muted/20 rounded-lg border-2 border-dashed p-12 text-center'>
-                    <Key className='text-muted-foreground mx-auto mb-4 h-12 w-12' />
-                    <h4 className='text-foreground mb-2 text-sm font-semibold'>{t('account.sshKeys.noKeys')}</h4>
-                    <p className='text-muted-foreground mb-4 text-sm'>{t('account.sshKeys.createFirst')}</p>
-                    <Button onClick={() => setIsOpen(true)} variant='outline'>
-                        {t('account.sshKeys.addKey')}
-                    </Button>
-                </div>
+                <EmptyState
+                    icon={Key}
+                    title={t('account.sshKeys.noKeys')}
+                    description={t('account.sshKeys.createFirst')}
+                    action={
+                        <Button onClick={() => setIsOpen(true)} variant='outline' size='sm'>
+                            {t('account.sshKeys.addKey')}
+                        </Button>
+                    }
+                />
             ) : (
                 <div className='space-y-3'>
                     {filteredKeys.map((key) => (
@@ -245,8 +250,7 @@ export default function SshKeysTab() {
                                         {key.fingerprint || t('common.unknown')}
                                     </p>
                                     <p className='text-muted-foreground mt-2 text-xs'>
-                                        {t('account.sshKeys.createdAt')}:{' '}
-                                        {new Date(key.created_at).toLocaleDateString()}
+                                        {t('account.sshKeys.createdAt')}: {formatApiDate(key.created_at)}
                                     </p>
                                 </div>
                                 <div

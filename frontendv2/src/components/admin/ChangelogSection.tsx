@@ -27,11 +27,11 @@ export function ChangelogSection({ title, items, color, icon }: ChangelogSection
     if (!items || items.length === 0) return null;
 
     const colorClasses = {
-        emerald: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
-        blue: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
-        purple: 'text-primary bg-primary/10 border-primary/20',
-        amber: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
-        red: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
+        emerald: 'text-emerald-600 dark:text-emerald-400',
+        blue: 'text-sky-600 dark:text-sky-400',
+        purple: 'text-primary',
+        amber: 'text-amber-600 dark:text-amber-400',
+        red: 'text-red-600 dark:text-red-400',
     };
 
     const dotClasses = {
@@ -47,7 +47,7 @@ export function ChangelogSection({ title, items, color, icon }: ChangelogSection
             <div className='flex items-center gap-2'>
                 <div
                     className={cn(
-                        'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[11px] font-medium md:h-6 md:w-6 md:text-xs',
+                        'fp-icon-tile flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[11px] font-medium md:h-6 md:w-6 md:text-xs',
                         colorClasses[color],
                     )}
                 >

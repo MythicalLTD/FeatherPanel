@@ -48,7 +48,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/featherui/Textarea';
 import { Select } from '@/components/ui/select-native';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
 import { useSession } from '@/contexts/SessionContext';
 import Permissions from '@/lib/permissions';
@@ -1054,6 +1054,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                                 <td className='px-3 py-2 text-right'>
                                                     <div className='flex justify-end gap-2'>
                                                         <Button
+                                                            aria-label={t('common.open')}
                                                             size='sm'
                                                             variant='ghost'
                                                             onClick={() => router.push(`/server/${server.uuidShort}`)}
@@ -1061,6 +1062,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                                             <ExternalLink className='h-4 w-4' />
                                                         </Button>
                                                         <Button
+                                                            aria-label={t('common.edit')}
                                                             size='sm'
                                                             variant='ghost'
                                                             onClick={() =>
@@ -1219,6 +1221,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                                 <td className='px-3 py-2'>
                                                     <div className='flex items-center gap-3'>
                                                         <Avatar className='h-8 w-8'>
+                                                            <AvatarFallback name={alt.username} />
                                                             <AvatarImage src={alt.avatar} alt={alt.username} />
                                                         </Avatar>
                                                         <div>
@@ -1326,6 +1329,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                                 </td>
                                                 <td className='px-3 py-2 text-right'>
                                                     <Button
+                                                        aria-label={t('common.open')}
                                                         size='sm'
                                                         variant='ghost'
                                                         onClick={() => router.push(`/admin/users/${alt.uuid}/edit`)}
@@ -1425,6 +1429,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                                 <td className='px-3 py-2 text-right'>
                                                     <div className='flex justify-end gap-2'>
                                                         <Button
+                                                            aria-label={t('common.open')}
                                                             size='sm'
                                                             variant='ghost'
                                                             onClick={() => router.push(`/vds/${vm.id}`)}
@@ -1432,6 +1437,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
                                                             <ExternalLink className='h-4 w-4' />
                                                         </Button>
                                                         <Button
+                                                            aria-label={t('common.edit')}
                                                             size='sm'
                                                             variant='ghost'
                                                             onClick={() =>

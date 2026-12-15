@@ -21,6 +21,7 @@ import { LucideIcon } from 'lucide-react';
 import { ReactNode, ComponentType, createContext, useContext } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { OverflowText } from './OverflowText';
+import { COLOUR_TONE_DOT, COLOUR_TONE_TEXT, stripColourClasses, toneFromClasses } from '@/lib/status-tone';
 
 export interface ResourceBadge {
     label: string;
@@ -117,6 +118,9 @@ export function ResourceCard({
     layout = 'horizontal',
 }: ResourceCardProps) {
     const inTable = useContext(ResourceTableContext);
+    // A tinted tile per row is noise; a status colour given for the tile moves to the icon instead.
+    const wrapperTone = toneFromClasses(iconWrapperClassName);
+    const wrapperToneText = wrapperTone ? COLOUR_TONE_TEXT[wrapperTone] : undefined;
     const renderBadges = () => {
         if (!badges) return null;
 
@@ -127,22 +131,42 @@ export function ResourceCard({
             badges[0] &&
             'label' in badges[0]
         ) {
-            return (badges as ResourceBadge[]).map((badge, i) => (
-                <span
-                    key={i}
-                    className={cn(
-                        'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium',
-                        badge.className || 'bg-secondary text-secondary-foreground border-transparent',
-                    )}
-                    style={badge.style}
-                >
-                    {badge.iconUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={badge.iconUrl} alt='' className='h-3.5 w-3.5 shrink-0 rounded-sm object-cover' />
-                    )}
-                    {badge.label}
-                </span>
-            ));
+            return (badges as ResourceBadge[]).map((badge, i) => {
+                const tone = toneFromClasses(badge.className);
+                if (tone) {
+                    // Coloured badges read as status: a dot carries the colour, the label stays in text ink.
+                    return (
+                        <span
+                            key={i}
+                            className='text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium'
+                        >
+                            {badge.iconUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                    src={badge.iconUrl}
+                                    alt=''
+                                    className='h-3.5 w-3.5 shrink-0 rounded-sm object-cover'
+                                />
+                            ) : (
+                                <span
+                                    aria-hidden
+                                    className={cn('h-1.5 w-1.5 shrink-0 rounded-full', COLOUR_TONE_DOT[tone])}
+                                />
+                            )}
+                            {badge.label}
+                        </span>
+                    );
+                }
+                return (
+                    <span key={i} className='text-muted-foreground inline-flex items-center gap-1 text-xs font-medium'>
+                        {badge.iconUrl && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={badge.iconUrl} alt='' className='h-3.5 w-3.5 shrink-0 rounded-sm object-cover' />
+                        )}
+                        {badge.label}
+                    </span>
+                );
+            });
         }
 
         return badges as ReactNode;
@@ -170,14 +194,14 @@ export function ResourceCard({
                         <div
                             className={cn(
                                 'fp-icon-tile relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md',
-                                iconWrapperClassName,
+                                stripColourClasses(iconWrapperClassName),
                             )}
                         >
                             {image ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img src={image} alt={title} className='h-full w-full object-cover' />
                             ) : (
-                                <Icon className={cn('text-muted-foreground h-4 w-4', iconClassName)} />
+                                <Icon className={cn('text-muted-foreground h-4 w-4', wrapperToneText, iconClassName)} />
                             )}
                         </div>
                         <div className='min-w-0 flex-1'>
@@ -195,7 +219,9 @@ export function ResourceCard({
                         </div>
                     </div>
                     <div role='cell' className='flex min-w-0 flex-col gap-1.5 lg:px-4 lg:py-3'>
-                        {badges ? <div className='flex flex-wrap items-center gap-1.5'>{renderBadges()}</div> : null}
+                        {badges ? (
+                            <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>{renderBadges()}</div>
+                        ) : null}
                         {description ? <div className='min-w-0 text-sm [&_.mt-2]:mt-0'>{description}</div> : null}
                     </div>
                     <div
@@ -262,14 +288,14 @@ export function ResourceCard({
                 <div
                     className={cn(
                         'fp-icon-tile relative z-10 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md',
-                        iconWrapperClassName,
+                        stripColourClasses(iconWrapperClassName),
                     )}
                 >
                     {image ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img src={image} alt={title} className='h-full w-full object-cover' />
                     ) : (
-                        <Icon className={cn('text-muted-foreground h-4 w-4', iconClassName)} />
+                        <Icon className={cn('text-muted-foreground h-4 w-4', wrapperToneText, iconClassName)} />
                     )}
                 </div>
 

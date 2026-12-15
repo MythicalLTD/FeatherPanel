@@ -42,6 +42,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TipCard } from '@/components/featherui/TipCard';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { Label } from '@/components/ui/label';
@@ -84,6 +85,7 @@ const starterBlocks: MailBlock[] = [
 export default function MailTemplatesPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [templates, setTemplates] = useState<MailTemplateRow[]>([]);
     const [categories, setCategories] = useState<MailCategory[]>([]);
     const [meta, setMeta] = useState<MailTemplateMeta | null>(null);
@@ -151,6 +153,7 @@ export default function MailTemplatesPage() {
                     category: category || undefined,
                 },
             });
+            setLoadError(null);
             if (data.success) {
                 setTemplates(data.data.templates || []);
                 setCategories(data.data.categories || []);
@@ -166,7 +169,7 @@ export default function MailTemplatesPage() {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.fetch_failed'));
             }
         } catch (error: unknown) {
-            toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.mail_templates.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -553,12 +556,13 @@ export default function MailTemplatesPage() {
                 />
             ) : (
                 <>
-                    <div className='fp-surface flex flex-col gap-4 rounded-lg border p-4'>
+                    <div className='flex flex-col gap-3'>
                         <div className='group relative w-full'>
                             <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                             <Input
                                 className='w-full pl-9'
                                 placeholder={t('admin.mail_templates.search_placeholder')}
+                                aria-label={t('admin.mail_templates.search_placeholder')}
                                 value={searchQuery}
                                 onChange={(event) => patchFilters({ searchQuery: event.target.value, page: 1 })}
                             />
@@ -570,7 +574,7 @@ export default function MailTemplatesPage() {
                                     variant={category === '' ? 'selected' : 'outline'}
                                     onClick={() => patchFilters({ category: '', page: 1 })}
                                 >
-                                    All
+                                    {t('admin.mail_templates.all_categories')}
                                 </Button>
                                 {categories.map((item) => (
                                     <Button
@@ -667,7 +671,7 @@ export default function MailTemplatesPage() {
                                                 variant='ghost'
                                                 size='sm'
                                                 title={t('common.delete')}
-                                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                className='hover:text-destructive hover:bg-destructive/10'
                                                 onClick={() => void handleDelete(template.id)}
                                             >
                                                 <Trash2 className='h-4 w-4' />
@@ -682,6 +686,8 @@ export default function MailTemplatesPage() {
                                 />
                             ))}
                         </ResourceTable>
+                    ) : loadError ? (
+                        <ErrorState message={loadError} onRetry={() => void fetchTemplates()} />
                     ) : (
                         <ListEmptyState
                             icon={Mail}

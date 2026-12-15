@@ -45,7 +45,7 @@ import {
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollableTabsList } from '@/components/ui/scrollable-tabs-list';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetContent } from '@/components/ui/sheet';
-import { Avatar, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
 import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
 import { RoleBadge } from '@/components/RoleBadge';
@@ -1312,6 +1312,7 @@ export default function EditServerPage() {
                                     >
                                         <div className='flex items-center gap-3'>
                                             <Avatar className='h-10 w-10'>
+                                                <AvatarFallback name={user.username} />
                                                 <AvatarImage src={user.avatar} alt={user.username} />
                                             </Avatar>
                                             <div className='min-w-0 flex-1'>

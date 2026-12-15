@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { activateOnKey } from '@/lib/a11y';
 import { BlockedState } from '@/components/featherui/BlockedState';
 import { DataTable, RowActionsMenu } from '@/components/featherui/DataTable';
 
@@ -40,16 +41,20 @@ import {
     Upload,
     History,
     Filter,
+    Wifi,
 } from 'lucide-react';
 
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { ServerPageTips } from '@/components/server/ServerPageTips';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Button } from '@/components/featherui/Button';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
-import { formatDateTimeInTz } from '@/lib/dateUtils';
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { describeCronParts } from '@/lib/cron-describe';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
@@ -61,15 +66,13 @@ import { PageLoading } from '@/components/featherui/PageLoading';
 import { ScheduleRunsSheet } from '@/components/server/schedule/ScheduleRunsSheet';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { useQueryDialog } from '@/hooks/useQueryDialog';
 import { ScheduleFormDialog } from './ScheduleFormDialog';
 
-function scheduleBadge(schedule: { is_active?: unknown; is_processing?: unknown }): string {
-    return schedule.is_active
-        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
-        : schedule.is_processing
-          ? 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
-          : 'bg-destructive/10 text-destructive border-destructive/20';
+function scheduleStatus(schedule: { is_active?: unknown; is_processing?: unknown }): string {
+    // Same order as the label: a running schedule says "Processing", a paused one is neutral, not an error.
+    return schedule.is_processing ? 'processing' : schedule.is_active ? 'active' : 'skipped';
 }
 
 export default function ServerSchedulesPage() {
@@ -114,6 +117,8 @@ export default function ServerSchedulesPage() {
     const [importing, setImporting] = React.useState(false);
     const importFileRef = React.useRef<HTMLInputElement>(null);
 
+    const [loadError, setLoadError] = React.useState<string | null>(null);
+
     const fetchData = React.useCallback(
         async (page = 1) => {
             if (!uuidShort || !isEnabledUnlessExplicitlyFalse(settings?.server_allow_schedules)) return;
@@ -125,13 +130,14 @@ export default function ServerSchedulesPage() {
                 }>(`/api/user/servers/${uuidShort}/schedules`, {
                     params: { page, per_page: 20 },
                 });
+                setLoadError(null);
                 if (data?.success && data?.data) {
                     setSchedules(data.data.data || []);
                     setPagination(data.data.pagination);
                 }
             } catch (error) {
                 console.error('Failed to fetch schedules:', error);
-                toast.error(getApiErrorMessage(error, t, 'serverSchedules.failedToFetch'));
+                setLoadError(getApiErrorMessage(error, t, 'serverSchedules.failedToFetch'));
             } finally {
                 setLoading(false);
             }
@@ -279,6 +285,48 @@ export default function ServerSchedulesPage() {
         if (schedule.is_active) return t('serverSchedules.statusActive');
         return t('serverSchedules.statusInactive');
     };
+    const activeSchedules = schedules.filter((s) => s.is_active);
+    const nextSchedule = activeSchedules
+        .filter((s) => s.next_run_at)
+        .reduce<Schedule | null>((a, b) => (!a || (b.next_run_at ?? '') < (a.next_run_at ?? '') ? b : a), null);
+    const lastSchedule = schedules
+        .filter((s) => s.last_run_at)
+        .reduce<Schedule | null>((a, b) => (!a || (b.last_run_at ?? '') > (a.last_run_at ?? '') ? b : a), null);
+    const scheduleStats: StatBandItem[] = [
+        {
+            key: 'active',
+            label: t('serverSchedules.stats.active'),
+            icon: CalendarClock,
+            value: String(activeSchedules.length),
+            sub: t('serverSchedules.stats.of_total', { total: String(schedules.length) }),
+            segments: { filled: activeSchedules.length, total: schedules.length },
+        },
+        {
+            key: 'next',
+            label: t('serverSchedules.stats.next'),
+            icon: Clock,
+            value: nextSchedule?.next_run_at
+                ? formatRelativeTime(nextSchedule.next_run_at, dateOpts)
+                : t('serverSchedules.stats.none'),
+            sub: nextSchedule?.name,
+        },
+        {
+            key: 'last',
+            label: t('serverSchedules.stats.last'),
+            icon: History,
+            value: lastSchedule?.last_run_at
+                ? formatRelativeTime(lastSchedule.last_run_at, dateOpts)
+                : t('serverSchedules.stats.never'),
+            sub: lastSchedule?.name,
+        },
+        {
+            key: 'online',
+            label: t('serverSchedules.stats.online_only'),
+            icon: Wifi,
+            value: String(schedules.filter((s) => s.only_when_online).length),
+            sub: t('serverSchedules.stats.online_only_hint'),
+        },
+    ];
     const showHeaderCreateAction = canCreate && schedules.length > 0;
 
     if (permissionsLoading || settingsLoading) {
@@ -287,12 +335,15 @@ export default function ServerSchedulesPage() {
 
     if (!isEnabledUnlessExplicitlyFalse(settings?.server_allow_schedules)) {
         return (
-            <BlockedState
-                title={t('serverSchedules.featureDisabled')}
-                description={t('serverSchedules.featureDisabledDescription')}
-                actionLabel={t('common.goBack')}
-                onAction={() => router.push(`/server/${uuidShort}`)}
-            />
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverSchedules.title')} description={t('serverSchedules.description')} />
+                <BlockedState
+                    title={t('serverSchedules.featureDisabled')}
+                    description={t('serverSchedules.featureDisabledDescription')}
+                    actionLabel={t('common.goBack')}
+                    onAction={() => router.push(`/server/${uuidShort}`)}
+                />
+            </div>
         );
     }
 
@@ -364,7 +415,9 @@ export default function ServerSchedulesPage() {
             />
             <WidgetRenderer widgets={getWidgets('server-schedules', 'after-header')} />
 
-            {schedules.length === 0 ? (
+            {loadError && schedules.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => fetchData()} />
+            ) : schedules.length === 0 ? (
                 <EmptyState
                     title={t('serverSchedules.noSchedules')}
                     description={t('serverSchedules.noSchedulesDescription')}
@@ -380,6 +433,7 @@ export default function ServerSchedulesPage() {
                 />
             ) : (
                 <>
+                    <StatBand items={scheduleStats} className='mb-4' />
                     {pagination.total > pagination.per_page && (
                         <ListPagination
                             page={pagination.current_page}
@@ -417,15 +471,21 @@ export default function ServerSchedulesPage() {
                             {
                                 key: 'cron',
                                 header: t('serverSchedules.cron'),
-                                className: 'font-mono text-xs',
-                                cell: (schedule) => (
-                                    <span>
-                                        {formatCronExpression(schedule)}
-                                        {schedule.timezone && (
-                                            <span className='text-muted-foreground ml-2'>{schedule.timezone}</span>
-                                        )}
-                                    </span>
-                                ),
+                                cell: (schedule) => {
+                                    const human = describeCronParts(schedule, t);
+                                    return (
+                                        <div className='min-w-0'>
+                                            <p className={cn('truncate', human ? 'text-sm' : 'font-mono text-xs')}>
+                                                {human ?? formatCronExpression(schedule)}
+                                            </p>
+                                            <p className='text-muted-foreground truncate font-mono text-[11px]'>
+                                                {human ? formatCronExpression(schedule) : null}
+                                                {human && schedule.timezone ? ' · ' : null}
+                                                {schedule.timezone}
+                                            </p>
+                                        </div>
+                                    );
+                                },
                             },
                             {
                                 key: 'next',
@@ -438,14 +498,7 @@ export default function ServerSchedulesPage() {
                                 key: 'status',
                                 header: t('common.status'),
                                 cell: (schedule) => (
-                                    <span
-                                        className={cn(
-                                            'inline-flex h-6 items-center rounded-md border px-2 text-xs',
-                                            scheduleBadge(schedule),
-                                        )}
-                                    >
-                                        {getStatusText(schedule)}
-                                    </span>
+                                    <StatusBadge status={scheduleStatus(schedule)} label={getStatusText(schedule)} />
                                 ),
                             },
                         ]}
@@ -453,14 +506,11 @@ export default function ServerSchedulesPage() {
                             <div className='min-w-0 space-y-1.5'>
                                 <div className='flex items-center justify-between gap-2'>
                                     <p className='truncate font-medium'>{schedule.name}</p>
-                                    <span
-                                        className={cn(
-                                            'inline-flex h-6 shrink-0 items-center rounded-md border px-2 text-xs',
-                                            scheduleBadge(schedule),
-                                        )}
-                                    >
-                                        {getStatusText(schedule)}
-                                    </span>
+                                    <StatusBadge
+                                        status={scheduleStatus(schedule)}
+                                        label={getStatusText(schedule)}
+                                        className='shrink-0'
+                                    />
                                 </div>
                                 <p className='text-muted-foreground flex items-center gap-1.5 font-mono text-xs'>
                                     <Clock className='h-3 w-3' />
@@ -540,6 +590,7 @@ export default function ServerSchedulesPage() {
                             </div>
                             <div className='flex items-center gap-2'>
                                 <Button
+                                    aria-label={t('common.previousPage')}
                                     variant='outline'
                                     size='sm'
                                     disabled={pagination.current_page <= 1 || loading}
@@ -639,6 +690,9 @@ export default function ServerSchedulesPage() {
                 </DialogHeader>
                 <div className='flex flex-col gap-4 pt-2'>
                     <div
+                        role='button'
+                        tabIndex={0}
+                        onKeyDown={activateOnKey}
                         className='border-border/60 bg-muted/40 hover:border-border flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-6 transition-colors'
                         onClick={() => importFileRef.current?.click()}
                     >

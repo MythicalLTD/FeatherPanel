@@ -123,6 +123,7 @@ export function NetworkTab({
                                         buttonClassName='w-28 h-10'
                                     />
                                     <Button
+                                        aria-label={t('common.delete')}
                                         type='button'
                                         variant='ghost'
                                         size='icon'

@@ -45,9 +45,11 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sensitive } from '@/components/common/Sensitive';
-import { cn, copyToClipboard } from '@/lib/utils';
+import { copyToClipboard } from '@/lib/utils';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import type { FeatherNestBackup, FeatherNestInstanceView } from '@/types/server';
+import { formatApiDate } from '@/lib/dateUtils';
 
 type PowerAction = 'start' | 'stop' | 'restart' | 'kill';
 
@@ -84,20 +86,6 @@ function formatUptime(seconds: number): string {
     if (d > 0) return `${d}d ${h}h`;
     if (h > 0) return `${h}h ${m}m`;
     return `${m}m`;
-}
-
-function stateTone(state?: string | null): string {
-    switch (state) {
-        case 'running':
-            return 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400';
-        case 'restoring':
-        case 'creating':
-            return 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
-        case 'stopped':
-            return 'bg-muted text-muted-foreground border-border';
-        default:
-            return 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
-    }
 }
 
 export default function DatabaseInstancePage() {
@@ -358,14 +346,10 @@ export default function DatabaseInstancePage() {
                 <>
                     <div className='fp-surface space-y-5 rounded-lg border p-4 sm:p-6'>
                         <div className='flex flex-wrap items-center gap-3'>
-                            <span
-                                className={cn(
-                                    'inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold',
-                                    stateTone(instance.state),
-                                )}
-                            >
-                                {t(`serverDatabases.instance.states.${instance.state ?? 'unknown'}`)}
-                            </span>
+                            <StatusBadge
+                                status={instance.state ?? 'unknown'}
+                                label={t(`serverDatabases.instance.states.${instance.state ?? 'unknown'}`)}
+                            />
                             <span className='text-sm font-semibold'>{engineLabel}</span>
                             {instance.image && (
                                 <span className='text-muted-foreground font-mono text-xs'>{instance.image}</span>
@@ -591,7 +575,7 @@ export default function DatabaseInstancePage() {
                                         <div className='min-w-0 flex-1'>
                                             <p className='truncate font-mono text-sm'>{backup.id}</p>
                                             <p className='text-muted-foreground text-xs'>
-                                                {new Date(backup.created_at).toLocaleString()} ·{' '}
+                                                {formatApiDate(backup.created_at, 'datetime')} ·{' '}
                                                 {formatBytes(backup.size)}
                                                 {!backup.completed &&
                                                     ` · ${t('serverDatabases.instance.backupRunning')}`}

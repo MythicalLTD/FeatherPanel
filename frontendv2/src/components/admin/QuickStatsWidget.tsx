@@ -106,28 +106,29 @@ export function QuickStatsWidget({ stats, loading }: QuickStatsWidgetProps) {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                        'group hover:bg-foreground/[0.02] relative min-w-0 bg-[hsl(var(--fp-surface-tint))] px-4 py-3.5 transition-colors',
+                        'group hover:bg-foreground/[0.02] relative flex min-w-0 items-center gap-3 bg-[hsl(var(--fp-surface-tint))] px-4 py-3 transition-colors',
                         // An odd tile left over in the two column phone grid takes the whole row.
                         items.length % 2 === 1 && index === items.length - 1 && 'col-span-2 sm:col-span-1',
                     )}
                 >
-                    {/* Label and value share one left edge; the icon sits at the far right. */}
-                    <p className='text-muted-foreground group-hover:text-foreground flex min-w-0 items-center justify-between gap-1.5 text-xs transition-colors'>
-                        <span className='truncate'>{item.name}</span>
-                        <item.icon className='h-3.5 w-3.5 shrink-0 opacity-70' aria-hidden />
-                    </p>
-                    <p className='mt-1.5 text-2xl font-semibold tracking-tight tabular-nums' aria-busy={loading}>
-                        {loading ? (
-                            <span className='flex h-8 items-center' role='status'>
-                                <SkeletonLine className='h-6 w-12' />
-                                <span className='sr-only'>{t('common.loading')}</span>
-                            </span>
-                        ) : typeof item.value === 'number' ? (
-                            <AnimatedNumber value={item.value} />
-                        ) : (
-                            <span className='text-muted-foreground'>{t('common.nA')}</span>
-                        )}
-                    </p>
+                    <span className='fp-surface-inset text-muted-foreground group-hover:text-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors'>
+                        <item.icon className='h-4 w-4' aria-hidden />
+                    </span>
+                    <span className='min-w-0'>
+                        <span className='block text-lg leading-tight font-semibold tracking-tight' aria-busy={loading}>
+                            {loading ? (
+                                <span className='flex h-6 items-center' role='status'>
+                                    <SkeletonLine className='h-5 w-10' />
+                                    <span className='sr-only'>{t('common.loading')}</span>
+                                </span>
+                            ) : typeof item.value === 'number' ? (
+                                <AnimatedNumber value={item.value} />
+                            ) : (
+                                <span className='text-muted-foreground'>{t('common.nA')}</span>
+                            )}
+                        </span>
+                        <span className='text-muted-foreground block truncate text-xs'>{item.name}</span>
+                    </span>
                 </Link>
             ))}
         </div>

@@ -214,5 +214,6 @@ export function ResourcePageHeader({
 
 /** Filter/search card that sits directly under a ServerPageHeader. */
 export function ServerPageToolbar({ children, className }: { children: ReactNode; className?: string }) {
-    return <div className={cn('fp-surface space-y-3 rounded-lg border p-3 sm:p-4', className)}>{children}</div>;
+    // Flat on purpose: filters sit on the page, the list below is the only card.
+    return <div className={cn('space-y-3', className)}>{children}</div>;
 }

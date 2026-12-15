@@ -140,19 +140,19 @@ export function PanelUpdateDialog({ open, onOpenChange, onStarted }: PanelUpdate
             submitDisabled={!shaValid || (channel === 'dev' && !branch)}
         >
             {statusError ? (
-                <p className='flex gap-2 rounded-md border border-amber-500/30 px-3 py-2.5 text-sm'>
+                <p className='fp-surface-inset flex gap-2 rounded-md border px-3 py-2.5 text-sm'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                     {statusError}
                 </p>
             ) : null}
             {legacy ? (
-                <p className='flex gap-2 rounded-md border border-amber-500/30 px-3 py-2.5 text-sm'>
+                <p className='fp-surface-inset flex gap-2 rounded-md border px-3 py-2.5 text-sm'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                     {t('admin_updates.updater.legacy_notice')}
                 </p>
             ) : null}
             {status?.rollback_pinned ? (
-                <p className='flex gap-2 rounded-md border border-amber-500/30 px-3 py-2.5 text-sm'>
+                <p className='fp-surface-inset flex gap-2 rounded-md border px-3 py-2.5 text-sm'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                     {t('admin_updates.updater.rollback_pinned')}
                 </p>

@@ -24,8 +24,10 @@ import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/featherui/Button';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Select } from '@/components/ui/select-native';
@@ -81,6 +83,7 @@ export function WebhookDeliveriesSheet({
     const dateOpts = useDateFormatOptions();
     const [rows, setRows] = useState<WebhookDelivery[]>([]);
     const [loading, setLoading] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [status, setStatus] = useState('');
@@ -92,13 +95,14 @@ export function WebhookDeliveriesSheet({
         if (!webhookId) return;
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get(`/api/admin/webhooks/${webhookId}/deliveries`, {
                 params: { page, limit: 20, status: status || undefined },
             });
             setRows((data?.data?.items || []) as WebhookDelivery[]);
             setTotalPages(data?.data?.pagination?.total_pages || 1);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'admin.webhooks.deliveries.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.webhooks.deliveries.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -190,6 +194,8 @@ export function WebhookDeliveriesSheet({
 
                     {loading && rows.length === 0 ? (
                         <TableSkeleton count={4} />
+                    ) : loadError && rows.length === 0 ? (
+                        <ErrorState message={loadError} onRetry={() => void load()} />
                     ) : rows.length === 0 ? (
                         <ListEmptyState
                             icon={History}
@@ -216,14 +222,9 @@ export function WebhookDeliveriesSheet({
                                             ) : (
                                                 <ChevronRight className='text-muted-foreground h-4 w-4 shrink-0' />
                                             )}
-                                            <span
-                                                className={cn(
-                                                    'shrink-0 rounded-md border px-2 py-0.5 text-xs',
-                                                    DELIVERY_TONE[row.status],
-                                                )}
-                                            >
+                                            <Badge className={cn('shrink-0', DELIVERY_TONE[row.status])}>
                                                 {t(`admin.webhooks.deliveries.statuses.${row.status}`)}
-                                            </span>
+                                            </Badge>
                                             <span className='min-w-0 flex-1'>
                                                 <span className='block truncate text-sm font-medium'>
                                                     {eventLabel(row.event, t)}

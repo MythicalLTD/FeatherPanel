@@ -186,7 +186,7 @@ export function LocalStorageManagerDialog({
                                                             type='button'
                                                             variant='ghost'
                                                             size='sm'
-                                                            className='text-destructive hover:text-destructive h-8 w-8 p-0'
+                                                            className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
                                                             aria-label={tx('navbar.localStorageDelete')}
                                                             onClick={() => handleDelete(e.key)}
                                                         >

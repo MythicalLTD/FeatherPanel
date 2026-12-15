@@ -26,6 +26,7 @@ import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Badge } from '@/components/ui/badge';
+import { HeadlessSelect } from '@/components/ui/headless-select';
 import { toast } from 'sonner';
 import { cn, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -39,7 +40,6 @@ import {
     Terminal,
     Globe,
     Cpu,
-    ChevronDown,
     Search,
     X,
     ArrowDown,
@@ -136,7 +136,7 @@ interface TerminalOutputProps {
     filteredLines: string[];
     searchQuery: string;
     emptyIcon: React.FC<{ className?: string }>;
-    emptyIconColor: string;
+    emptyIconColor?: string;
     emptyLabel: string;
     containerRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -146,7 +146,6 @@ function TerminalOutput({
     filteredLines,
     searchQuery,
     emptyIcon: EmptyIcon,
-    emptyIconColor,
     emptyLabel,
     containerRef,
 }: TerminalOutputProps) {
@@ -160,13 +159,13 @@ function TerminalOutput({
             style={{ fontFamily: APP_MONO_FONT_STACK }}
         >
             {loading ? (
-                <div className='flex items-center gap-3 py-4 text-zinc-500'>
+                <div className='text-muted-foreground flex items-center gap-3 py-4 font-sans text-sm'>
                     <Loader2 className='h-4 w-4 animate-spin' />
                     <span>{t('admin.logs.loading')}</span>
                 </div>
             ) : isEmpty ? (
-                <div className='flex h-40 flex-col items-center justify-center gap-3 text-zinc-600'>
-                    <EmptyIcon className={cn('h-8 w-8 opacity-50', emptyIconColor)} />
+                <div className='text-muted-foreground flex h-40 flex-col items-center justify-center gap-2 font-sans'>
+                    <EmptyIcon className='h-5 w-5 opacity-60' />
                     <span className='text-sm'>{searchQuery ? t('admin.logs.filter_no_match') : emptyLabel}</span>
                 </div>
             ) : (
@@ -191,7 +190,7 @@ function TerminalOutput({
                                           return (
                                               <>
                                                   {clean.slice(0, idx)}
-                                                  <mark className='rounded-sm bg-amber-400/30 text-amber-200'>
+                                                  <mark className='rounded-sm bg-amber-400/30 text-amber-900 dark:text-amber-200'>
                                                       {clean.slice(idx, idx + searchQuery.length)}
                                                   </mark>
                                                   {clean.slice(idx + searchQuery.length)}
@@ -237,17 +236,20 @@ function SearchBar({
 }: SearchBarProps) {
     const { t } = useTranslation();
     return (
-        <div className='border-border/30 bg-background/30 flex items-center gap-2 border-b px-4 py-2'>
-            <div className='relative max-w-sm flex-1'>
+        <div className='border-border/40 flex flex-wrap items-center gap-2 border-b px-3 py-2'>
+            <div className='relative min-w-40 flex-1 sm:max-w-sm'>
                 <Search className='text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2' />
                 <input
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder={t('admin.logs.filter_placeholder')}
-                    className='bg-muted/40 border-border/40 placeholder:text-muted-foreground/50 focus:border-primary/50 focus:bg-muted/60 h-7 w-full rounded-lg border pr-7 pl-8 font-mono text-xs transition-all focus:outline-none'
+                    aria-label={t('admin.logs.filter_placeholder')}
+                    className='fp-surface-field placeholder:text-muted-foreground/60 focus:border-primary/50 h-8 w-full rounded-md border pr-7 pl-8 text-[13px] transition-colors focus:outline-none'
                 />
                 {searchQuery && (
                     <button
+                        type='button'
+                        aria-label={t('common.clear')}
                         onClick={() => onSearchChange('')}
                         className='text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2'
                     >
@@ -260,29 +262,34 @@ function SearchBar({
                     {t('admin.logs.filter_matches', { filtered: String(filteredCount), total: String(totalCount) })}
                 </span>
             )}
-            <div className='flex-1' />
+            <div className='hidden flex-1 sm:block' />
             {extra}
             <button
+                type='button'
                 onClick={onToggleAutoScroll}
+                aria-pressed={autoScroll}
                 className={cn(
-                    'flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-all',
+                    'flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
                     autoScroll
-                        ? 'bg-primary/10 border-primary/30 text-primary'
-                        : 'border-border/40 text-muted-foreground hover:text-foreground',
+                        ? 'border-border bg-muted text-foreground'
+                        : 'border-border/60 text-muted-foreground hover:text-foreground',
                 )}
                 title={t('admin.logs.auto_scroll')}
+                aria-label={t('admin.logs.auto_scroll')}
             >
                 <ArrowDown className='h-3 w-3' />
-                {t('admin.logs.auto_scroll')}
+                <span className='hidden sm:inline'>{t('admin.logs.auto_scroll')}</span>
             </button>
             <button
+                type='button'
                 onClick={onCopy}
                 disabled={logsEmpty}
-                className='border-border/40 text-muted-foreground hover:text-foreground flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-all disabled:opacity-40'
+                className='border-border/60 text-muted-foreground hover:text-foreground flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors disabled:opacity-40'
                 title={t('admin.logs.copy')}
+                aria-label={t('admin.logs.copy')}
             >
                 {copied ? <Check className='h-3 w-3 text-emerald-400' /> : <Copy className='h-3 w-3' />}
-                {copied ? t('admin.logs.copied') : t('admin.logs.copy')}
+                <span className='hidden sm:inline'>{copied ? t('admin.logs.copied') : t('admin.logs.copy')}</span>
             </button>
         </div>
     );
@@ -744,30 +751,34 @@ export default function AdminLogsPage() {
                 />
 
                 {/* Mode switcher tabs */}
-                <div className='fp-surface flex w-fit items-center gap-1 rounded-lg border p-1'>
+                <div className='fp-surface-field flex h-9 w-fit items-center gap-0.5 rounded-md border p-0.5'>
                     <button
+                        type='button'
+                        aria-pressed={viewMode === 'panel'}
                         onClick={() => setViewMode('panel')}
                         className={cn(
-                            'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all',
+                            'flex h-full items-center gap-2 rounded-[5px] px-3 text-[13px] font-medium transition-colors',
                             viewMode === 'panel'
                                 ? 'bg-foreground/[0.08] text-foreground'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
+                                : 'text-muted-foreground hover:text-foreground',
                         )}
                     >
-                        <Terminal className='h-4 w-4' />
+                        <Terminal className='h-3.5 w-3.5' />
                         {t('admin.logs.tab_panel')}
                     </button>
                     {wingsLogsEnabled && (
                         <button
+                            type='button'
+                            aria-pressed={viewMode === 'wings'}
                             onClick={() => setViewMode('wings')}
                             className={cn(
-                                'flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all',
+                                'flex h-full items-center gap-2 rounded-[5px] px-3 text-[13px] font-medium transition-colors',
                                 viewMode === 'wings'
                                     ? 'bg-foreground/[0.08] text-foreground'
-                                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
+                                    : 'text-muted-foreground hover:text-foreground',
                             )}
                         >
-                            <Server className='h-4 w-4' />
+                            <Server className='h-3.5 w-3.5' />
                             {t('admin.logs.tab_wings')}
                         </button>
                     )}
@@ -777,9 +788,9 @@ export default function AdminLogsPage() {
                 {viewMode === 'panel' && (
                     <div className='fp-surface overflow-hidden rounded-lg border'>
                         {/* Panel toolbar */}
-                        <div className='border-border/40 bg-muted/20 flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center'>
+                        <div className='border-border/60 flex flex-wrap items-center gap-2 border-b px-3 py-2.5'>
                             {/* Log type pills */}
-                            <div className='bg-background/60 border-border/40 flex items-center gap-1 rounded-lg border p-1'>
+                            <div className='fp-surface-field flex h-9 items-center gap-0.5 self-start rounded-md border p-0.5'>
                                 {(Object.entries(LOG_TYPE_META) as [LogType, (typeof LOG_TYPE_META)[LogType]][]).map(
                                     ([type, meta]) => {
                                         const Icon = meta.icon;
@@ -789,13 +800,13 @@ export default function AdminLogsPage() {
                                                 key={type}
                                                 onClick={() => setCurrentLogType(type)}
                                                 className={cn(
-                                                    'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all',
+                                                    'flex h-full items-center gap-1.5 rounded-[5px] px-3 text-[13px] font-medium transition-colors',
                                                     active
                                                         ? 'bg-foreground/[0.08] text-foreground'
-                                                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/60',
+                                                        : 'text-muted-foreground hover:text-foreground',
                                                 )}
                                             >
-                                                <Icon className={cn('h-3.5 w-3.5', active ? undefined : meta.color)} />
+                                                <Icon className='h-3.5 w-3.5' aria-hidden />
                                                 {meta.label}
                                             </button>
                                         );
@@ -804,36 +815,15 @@ export default function AdminLogsPage() {
                             </div>
 
                             {/* Panel lines picker */}
-                            <div className='relative' onClick={(e) => e.stopPropagation()}>
-                                <button
-                                    onClick={() => setPanelLineDropdownOpen((v) => !v)}
-                                    className='border-border/50 bg-background/60 text-muted-foreground hover:text-foreground hover:border-border flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-all'
-                                >
-                                    {t('admin.logs.n_lines', { n: String(panelLines) })}{' '}
-                                    <ChevronDown className='h-3 w-3' />
-                                </button>
-                                {panelLineDropdownOpen && (
-                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-lg border shadow-sm'>
-                                        {LINE_OPTIONS.map((n) => (
-                                            <button
-                                                key={n}
-                                                onClick={() => {
-                                                    setPanelLines(n);
-                                                    setPanelLineDropdownOpen(false);
-                                                }}
-                                                className={cn(
-                                                    'w-full px-3 py-1.5 text-left text-xs font-semibold transition-colors',
-                                                    panelLines === n
-                                                        ? 'bg-foreground/[0.08] text-foreground'
-                                                        : 'hover:bg-muted text-muted-foreground',
-                                                )}
-                                            >
-                                                {t('admin.logs.n_lines', { n: String(n) })}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
+                            <HeadlessSelect
+                                value={panelLines}
+                                onChange={(v) => setPanelLines(Number(v))}
+                                options={LINE_OPTIONS.map((n) => ({
+                                    id: n,
+                                    name: t('admin.logs.n_lines', { n: String(n) }),
+                                }))}
+                                className='w-36'
+                            />
 
                             <div className='flex-1' />
 
@@ -852,7 +842,9 @@ export default function AdminLogsPage() {
                             )}
 
                             <Badge variant='secondary' className='hidden text-xs sm:inline-flex'>
-                                {t('admin.logs.n_lines', { n: String(panelFilteredLines.length) })}
+                                {t(panelFilteredLines.length === 1 ? 'admin.logs.n_lines_one' : 'admin.logs.n_lines', {
+                                    n: String(panelFilteredLines.length),
+                                })}
                             </Badge>
                         </div>
 
@@ -910,7 +902,11 @@ export default function AdminLogsPage() {
                                     {t('admin.logs.panel_auto_refresh_interval')}
                                 </span>
                             )}
-                            <span>{t('admin.logs.n_lines', { n: String(panelFilteredLines.length) })}</span>
+                            <span>
+                                {t(panelFilteredLines.length === 1 ? 'admin.logs.n_lines_one' : 'admin.logs.n_lines', {
+                                    n: String(panelFilteredLines.length),
+                                })}
+                            </span>
                         </div>
                     </div>
                 )}
@@ -972,94 +968,34 @@ export default function AdminLogsPage() {
                 {viewMode === 'wings' && (
                     <div className='fp-surface overflow-hidden rounded-lg border'>
                         {/* Wings toolbar */}
-                        <div className='border-border/40 bg-muted/20 flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center'>
+                        <div className='border-border/60 flex flex-wrap items-center gap-2 border-b px-3 py-2.5'>
                             {/* Node picker */}
-                            <div className='relative' onClick={(e) => e.stopPropagation()}>
-                                <button
-                                    onClick={() => setWingsNodeDropdownOpen((v) => !v)}
-                                    disabled={nodesLoading}
-                                    className='border-border/50 bg-background/60 text-muted-foreground hover:text-foreground hover:border-border flex h-8 max-w-55 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-all disabled:opacity-50'
-                                >
-                                    <Server className='h-3.5 w-3.5 shrink-0 text-amber-400' />
-                                    <span className='truncate'>
-                                        {nodesLoading
-                                            ? t('admin.logs.wings_loading_nodes')
-                                            : (selectedNode?.name ?? t('admin.logs.wings_select_node'))}
-                                    </span>
-                                    <ChevronDown className='h-3 w-3 shrink-0' />
-                                </button>
-                                {wingsNodeDropdownOpen && nodes.length > 0 && (
-                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 max-h-60 min-w-50 overflow-hidden overflow-y-auto rounded-lg border shadow-sm'>
-                                        {nodes.map((node) => (
-                                            <button
-                                                key={node.id}
-                                                onClick={() => {
-                                                    setSelectedNodeId(node.id);
-                                                    setWingsNodeDropdownOpen(false);
-                                                }}
-                                                className={cn(
-                                                    'flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold transition-colors',
-                                                    selectedNodeId === node.id
-                                                        ? 'bg-foreground/[0.08] text-foreground'
-                                                        : 'hover:bg-muted text-muted-foreground',
-                                                )}
-                                            >
-                                                <Server className='h-3.5 w-3.5 shrink-0' />
-                                                <div className='min-w-0'>
-                                                    <div className='truncate'>{node.name}</div>
-                                                    <div
-                                                        className={cn(
-                                                            'truncate text-[11px]',
-                                                            selectedNodeId === node.id
-                                                                ? 'opacity-70'
-                                                                : 'text-muted-foreground/50',
-                                                        )}
-                                                    >
-                                                        <Sensitive>{node.fqdn}</Sensitive>
-                                                    </div>
-                                                </div>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                                {wingsNodeDropdownOpen && !nodesLoading && nodes.length === 0 && (
-                                    <div className='fp-menu-surface text-muted-foreground absolute top-full left-0 z-50 mt-1 min-w-45 rounded-lg border p-3 text-xs shadow-sm'>
-                                        {t('admin.logs.wings_no_nodes')}
-                                    </div>
-                                )}
-                            </div>
+                            <HeadlessSelect
+                                value={selectedNodeId ?? ''}
+                                onChange={(v) => setSelectedNodeId(Number(v))}
+                                options={nodes.map((node) => ({ id: node.id, name: node.name }))}
+                                placeholder={
+                                    nodesLoading
+                                        ? t('admin.logs.wings_loading_nodes')
+                                        : nodes.length === 0
+                                          ? t('admin.logs.wings_no_nodes')
+                                          : t('admin.logs.wings_select_node')
+                                }
+                                disabled={nodesLoading || nodes.length === 0}
+                                searchable={nodes.length > 8}
+                                className='w-56'
+                            />
 
                             {/* Wings lines picker */}
-                            <div className='relative' onClick={(e) => e.stopPropagation()}>
-                                <button
-                                    onClick={() => setWingsLineDropdownOpen((v) => !v)}
-                                    className='border-border/50 bg-background/60 text-muted-foreground hover:text-foreground hover:border-border flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-all'
-                                >
-                                    {t('admin.logs.n_lines', { n: String(wingsLines) })}{' '}
-                                    <ChevronDown className='h-3 w-3' />
-                                </button>
-                                {wingsLineDropdownOpen && (
-                                    <div className='fp-menu-surface absolute top-full left-0 z-50 mt-1 min-w-22.5 overflow-hidden rounded-lg border shadow-sm'>
-                                        {LINE_OPTIONS.map((n) => (
-                                            <button
-                                                key={n}
-                                                onClick={() => {
-                                                    setWingsLines(n);
-                                                    setWingsLineDropdownOpen(false);
-                                                }}
-                                                className={cn(
-                                                    'w-full px-3 py-1.5 text-left text-xs font-semibold transition-colors',
-                                                    wingsLines === n
-                                                        ? 'bg-foreground/[0.08] text-foreground'
-                                                        : 'hover:bg-muted text-muted-foreground',
-                                                )}
-                                            >
-                                                {t('admin.logs.n_lines', { n: String(n) })}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
+                            <HeadlessSelect
+                                value={wingsLines}
+                                onChange={(v) => setWingsLines(Number(v))}
+                                options={LINE_OPTIONS.map((n) => ({
+                                    id: n,
+                                    name: t('admin.logs.n_lines', { n: String(n) }),
+                                }))}
+                                className='w-36'
+                            />
 
                             <div className='flex-1' />
 
@@ -1078,7 +1014,9 @@ export default function AdminLogsPage() {
                             )}
 
                             <Badge variant='secondary' className='hidden text-xs sm:inline-flex'>
-                                {t('admin.logs.n_lines', { n: String(wingsFilteredLines.length) })}
+                                {t(wingsFilteredLines.length === 1 ? 'admin.logs.n_lines_one' : 'admin.logs.n_lines', {
+                                    n: String(wingsFilteredLines.length),
+                                })}
                             </Badge>
                         </div>
 
@@ -1172,7 +1110,14 @@ export default function AdminLogsPage() {
                                 </span>
                             )}
                             {selectedNodeId && (
-                                <span>{t('admin.logs.n_lines', { n: String(wingsFilteredLines.length) })}</span>
+                                <span>
+                                    {t(
+                                        wingsFilteredLines.length === 1
+                                            ? 'admin.logs.n_lines_one'
+                                            : 'admin.logs.n_lines',
+                                        { n: String(wingsFilteredLines.length) },
+                                    )}
+                                </span>
                             )}
                         </div>
                     </div>

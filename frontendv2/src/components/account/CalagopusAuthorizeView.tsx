@@ -112,6 +112,7 @@ export function CalagopusAuthorizeView({
                                     {completedKey}
                                 </code>
                                 <Button
+                                    aria-label={t('common.copy')}
                                     type='button'
                                     variant='outline'
                                     size='icon'
@@ -156,15 +157,13 @@ export function CalagopusAuthorizeView({
                 </div>
 
                 {errorMessage ? (
-                    <div className='text-foreground flex gap-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-4 text-sm [&_svg]:text-amber-500'>
+                    <div className='text-foreground fp-surface-inset flex gap-3 rounded-lg border p-4 text-sm [&_svg]:text-amber-500'>
                         <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0' />
                         <p>{errorMessage}</p>
                     </div>
                 ) : (
-                    <div className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-4'>
-                        <p className='text-sm font-medium text-amber-900 dark:text-amber-100'>
-                            {t('account.calagopus.permissionsNote')}
-                        </p>
+                    <div className='fp-surface-inset rounded-lg border p-4'>
+                        <p className='text-foreground text-sm font-medium'>{t('account.calagopus.permissionsNote')}</p>
                     </div>
                 )}
 

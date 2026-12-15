@@ -46,6 +46,7 @@ import { Textarea } from '@/components/featherui/Textarea';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Select } from '@/components/ui/select-native';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -116,6 +117,7 @@ export default function AdminWebhooksPage() {
     const canManage = hasPermission(Permissions.ADMIN_WEBHOOKS_MANAGE);
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [rows, setRows] = useState<WebhookRow[]>([]);
     const [events, setEvents] = useState<EventDef[]>([]);
     const [settings, setSettings] = useState<WebhookSettings | null>(null);
@@ -136,12 +138,13 @@ export default function AdminWebhooksPage() {
     const load = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/webhooks');
             setRows((data?.data?.webhooks || []) as WebhookRow[]);
             setEvents((data?.data?.events || []) as EventDef[]);
             setSettings((data?.data?.settings || null) as WebhookSettings | null);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'admin.webhooks.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.webhooks.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -369,6 +372,8 @@ export default function AdminWebhooksPage() {
 
             {loading ? (
                 <TableSkeleton count={3} />
+            ) : loadError && rows.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : rows.length === 0 ? (
                 <ListEmptyState
                     icon={WebhookIcon}
@@ -458,7 +463,7 @@ export default function AdminWebhooksPage() {
                                                 <Button
                                                     size='sm'
                                                     variant='ghost'
-                                                    className='text-destructive'
+                                                    className='hover:bg-destructive/10 hover:text-destructive'
                                                     onClick={() => setConfirmDeleteId(row.id)}
                                                     title={t('common.delete')}
                                                     aria-label={t('common.delete')}

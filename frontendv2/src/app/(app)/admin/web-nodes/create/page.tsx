@@ -456,6 +456,7 @@ export default function CreateWebNodePage() {
                             {locationPagination.total_pages > 1 && (
                                 <div className='flex items-center justify-between'>
                                     <Button
+                                        aria-label={t('common.previousPage')}
                                         type='button'
                                         size='sm'
                                         variant='outline'
@@ -473,6 +474,7 @@ export default function CreateWebNodePage() {
                                         {locationPagination.current_page} / {locationPagination.total_pages}
                                     </span>
                                     <Button
+                                        aria-label={t('common.nextPage')}
                                         type='button'
                                         size='sm'
                                         variant='outline'

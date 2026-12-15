@@ -202,7 +202,7 @@ export function DhcpAgentTab({ nodeId, form, setForm, configRefreshKey = 0 }: Dh
                 <div className='space-y-4'>
                     <p className='text-muted-foreground text-sm'>{t('admin.vdsNodes.feathertail.setup_help')}</p>
 
-                    <div className='flex gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:text-amber-100'>
+                    <div className='text-foreground fp-surface-inset flex gap-3 rounded-lg border px-4 py-3 text-sm'>
                         <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
                         <div className='space-y-1'>
                             <p className='font-semibold'>{t('admin.vdsNodes.feathertail.exposure_title')}</p>
@@ -409,10 +409,11 @@ export function DhcpAgentTab({ nodeId, form, setForm, configRefreshKey = 0 }: Dh
                                                 <td className='px-4 py-3 text-right'>
                                                     {vmid != null ? (
                                                         <Button
+                                                            aria-label={t('common.delete')}
                                                             type='button'
                                                             variant='ghost'
                                                             size='sm'
-                                                            className='text-destructive hover:bg-destructive/10'
+                                                            className='hover:bg-destructive/10 hover:text-destructive'
                                                             loading={deletingVmid === vmid}
                                                             onClick={() => void handleDeleteLease(vmid)}
                                                         >

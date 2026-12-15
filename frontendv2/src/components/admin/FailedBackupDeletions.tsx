@@ -22,9 +22,11 @@ import { AlertTriangle, CheckCircle2, EyeOff, Loader2, RotateCcw, XCircle } from
 import { Button } from '@/components/featherui/Button';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { getApiErrorMessage } from '@/lib/api-errors';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatBytes } from '@/lib/format';
 import { useTranslation } from '@/contexts/TranslationContext';
 
@@ -66,10 +68,12 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
     const { t } = useTranslation();
     const [items, setItems] = useState<FailedDeletion[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [total, setTotal] = useState(0);
     const [busy, setBusy] = useState<string | null>(null);
+    const [dismissTarget, setDismissTarget] = useState<FailedDeletion | null>(null);
     const [retryingAll, setRetryingAll] = useState(false);
     const [batch, setBatch] = useState<BatchResult | null>(null);
 
@@ -78,6 +82,7 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
     const load = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/backups/failed-deletions', {
                 params: { page, limit: PAGE_SIZE, search: search || undefined },
             });
@@ -88,7 +93,7 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
             setTotalPages(Number(data?.data?.pagination?.total_pages ?? 1));
             onTotalChange?.(records);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin.serverBackups.failed.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.serverBackups.failed.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -144,12 +149,16 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
         }
     };
 
-    const dismiss = async (item: FailedDeletion) => {
-        if (!confirm(t('admin.serverBackups.failed.dismissConfirm', { name: item.name }))) return;
+    const dismiss = (item: FailedDeletion) => setDismissTarget(item);
+
+    const confirmDismiss = async () => {
+        const item = dismissTarget;
+        if (!item) return;
         setBusy(item.uuid);
         try {
             await axios.post(`/api/admin/backups/failed-deletions/${item.uuid}/dismiss`);
             toast.success(t('admin.serverBackups.failed.dismissed'));
+            setDismissTarget(null);
             void load();
         } catch (error) {
             toast.error(getApiErrorMessage(error, t, 'admin.serverBackups.failed.dismissFailed'));
@@ -229,6 +238,8 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
 
             {loading ? (
                 <TableSkeleton count={4} />
+            ) : loadError && items.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : items.length === 0 ? (
                 <EmptyState
                     icon={CheckCircle2}
@@ -322,6 +333,20 @@ export function FailedBackupDeletions({ search, canRetry, onTotalChange }: Faile
                     )}
                 </>
             )}
+
+            <ConfirmDialog
+                open={dismissTarget !== null}
+                onOpenChange={(open) => {
+                    if (!open) setDismissTarget(null);
+                }}
+                title={t('admin.serverBackups.failed.dismissTitle')}
+                description={t('admin.serverBackups.failed.dismissConfirm', { name: dismissTarget?.name ?? '' })}
+                confirmLabel={t('admin.serverBackups.failed.dismissAction')}
+                cancelLabel={t('common.cancel')}
+                onConfirm={confirmDismiss}
+                loading={dismissTarget !== null && busy === dismissTarget.uuid}
+                destructive={false}
+            />
         </div>
     );
 }

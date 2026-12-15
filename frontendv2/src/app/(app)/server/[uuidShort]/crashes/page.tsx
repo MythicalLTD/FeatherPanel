@@ -217,7 +217,7 @@ export default function ServerCrashHistoryPage() {
                     <div className='flex items-center justify-center py-12' role='status'>
                         <Loader2 className='text-primary h-6 w-6 animate-spin' />
                     </div>
-                ) : rows.length === 0 ? (
+                ) : rows.length === 0 && error ? null : rows.length === 0 ? (
                     <p className='text-muted-foreground py-6 text-center text-sm' data-testid='crash-empty'>
                         {t('serverCrashes.empty')}
                     </p>
@@ -236,16 +236,16 @@ export default function ServerCrashHistoryPage() {
                                         </span>
                                         {row.oom_killed && (
                                             <span
-                                                className='inline-flex items-center gap-1 rounded-full border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400'
+                                                className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium'
                                                 data-testid='crash-oom-badge'
                                             >
-                                                <MemoryStick className='h-3 w-3' />
+                                                <MemoryStick className='h-3 w-3 text-red-600 dark:text-red-400' />
                                                 {t('serverCrashes.oomBadge')}
                                             </span>
                                         )}
                                         {row.auto_restarted && (
-                                            <span className='inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
-                                                <RotateCw className='h-3 w-3' />
+                                            <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium'>
+                                                <RotateCw className='h-3 w-3 text-emerald-600 dark:text-emerald-400' />
                                                 {t('serverCrashes.restartedBadge')}
                                             </span>
                                         )}

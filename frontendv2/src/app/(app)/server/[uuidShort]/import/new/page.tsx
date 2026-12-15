@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { activateOnKey } from '@/lib/a11y';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -257,7 +258,7 @@ export default function CreateServerImportPage() {
 
                                 <div className='space-y-2.5'>
                                     <label className='text-sm font-medium'>
-                                        {t('serverImport.host')} <span className='text-primary'>*</span>
+                                        {t('serverImport.host')} <span className='font-semibold text-red-500'>*</span>
                                     </label>
                                     <Input
                                         value={form.host}
@@ -273,7 +274,7 @@ export default function CreateServerImportPage() {
 
                                 <div className='space-y-2.5'>
                                     <label className='text-sm font-medium'>
-                                        {t('serverImport.port')} <span className='text-primary'>*</span>
+                                        {t('serverImport.port')} <span className='font-semibold text-red-500'>*</span>
                                     </label>
                                     <Input
                                         type='number'
@@ -291,7 +292,7 @@ export default function CreateServerImportPage() {
 
                         <FormSection>
                             <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-                                <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-sky-500/20 bg-sky-500/10'>
+                                <div className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border'>
                                     <User className='h-5 w-5 text-sky-500' />
                                 </div>
                                 <div className='space-y-0.5'>
@@ -307,7 +308,7 @@ export default function CreateServerImportPage() {
                             <div className='space-y-6'>
                                 <div className='space-y-2.5'>
                                     <label className='text-sm font-medium'>
-                                        {t('serverImport.user')} <span className='text-primary'>*</span>
+                                        {t('serverImport.user')} <span className='font-semibold text-red-500'>*</span>
                                     </label>
                                     <Input
                                         value={form.user}
@@ -323,7 +324,8 @@ export default function CreateServerImportPage() {
 
                                 <div className='space-y-2.5'>
                                     <label className='text-sm font-medium'>
-                                        {t('serverImport.password')} <span className='text-primary'>*</span>
+                                        {t('serverImport.password')}{' '}
+                                        <span className='font-semibold text-red-500'>*</span>
                                     </label>
                                     <Input
                                         type='password'
@@ -343,7 +345,7 @@ export default function CreateServerImportPage() {
 
                     <FormSection className='relative space-y-8 overflow-hidden'>
                         <div className='border-border/10 flex items-center gap-5 border-b pb-8'>
-                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10'>
+                            <div className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border'>
                                 <FolderUp className='h-5 w-5 text-emerald-500' />
                             </div>
                             <div className='space-y-1'>
@@ -436,6 +438,9 @@ export default function CreateServerImportPage() {
 
                         <div className='relative z-10 space-y-4'>
                             <div
+                                role='button'
+                                tabIndex={0}
+                                onKeyDown={activateOnKey}
                                 onClick={() => !saving && setForm((prev) => ({ ...prev, wipe: !prev.wipe }))}
                                 className={cn(
                                     'group/opt relative cursor-pointer overflow-hidden rounded-lg border p-5 transition-all duration-500',
@@ -475,6 +480,9 @@ export default function CreateServerImportPage() {
                             </div>
 
                             <div
+                                role='button'
+                                tabIndex={0}
+                                onKeyDown={activateOnKey}
                                 onClick={() =>
                                     !saving && setForm((prev) => ({ ...prev, wipeAllFiles: !prev.wipeAllFiles }))
                                 }
@@ -519,7 +527,7 @@ export default function CreateServerImportPage() {
                         {form.wipeAllFiles && (
                             <div className='animate-in zoom-in-95 relative z-10 mt-4 rounded-lg border border-red-500/20 bg-red-500/10 p-5 duration-500'>
                                 <div className='flex gap-3'>
-                                    <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-500/30 bg-red-500/20'>
+                                    <div className='fp-surface-inset flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border'>
                                         <AlertTriangle className='h-4 w-4 text-red-500' />
                                     </div>
                                     <div className='space-y-0.5'>

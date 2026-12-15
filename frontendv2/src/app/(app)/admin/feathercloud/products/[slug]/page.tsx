@@ -255,7 +255,7 @@ export default function ProductDetailPage() {
                 </div>
             ) : !product ? (
                 <div className='bg-muted/40 rounded-lg px-6 py-16 text-center'>
-                    <Package className='text-muted-foreground mx-auto mb-3 h-10 w-10' />
+                    <Package className='text-muted-foreground mx-auto mb-3 h-6 w-6' />
                     <p className='font-medium'>{t('admin.marketplace.plugins.detail.not_found_title')}</p>
                     <p className='text-muted-foreground mt-1 text-sm'>
                         {t('admin.marketplace.plugins.detail.not_found_description')}
@@ -315,16 +315,18 @@ export default function ProductDetailPage() {
                                             </span>
                                         ) : null}
                                         {updateAvailable ? (
-                                            <span className='rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400'>
+                                            <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
+                                                <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500' />
                                                 {t('admin.marketplace.plugins.labels.update_available')}
                                             </span>
                                         ) : installed ? (
-                                            <span className='bg-primary/10 text-primary rounded-md px-1.5 py-0.5 text-xs font-medium'>
+                                            <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
                                                 {t('admin.marketplace.plugins.labels.installed')}
                                             </span>
                                         ) : null}
                                         {item?.owned ? (
-                                            <span className='rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
+                                            <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
+                                                <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500' />
                                                 {t('admin.marketplace.plugins.labels.owned')}
                                             </span>
                                         ) : null}

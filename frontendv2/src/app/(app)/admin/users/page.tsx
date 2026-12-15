@@ -29,6 +29,7 @@ import { PageHeader } from '@/components/featherui/PageHeader';
 import { DataTable, RowActionsMenu, StatusDot, TableIdentity } from '@/components/featherui/DataTable';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ListPagination } from '@/components/featherui/ListPagination';
@@ -45,6 +46,7 @@ import { useIpMask } from '@/hooks/useIpMask';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useSession } from '@/contexts/SessionContext';
 import Permissions from '@/lib/permissions';
+import { AdminUsersStatBand } from '@/components/admin/AdminUsersStatBand';
 
 interface UserRole {
     name: string;
@@ -231,9 +233,7 @@ function UserStatus({ user }: { user: ApiUser }) {
                 <StatusDot tone='success'>{t('admin.users.badges.active')}</StatusDot>
             )}
             {user.email_verified === false ? (
-                <span className={cn(PILL, 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400')}>
-                    {t('admin.users.badges.email_unverified')}
-                </span>
+                <StatusDot tone='warning'>{t('admin.users.badges.email_unverified')}</StatusDot>
             ) : null}
         </div>
     );
@@ -251,7 +251,7 @@ function UserAuthBadges({ user }: { user: ApiUser }) {
         <div className='flex flex-wrap items-center gap-1.5'>
             <span className={cn(PILL, 'text-muted-foreground border-[var(--fp-surface-border)]')}>{source}</span>
             {user.two_fa_enabled === 'true' ? (
-                <span className={cn(PILL, 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400')}>
+                <span className={cn(PILL, 'text-muted-foreground border-[var(--fp-surface-border)]')}>
                     {t('admin.users.badges.2fa')}
                 </span>
             ) : null}
@@ -278,6 +278,7 @@ export default function UsersPage() {
 
     const [users, setUsers] = useState<ApiUser[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const { filters, patchFilters, resetFilters, setFilters, hydrated, isFiltered } = usePersistedListFilters(
         USERS_LIST_FILTERS_KEY,
         USERS_LIST_FILTERS_DEFAULTS,
@@ -373,6 +374,7 @@ export default function UsersPage() {
         const fetchUsers = async () => {
             setLoading(true);
             try {
+                setLoadError(null);
                 const { data } = await axios.get('/api/admin/users', {
                     params: {
                         page,
@@ -417,7 +419,7 @@ export default function UsersPage() {
                 }
             } catch (error) {
                 if (!axios.isCancel(error)) {
-                    toast.error(getApiErrorMessage(error, t, 'admin.users.messages.fetch_failed'));
+                    setLoadError(getApiErrorMessage(error, t, 'admin.users.messages.fetch_failed'));
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -568,6 +570,13 @@ export default function UsersPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-users', 'after-header')} />
 
+            <AdminUsersStatBand
+                refreshKey={refreshKey}
+                bannedFilter={bannedFilter}
+                emailVerifiedFilter={emailVerifiedFilter}
+                onFilter={(patch) => patchFilters({ ...patch, page: 1 })}
+            />
+
             <AdminListToolbar
                 stacked
                 searchPlaceholder={t('admin.users.search_placeholder')}
@@ -624,6 +633,7 @@ export default function UsersPage() {
                     </Select>
                     <div className='col-span-2 sm:col-span-1'>
                         <Select
+                            aria-label={t('admin.users.sort.label')}
                             value={`${sortBy}-${sortOrder}`}
                             onChange={(e) => {
                                 const [field, order] = e.target.value.split('-') as [
@@ -662,6 +672,8 @@ export default function UsersPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && users.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : users.length === 0 ? (
                 <ListEmptyState
                     icon={UsersIcon}

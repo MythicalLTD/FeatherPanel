@@ -86,7 +86,7 @@ export function AdminOpenTicketsBanner({ className }: { className?: string }) {
     }
 
     return (
-        <div className={cn('fp-surface relative shrink-0 rounded-lg border border-amber-500/30 p-4', className)}>
+        <div className={cn('fp-surface relative shrink-0 rounded-lg border p-4', className)}>
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4'>
                 <div className='flex min-w-0 flex-1 items-start gap-3 pr-8 sm:pr-0'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />

@@ -117,21 +117,21 @@ export function SystemInfoTab({ nodeId, loading, data, error, onRefresh }: Syste
                             </span>
                         </div>
                     ) : versionStatus?.update_available ? (
-                        <div className='flex items-start gap-4 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
+                        <div className='fp-surface-inset flex items-start gap-4 rounded-lg border p-4'>
                             <div className='h-fit rounded-lg bg-amber-500/20 p-2'>
                                 <AlertTriangle className='h-5 w-5 text-amber-500' />
                             </div>
                             <div className='flex-1'>
-                                <p className='mb-1 text-sm font-semibold text-amber-500'>
+                                <p className='text-foreground mb-1 text-sm font-semibold'>
                                     {t('admin.node.view.system.update_available')}
                                 </p>
-                                <p className='mb-2 text-sm text-amber-500/80'>
+                                <p className='text-muted-foreground mb-2 text-sm'>
                                     {t('admin.node.view.system.current')}:{' '}
                                     <span className='font-mono'>{versionStatus.current_version}</span> →{' '}
                                     {t('admin.node.view.system.latest')}:{' '}
                                     <span className='font-mono'>v{versionStatus.latest_version}</span>
                                 </p>
-                                <p className='text-xs leading-relaxed text-amber-500/60'>
+                                <p className='text-muted-foreground text-xs leading-relaxed'>
                                     {t('admin.node.view.system.update_help')}
                                 </p>
                             </div>

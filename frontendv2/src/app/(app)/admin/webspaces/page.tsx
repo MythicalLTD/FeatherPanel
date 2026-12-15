@@ -29,6 +29,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -139,6 +140,7 @@ export default function WebSpacesPage() {
     const { searchQuery, ownerFilter, webNodeId, page, pageSize, filterOwner, filterNode } = filters;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [spaces, setSpaces] = useState<WebSpace[]>([]);
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [confirmDeleteUuid, setConfirmDeleteUuid] = useState<string | null>(null);
@@ -192,6 +194,7 @@ export default function WebSpacesPage() {
                 },
             });
 
+            setLoadError(null);
             setSpaces((data.data?.webspaces ?? []) as WebSpace[]);
             const pag = data.data?.pagination ?? {};
             setPagination({
@@ -204,7 +207,7 @@ export default function WebSpacesPage() {
             });
         } catch (error) {
             console.error('Error fetching WebSpaces:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.webSpaces.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.webSpaces.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -350,11 +353,12 @@ export default function WebSpacesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-webspaces', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-lg border p-4'>
+            <div className='flex flex-col items-stretch gap-3'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('admin.webSpaces.search_placeholder')}
+                        aria-label={t('admin.webSpaces.search_placeholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
                         className='w-full pl-9'
@@ -413,6 +417,8 @@ export default function WebSpacesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && spaces.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchSpaces()} />
             ) : spaces.length === 0 ? (
                 <ListEmptyState
                     icon={AppWindow}
@@ -549,7 +555,7 @@ export default function WebSpacesPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                className='hover:text-destructive hover:bg-destructive/10'
                                                 onClick={(e) => handleDeleteClick(e, space.uuid)}
                                                 title={t('common.delete')}
                                             >
@@ -565,6 +571,7 @@ export default function WebSpacesPage() {
                     {pagination.totalPages > 1 && (
                         <div className='mt-8 flex items-center justify-center gap-2'>
                             <Button
+                                aria-label={t('common.previousPage')}
                                 variant='outline'
                                 size='icon'
                                 disabled={!pagination.hasPrev}
@@ -576,6 +583,7 @@ export default function WebSpacesPage() {
                                 {page} / {pagination.totalPages}
                             </span>
                             <Button
+                                aria-label={t('common.nextPage')}
                                 variant='outline'
                                 size='icon'
                                 disabled={!pagination.hasNext}

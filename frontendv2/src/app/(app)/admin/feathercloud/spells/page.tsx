@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { activateOnKey } from '@/lib/a11y';
 import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -569,12 +570,13 @@ export default function SpellsPage() {
                                             </div>
                                             <div className='flex shrink-0 flex-col items-end gap-1'>
                                                 {installed ? (
-                                                    <span className='bg-primary/10 text-primary rounded-md px-1.5 py-0.5 text-xs font-medium'>
+                                                    <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
                                                         {t('admin.marketplace.plugins.installed')}
                                                     </span>
                                                 ) : null}
                                                 {spell.verified ? (
-                                                    <span className='rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
+                                                    <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
+                                                        <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500' />
                                                         {t('ui.admin.feathercloud.spells.verified')}
                                                     </span>
                                                 ) : null}
@@ -846,6 +848,9 @@ export default function SpellsPage() {
                                         ) : (
                                             realms.map((realm) => (
                                                 <div
+                                                    role='button'
+                                                    tabIndex={0}
+                                                    onKeyDown={activateOnKey}
                                                     key={realm.id}
                                                     onClick={() => setSelectedRealmId(String(realm.id))}
                                                     className={cn(
@@ -874,6 +879,7 @@ export default function SpellsPage() {
                                             </span>
                                             <div className='flex items-center gap-2'>
                                                 <Button
+                                                    aria-label={t('common.previousPage')}
                                                     variant='outline'
                                                     size='icon'
                                                     className='h-8 w-8'
@@ -883,6 +889,7 @@ export default function SpellsPage() {
                                                     <ChevronLeft className='h-4 w-4' />
                                                 </Button>
                                                 <Button
+                                                    aria-label={t('common.nextPage')}
                                                     variant='outline'
                                                     size='icon'
                                                     className='h-8 w-8'

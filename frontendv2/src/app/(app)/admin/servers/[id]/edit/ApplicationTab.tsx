@@ -95,7 +95,13 @@ export function ApplicationTab({
                                         </span>
                                     )}
                                 </div>
-                                <Button variant='outline' type='button' size='icon' onClick={openRealmModal}>
+                                <Button
+                                    aria-label={t('common.search')}
+                                    variant='outline'
+                                    type='button'
+                                    size='icon'
+                                    onClick={openRealmModal}
+                                >
                                     <Search className='h-4 w-4' />
                                 </Button>
                             </div>
@@ -135,6 +141,7 @@ export function ApplicationTab({
                                     )}
                                 </div>
                                 <Button
+                                    aria-label={t('common.search')}
                                     variant='outline'
                                     type='button'
                                     size='icon'

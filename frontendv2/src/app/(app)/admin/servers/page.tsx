@@ -30,6 +30,7 @@ import { Input } from '@/components/featherui/Input';
 import { DataTable, RowActionsMenu, TableIdentity } from '@/components/featherui/DataTable';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -45,14 +46,18 @@ import {
     ArrowLeftRight,
     X,
     Loader2,
-    Database,
     User,
     Layers,
     Gauge,
     AlertTriangle,
     Network,
     Terminal,
+    SlidersHorizontal,
+    MapPin,
+    Activity,
+    Ban,
 } from 'lucide-react';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { StatusBadge } from '@/components/servers/StatusBadge';
 import { displayStatus } from '@/lib/server-utils';
 import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
@@ -74,7 +79,7 @@ import { Select } from '@/components/ui/select-native';
 import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox, CheckboxField } from '@/components/ui/checkbox';
 import { KeepBackupsNotice, nothingToKeep, useKeepBackupsInfo } from '@/components/server/backup/KeepBackupsNotice';
-import { Avatar, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { TransferServerDialog } from '@/components/admin/TransferServerDialog';
 import { ServerPowerMenu } from '@/components/admin/ServerPowerMenu';
 import { BulkSelectionRow, BulkServerActions } from '@/components/servers/BulkServerActions';
@@ -193,6 +198,7 @@ function ServerOwner({ server }: { server: ApiServer }) {
     return (
         <div className='flex min-w-0 items-center gap-2'>
             <Avatar className='h-6 w-6 shrink-0'>
+                <AvatarFallback name={server.owner.username} />
                 {avatar && <AvatarImage src={avatar} alt={server.owner.username} />}
             </Avatar>
             {server.owner.uuid ? (
@@ -217,6 +223,7 @@ export default function ServersPage() {
     const router = useRouter();
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [servers, setServers] = useState<ApiServer[]>([]);
     const [statusCounts, setStatusCounts] = useState<Partial<Record<ServerStatusFilter, number>>>({});
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
@@ -333,6 +340,7 @@ export default function ServersPage() {
                 });
 
                 if (signal.aborted) return;
+                setLoadError(null);
                 setServers(data.data.servers || []);
                 setStatusCounts(data.data.status_counts ?? {});
                 const apiPagination = data.data.pagination;
@@ -348,7 +356,7 @@ export default function ServersPage() {
                 if (signal.aborted) return;
                 setStatusCounts({});
                 console.error('Error fetching servers:', error);
-                toast.error(getApiErrorMessage(error, t, 'admin.servers.messages.fetch_failed'));
+                setLoadError(getApiErrorMessage(error, t, 'admin.servers.messages.fetch_failed'));
             } finally {
                 if (!signal.aborted) setLoading(false);
             }
@@ -529,6 +537,55 @@ export default function ServersPage() {
         }
     }, []);
 
+    const countAll = statusCounts.all;
+    const toggleStatus = (status: ServerStatusFilter) =>
+        patchFilters({ statusFilter: statusFilter === status ? 'all' : status, page: 1 });
+    const statusBand: StatBandItem[] =
+        countAll === undefined || countAll === 0
+            ? []
+            : [
+                  {
+                      key: 'all',
+                      label: t('admin.servers.stats.total'),
+                      icon: Server,
+                      value: countAll.toLocaleString(),
+                      sub: isFiltered ? t('admin.servers.stats.matching') : t('admin.servers.stats.on_panel'),
+                      onClick: statusFilter !== 'all' ? () => toggleStatus('all') : undefined,
+                  },
+                  {
+                      key: 'online',
+                      label: t('admin.servers.status_filter.online'),
+                      icon: Activity,
+                      value: (statusCounts.online ?? 0).toLocaleString(),
+                      segments: { filled: statusCounts.online ?? 0, total: countAll },
+                      sub: t('admin.servers.stats.offline_count', {
+                          count: (statusCounts.offline ?? 0).toLocaleString(),
+                      }),
+                      onClick: () => toggleStatus('online'),
+                      active: statusFilter === 'online',
+                  },
+                  {
+                      key: 'suspended',
+                      label: t('admin.servers.status_filter.suspended'),
+                      icon: Ban,
+                      value: (statusCounts.suspended ?? 0).toLocaleString(),
+                      tone: (statusCounts.suspended ?? 0) > 0 ? 'warning' : 'default',
+                      sub: t('admin.servers.stats.suspended_hint'),
+                      onClick: () => toggleStatus('suspended'),
+                      active: statusFilter === 'suspended',
+                  },
+                  {
+                      key: 'reconcile',
+                      label: t('admin.servers.stats.attention'),
+                      icon: AlertTriangle,
+                      value: (statusCounts.needs_reconciliation ?? 0).toLocaleString(),
+                      tone: (statusCounts.needs_reconciliation ?? 0) > 0 ? 'danger' : 'default',
+                      sub: t('admin.servers.stats.attention_hint'),
+                      onClick: () => toggleStatus('needs_reconciliation'),
+                      active: statusFilter === 'needs_reconciliation',
+                  },
+              ];
+
     return (
         <div className='space-y-6'>
             <WidgetRenderer widgets={getWidgets('admin-servers', 'top-of-page')} />
@@ -546,6 +603,8 @@ export default function ServersPage() {
             />
 
             <WidgetRenderer widgets={getWidgets('admin-servers', 'after-header')} />
+
+            {statusBand.length > 0 && <StatBand items={statusBand} />}
 
             <AdminListToolbar
                 stacked
@@ -636,19 +695,32 @@ export default function ServersPage() {
                                 }
                             }}
                         >
-                            <Database className='mr-2 h-3.5 w-3.5' />
+                            <MapPin className='mr-2 h-3.5 w-3.5' />
                             {filterLocation
                                 ? t('admin.servers.filters.location_selected', { name: filterLocation.name })
                                 : t('admin.servers.filters.location')}
                         </Button>
                         <Button
-                            variant='ghost'
+                            variant={showAdvancedFilters ? 'selected' : 'ghost'}
                             size='sm'
+                            aria-expanded={showAdvancedFilters}
                             className='min-w-0 justify-start overflow-hidden sm:h-9 sm:justify-center'
                             onClick={() => patchFilters({ showAdvancedFilters: !showAdvancedFilters })}
                         >
+                            <SlidersHorizontal className='mr-2 h-3.5 w-3.5' />
                             {t('admin.servers.filters.advanced')}
                         </Button>
+                        {isFiltered && (
+                            <Button
+                                variant='ghost'
+                                size='sm'
+                                className='text-muted-foreground min-w-0 justify-start sm:h-9 sm:justify-center'
+                                onClick={() => resetFilters()}
+                            >
+                                <X className='mr-2 h-3.5 w-3.5' />
+                                {t('admin.servers.filters.clear')}
+                            </Button>
+                        )}
                     </div>
                     <div className='grid gap-2 sm:flex sm:items-center xl:ml-auto'>
                         <Select
@@ -692,6 +764,7 @@ export default function ServersPage() {
                             <option value='system'>{t('admin.system_resources.filter_system')}</option>
                         </Select>
                         <Select
+                            aria-label={t('admin.servers.sort.label')}
                             value={`${sortBy}-${sortOrder}`}
                             onChange={(e) => {
                                 const [field, order] = e.target.value.split('-') as [
@@ -721,6 +794,7 @@ export default function ServersPage() {
                                 patchFilters({ serverIdFilter: e.target.value, page: 1 });
                             }}
                             placeholder={t('admin.servers.filters.server_id')}
+                            aria-label={t('admin.servers.filters.server_id')}
                             className='h-9 text-xs'
                         />
                         <Input
@@ -729,6 +803,7 @@ export default function ServersPage() {
                                 patchFilters({ uuidFilter: e.target.value, page: 1 });
                             }}
                             placeholder={t('admin.servers.filters.uuid')}
+                            aria-label={t('admin.servers.filters.uuid')}
                             className='h-9 text-xs'
                         />
                         <Input
@@ -737,18 +812,9 @@ export default function ServersPage() {
                                 patchFilters({ externalIdFilter: e.target.value, page: 1 });
                             }}
                             placeholder={t('admin.servers.filters.external_id')}
+                            aria-label={t('admin.servers.filters.external_id')}
                             className='h-9 text-xs'
                         />
-                        <Button
-                            variant='ghost'
-                            size='sm'
-                            className='h-9 justify-start text-xs'
-                            onClick={() => {
-                                resetFilters();
-                            }}
-                        >
-                            {t('admin.servers.filters.clear')}
-                        </Button>
                     </div>
                 )}
             </AdminListToolbar>
@@ -757,6 +823,8 @@ export default function ServersPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && servers.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : servers.length === 0 ? (
                 <ListEmptyState
                     icon={Server}
@@ -774,7 +842,8 @@ export default function ServersPage() {
             ) : (
                 <>
                     <BulkSelectionRow
-                        className='mb-4'
+                        compact
+                        className='mb-2'
                         selectedCount={selectedServers.length}
                         visibleCount={servers.length}
                         onSelectAll={selectAllVisible}
@@ -1780,6 +1849,7 @@ function RelationCard({
             {avatarUrl ? (
                 <div className='flex min-w-0 items-center gap-2.5'>
                     <Avatar className='h-9 w-9 shrink-0'>
+                        <AvatarFallback name={name} />
                         <AvatarImage src={avatarUrl} alt={name || ''} />
                     </Avatar>
                     <div className='min-w-0 flex-1'>{nameContent}</div>

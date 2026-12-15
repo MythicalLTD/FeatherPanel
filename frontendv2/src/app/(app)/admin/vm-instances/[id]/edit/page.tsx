@@ -22,6 +22,7 @@ import { useRouter, useParams, usePathname, useSearchParams } from 'next/navigat
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs';
@@ -93,6 +94,8 @@ export default function VmInstanceEditPage() {
     const [cores, setCores] = useState(1);
     const [onBoot, setOnBoot] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [ownerModalOpen, setOwnerModalOpen] = useState(false);
     const [owners, setOwners] = useState<OwnerUser[]>([]);
     const [ownerSearch, setOwnerSearch] = useState('');
@@ -238,7 +241,11 @@ export default function VmInstanceEditPage() {
             .get(`/api/admin/vm-instances/${id}`)
             .then((res) => {
                 const inst = res.data.data?.instance as Record<string, unknown>;
+                if (!inst) {
+                    setLoadError(t('admin.vmInstances.errors.fetch_failed'));
+                }
                 if (inst) {
+                    setLoadError(null);
                     setInstance(inst);
                     setHostname((inst.hostname as string) ?? '');
                     setNotes((inst.notes as string) ?? '');
@@ -268,9 +275,9 @@ export default function VmInstanceEditPage() {
                     }
                 }
             })
-            .catch((error) => toast.error(getApiErrorMessage(error, t, 'admin.vmInstances.errors.fetch_failed')))
+            .catch((error) => setLoadError(getApiErrorMessage(error, t, 'admin.vmInstances.errors.fetch_failed')))
             .finally(() => setLoading(false));
-    }, [id, router, t]);
+    }, [id, router, t, reloadKey]);
 
     useEffect(() => {
         if (!id || !instance) return;
@@ -659,6 +666,18 @@ export default function VmInstanceEditPage() {
         const query = params.toString();
         router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     }, [searchParams, pathname, router]);
+
+    if (!loading && !instance && loadError) {
+        return (
+            <ErrorState
+                message={loadError}
+                onRetry={() => {
+                    setLoading(true);
+                    setReloadKey((k) => k + 1);
+                }}
+            />
+        );
+    }
 
     if (loading || !instance) {
         return (

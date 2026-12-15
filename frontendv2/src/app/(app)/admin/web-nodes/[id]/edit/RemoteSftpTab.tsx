@@ -158,7 +158,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
             >
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                     <div className='space-y-2 md:col-span-2'>
-                        <p className='text-muted-foreground rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs leading-relaxed'>
+                        <p className='text-muted-foreground fp-surface-inset rounded-lg border px-3 py-2 text-xs leading-relaxed'>
                             {t('admin.webNodes.form.ftp_security_note')}
                         </p>
                     </div>

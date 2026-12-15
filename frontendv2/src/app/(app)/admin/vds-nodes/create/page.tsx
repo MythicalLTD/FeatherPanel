@@ -349,7 +349,13 @@ export default function CreateVdsNodePage() {
                                                 </span>
                                             )}
                                         </button>
-                                        <Button type='button' size='icon' onClick={openLocationPicker}>
+                                        <Button
+                                            aria-label={t('common.search')}
+                                            type='button'
+                                            variant='outline'
+                                            size='icon'
+                                            onClick={openLocationPicker}
+                                        >
                                             <SearchIcon className='h-4 w-4' />
                                         </Button>
                                     </div>
@@ -531,6 +537,7 @@ export default function CreateVdsNodePage() {
                                                     }}
                                                 />
                                                 <Button
+                                                    aria-label={t('common.delete')}
                                                     type='button'
                                                     size='icon'
                                                     variant='ghost'
@@ -582,6 +589,7 @@ export default function CreateVdsNodePage() {
                                                     }}
                                                 />
                                                 <Button
+                                                    aria-label={t('common.delete')}
                                                     type='button'
                                                     size='icon'
                                                     variant='ghost'
@@ -677,7 +685,10 @@ export default function CreateVdsNodePage() {
                         {locationPickerMode === 'create' ? (
                             <form onSubmit={handleCreateLocationInline} className='space-y-4' data-fp-save-shortcut>
                                 <div className='space-y-2'>
-                                    <Label htmlFor='vds-inline-loc-name'>{t('admin.locations.form.name')} *</Label>
+                                    <Label htmlFor='vds-inline-loc-name'>
+                                        {t('admin.locations.form.name')}{' '}
+                                        <span className='font-semibold text-red-500'>*</span>
+                                    </Label>
                                     <Input
                                         id='vds-inline-loc-name'
                                         value={newLocationForm.name}

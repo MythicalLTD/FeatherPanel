@@ -39,6 +39,7 @@ import { HeadlessSelect } from '@/components/ui/headless-select';
 import { Input } from '@/components/featherui/Input';
 import { Button } from '@/components/ui/button';
 import { filterChipClass } from '@/components/ui/filter-chip';
+import { getApiErrorMessage } from '@/lib/api-errors';
 
 interface SortOption {
     id: 'name' | 'status' | 'created' | 'updated';
@@ -100,7 +101,7 @@ export default function VmsPage() {
                 }
             } catch (err) {
                 console.error('Failed to fetch VMs:', err);
-                setError(err instanceof Error ? err.message : t('vms.errorLoading'));
+                setError(getApiErrorMessage(err, t, 'vms.errorLoading'));
             } finally {
                 setLoading(false);
             }

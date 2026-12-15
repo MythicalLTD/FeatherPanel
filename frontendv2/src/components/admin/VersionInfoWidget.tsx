@@ -40,6 +40,7 @@ import { adminSettingsApi } from '@/lib/admin-settings-api';
 import { isDockerUpdateTriggerLikelyStartedError } from '@/lib/is-docker-update-connection-loss';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { toast } from 'sonner';
+import { formatApiDate } from '@/lib/dateUtils';
 
 const UPDATE_PROGRESS_STORAGE_KEY = 'featherpanel:update_in_progress';
 const UPDATE_PROGRESS_TTL_MS = 10 * 60 * 1000;
@@ -222,14 +223,15 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                         <div className='mt-3 flex flex-wrap items-center gap-2'>
                             <span className='text-muted-foreground text-xs'>{current?.type || 'Stable'}</span>
                             {current?.is_security_release ? (
-                                <span className='inline-block rounded-full border border-red-500/30 bg-red-500/15 px-2 py-1 text-xs font-medium text-red-500 md:px-3'>
+                                <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium md:px-3'>
+                                    <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-red-500' />
                                     {t('admin.version.security_release')}
                                 </span>
                             ) : null}
                         </div>
                     </div>
 
-                    <div className={`rounded-lg p-4 ${!isLatest ? 'bg-amber-500/10' : 'bg-muted/40'}`}>
+                    <div className='bg-muted/40 rounded-lg p-4'>
                         <p className='text-muted-foreground relative text-xs font-medium'>
                             {t('admin.version.latest_build')}
                         </p>
@@ -255,7 +257,8 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                         <div className='mt-3 flex flex-wrap items-center gap-2'>
                             {latest?.type ? <span className='text-muted-foreground text-xs'>{latest.type}</span> : null}
                             {latest?.is_security_release ? (
-                                <span className='inline-block rounded-full border border-red-500/30 bg-red-500/15 px-2 py-1 text-xs font-medium text-red-500 md:px-3'>
+                                <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium md:px-3'>
+                                    <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-red-500' />
                                     {t('admin.version.security_release')}
                                 </span>
                             ) : null}
@@ -265,7 +268,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
 
                 {version?.current_listed_on_update_server === false && Boolean(current?.version) ? (
                     <div
-                        className='text-foreground flex items-start gap-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3 md:rounded-lg md:p-4 [&_svg]:text-amber-500'
+                        className='text-foreground fp-surface-inset flex items-start gap-3 rounded-lg border p-3 md:rounded-lg md:p-4 [&_svg]:text-amber-500'
                         role='status'
                     >
                         <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0' aria-hidden />
@@ -294,7 +297,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                             </Button>
                         </div>
                     ) : (
-                        <div className='flex flex-col gap-3 rounded-lg border border-amber-500/30 p-3'>
+                        <div className='fp-surface-inset flex flex-col gap-3 rounded-lg border p-3'>
                             <div className='flex items-center justify-between gap-3'>
                                 <div className='flex items-center gap-3'>
                                     <Download className='h-4 w-4 shrink-0 text-amber-500' />
@@ -410,7 +413,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
 
                     {version?.last_checked && (
                         <p className='text-muted-foreground text-xs'>
-                            {t('admin.version.last_checked', { date: new Date(version.last_checked).toLocaleString() })}
+                            {t('admin.version.last_checked', { date: formatApiDate(version.last_checked, 'datetime') })}
                         </p>
                     )}
                 </div>

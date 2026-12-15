@@ -58,12 +58,7 @@ function checkIcon(status: InfrastructureCheck['status']) {
 
 function StatusBadge({ status }: { status: 'ready' | 'warning' | 'blocked' }) {
     const { t } = useTranslation();
-    const styles =
-        status === 'ready'
-            ? 'ring-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-            : status === 'warning'
-              ? 'ring-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-              : 'ring-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400';
+    const dot = status === 'ready' ? 'bg-emerald-500' : status === 'warning' ? 'bg-amber-500' : 'bg-red-500';
     const label =
         status === 'ready'
             ? t('webSpaces.infrastructure.statusReady')
@@ -72,9 +67,8 @@ function StatusBadge({ status }: { status: 'ready' | 'warning' | 'blocked' }) {
               : t('webSpaces.infrastructure.statusBlocked');
 
     return (
-        <span
-            className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1', styles)}
-        >
+        <span className='border-border text-foreground/85 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium'>
+            <span aria-hidden className={cn('h-1.5 w-1.5 shrink-0 rounded-full', dot)} />
             {label}
         </span>
     );

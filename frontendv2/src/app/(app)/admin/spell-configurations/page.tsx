@@ -28,6 +28,7 @@ import { Textarea } from '@/components/featherui/Textarea';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TipCard, TipGrid } from '@/components/featherui/TipCard';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -202,6 +203,7 @@ function namesFor(ids: number[], options: { id: number; name: string }[]): strin
 export default function SpellConfigurationsPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [configs, setConfigs] = useState<SpellConfiguration[]>([]);
     const [options, setOptions] = useState<ScopeOptions>({ realms: [], spells: [], locations: [], nodes: [] });
     const [refreshKey, setRefreshKey] = useState(0);
@@ -226,6 +228,7 @@ export default function SpellConfigurationsPage() {
         const load = async () => {
             setLoading(true);
             try {
+                setLoadError(null);
                 const [list, opts] = await Promise.all([
                     axios.get('/api/admin/spell-configurations'),
                     axios.get('/api/admin/spell-configurations/scope-options'),
@@ -235,7 +238,7 @@ export default function SpellConfigurationsPage() {
                 setOptions(opts.data.data);
             } catch (error) {
                 if (!cancelled)
-                    toast.error(getApiErrorMessage(error, t, 'admin.spellConfigurations.messages.fetchFailed'));
+                    setLoadError(getApiErrorMessage(error, t, 'admin.spellConfigurations.messages.fetchFailed'));
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -481,6 +484,8 @@ export default function SpellConfigurationsPage() {
 
             {loading ? (
                 <TableSkeleton count={4} />
+            ) : loadError && configs.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : configs.length === 0 ? (
                 <ListEmptyState
                     icon={SlidersHorizontal}
@@ -528,7 +533,7 @@ export default function SpellConfigurationsPage() {
                                     <Button
                                         size='sm'
                                         variant='ghost'
-                                        className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                        className='hover:text-destructive hover:bg-destructive/10'
                                         onClick={() => setDeleting(config)}
                                         aria-label={t('admin.spellConfigurations.delete')}
                                     >

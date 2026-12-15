@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { activateOnKey } from '@/lib/a11y';
 import { AdminPageTips } from '@/components/admin/AdminPageTips';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -28,6 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { DataTable, RowActionsMenu, StatusDot, TableIdentity } from '@/components/featherui/DataTable';
 import { pluginListStatus } from '@/lib/plugin-list-status';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
@@ -263,6 +265,7 @@ export default function PluginsPage() {
     const router = useRouter();
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [plugins, setPlugins] = useState<Plugin[]>([]);
     const [safeMode, setSafeMode] = useState(false);
     const [search, setSearch] = useState('');
@@ -316,6 +319,7 @@ export default function PluginsPage() {
         async (opts?: { silent?: boolean }) => {
             if (!opts?.silent) setLoading(true);
             try {
+                setLoadError(null);
                 const response = await axios.get('/api/admin/plugins');
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const pluginsArray = Object.values(response.data.data.plugins || {}).map((pluginData: any) => {
@@ -352,7 +356,7 @@ export default function PluginsPage() {
                 return pluginsArray;
             } catch (error) {
                 console.error(error);
-                toast.error(getApiErrorMessage(error, t, 'admin.plugins.messages.load_failed'));
+                setLoadError(getApiErrorMessage(error, t, 'admin.plugins.messages.load_failed'));
                 return [] as Plugin[];
             } finally {
                 if (!opts?.silent) setLoading(false);
@@ -1042,6 +1046,8 @@ export default function PluginsPage() {
                 <div className='text-muted-foreground flex items-center gap-2 py-16 text-sm'>
                     <Loader2 className='h-4 w-4 animate-spin' /> {t('admin.plugins.loading')}
                 </div>
+            ) : loadError && plugins.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchPlugins()} />
             ) : filteredPlugins.length === 0 ? (
                 <EmptyState
                     title={
@@ -1226,27 +1232,29 @@ export default function PluginsPage() {
                         <div className='text-destructive py-8 text-center'>{configError}</div>
                     ) : pluginConfig ? (
                         <div className='space-y-6'>
-                            <div className='bg-secondary/20 space-y-6 rounded-lg p-6'>
-                                <div className='flex items-center justify-between border-b pb-4'>
-                                    <h3 className='text-base font-semibold'>
+                            <div className='space-y-5'>
+                                <div className='border-border/60 flex items-center justify-between border-b pb-3'>
+                                    <h3 className='text-sm font-semibold'>
                                         {t('admin.plugins.drawers.config.settings_title')}
                                     </h3>
-                                    <Badge variant='outline' className='bg-primary/5 border-primary/20 text-primary'>
-                                        {configFields.length} fields
-                                    </Badge>
+                                    <span className='text-muted-foreground text-xs tabular-nums'>
+                                        {t('admin.plugins.drawers.config.field_count', {
+                                            count: String(configFields.length),
+                                        })}
+                                    </span>
                                 </div>
                                 {hasConfigSchema ? (
                                     <div className='space-y-5'>
                                         {configFields.map((field) => (
                                             <div key={field.name} className='space-y-2.5'>
                                                 <div className='flex items-center justify-between'>
-                                                    <label className='text-foreground/90 text-sm font-medium'>
+                                                    <label className='text-foreground text-sm font-medium'>
                                                         {field.display_name}
                                                     </label>
                                                     {field.required && (
-                                                        <Badge variant='secondary' className='text-xs font-semibold'>
+                                                        <span className='text-muted-foreground text-xs'>
                                                             {t('admin.plugins.drawers.config.required')}
-                                                        </Badge>
+                                                        </span>
                                                     )}
                                                 </div>
                                                 {field.type === 'boolean' ? (
@@ -1300,10 +1308,9 @@ export default function PluginsPage() {
                                                                 )
                                                             }
                                                             placeholder={field.default}
-                                                            className='border-input/50 focus:bg-background transition-all'
                                                         />
                                                         {field.description && (
-                                                            <p className='text-muted-foreground ml-1 text-xs'>
+                                                            <p className='text-muted-foreground text-xs'>
                                                                 {field.description}
                                                             </p>
                                                         )}
@@ -1313,8 +1320,6 @@ export default function PluginsPage() {
                                         ))}
                                         <div className='pt-2'>
                                             <Button
-                                                className='w-full'
-                                                size='lg'
                                                 onClick={saveAllSettings}
                                                 disabled={savingSetting}
                                                 data-fp-save-shortcut
@@ -1329,9 +1334,11 @@ export default function PluginsPage() {
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className='text-muted-foreground bg-muted/20 rounded-lg border border-dashed py-12 text-center'>
-                                        <Settings className='mx-auto mb-3 h-10 w-10 opacity-20' />
-                                        <p className='font-medium'>{t('admin.plugins.drawers.config.no_schema')}</p>
+                                    <div className='text-muted-foreground rounded-lg border border-dashed px-4 py-10 text-center text-sm'>
+                                        <Settings className='mx-auto mb-3 h-6 w-6 opacity-40' />
+                                        <p className='text-foreground font-medium'>
+                                            {t('admin.plugins.drawers.config.no_schema')}
+                                        </p>
                                         <p className='text-muted-foreground mt-1 text-xs'>
                                             {t('admin.plugins.drawers.config.no_schema_desc')}
                                         </p>
@@ -1551,6 +1558,9 @@ export default function PluginsPage() {
                                                         const isSelected = selectedSpellIds.has(spell.id);
                                                         return (
                                                             <div
+                                                                role='button'
+                                                                tabIndex={0}
+                                                                onKeyDown={activateOnKey}
                                                                 key={spell.id}
                                                                 className={`flex cursor-pointer items-start gap-3 p-3 transition-all ${
                                                                     isSelected
@@ -1777,7 +1787,7 @@ export default function PluginsPage() {
                                 {t('admin.plugins.dialogs.install_url.url_description')}
                             </p>
                         </div>
-                        <div className='text-foreground rounded-md border border-amber-500/30 bg-amber-500/[0.04] p-3 text-sm [&_svg]:text-amber-500'>
+                        <div className='text-foreground fp-surface-inset rounded-md border p-3 text-sm [&_svg]:text-amber-500'>
                             <div className='mb-1 flex items-center gap-2 font-semibold'>
                                 <AlertTriangle className='h-4 w-4' />
                                 {t('admin.plugins.dialogs.install_url.security_warning_title')}

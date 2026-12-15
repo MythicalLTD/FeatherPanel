@@ -19,6 +19,7 @@ import { MAIL_FRAME_SANDBOX } from '@/components/common/MailHtmlFrame';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { Dialog, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/featherui/EmptyState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { cn } from '@/lib/utils';
@@ -227,12 +228,12 @@ export default function MailTab() {
 
     return (
         <div className='space-y-5'>
-            <div className='flex items-center justify-between'>
-                <div className='border-border flex-1 border-b pb-4'>
+            <div className='border-border flex items-center justify-between gap-3 border-b pb-4'>
+                <div className='min-w-0 flex-1'>
                     <h3 className='text-foreground text-base font-semibold'>{t('account.mail.title')}</h3>
                     <p className='text-muted-foreground mt-1 text-sm'>{t('account.mail.description')}</p>
                 </div>
-                <Button onClick={() => fetchMails(currentPage)} variant='outline' size='sm' className='ml-3'>
+                <Button onClick={() => fetchMails(currentPage)} variant='outline' size='sm' className='shrink-0'>
                     <RefreshCw className='mr-2 h-4 w-4' />
                     {t('account.mail.refresh')}
                 </Button>
@@ -247,19 +248,21 @@ export default function MailTab() {
                 />
             </div>
 
-            <div className='text-muted-foreground text-center text-sm'>
-                {pagination ? (
-                    <span>
-                        {t('account.mail.showingMails', {
-                            from: String(pagination.from),
-                            to: String(pagination.to),
-                            total: String(pagination.total_records),
-                        })}
-                    </span>
-                ) : (
-                    <span>{t('account.mail.totalMailsCount', { count: String(mails.length) })}</span>
-                )}
-            </div>
+            {mails.length > 0 && (
+                <div className='text-muted-foreground text-sm'>
+                    {pagination ? (
+                        <span>
+                            {t('account.mail.showingMails', {
+                                from: String(pagination.from),
+                                to: String(pagination.to),
+                                total: String(pagination.total_records),
+                            })}
+                        </span>
+                    ) : (
+                        <span>{t('account.mail.totalMailsCount', { count: String(mails.length) })}</span>
+                    )}
+                </div>
+            )}
 
             {pagination && pagination.total_pages > 1 && (
                 <ListPagination
@@ -316,15 +319,13 @@ export default function MailTab() {
                     ))}
                 </div>
             ) : (
-                <div className='py-12 text-center'>
-                    <Mail className='text-muted-foreground mx-auto mb-4 h-12 w-12' />
-                    <h4 className='text-foreground mb-2 text-sm font-semibold'>
-                        {searchQuery ? t('account.mail.noSearchResults') : t('account.mail.noMails')}
-                    </h4>
-                    <p className='text-muted-foreground text-sm'>
-                        {searchQuery ? t('account.mail.tryDifferentSearch') : t('account.mail.noMailsDescription')}
-                    </p>
-                </div>
+                <EmptyState
+                    icon={Mail}
+                    title={searchQuery ? t('account.mail.noSearchResults') : t('account.mail.noMails')}
+                    description={
+                        searchQuery ? t('account.mail.tryDifferentSearch') : t('account.mail.noMailsDescription')
+                    }
+                />
             )}
 
             {pagination && pagination.total_pages > 1 && (

@@ -98,7 +98,7 @@ export function NetworkRulesEditor({
                         <Button
                             size='sm'
                             variant='ghost'
-                            className='text-destructive'
+                            className='hover:bg-destructive/10 hover:text-destructive'
                             onClick={() => onRulesChange(rules.filter((_, j) => j !== i))}
                             title={t('privateNetworks.rules.remove')}
                             aria-label={t('privateNetworks.rules.remove')}

@@ -147,6 +147,9 @@ function SidebarContent({
         }
     }, []);
 
+    const ticketRoute = pathname?.startsWith('/dashboard/tickets') ? pathname : null;
+    const lastTicketFetchRef = useRef(0);
+
     useEffect(() => {
         if (!ticketsEnabled) {
             setUnreadTicketCount(0);
@@ -154,6 +157,7 @@ function SidebarContent({
         }
 
         const fetchUnreadTicketCount = async () => {
+            lastTicketFetchRef.current = Date.now();
             try {
                 const { data } = await axios.get('/api/user/tickets', {
                     params: { page: 1, limit: 100 },
@@ -178,16 +182,22 @@ function SidebarContent({
             void fetchUnreadTicketCount();
         };
 
-        if (typeof window !== 'undefined') {
-            window.addEventListener('featherpanel:ticket-replied', onTicketReplied);
-        }
+        // Refresh when the tab comes back into view, at most once a minute.
+        const onVisible = () => {
+            if (document.visibilityState !== 'visible') return;
+            if (Date.now() - lastTicketFetchRef.current < 60_000) return;
+            void fetchUnreadTicketCount();
+        };
+
+        window.addEventListener('featherpanel:ticket-replied', onTicketReplied);
+        document.addEventListener('visibilitychange', onVisible);
 
         return () => {
-            if (typeof window !== 'undefined') {
-                window.removeEventListener('featherpanel:ticket-replied', onTicketReplied);
-            }
+            window.removeEventListener('featherpanel:ticket-replied', onTicketReplied);
+            document.removeEventListener('visibilitychange', onVisible);
         };
-    }, [pathname, ticketsEnabled]);
+        // Only ticket pages change unread counts, so other navigation doesn't refetch.
+    }, [ticketRoute, ticketsEnabled]);
 
     const toggleGroup = (group: string) => {
         const newCollapsed = collapsedGroups.includes(group)
@@ -243,6 +253,7 @@ function SidebarContent({
         // under Nodes), so match on the prefix even where single rows need an exact match.
         return item.hubItems.some(
             (page) =>
+                page.isActive ||
                 isActive(page.url) ||
                 (page.url !== '/admin' && page.url !== '/dashboard' && pathname.startsWith(page.url + '/')),
         );

@@ -49,6 +49,7 @@ import { FEATHERPANEL_DONATE_URL, FEATHERPANEL_REPO_URL } from '@/lib/premium-li
 import { PremiumSidebarEditor } from './PremiumSidebarEditor';
 import { ImageAttachmentField } from '@/components/featherui/ImageAttachmentField';
 import { parseSidebarNavigationConfig, type SidebarNavigationConfig } from '@/lib/sidebarCustomization';
+import { formatApiDate } from '@/lib/dateUtils';
 
 export type FeatherPanelPremiumFeatures = {
     remove_branding: boolean;
@@ -205,7 +206,7 @@ export default function FeatherPanelPremiumPage() {
         }
     };
 
-    const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString() : '-');
+    const formatDate = (value?: string | null) => formatApiDate(value);
 
     const premium = data?.premium;
     const active = Boolean(premium?.active);

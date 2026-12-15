@@ -20,6 +20,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import axios from 'axios';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
@@ -48,6 +49,7 @@ interface RateLimitsResponse {
 export default function RateLimitsPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [globalEnabled, setGlobalEnabled] = useState(false);
     const [rateLimits, setRateLimits] = useState<Record<string, RateLimitConfig>>({});
@@ -66,11 +68,12 @@ export default function RateLimitsPage() {
                 setGlobalEnabled(response.data.data._enabled ?? false);
                 setRateLimits(response.data.data.routes || {});
                 setChangedRoutes(new Set());
+                setLoadError(null);
             } else {
-                toast.error(getApiErrorMessageFromPayload(response.data, t, 'admin.rate_limits.messages.load_failed'));
+                setLoadError(getApiErrorMessageFromPayload(response.data, t, 'admin.rate_limits.messages.load_failed'));
             }
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin.rate_limits.messages.load_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.rate_limits.messages.load_failed'));
         } finally {
             setLoading(false);
         }
@@ -241,6 +244,20 @@ export default function RateLimitsPage() {
             setSaving(false);
         }
     };
+
+    // Without the stored limits, the toggles would show defaults that could be saved over the real ones.
+    if (!loading && loadError && Object.keys(rateLimits).length === 0) {
+        return (
+            <div className='space-y-6'>
+                <PageHeader
+                    title={t('admin.rate_limits.title')}
+                    description={t('admin.rate_limits.description')}
+                    icon={Activity}
+                />
+                <ErrorState message={loadError} onRetry={() => void fetchRateLimits()} />
+            </div>
+        );
+    }
 
     return (
         <div className='space-y-6'>
@@ -414,6 +431,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4 text-right'>
                                             <div className='flex justify-end gap-2'>
                                                 <Button
+                                                    aria-label={t('common.save')}
                                                     size='sm'
                                                     disabled={saving || !changedRoutes.has(route)}
                                                     onClick={() => handleSaveRoute(route)}

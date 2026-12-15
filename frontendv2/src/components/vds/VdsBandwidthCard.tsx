@@ -127,7 +127,7 @@ export function VdsBandwidthCard({ id }: { id: number }) {
                     <p className='text-muted-foreground text-xs'>{t(`vds.bandwidth.action_${data.action}`)}</p>
                 ) : null}
                 {current.action_taken === 'throttle' && (
-                    <p className='text-foreground rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-2 text-xs [&_svg]:text-amber-500'>
+                    <p className='text-foreground fp-surface-inset rounded-lg border p-2 text-xs [&_svg]:text-amber-500'>
                         {t('vds.bandwidth.throttled_now')}
                     </p>
                 )}

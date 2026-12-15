@@ -87,9 +87,9 @@ export function PermissionsDialog({ open, onOpenChange, uuid, root, files, onSuc
                 </DialogHeader>
 
                 <div className='flex flex-col gap-4 py-4'>
-                    <div className='flex items-start gap-3 rounded-lg border border-amber-500/10 bg-amber-500/5 p-4'>
+                    <div className='fp-surface-inset flex items-start gap-3 rounded-lg border p-4'>
                         <Info className='mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400' />
-                        <p className='text-xs leading-relaxed text-amber-100/70'>
+                        <p className='text-muted-foreground text-xs leading-relaxed'>
                             {t('files.dialogs.permissions.info')}
                         </p>
                     </div>

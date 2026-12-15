@@ -271,12 +271,12 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab, systemLogsEnabled = tr
                     {diagnostics?.version && <Badge variant='outline'>v{diagnostics.version}</Badge>}
                     {failCount > 0 && (
                         <Badge className='bg-red-500/10 text-red-700 dark:text-red-400'>
-                            {failCount} {t('admin.webNodes.diagnostics.failed')}
+                            {t('admin.webNodes.diagnostics.failedCount', { count: String(failCount) })}
                         </Badge>
                     )}
                     {warnCount > 0 && (
                         <Badge className='bg-amber-500/10 text-amber-700 dark:text-amber-400'>
-                            {warnCount} {t('admin.webNodes.diagnostics.warnings')}
+                            {t('admin.webNodes.diagnostics.warningsCount', { count: String(warnCount) })}
                         </Badge>
                     )}
                     {failCount === 0 && warnCount === 0 && checks.length > 0 && (
@@ -306,7 +306,9 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab, systemLogsEnabled = tr
                                         </p>
                                     )}
                                 </div>
-                                <Badge className={statusBadgeClass(check.status)}>{check.status}</Badge>
+                                <Badge variant='outline' className={statusBadgeClass(check.status)}>
+                                    {check.status}
+                                </Badge>
                             </div>
                         ))}
                     </div>

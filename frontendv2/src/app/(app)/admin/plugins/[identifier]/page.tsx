@@ -702,8 +702,8 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                             </div>
                         </div>
                         {hasIssues ? (
-                            <div className='mt-6 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
-                                <p className='text-sm font-medium text-amber-700 dark:text-amber-400'>
+                            <div className='fp-surface-inset mt-6 rounded-lg border p-4'>
+                                <p className='text-foreground text-sm font-medium'>
                                     {t('admin.plugins.detail.attention')}
                                 </p>
                                 <div className='mt-3 flex flex-wrap gap-2'>
@@ -748,11 +748,8 @@ export default function PluginDetailPage({ params }: { params: Promise<{ identif
                         }
                     >
                         {missingConfigs.length > 0 ? (
-                            <div
-                                role='alert'
-                                className='mb-5 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'
-                            >
-                                <p className='text-sm font-medium text-amber-700 dark:text-amber-400'>
+                            <div role='alert' className='fp-surface-inset mb-5 rounded-lg border p-4'>
+                                <p className='text-foreground text-sm font-medium'>
                                     {t('admin.plugins.detail.not_configured_title')}
                                 </p>
                                 <p className='text-muted-foreground mt-1 text-sm'>

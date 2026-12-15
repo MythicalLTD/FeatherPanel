@@ -113,6 +113,7 @@ export function DetailsTab({
                                 )}
                             </div>
                             <Button
+                                aria-label={t('common.search')}
                                 variant='outline'
                                 type='button'
                                 size='icon'

@@ -36,6 +36,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { copyToClipboard, formatFileSize } from '@/lib/utils';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
@@ -47,6 +48,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { AdminPageTips } from '@/components/admin/AdminPageTips';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { formatApiDate } from '@/lib/dateUtils';
 
 type AuthMode = 'token' | 'ip';
 type JsonTarget = 'file' | 'stderr' | 'both';
@@ -194,6 +196,7 @@ export default function ObservabilityPage() {
     const [data, setData] = useState<Payload | null>(null);
     const [form, setForm] = useState<Form | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [tokenBusy, setTokenBusy] = useState(false);
     const [testing, setTesting] = useState(false);
@@ -213,11 +216,12 @@ export default function ObservabilityPage() {
             const { data: res } = await axios.get('/api/admin/observability');
             if (res?.success && res.data) {
                 apply(res.data as Payload);
+                setLoadError(null);
             } else {
-                toast.error(getApiErrorMessageFromPayload(res, t, 'admin.observability.load_failed'));
+                setLoadError(getApiErrorMessageFromPayload(res, t, 'admin.observability.load_failed'));
             }
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'admin.observability.load_failed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.observability.load_failed'));
         } finally {
             setLoading(false);
         }
@@ -404,10 +408,7 @@ export default function ObservabilityPage() {
                     description={t('admin.observability.description')}
                     icon={Radar}
                 />
-                <Button variant='outline' onClick={() => void load()}>
-                    <RefreshCw className='mr-2 h-4 w-4' />
-                    {t('common.retry')}
-                </Button>
+                <ErrorState message={loadError ?? t('admin.observability.load_failed')} onRetry={() => void load()} />
             </div>
         );
     }
@@ -436,7 +437,7 @@ export default function ObservabilityPage() {
             />
 
             {!data.status.redis_available && (
-                <div className='text-foreground flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-3 text-sm [&_svg]:text-amber-500'>
+                <div className='text-foreground fp-surface-inset flex items-start gap-2 rounded-lg border p-3 text-sm [&_svg]:text-amber-500'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                     {t('admin.observability.redis_missing')}
                 </div>
@@ -525,7 +526,7 @@ export default function ObservabilityPage() {
                     {token.created_at && (
                         <p className='text-muted-foreground text-xs'>
                             {t('admin.observability.metrics.token_created', {
-                                date: new Date(token.created_at).toLocaleString(),
+                                date: formatApiDate(token.created_at, 'datetime'),
                             })}
                         </p>
                     )}

@@ -77,9 +77,10 @@ export default function Navbar({ onMenuClick }: NavbarProps) {
             );
         return null;
     }, [pathname, isOnAdminPage, isKnowledgeBaseSection, t, settings]);
+    const vdsName = isOnVdsPage ? vmInstanceContext?.instance?.hostname : null;
     const headerTitle = isKnowledgeBaseSection
         ? t('dashboard.knowledgebase.title')
-        : (sectionTitle ?? t('dashboard.title'));
+        : vdsName || sectionTitle || t('dashboard.title');
     const headerContent = isOnServerPage ? (
         <ServerSwitcher fallbackTitle={serverName ?? undefined} />
     ) : isOnWebSpacePage ? (

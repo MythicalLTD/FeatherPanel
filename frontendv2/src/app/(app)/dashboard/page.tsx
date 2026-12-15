@@ -62,8 +62,9 @@ import { toSeries, useDashboardResourceHistory, type ServerTrendSeries } from '@
 import {
     DashboardAttention,
     DashboardPanel,
-    DashboardStatTile,
+    DashboardStatBand,
     type AttentionItem,
+    type DashboardStatItem,
 } from '@/components/dashboard/DashboardOverview';
 import { DashboardVmRow, DashboardWebSpaceRow, serverRowStatus } from '@/components/dashboard/DashboardResourceRows';
 import {
@@ -120,14 +121,6 @@ interface PlacedWidget {
     size: DashboardWidgetSize;
     node: ReactNode;
 }
-
-/** Stat row columns per visible tile count, so the row always spans the full width. */
-const STAT_GRID: Record<number, string> = {
-    1: 'grid-cols-1',
-    2: 'grid-cols-2',
-    3: 'grid-cols-2 lg:grid-cols-3',
-    4: 'grid-cols-2 lg:grid-cols-4',
-};
 
 export default function DashboardPage() {
     const { t } = useTranslation();
@@ -590,6 +583,8 @@ export default function DashboardPage() {
                     serverTotal > 0 && serverStatusCounts.known === serverTotal
                         ? t('dashboard.home.stats.running', { count: String(serverStatusCounts.running) })
                         : undefined,
+                running: serverStatusCounts.known === serverTotal ? serverStatusCounts.running : undefined,
+                total: serverTotal,
                 href: '/dashboard/servers',
             },
         modules.vds &&
@@ -604,6 +599,8 @@ export default function DashboardPage() {
                               count: String(vms.filter((vm) => vm.status === 'running').length),
                           })
                         : undefined,
+                running: vms.length === vmTotal ? vms.filter((vm) => vm.status === 'running').length : undefined,
+                total: vmTotal,
                 href: '/dashboard/vms',
             },
         modules.web &&
@@ -628,38 +625,13 @@ export default function DashboardPage() {
         },
     ]
         .filter(Boolean)
-        .filter((tile) => tile && config.statTiles.includes(tile.key)) as {
-        key: string;
-        icon: typeof Server;
-        label: string;
-        value: string;
-        hint?: string;
-        tone?: 'default' | 'warning';
-        href: string;
-    }[];
+        .filter((tile) => tile && config.statTiles.includes(tile.key)) as DashboardStatItem[];
 
     // Modules without resources get no tile; support stays as the way to ask for help.
     const statsBlock = loadingResources ? (
-        <div className='grid grid-cols-2 gap-3 lg:grid-cols-4' aria-busy='true'>
-            {[0, 1, 2, 3].map((i) => (
-                <div key={i} className='fp-surface h-[6.25rem] animate-pulse rounded-lg border' />
-            ))}
-        </div>
+        <div className='fp-surface h-[7.5rem] animate-pulse rounded-lg border' aria-busy='true' />
     ) : statTiles.length > 0 ? (
-        <div className={cn('grid', STAT_GRID[statTiles.length] ?? STAT_GRID[4], compact ? 'gap-2' : 'gap-3')}>
-            {statTiles.map(({ key, ...tile }, index) => (
-                <div
-                    key={key}
-                    className={cn(
-                        'grid min-w-0',
-                        // An odd tile left over in the two column phone/tablet grid takes the whole row.
-                        statTiles.length % 2 === 1 && index === statTiles.length - 1 && 'col-span-2 lg:col-span-1',
-                    )}
-                >
-                    <DashboardStatTile {...tile} />
-                </div>
-            ))}
-        </div>
+        <DashboardStatBand items={statTiles} compact={compact} />
     ) : null;
 
     const attentionBlock =

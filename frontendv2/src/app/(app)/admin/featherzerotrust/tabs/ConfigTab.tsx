@@ -21,6 +21,7 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
 import { PageCard } from '@/components/featherui/PageCard';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Settings, RefreshCw, Save, Bell, Shield, Ban, Activity, Gauge } from 'lucide-react';
@@ -68,6 +69,8 @@ const ConfigTab = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [config, setConfig] = useState<ZeroTrustConfig>({});
+    const [configLoaded, setConfigLoaded] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const [ignoredExtensionsText, setIgnoredExtensionsText] = useState('');
     const [ignoredFilesText, setIgnoredFilesText] = useState('');
@@ -89,6 +92,8 @@ const ConfigTab = () => {
             const { data } = await axios.get('/api/admin/featherzerotrust/config');
             const fetchedConfig = data.data || {};
             setConfig(fetchedConfig);
+            setConfigLoaded(true);
+            setLoadError(null);
 
             setIgnoredExtensionsText(fetchedConfig.ignored_extensions?.join(', '));
             setIgnoredFilesText(fetchedConfig.ignored_files?.join(', '));
@@ -105,7 +110,9 @@ const ConfigTab = () => {
             setMalwareBazaarBlockedTagsText(fetchedConfig.malwarebazaar_blocked_tags?.join(', '));
         } catch (error: unknown) {
             const err = error as { response?: { data?: { message?: string } } };
-            toast.error(getApiErrorMessage(err, t, 'admin.featherzerotrust.config.messages.loadFailed'));
+            const message = getApiErrorMessage(err, t, 'admin.featherzerotrust.config.messages.loadFailed');
+            setLoadError(message);
+            toast.error(message);
         } finally {
             setLoading(false);
         }
@@ -211,6 +218,11 @@ const ConfigTab = () => {
                 </div>
             </div>
         );
+    }
+
+    // Without the stored config the form would show blanks that Save would write over the real settings.
+    if (!configLoaded) {
+        return <ErrorState message={loadError ?? ''} onRetry={() => void fetchConfig()} />;
     }
 
     const actions = (

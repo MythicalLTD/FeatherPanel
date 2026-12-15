@@ -62,6 +62,7 @@ import {
 import { Sensitive } from '@/components/common/Sensitive';
 import { PanelUpdateDialog, PanelUpdateProgress } from '@/components/admin/PanelUpdater';
 import type { DockerUpdateJob } from '@/lib/admin-settings-api';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface NodeRow {
     id: number;
@@ -617,7 +618,7 @@ export default function AdminUpdatesPage() {
                                     <div className='flex gap-1.5'>
                                         <dt>{t('admin_updates.hero.checked')}</dt>
                                         <dd className='text-foreground font-medium'>
-                                            {new Date(panelVersion.last_checked).toLocaleString()}
+                                            {formatApiDate(panelVersion.last_checked, 'datetime')}
                                         </dd>
                                     </div>
                                 ) : null}

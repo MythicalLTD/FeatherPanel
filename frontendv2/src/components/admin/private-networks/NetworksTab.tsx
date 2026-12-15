@@ -28,6 +28,7 @@ import { PageCard } from '@/components/featherui/PageCard';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { Textarea } from '@/components/featherui/Textarea';
 import { Label } from '@/components/ui/label';
@@ -87,6 +88,7 @@ export function reportPush(
 export function NetworksTab() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [networks, setNetworks] = useState<AdminPrivateNetwork[]>([]);
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -119,13 +121,14 @@ export function NetworksTab() {
     const load = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/private-networks', {
                 params: { page, limit: PAGE_SIZE, search: debouncedSearch || undefined },
             });
             setNetworks((data.data?.networks || []) as AdminPrivateNetwork[]);
             setTotalPages(data.data?.pagination?.total_pages || 1);
         } catch (e) {
-            toast.error(getApiErrorMessage(e, t, 'admin.privateNetworks.fetchFailed'));
+            setLoadError(getApiErrorMessage(e, t, 'admin.privateNetworks.fetchFailed'));
         } finally {
             setLoading(false);
         }
@@ -371,6 +374,8 @@ export function NetworksTab() {
 
             {loading && networks.length === 0 ? (
                 <TableSkeleton count={4} />
+            ) : loadError && networks.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : networks.length === 0 ? (
                 <ListEmptyState
                     icon={Network}
@@ -471,7 +476,7 @@ export function NetworksTab() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive'
+                                                className='hover:bg-destructive/10 hover:text-destructive'
                                                 onClick={() => setConfirmDeleteId(n.id)}
                                                 title={t('common.delete')}
                                                 aria-label={t('common.delete')}

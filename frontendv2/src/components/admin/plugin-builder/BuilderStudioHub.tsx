@@ -28,6 +28,7 @@ import { getApiErrorMessage } from '@/lib/api-errors';
 import type { CatalogItem } from '@/lib/plugin-builder';
 import { StudioTemplateBrowser } from './StudioTemplateBrowser';
 import './builder-studio.css';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface ProjectSummary {
     id: string;
@@ -404,7 +405,7 @@ export function BuilderStudioHub() {
                                         <td>{project.name}</td>
                                         <td className='fp-builder-muted'>{project.identifier || '—'}</td>
                                         <td className='fp-builder-muted'>
-                                            {new Date(project.updated_at).toLocaleString()}
+                                            {formatApiDate(project.updated_at, 'datetime')}
                                         </td>
                                     </tr>
                                 ))}

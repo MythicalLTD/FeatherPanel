@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios, { isAxiosError } from 'axios';
@@ -86,6 +87,11 @@ export default function WebSpaceSettingsPage() {
     const [phpPlates, setPhpPlates] = useState<{ id: number; name: string; docker_image?: string }[]>([]);
     const [currentRuntime, setCurrentRuntime] = useState('');
     const [phpIni, setPhpIni] = useState('');
+    // Track which optional parts loaded, so a failed request never shows empty values that could be saved over real ones.
+    const [phpIniLoaded, setPhpIniLoaded] = useState(false);
+    const [phpExtLoaded, setPhpExtLoaded] = useState(false);
+    const [redisLoaded, setRedisLoaded] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [savingPhpIni, setSavingPhpIni] = useState(false);
     const { dirty: formDirty, markClean: markFormClean, restore: restoreForm } = useFormBaseline(form);
     const { dirty: phpIniDirty, markClean: markPhpIniClean, restore: restorePhpIni } = useFormBaseline(phpIni);
@@ -125,6 +131,10 @@ export default function WebSpaceSettingsPage() {
             const current = plates.find((p) => p.id === ws.webplate_id);
             setCurrentRuntime((current?.runtime || ws.webplate_runtime || '').toLowerCase());
             setPhpPlates(plates.filter((p) => (p.runtime || '').toLowerCase() === 'php'));
+            setLoadError(null);
+            setPhpIniLoaded(Boolean(phpIniRes?.data?.success));
+            setPhpExtLoaded(Boolean(phpExtRes?.data?.success));
+            setRedisLoaded(Boolean(redisRes?.data?.success));
             setPhpIni(String(phpIniRes?.data?.data?.contents ?? ''));
             markFormClean();
             markPhpIniClean();
@@ -142,7 +152,7 @@ export default function WebSpaceSettingsPage() {
             }
         } catch (error) {
             console.error(error);
-            toast.error(getApiErrorMessage(error, t, 'webSpaces.settings.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'webSpaces.settings.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -245,6 +255,18 @@ export default function WebSpaceSettingsPage() {
             setShowReinstall(false);
         }
     };
+
+    if (!loading && !space && loadError) {
+        return (
+            <ErrorState
+                message={loadError}
+                onRetry={() => {
+                    setLoading(true);
+                    void load();
+                }}
+            />
+        );
+    }
 
     if (loading || !space) {
         return <PageLoading />;
@@ -369,15 +391,22 @@ export default function WebSpaceSettingsPage() {
                                     </div>
                                     <div className='space-y-2'>
                                         <Label className='text-sm font-medium'>php.ini</Label>
+                                        {!phpIniLoaded && (
+                                            <p className='text-muted-foreground text-xs'>
+                                                {t('webSpaces.settings.phpIniUnavailable')}
+                                            </p>
+                                        )}
                                         <textarea
                                             value={phpIni}
                                             onChange={(e) => setPhpIni(e.target.value)}
+                                            disabled={!phpIniLoaded}
+                                            aria-label='php.ini'
                                             rows={10}
                                             spellCheck={false}
                                             className='bg-secondary/50 border-border/10 focus:border-primary/50 w-full rounded-lg border p-3 font-mono text-xs'
                                         />
                                     </div>
-                                    {phpExtCatalog.length > 0 && (
+                                    {phpExtLoaded && phpExtCatalog.length > 0 && (
                                         <div className='space-y-2'>
                                             <Label className='text-sm font-medium'>
                                                 {t('webSpaces.settings.phpExtensions')}
@@ -418,18 +447,21 @@ export default function WebSpaceSettingsPage() {
                                             loading={savingPhpIni}
                                             variant='outline'
                                             onClick={() => void savePhpIni()}
+                                            disabled={!phpIniLoaded}
                                             size='sm'
                                         >
                                             {t('webSpaces.settings.savePhpIni')}
                                         </Button>
-                                        <Button
-                                            loading={savingPhpExt}
-                                            variant='outline'
-                                            onClick={() => void savePhpExtensions()}
-                                            size='sm'
-                                        >
-                                            {t('webSpaces.settings.savePhpExtensions')}
-                                        </Button>
+                                        {phpExtLoaded && phpExtCatalog.length > 0 && (
+                                            <Button
+                                                loading={savingPhpExt}
+                                                variant='outline'
+                                                onClick={() => void savePhpExtensions()}
+                                                size='sm'
+                                            >
+                                                {t('webSpaces.settings.savePhpExtensions')}
+                                            </Button>
+                                        )}
                                     </div>
                                 </div>
                             </PageCard>
@@ -461,6 +493,7 @@ export default function WebSpaceSettingsPage() {
                                         size='sm'
                                         variant='outline'
                                         onClick={() => void saveRedis(!redisEnabled)}
+                                        disabled={!redisLoaded}
                                     >
                                         {redisEnabled
                                             ? t('webSpaces.settings.redisDisable')

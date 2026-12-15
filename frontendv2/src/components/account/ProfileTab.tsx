@@ -28,7 +28,7 @@ import { Textarea } from '@/components/featherui/Textarea';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Captcha } from '@/components/Captcha';
-import { cn, isEnabled, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
+import { isEnabled, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 
 interface FormData {
@@ -85,6 +85,7 @@ export default function ProfileTab() {
     }, [user]);
 
     const formRef = useRef<HTMLFormElement>(null);
+    const avatarInputRef = useRef<HTMLInputElement>(null);
     const unsaved =
         Boolean(user) &&
         !loading &&
@@ -301,34 +302,39 @@ export default function ProfileTab() {
                         {allowAvatarChange && (
                             <Field>
                                 <Label className='text-foreground text-sm font-medium'>{t('account.avatar')}</Label>
-                                <input
-                                    type='file'
-                                    accept='image/*'
-                                    onChange={handleAvatarChange}
-                                    disabled={isSubmitting || isUploadingAvatar}
-                                    className={cn(
-                                        'text-foreground mt-2 block w-full text-sm',
-                                        'file:mr-3 file:h-9 file:px-3',
-                                        'file:rounded-md file:border file:border-solid file:border-[var(--fp-surface-border)]',
-                                        'file:text-sm file:font-medium',
-                                        'file:text-foreground file:bg-[hsl(var(--fp-surface-tint))]',
-                                        'hover:file:bg-muted',
-                                        'cursor-pointer file:cursor-pointer',
-                                        'disabled:cursor-not-allowed disabled:opacity-50',
-                                    )}
-                                />
-                                {formData.avatar && (
-                                    <div className='mt-3'>
+                                <div className='mt-2 flex items-center gap-3'>
+                                    {formData.avatar ? (
                                         <Image
                                             src={formData.avatar}
                                             alt={t('ui.components.account.profileTab.avatarPreview')}
-                                            width={80}
-                                            height={80}
-                                            className='border-primary/20 h-20 w-20 rounded-full border-2 object-cover'
+                                            width={40}
+                                            height={40}
+                                            className='border-border h-10 w-10 shrink-0 rounded-full border object-cover'
                                             unoptimized
                                         />
-                                    </div>
-                                )}
+                                    ) : (
+                                        <span className='bg-muted border-border h-10 w-10 shrink-0 rounded-full border' />
+                                    )}
+                                    <Button
+                                        type='button'
+                                        variant='outline'
+                                        size='sm'
+                                        onClick={() => avatarInputRef.current?.click()}
+                                        disabled={isSubmitting || isUploadingAvatar}
+                                    >
+                                        {t('account.avatarUpload')}
+                                    </Button>
+                                    <input
+                                        ref={avatarInputRef}
+                                        type='file'
+                                        accept='image/*'
+                                        onChange={handleAvatarChange}
+                                        disabled={isSubmitting || isUploadingAvatar}
+                                        className='sr-only'
+                                        tabIndex={-1}
+                                        aria-label={t('account.avatar')}
+                                    />
+                                </div>
                             </Field>
                         )}
 

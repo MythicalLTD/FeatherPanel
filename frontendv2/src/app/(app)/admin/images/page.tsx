@@ -41,6 +41,7 @@ import { Input } from '@/components/featherui/Input';
 import { Button } from '@/components/featherui/Button';
 import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Sheet, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
@@ -76,6 +77,7 @@ const IMAGES_LIST_FILTERS_DEFAULTS = {
 export default function ImagesPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [images, setImages] = useState<Image[]>([]);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
         IMAGES_LIST_FILTERS_KEY,
@@ -132,6 +134,7 @@ export default function ImagesPage() {
                     search: debouncedSearchQuery || undefined,
                 },
             });
+            setLoadError(null);
             if (data.success) {
                 setImages(data.data.images || []);
                 const apiPag = data.data.pagination;
@@ -147,7 +150,7 @@ export default function ImagesPage() {
             }
         } catch (error) {
             console.error('Error fetching images:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.images.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.images.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -280,12 +283,13 @@ export default function ImagesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-images', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row'>
+            <div className='flex flex-col items-center gap-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         className='w-full pl-9'
                         placeholder={t('admin.images.search_placeholder')}
+                        aria-label={t('admin.images.search_placeholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
                     />
@@ -330,6 +334,7 @@ export default function ImagesPage() {
                             actions={
                                 <div className='flex gap-2'>
                                     <Button
+                                        aria-label={t('common.view')}
                                         variant='ghost'
                                         size='sm'
                                         className='h-9 w-9 p-0'
@@ -338,6 +343,7 @@ export default function ImagesPage() {
                                         <Eye className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.edit')}
                                         variant='ghost'
                                         size='sm'
                                         className='h-9 w-9 p-0'
@@ -346,6 +352,7 @@ export default function ImagesPage() {
                                         <Pencil className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.copy')}
                                         variant='ghost'
                                         size='sm'
                                         className='h-9 w-9 p-0'
@@ -354,9 +361,10 @@ export default function ImagesPage() {
                                         <Copy className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.delete')}
                                         variant='ghost'
                                         size='sm'
-                                        className='text-destructive hover:bg-destructive/10 hover:text-destructive h-9 w-9 p-0'
+                                        className='hover:bg-destructive/10 hover:text-destructive h-9 w-9 p-0'
                                         onClick={() => handleDelete(image.id)}
                                     >
                                         <Trash2 className='h-4 w-4' />
@@ -365,6 +373,8 @@ export default function ImagesPage() {
                             }
                         />
                     ))
+                ) : loadError ? (
+                    <ErrorState message={loadError} onRetry={() => void fetchImages()} />
                 ) : (
                     <ListEmptyState
                         icon={ImageIcon}
@@ -385,6 +395,7 @@ export default function ImagesPage() {
             {pagination.total > pageSize && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === 1}
@@ -396,6 +407,7 @@ export default function ImagesPage() {
                         {page} / {totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === totalPages}
@@ -535,6 +547,7 @@ export default function ImagesPage() {
                                         {selectedImage?.url}
                                     </div>
                                     <Button
+                                        aria-label={t('common.copy')}
                                         size='sm'
                                         variant='outline'
                                         className='h-9 w-9 shrink-0 p-0'

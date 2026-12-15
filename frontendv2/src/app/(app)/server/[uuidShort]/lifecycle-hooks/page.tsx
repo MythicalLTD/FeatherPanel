@@ -17,6 +17,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { BlockedState } from '@/components/featherui/BlockedState';
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import * as React from 'react';
 import axios, { AxiosError } from 'axios';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
@@ -108,6 +109,8 @@ export default function ServerLifecycleHooksPage() {
 
     const [loading, setLoading] = React.useState(true);
     const [hasLoaded, setHasLoaded] = React.useState(false);
+    const [dataLoaded, setDataLoaded] = React.useState(false);
+    const [loadError, setLoadError] = React.useState<string | null>(null);
     const [deleting, setDeleting] = React.useState(false);
     const [togglingHookType, setTogglingHookType] = React.useState<LifecycleHookType | null>(null);
     const [hooks, setHooks] = React.useState<Record<LifecycleHookType, LifecycleHook>>(EMPTY_HOOKS);
@@ -165,10 +168,15 @@ export default function ServerLifecycleHooksPage() {
                         data.data.hooks.find((hook) => hook.hook_type === hookType) || EMPTY_HOOKS[hookType];
                 }
                 setHooks(nextMap);
+                setDataLoaded(true);
+                setLoadError(null);
             }
         } catch (error) {
             console.error(error);
-            toast.error(getApiErrorMessage(error, t, 'lifecycleHooks.messages.fetchFailed'));
+            const message = getApiErrorMessage(error, t, 'lifecycleHooks.messages.fetchFailed');
+            // Before the first good load, show the error in place of a misleading "turned off" or empty page.
+            setLoadError(message);
+            toast.error(message);
         } finally {
             setLoading(false);
             setHasLoaded(true);
@@ -522,6 +530,15 @@ export default function ServerLifecycleHooksPage() {
         );
     }
 
+    if (!dataLoaded && loadError) {
+        return (
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('lifecycleHooks.title')} description={t('lifecycleHooks.description')} />
+                <ErrorState message={loadError} onRetry={() => void fetchHooks()} />
+            </div>
+        );
+    }
+
     return (
         <>
             <WidgetRenderer widgets={getWidgets('server-lifecycle-hooks', 'top-of-page')} />
@@ -531,7 +548,7 @@ export default function ServerLifecycleHooksPage() {
                     description={t('lifecycleHooks.description')}
                     className='gap-4'
                     actions={
-                        <div className='flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap sm:flex-wrap sm:items-center sm:gap-3'>
+                        <div className='flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap sm:items-center sm:gap-3'>
                             <Button variant='glass' size='sm' onClick={fetchHooks} disabled={loading}>
                                 <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                                 {t('common.refresh')}

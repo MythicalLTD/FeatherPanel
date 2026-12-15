@@ -23,6 +23,7 @@ import { Loader2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface Preview {
     server: { name: string; uuidShort: string };
@@ -88,7 +89,7 @@ export default function SubuserInvitePage() {
                         </div>
                         <p className='text-muted-foreground text-xs'>
                             {t('serverSubusers.invites.expires', {
-                                date: new Date(preview.expires_at).toLocaleString(),
+                                date: formatApiDate(preview.expires_at, 'datetime'),
                             })}
                         </p>
                         <Button onClick={accept} disabled={accepting} className='w-full'>

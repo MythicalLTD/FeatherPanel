@@ -34,6 +34,7 @@ import { useWebSpacePermissions } from '@/hooks/useWebSpacePermissions';
 import { WebSpaceSubuserPermissions } from '@/lib/webspace-permissions';
 import { copyToClipboard } from '@/lib/utils';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Lock } from 'lucide-react';
 import { getApiErrorMessage } from '@/lib/api-errors';
 
@@ -55,6 +56,7 @@ export default function WebSpaceAccessPage() {
     const canAccess = hasPermission(WebSpaceSubuserPermissions['file.sftp']);
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [space, setSpace] = useState<WebSpaceAccessInfo | null>(null);
     const [sftpAccounts, setSftpAccounts] = useState<
         { id: number; account_name: string; home_relative: string; enabled: boolean; login?: string }[]
@@ -70,11 +72,12 @@ export default function WebSpaceAccessPage() {
                 axios.get(`/api/user/webspaces/${uuidShort}`),
                 axios.get(`/api/user/webspaces/${uuidShort}/sftp-accounts`).catch(() => null),
             ]);
+            setLoadError(null);
             setSpace(showRes.data.data.webspace as WebSpaceAccessInfo);
             setSftpAccounts((sftpRes?.data?.data?.accounts as typeof sftpAccounts) || []);
         } catch (error) {
             console.error(error);
-            toast.error(getApiErrorMessage(error, t, 'webSpaces.settings.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'webSpaces.settings.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -136,7 +139,9 @@ export default function WebSpaceAccessPage() {
         );
     }
 
-    if (!space) return null;
+    if (!space) {
+        return loadError ? <ErrorState message={loadError} onRetry={() => void load()} /> : null;
+    }
 
     const username = user?.username;
     const short = space.uuidShort || uuidShort;
@@ -164,6 +169,7 @@ export default function WebSpaceAccessPage() {
                                     {space.sftp_host ? `sftp://${space.sftp_host}` : t('common.not_available')}
                                 </code>
                                 <Button
+                                    aria-label={t('common.copy')}
                                     variant='ghost'
                                     size='sm'
                                     className='text-muted-foreground h-8 w-8 p-0'
@@ -182,6 +188,7 @@ export default function WebSpaceAccessPage() {
                                     {space.sftp_port != null ? space.sftp_port : t('common.not_available')}
                                 </code>
                                 <Button
+                                    aria-label={t('common.copy')}
                                     variant='ghost'
                                     size='sm'
                                     className='text-muted-foreground h-8 w-8 p-0'
@@ -202,6 +209,7 @@ export default function WebSpaceAccessPage() {
                                             {sftpUser}
                                         </code>
                                         <Button
+                                            aria-label={t('common.copy')}
                                             variant='ghost'
                                             size='sm'
                                             className='text-muted-foreground h-8 w-8 p-0'
@@ -288,7 +296,7 @@ export default function WebSpaceAccessPage() {
                         icon={FolderOpen}
                     >
                         <div className='space-y-4'>
-                            <p className='text-foreground rounded-lg border border-amber-500/20 bg-amber-500/[0.04] px-3 py-2 text-xs leading-relaxed [&_svg]:text-amber-500'>
+                            <p className='text-foreground fp-surface-inset rounded-lg border px-3 py-2 text-xs leading-relaxed [&_svg]:text-amber-500'>
                                 {t('webSpaces.settings.ftpSecurityWarning')}
                             </p>
                             <div className='space-y-2'>
@@ -298,6 +306,7 @@ export default function WebSpaceAccessPage() {
                                         {space.ftp_host || t('common.not_available')}
                                     </code>
                                     <Button
+                                        aria-label={t('common.copy')}
                                         variant='ghost'
                                         size='sm'
                                         className='text-muted-foreground h-8 w-8 p-0'

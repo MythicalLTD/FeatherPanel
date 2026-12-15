@@ -25,6 +25,7 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import {
@@ -60,14 +61,17 @@ export default function TeamsPage() {
     const [description, setDescription] = useState('');
     const [creating, setCreating] = useState(false);
 
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const load = useCallback(async () => {
         setLoading(true);
         try {
             const { data } = await axios.get('/api/user/teams');
             setTeams(data?.data?.teams ?? []);
             setInvites(data?.data?.invites ?? []);
+            setLoadError(null);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'teams.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'teams.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -125,6 +129,8 @@ export default function TeamsPage() {
 
             {loading ? (
                 <TableSkeleton count={3} />
+            ) : loadError && teams.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : teams.length === 0 ? (
                 <EmptyState
                     icon={Users}

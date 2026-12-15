@@ -98,7 +98,12 @@ function AutoRestartSwitch({
                 <span className='block text-sm font-medium'>{t('servers.crash.autoRestart')}</span>
                 <span className='text-muted-foreground block text-xs'>{t('servers.crash.autoRestartDescription')}</span>
             </span>
-            <Switch checked={info.auto_restart} disabled={disabled || saving} onCheckedChange={(v) => void toggle(v)} />
+            <Switch
+                checked={info.auto_restart}
+                disabled={disabled || saving}
+                onCheckedChange={(v) => void toggle(v)}
+                aria-label={t('servers.crash.autoRestart')}
+            />
         </label>
     );
 }

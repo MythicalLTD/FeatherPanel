@@ -15,12 +15,14 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Calendar, Cpu, ExternalLink, Package, ShieldAlert } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { ChangelogSection } from './ChangelogSection';
+
+// The markdown parser is ~110 KB; load it only when release notes actually render.
+const ReactMarkdown = lazy(() => import('react-markdown'));
 
 export interface ReleaseNotesVersion {
     version: string;
@@ -262,7 +264,9 @@ export function ReleaseNotesPanel({
                                 {t('admin.version.release_summary')}
                             </p>
                             <div className='prose prose-sm dark:prose-invert text-muted-foreground max-w-none text-sm leading-relaxed'>
-                                <ReactMarkdown>{description}</ReactMarkdown>
+                                <Suspense fallback={<p className='whitespace-pre-line'>{description}</p>}>
+                                    <ReactMarkdown>{description}</ReactMarkdown>
+                                </Suspense>
                             </div>
                         </div>
                     ) : null}

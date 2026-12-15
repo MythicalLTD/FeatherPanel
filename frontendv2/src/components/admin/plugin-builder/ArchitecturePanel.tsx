@@ -438,6 +438,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                                     />
                                                 </Field>
                                                 <Button
+                                                    aria-label={t('common.delete')}
                                                     type='button'
                                                     size='sm'
                                                     variant='ghost'
@@ -1405,6 +1406,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                             <div key={`cmd-${index}`} className='fp-arch-card space-y-3'>
                                 <div className='flex justify-end'>
                                     <Button
+                                        aria-label={t('common.delete')}
                                         type='button'
                                         size='sm'
                                         variant='ghost'
@@ -1555,6 +1557,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                             <div key={`pwr-${index}`} className='fp-arch-card space-y-3'>
                                 <div className='flex justify-end'>
                                     <Button
+                                        aria-label={t('common.delete')}
                                         type='button'
                                         size='sm'
                                         variant='ghost'
@@ -2110,6 +2113,7 @@ function TableCard({
                             </Select>
                         </Field>
                         <Button
+                            aria-label={t('common.delete')}
                             type='button'
                             size='sm'
                             variant='ghost'

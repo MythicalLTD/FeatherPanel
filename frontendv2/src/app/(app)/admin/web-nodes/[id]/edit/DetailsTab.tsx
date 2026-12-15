@@ -133,7 +133,13 @@ export function DetailsTab({
                                     </span>
                                 )}
                             </div>
-                            <Button variant='outline' type='button' size='icon' onClick={openLocationModal}>
+                            <Button
+                                aria-label={t('common.search')}
+                                variant='outline'
+                                type='button'
+                                size='icon'
+                                onClick={openLocationModal}
+                            >
                                 <Search className='h-4 w-4' />
                             </Button>
                         </div>

@@ -187,7 +187,13 @@ export function TemplatesTab({ nodeId }: TemplatesTabProps) {
                 description={t('admin.vdsNodes.templates.description')}
             >
                 <TabToolbar className='mb-4'>
-                    <Button size='sm' variant='outline' onClick={loadTemplates} loading={loading}>
+                    <Button
+                        aria-label={t('common.refresh')}
+                        size='sm'
+                        variant='outline'
+                        onClick={loadTemplates}
+                        loading={loading}
+                    >
                         <RefreshCw className='h-4 w-4' />
                     </Button>
                     <Button size='sm' onClick={() => setCreateOpen(true)}>
@@ -263,7 +269,7 @@ export function TemplatesTab({ nodeId }: TemplatesTabProps) {
                                                 <Button
                                                     size='sm'
                                                     variant='ghost'
-                                                    className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                    className='hover:text-destructive hover:bg-destructive/10'
                                                     onClick={() => setDeleteConfirmId(tpl.id)}
                                                     title={t('admin.vdsNodes.templates.delete_confirm_title')}
                                                 >

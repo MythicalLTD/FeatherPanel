@@ -28,6 +28,7 @@ import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 interface AdminSession {
     id: number;
@@ -50,15 +51,17 @@ export function AdminUserSessionsPanel({ userUuid }: { userUuid: string }) {
     const [twoFa, setTwoFa] = useState<{ enabled: boolean; required: boolean } | null>(null);
     const [pending, setPending] = useState<AdminSession | 'all' | null>(null);
     const [busy, setBusy] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         try {
             const { data } = await axios.get(`/api/admin/users/${userUuid}/sessions`);
             setSessions(data.data.sessions);
             setTwoFa({ enabled: data.data.two_fa_enabled, required: data.data.two_fa_required });
+            setLoadError(null);
         } catch (error) {
             setSessions([]);
-            toast.error(getApiErrorMessage(error, t, 'admin.users.edit.sessions.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.users.edit.sessions.loadFailed'));
         }
     }, [userUuid, t]);
 
@@ -114,6 +117,8 @@ export function AdminUserSessionsPanel({ userUuid }: { userUuid: string }) {
             )}
             {sessions === null ? (
                 <p className='text-muted-foreground py-6 text-center text-sm'>{t('common.loading')}</p>
+            ) : loadError && sessions.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : sessions.length === 0 ? (
                 <p className='text-muted-foreground py-6 text-center text-sm'>{t('admin.users.edit.sessions.empty')}</p>
             ) : (

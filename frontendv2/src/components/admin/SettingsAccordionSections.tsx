@@ -19,6 +19,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/contexts/TranslationContext';
 import type { Setting } from '@/lib/admin-settings-api';
 import { getGroupsForCategory, OTHER_GROUP, type SettingsGroupDef } from '@/lib/admin-settings-groups';
@@ -147,22 +148,16 @@ export function SettingsAccordionSections({
                                 <span className='text-foreground flex flex-wrap items-center gap-2 text-sm font-semibold'>
                                     {title}
                                     {showPill && (
-                                        <span
+                                        <Badge
                                             className={cn(
-                                                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                                                'inline-flex items-center gap-1',
                                                 on
                                                     ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                     : 'border-border bg-muted/50 text-muted-foreground',
                                             )}
                                         >
-                                            <span
-                                                className={cn(
-                                                    'h-1.5 w-1.5 rounded-full',
-                                                    on ? 'bg-emerald-500' : 'bg-muted-foreground/60',
-                                                )}
-                                            />
                                             {on ? t('common.enabled') : t('common.disabled')}
-                                        </span>
+                                        </Badge>
                                     )}
                                 </span>
                                 {description ? (

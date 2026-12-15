@@ -25,7 +25,7 @@ import { ListCheck, Plus, Pencil, Trash2, ChevronUp, ChevronDown, AlertTriangle,
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Button } from '@/components/featherui/Button';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
@@ -51,6 +51,7 @@ import {
     stepDefinition,
 } from '@/components/server/schedule/schedule-steps';
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { useQueryDialog } from '@/hooks/useQueryDialog';
 import { TaskFormDialog } from './TaskFormDialog';
@@ -89,6 +90,7 @@ export default function ServerTasksPage() {
     const [deleting, setDeleting] = React.useState(false);
 
     const [runsOpen, setRunsOpen] = React.useState(false);
+    const [tasksError, setTasksError] = React.useState<string | null>(null);
 
     const sortedTasks = React.useMemo(() => {
         return [...tasks].sort((a, b) => a.sequence_id - b.sequence_id);
@@ -140,10 +142,11 @@ export default function ServerTasksPage() {
                 if (data?.success && data?.data) {
                     setTasks(data.data.data || []);
                     setPagination(data.data.pagination);
+                    setTasksError(null);
                 }
             } catch (error) {
                 console.error('Failed to fetch tasks:', error);
-                toast.error(getApiErrorMessage(error, t, 'serverTasks.failedToFetch'));
+                setTasksError(getApiErrorMessage(error, t, 'serverTasks.failedToFetch'));
             } finally {
                 setLoading(false);
             }
@@ -300,7 +303,7 @@ export default function ServerTasksPage() {
                             variant='glass'
                             size='default'
                             onClick={() => setRunsOpen(true)}
-                            className='order-3'
+                            className='order-3 sm:order-2'
                             data-testid='open-run-history'
                         >
                             <History className='mr-2 h-4 w-4' />
@@ -311,7 +314,7 @@ export default function ServerTasksPage() {
                                 size='default'
                                 variant='default'
                                 onClick={() => createDialog.open()}
-                                className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
+                                className='order-1 min-w-0 flex-1 sm:order-3 sm:flex-none'
                             >
                                 <Plus className='mr-2 h-4 w-4' />
                                 {t('serverTasks.createTask')}
@@ -332,17 +335,17 @@ export default function ServerTasksPage() {
             <WidgetRenderer widgets={getWidgets('server-tasks', 'after-header')} />
 
             {!schedulesEnabled && (
-                <div className='flex items-center gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-4'>
+                <div className='fp-surface-inset flex items-center gap-3 rounded-lg border p-4'>
                     <AlertTriangle className='h-5 w-5 text-amber-600 dark:text-amber-400' />
-                    <p className='text-sm font-medium text-amber-600 dark:text-amber-400'>
-                        {t('serverSchedules.disabled')}
-                    </p>
+                    <p className='text-foreground text-sm font-medium'>{t('serverSchedules.disabled')}</p>
                 </div>
             )}
 
             <WidgetRenderer widgets={getWidgets('server-tasks', 'before-tasks-list')} />
 
-            {tasks.length === 0 ? (
+            {tasksError && tasks.length === 0 ? (
+                <ErrorState message={tasksError} onRetry={() => void fetchTasks()} />
+            ) : tasks.length === 0 ? (
                 <EmptyState
                     title={t('serverTasks.noTasks')}
                     description={t('serverTasks.noTasksDescription')}
@@ -357,7 +360,7 @@ export default function ServerTasksPage() {
                     }
                 />
             ) : (
-                <div className='grid grid-cols-1 gap-4'>
+                <ResourceTable>
                     {sortedTasks.map((task) => (
                         <ResourceCard
                             key={task.id}
@@ -387,7 +390,9 @@ export default function ServerTasksPage() {
                                         <div className='text-muted-foreground mt-1 flex items-center gap-3 text-xs font-medium'>
                                             {task.time_offset > 0 && (
                                                 <span>
-                                                    {t('serverTasks.timeOffset')}: {task.time_offset}s
+                                                    {t('serverTasks.waitsBefore', {
+                                                        seconds: String(task.time_offset),
+                                                    })}
                                                 </span>
                                             )}
                                             {task.continue_on_failure === 1 && (
@@ -432,6 +437,7 @@ export default function ServerTasksPage() {
                                                     size='sm'
                                                     variant='ghost'
                                                     className='hover:bg-muted/70 h-6 w-6 p-0'
+                                                    aria-label={t('serverTasks.moveUp')}
                                                     disabled={task.sequence_id <= 1}
                                                     onClick={() => handleMoveUp(task)}
                                                 >
@@ -441,6 +447,7 @@ export default function ServerTasksPage() {
                                                     size='sm'
                                                     variant='ghost'
                                                     className='hover:bg-muted/70 h-6 w-6 p-0'
+                                                    aria-label={t('serverTasks.moveDown')}
                                                     disabled={task.sequence_id >= sortedTasks.length}
                                                     onClick={() => handleMoveDown(task)}
                                                 >
@@ -449,7 +456,7 @@ export default function ServerTasksPage() {
                                             </div>
                                             <Button
                                                 size='sm'
-                                                variant='glass'
+                                                variant='ghost'
                                                 className='h-8 w-8 p-0'
                                                 onClick={() => editDialog.open(String(task.id))}
                                                 aria-label={t('common.edit')}
@@ -460,9 +467,10 @@ export default function ServerTasksPage() {
                                     )}
                                     {canDelete && (
                                         <Button
+                                            aria-label={t('common.delete')}
                                             size='sm'
-                                            variant='destructive'
-                                            className='h-8 w-8 p-0'
+                                            variant='ghost'
+                                            className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
                                             onClick={() => {
                                                 setSelectedTask(task);
                                                 setIsDeleteOpen(true);
@@ -475,7 +483,7 @@ export default function ServerTasksPage() {
                             }
                         />
                     ))}
-                </div>
+                </ResourceTable>
             )}
 
             <WidgetRenderer widgets={getWidgets('server-tasks', 'after-tasks-list')} />

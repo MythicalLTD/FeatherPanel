@@ -75,7 +75,7 @@ export function NetworkTab({ form, setForm, errors }: NetworkTabProps) {
                             <option value='http'>{t('admin.node.form.ssl_http')}</option>
                         </Select>
                         {form.scheme === 'https' && (
-                            <p className='text-xs font-medium text-amber-500'>{t('admin.node.form.ssl_warning')}</p>
+                            <p className='text-muted-foreground text-xs'>{t('admin.node.form.ssl_warning')}</p>
                         )}
                     </div>
                     <div className='space-y-2'>

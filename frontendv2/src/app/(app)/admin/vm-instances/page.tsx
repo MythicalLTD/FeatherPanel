@@ -27,6 +27,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -51,7 +52,10 @@ import {
     Layers,
     X,
     UserPlus,
+    Activity,
+    Square,
 } from 'lucide-react';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { cn } from '@/lib/utils';
 import {
     AlertDialog,
@@ -68,6 +72,7 @@ import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Sensitive } from '@/components/common/Sensitive';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface VmInstance {
     id: number;
@@ -163,7 +168,9 @@ export default function VmInstancesPage() {
     } = filters;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [instances, setInstances] = useState<VmInstance[]>([]);
+    const [statusCounts, setStatusCounts] = useState<Record<string, number> | null>(null);
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
     const [isHardDelete, setIsHardDelete] = useState(false);
@@ -218,7 +225,9 @@ export default function VmInstancesPage() {
                 },
             });
 
+            setLoadError(null);
             setInstances(data.data?.instances ?? []);
+            setStatusCounts(data.data?.status_counts ?? null);
             const pag = data.data?.pagination ?? {};
             setPagination({
                 total: pag.total_records || 0,
@@ -230,7 +239,7 @@ export default function VmInstancesPage() {
             });
         } catch (error) {
             console.error('Error fetching VM instances:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.vmInstances.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.vmInstances.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -332,6 +341,48 @@ export default function VmInstancesPage() {
         }
     };
 
+    const countTotal = statusCounts ? Object.values(statusCounts).reduce((sum, n) => sum + n, 0) : 0;
+    const countRunning = statusCounts?.running ?? 0;
+    const countStopped = statusCounts?.stopped ?? 0;
+    const countOther = Math.max(0, countTotal - countRunning - countStopped);
+    const statusBand: StatBandItem[] =
+        countTotal === 0
+            ? []
+            : [
+                  {
+                      key: 'total',
+                      label: t('admin.vmInstances.stats.total'),
+                      icon: Server,
+                      value: countTotal.toLocaleString(),
+                      sub: t('admin.vmInstances.stats.all_nodes'),
+                  },
+                  {
+                      key: 'running',
+                      label: t('admin.vmInstances.stats.running'),
+                      icon: Activity,
+                      value: countRunning.toLocaleString(),
+                      segments: { filled: countRunning, total: countTotal },
+                      sub: t('admin.vmInstances.stats.running_share', {
+                          percent: String(Math.round((countRunning / countTotal) * 100)),
+                      }),
+                  },
+                  {
+                      key: 'stopped',
+                      label: t('admin.vmInstances.stats.stopped'),
+                      icon: Square,
+                      value: countStopped.toLocaleString(),
+                      sub: t('admin.vmInstances.stats.stopped_hint'),
+                  },
+                  {
+                      key: 'other',
+                      label: t('admin.vmInstances.stats.other'),
+                      icon: HelpCircle,
+                      value: countOther.toLocaleString(),
+                      tone: countOther > 0 ? 'warning' : 'default',
+                      sub: t('admin.vmInstances.stats.other_hint'),
+                  },
+              ];
+
     return (
         <div className='space-y-6'>
             <WidgetRenderer widgets={getWidgets('admin-vm-instances', 'top-of-page')} />
@@ -341,7 +392,7 @@ export default function VmInstancesPage() {
                 description={t('admin.vmInstances.description')}
                 icon={Server}
                 actions={
-                    <Button size='sm' onClick={() => router.push('/admin/vm-instances/create')}>
+                    <Button onClick={() => router.push('/admin/vm-instances/create')}>
                         <Plus className='mr-2 h-4 w-4' />
                         {t('admin.vmInstances.create')}
                     </Button>
@@ -350,11 +401,14 @@ export default function VmInstancesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-vm-instances', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-lg border p-4'>
+            {statusBand.length > 0 && <StatBand items={statusBand} />}
+
+            <div className='flex flex-col items-stretch gap-3'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('admin.vmInstances.search_placeholder')}
+                        aria-label={t('admin.vmInstances.search_placeholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
                         className='w-full pl-9'
@@ -424,6 +478,7 @@ export default function VmInstancesPage() {
                             <option value='system'>{t('admin.system_resources.filter_system')}</option>
                         </Select>
                         <Select
+                            aria-label={t('admin.vmInstances.sort.label')}
                             value={`${sortBy}-${sortOrder}`}
                             onChange={(e) => {
                                 const [field, order] = e.target.value.split('-') as [
@@ -449,6 +504,8 @@ export default function VmInstancesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && instances.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchInstances()} />
             ) : instances.length === 0 ? (
                 <ListEmptyState
                     icon={Server}
@@ -571,7 +628,7 @@ export default function VmInstancesPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                className='hover:text-destructive hover:bg-destructive/10'
                                                 onClick={(e) => handleDeleteClick(e, inst.id)}
                                                 title={t('common.delete')}
                                             >
@@ -587,6 +644,7 @@ export default function VmInstancesPage() {
                     {pagination.totalPages > 1 && (
                         <div className='mt-8 flex items-center justify-center gap-2'>
                             <Button
+                                aria-label={t('common.previousPage')}
                                 variant='outline'
                                 size='icon'
                                 disabled={!pagination.hasPrev}
@@ -598,6 +656,7 @@ export default function VmInstancesPage() {
                                 {page} / {pagination.totalPages}
                             </span>
                             <Button
+                                aria-label={t('common.nextPage')}
                                 variant='outline'
                                 size='icon'
                                 disabled={!pagination.hasNext}
@@ -853,7 +912,7 @@ export default function VmInstancesPage() {
                                                 label={t('admin.vmInstances.details.labels.created')}
                                                 value={
                                                     selectedInstance.created_at
-                                                        ? new Date(selectedInstance.created_at).toLocaleString()
+                                                        ? formatApiDate(selectedInstance.created_at, 'datetime')
                                                         : 'N/A'
                                                 }
                                             />

@@ -364,7 +364,13 @@ export default function CreateNodePage() {
                                                 </span>
                                             )}
                                         </button>
-                                        <Button type='button' size='icon' onClick={openLocationPicker}>
+                                        <Button
+                                            aria-label={t('common.search')}
+                                            type='button'
+                                            variant='outline'
+                                            size='icon'
+                                            onClick={openLocationPicker}
+                                        >
                                             <SearchIcon className='h-4 w-4' />
                                         </Button>
                                     </div>
@@ -528,7 +534,7 @@ export default function CreateNodePage() {
                                         <option value='http'>{t('admin.node.form.ssl_http')}</option>
                                     </Select>
                                     {form.scheme === 'https' && (
-                                        <p className='text-xs font-medium text-amber-500'>
+                                        <p className='text-muted-foreground text-xs'>
                                             {t('admin.node.form.ssl_warning')}
                                         </p>
                                     )}
@@ -728,7 +734,10 @@ export default function CreateNodePage() {
                         {locationPickerMode === 'create' ? (
                             <form onSubmit={handleCreateLocationInline} className='space-y-4' data-fp-save-shortcut>
                                 <div className='space-y-2'>
-                                    <Label htmlFor='inline-loc-name'>{t('admin.locations.form.name')} *</Label>
+                                    <Label htmlFor='inline-loc-name'>
+                                        {t('admin.locations.form.name')}{' '}
+                                        <span className='font-semibold text-red-500'>*</span>
+                                    </Label>
                                     <Input
                                         id='inline-loc-name'
                                         value={newLocationForm.name}

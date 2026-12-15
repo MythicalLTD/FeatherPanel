@@ -122,6 +122,7 @@ export function WebSpaceDomainsManager({ value, onChange, disabled }: WebSpaceDo
                     </div>
                     <div className='flex justify-end md:col-span-1'>
                         <Button
+                            aria-label={t('common.delete')}
                             type='button'
                             variant='ghost'
                             size='icon'

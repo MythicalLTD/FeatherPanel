@@ -111,7 +111,7 @@ export function CollabPresenceBar({
                 )}
             </div>
             {conflict && (
-                <div className='text-foreground flex w-full flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/[0.04] px-3 py-2 [&_svg]:text-amber-500'>
+                <div className='text-foreground fp-surface-inset flex w-full flex-wrap items-center gap-2 rounded-lg border px-3 py-2 [&_svg]:text-amber-500'>
                     <AlertTriangle className='h-4 w-4 shrink-0' />
                     <span className='flex-1'>{t('files.collab.conflict')}</span>
                     <Button size='sm' variant='outline' className='gap-1.5' onClick={onReload}>

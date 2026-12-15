@@ -235,7 +235,12 @@ export default function AbuseIPDBPage() {
                                 action: String(status?.register_action ?? 'block'),
                             })}
                         </span>
-                        <Button variant='ghost' size='sm' onClick={() => void loadStatus()}>
+                        <Button
+                            aria-label={t('common.refresh')}
+                            variant='ghost'
+                            size='sm'
+                            onClick={() => void loadStatus()}
+                        >
                             <RefreshCw className='h-4 w-4' />
                         </Button>
                     </div>

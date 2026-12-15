@@ -108,10 +108,11 @@ export function CustomHeadersEditor({ entries, onChange, error }: CustomHeadersE
                                 </option>
                             </Select>
                             <Button
+                                aria-label={t('common.delete')}
                                 type='button'
                                 size='icon'
                                 variant='ghost'
-                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                className='hover:text-destructive hover:bg-destructive/10'
                                 onClick={() => removeEntry(index)}
                             >
                                 <Trash2 className='h-4 w-4' />

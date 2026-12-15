@@ -104,6 +104,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
                                 })}
                             </p>
                             <Button
+                                aria-label={t('common.delete')}
                                 type='button'
                                 variant='ghost'
                                 size='sm'

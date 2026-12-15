@@ -22,6 +22,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/featherui/Button';
 import { cn } from '@/lib/utils';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { formatDateTimeInTz } from '@/lib/dateUtils';
 import { useUserTimezone } from '@/contexts/PreferencesContext';
@@ -34,16 +35,6 @@ interface ScheduleRunsSheetProps {
     scheduleId: string | number;
     scheduleName?: string;
 }
-
-const STATUS_STYLES: Record<string, string> = {
-    completed: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
-    partial: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
-    failed: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
-    skipped: 'bg-muted/60 text-muted-foreground border-border/60',
-    cancelled: 'bg-muted/60 text-muted-foreground border-border/60',
-    running: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
-    waiting: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
-};
 
 function formatDuration(ms: number | null | undefined): string {
     if (ms === null || ms === undefined) return '-';
@@ -130,14 +121,7 @@ function RunItem({ run, defaultOpen }: { run: ScheduleRun; defaultOpen: boolean 
                 <ChevronRight
                     className={cn('text-muted-foreground h-4 w-4 shrink-0 transition-transform', open && 'rotate-90')}
                 />
-                <span
-                    className={cn(
-                        'rounded-md border px-2 py-0.5 text-xs font-semibold',
-                        STATUS_STYLES[run.status] ?? STATUS_STYLES.skipped,
-                    )}
-                >
-                    {t(`serverSchedules.runs.status.${run.status}`)}
-                </span>
+                <StatusBadge status={run.status} label={t(`serverSchedules.runs.status.${run.status}`)} />
                 <span className='min-w-0 flex-1 truncate text-sm'>
                     {formatDateTimeInTz(run.started_at, { timeZone })}
                 </span>

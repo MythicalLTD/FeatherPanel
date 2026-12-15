@@ -892,7 +892,7 @@ export function DaemonHealthPanel({ kind, nodeId }: DaemonHealthPanelProps) {
                     </div>
                 </div>
                 {error ? (
-                    <div className='text-foreground mt-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] p-3 text-xs [&_svg]:text-amber-500'>
+                    <div className='text-foreground fp-surface-inset mt-3 rounded-lg border p-3 text-xs [&_svg]:text-amber-500'>
                         {error}
                     </div>
                 ) : null}

@@ -17,7 +17,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { toast } from 'sonner';
 import {
     HeartPulse,
     Database,
@@ -36,6 +35,8 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { formatFileSize, cn } from '@/lib/utils';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { Button } from '@/components/featherui/Button';
 
 type Status = 'ok' | 'warn' | 'down';
@@ -86,17 +87,19 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 export default function AdminHealthPage() {
     const { t, locale } = useTranslation();
     const [data, setData] = useState<HealthData | null>(null);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
         try {
             const res = await axios.get('/api/admin/health');
             setData(res.data.data);
+            setLoadError(null);
         } catch (error) {
             setData(null);
             // A 5xx here usually means the database itself is down.
-            toast.error(getApiErrorMessage(error, t, 'adminHealth.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'adminHealth.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -169,8 +172,10 @@ export default function AdminHealthPage() {
                 </div>
             )}
 
+            {!data && loading && <PageLoading />}
+
             {!data && !loading && (
-                <p className='text-muted-foreground py-12 text-center text-sm'>{t('adminHealth.loadFailed')}</p>
+                <ErrorState message={loadError ?? t('adminHealth.loadFailed')} onRetry={() => void load()} />
             )}
 
             {data && (

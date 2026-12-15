@@ -20,6 +20,7 @@ import { Plus, Search, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import {
     BlockOnlyNote,
     Card,
@@ -124,7 +125,7 @@ export function EngineView({ s, save }: { s: WafSettings; save: Save }) {
                     ))}
                 </div>
                 {e.sensitivity >= 2 ? (
-                    <p className='mt-4 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
+                    <p className='text-foreground fp-surface-inset mt-4 rounded-lg border p-3 text-sm'>
                         {t('webSpaces.wafDashboard.sensitivityWarn')}
                     </p>
                 ) : null}
@@ -288,16 +289,15 @@ export function CustomRulesView({ s, save }: { s: WafSettings; save: Save }) {
                                         <span className='text-foreground'>{r.value}</span>
                                     </p>
                                 </div>
-                                <span
+                                <Badge
                                     className={cn(
-                                        'rounded-md px-2 py-0.5 text-xs font-medium',
                                         r.action === 'block' && 'bg-red-500/10 text-red-700 dark:text-red-400',
                                         r.action === 'allow' && 'bg-primary/15 text-primary',
                                         r.action === 'log' && 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                                     )}
                                 >
                                     {t(`webSpaces.wafDashboard.action_${r.action}`)}
-                                </span>
+                                </Badge>
                                 <button
                                     type='button'
                                     aria-label={t('webSpaces.wafDashboard.remove')}
@@ -421,7 +421,7 @@ export function GeoView({ s, save }: { s: WafSettings; save: Save }) {
                     ))}
                 </div>
                 {g.mode === 'allow' && g.countries.length === 0 ? (
-                    <p className='mt-3 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400'>
+                    <p className='text-foreground fp-surface-inset mt-3 rounded-lg border p-3 text-xs'>
                         {t('webSpaces.wafDashboard.geoAllowEmpty')}
                     </p>
                 ) : null}

@@ -307,11 +307,21 @@ export function WebSpaceDnsZoneEditor({ apiBase, canRead = true, canManage = tru
                         ))}
                     </Select>
                     {canManage && selectedZone && (
-                        <Button variant='ghost' size='sm' onClick={() => void unlinkZone(selectedZone.id)}>
+                        <Button
+                            aria-label={t('common.delete')}
+                            variant='ghost'
+                            size='sm'
+                            onClick={() => void unlinkZone(selectedZone.id)}
+                        >
                             <Trash2 className='h-4 w-4' />
                         </Button>
                     )}
-                    <Button variant='outline' size='sm' onClick={() => void loadRecords()}>
+                    <Button
+                        aria-label={t('common.refresh')}
+                        variant='outline'
+                        size='sm'
+                        onClick={() => void loadRecords()}
+                    >
                         <RefreshCw className='h-4 w-4' />
                     </Button>
                 </div>
@@ -372,6 +382,7 @@ export function WebSpaceDnsZoneEditor({ apiBase, canRead = true, canManage = tru
                                                         {t('common.edit')}
                                                     </Button>
                                                     <Button
+                                                        aria-label={t('common.delete')}
                                                         variant='ghost'
                                                         size='sm'
                                                         onClick={() => void deleteRecord(record.id)}

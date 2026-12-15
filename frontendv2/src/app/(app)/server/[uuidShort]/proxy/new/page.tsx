@@ -261,7 +261,7 @@ export default function CreateProxyPage() {
                         <div className='space-y-6'>
                             <div className='space-y-2.5'>
                                 <label className='text-sm font-medium'>
-                                    {t('serverProxy.domain')} <span className='text-primary'>*</span>
+                                    {t('serverProxy.domain')} <span className='font-semibold text-red-500'>*</span>
                                 </label>
                                 <Input
                                     required
@@ -281,7 +281,7 @@ export default function CreateProxyPage() {
 
                             <div className='space-y-2.5'>
                                 <label className='text-sm font-medium'>
-                                    {t('serverProxy.targetPort')} <span className='text-primary'>*</span>
+                                    {t('serverProxy.targetPort')} <span className='font-semibold text-red-500'>*</span>
                                 </label>
                                 <HeadlessSelect
                                     value={formData.port}
@@ -368,7 +368,7 @@ export default function CreateProxyPage() {
 
                     <FormSection>
                         <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10'>
+                            <div className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border'>
                                 <ShieldCheck className='h-5 w-5 text-emerald-500' />
                             </div>
                             <div className='space-y-0.5'>
@@ -423,7 +423,8 @@ export default function CreateProxyPage() {
                                 {formData.use_lets_encrypt ? (
                                     <div className='space-y-2.5'>
                                         <label className='text-sm font-medium'>
-                                            {t('serverProxy.email')} <span className='text-primary'>*</span>
+                                            {t('serverProxy.email')}{' '}
+                                            <span className='font-semibold text-red-500'>*</span>
                                         </label>
                                         <div className='group relative'>
                                             <div className='text-muted-foreground/50 group-focus-within:text-primary absolute top-1/2 left-4 z-10 -translate-y-1/2 transition-colors'>

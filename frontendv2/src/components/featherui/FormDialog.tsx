@@ -131,7 +131,7 @@ export function FormField({
         <div className={cn('space-y-1.5', className)}>
             <label htmlFor={htmlFor} className='text-foreground block text-sm font-medium'>
                 {label}
-                {required && <span className='text-primary ml-0.5'>*</span>}
+                {required && <span className='font-semibold text-red-500'>*</span>}
             </label>
             {children}
             {hint && <p className='text-muted-foreground text-xs'>{hint}</p>}

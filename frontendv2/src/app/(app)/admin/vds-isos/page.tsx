@@ -24,6 +24,7 @@ import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
@@ -101,6 +102,7 @@ export default function AdminVdsIsosPage() {
     const [tab, setTab] = useState<'provider' | 'user'>('provider');
     const [approvalFilter, setApprovalFilter] = useState('');
     const [isos, setIsos] = useState<LibraryIso[] | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [pending, setPending] = useState(0);
     const [categories, setCategories] = useState<string[]>([]);
     const [userStorage, setUserStorage] = useState('');
@@ -115,6 +117,7 @@ export default function AdminVdsIsosPage() {
 
     const load = useCallback(async () => {
         setIsos(null);
+        setLoadError(null);
         try {
             const { data } = await axios.get('/api/admin/vm-isos', {
                 params: { kind: tab, approval: tab === 'user' ? approvalFilter || undefined : undefined },
@@ -125,7 +128,7 @@ export default function AdminVdsIsosPage() {
             setUserStorage((data.data.user_storage as string) ?? '');
         } catch (err) {
             setIsos([]);
-            toast.error(getApiErrorMessage(err, t, 'admin.vdsIsos.load_failed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.vdsIsos.load_failed'));
         }
     }, [tab, approvalFilter, t]);
 
@@ -380,6 +383,8 @@ export default function AdminVdsIsosPage() {
 
             {isos === null ? (
                 <TableSkeleton count={4} />
+            ) : loadError && isos.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : isos.length === 0 ? (
                 <ListEmptyState
                     icon={Disc3}

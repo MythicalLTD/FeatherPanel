@@ -256,6 +256,7 @@ export default function UserServersPage({ params }: { params: Promise<{ uuid: st
                         />
                     </div>
                     <Button
+                        aria-label={t('common.refresh')}
                         variant='outline'
                         size='icon'
                         onClick={() => fetchServers(pagination.current_page)}
@@ -374,6 +375,7 @@ export default function UserServersPage({ params }: { params: Promise<{ uuid: st
                                 </p>
                                 <div className='flex items-center gap-2'>
                                     <Button
+                                        aria-label={t('common.previousPage')}
                                         variant='outline'
                                         size='icon'
                                         disabled={!pagination.has_prev}
@@ -385,6 +387,7 @@ export default function UserServersPage({ params }: { params: Promise<{ uuid: st
                                         {pagination.current_page} / {pagination.total_pages}
                                     </span>
                                     <Button
+                                        aria-label={t('common.nextPage')}
                                         variant='outline'
                                         size='icon'
                                         disabled={!pagination.has_next}

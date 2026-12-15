@@ -24,6 +24,7 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { HeadlessSelect } from '@/components/ui/headless-select';
 import { Switch } from '@/components/ui/switch';
@@ -88,6 +89,7 @@ export default function OAuthRoleMappingsPage() {
     const [providers, setProviders] = useState<ProviderOption[]>([]);
     const [roles, setRoles] = useState<RoleOption[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [editingId, setEditingId] = useState<number | 'new' | null>(null);
     const [form, setForm] = useState<MappingForm>(EMPTY_FORM);
     const [saving, setSaving] = useState(false);
@@ -97,12 +99,13 @@ export default function OAuthRoleMappingsPage() {
     const load = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/oauth-role-mappings');
             setMappings(data?.data?.mappings ?? []);
             setProviders(data?.data?.providers ?? []);
             setRoles(data?.data?.roles ?? []);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin.oauthRoleMappings.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.oauthRoleMappings.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -233,6 +236,8 @@ export default function OAuthRoleMappingsPage() {
 
             {loading ? (
                 <TableSkeleton count={4} />
+            ) : loadError && mappings.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : mappings.length === 0 ? (
                 <EmptyState
                     icon={GitBranch}
@@ -298,11 +303,13 @@ export default function OAuthRoleMappingsPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
+                                                className='hover:bg-destructive/10 hover:text-destructive'
                                                 onClick={() => setToDelete(mapping)}
                                                 title={t('common.delete')}
+                                                aria-label={t('common.delete')}
                                                 data-testid='oauth-mapping-delete'
                                             >
-                                                <Trash2 className='text-destructive h-4 w-4' />
+                                                <Trash2 className='h-4 w-4' />
                                             </Button>
                                         </div>
                                     ) : (

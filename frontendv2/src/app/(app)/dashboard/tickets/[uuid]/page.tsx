@@ -15,39 +15,27 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import axios from 'axios';
-import ReactMarkdown from 'react-markdown';
-import {
-    ArrowLeft,
-    Paperclip,
-    Trash2,
-    Send,
-    AlertCircle,
-    X,
-    Server as ServerIcon,
-    XCircle,
-    FileText,
-} from 'lucide-react';
+import { ArrowLeft, AlertCircle, Lock, Plus, Server as ServerIcon } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSession } from '@/contexts/SessionContext';
-import { RoleBadge } from '@/components/RoleBadge';
+import { RoleBadge, type RoleBadgeRole } from '@/components/RoleBadge';
 import { Button } from '@/components/featherui/Button';
-import { Textarea } from '@/components/featherui/Textarea';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarImage } from '@/components/ui/avatar';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
-import clsx from 'clsx';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
-import { formatDateTimeInTz, formatTimeInTz, parseApiDate } from '@/lib/dateUtils';
+import { formatDateInTz, formatDateTimeInTz, formatRelativeTime, parseApiDate } from '@/lib/dateUtils';
 import { resolveAttachmentUrl } from '@/lib/utils';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { TicketThread, type TicketThreadEntry } from '@/components/tickets/TicketThread';
+import { TicketComposer } from '@/components/tickets/TicketComposer';
+import { TicketPriorityTag, TicketStatusPill } from '@/components/tickets/TicketBits';
 
 interface ApiTicket {
     id: number;
@@ -55,6 +43,7 @@ interface ApiTicket {
     title: string;
     description: string;
     created_at: string;
+    updated_at?: string;
     closed_at?: string;
     status?: {
         id: number;
@@ -74,6 +63,12 @@ interface ApiTicket {
     server?: {
         id: number;
         name: string;
+        uuidShort?: string;
+    };
+    user?: {
+        uuid: string;
+        username: string;
+        avatar?: string;
     };
 }
 
@@ -132,10 +127,8 @@ export default function TicketViewPage() {
     const [replyMessage, setReplyMessage] = useState('');
     const [replying, setReplying] = useState(false);
     const [files, setFiles] = useState<File[]>([]);
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const [isDragging, setIsDragging] = useState(false);
 
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
 
     const fetchTicketDetails = async () => {
         try {
@@ -166,14 +159,10 @@ export default function TicketViewPage() {
     }, [uuid]);
 
     useEffect(() => {
-        if (messagesEndRef.current) {
-            messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
-        }
+        // Scroll only the conversation; scrollIntoView would also move the page and hide the header.
+        const list = scrollRef.current;
+        if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
     }, [messages]);
-
-    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files) addFiles(Array.from(e.target.files));
-    };
 
     const addFiles = (newFiles: File[]) => {
         const maxSize = 50 * 1024 * 1024;
@@ -191,8 +180,7 @@ export default function TicketViewPage() {
         setFiles((prev) => prev.filter((_, i) => i !== index));
     };
 
-    const handleReply = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleReply = async () => {
         if (!replyMessage.trim() && files.length === 0) return;
 
         setReplying(true);
@@ -250,18 +238,70 @@ export default function TicketViewPage() {
         }
     };
 
-    const canDeleteMessage = (message: ApiTicketMessage) => {
-        if (!currentUser || !message.user) return false;
-        return currentUser.uuid === message.user.uuid && !ticket?.closed_at;
-    };
+    const entries = useMemo<TicketThreadEntry[]>(() => {
+        if (!ticket) return [];
+        const ownerUuid = ticket.user?.uuid ?? currentUser?.uuid ?? 'owner';
+        const ownerIsMe = !ticket.user || ticket.user.uuid === currentUser?.uuid;
+        const list: TicketThreadEntry[] = [];
+        if (ticket.description?.trim()) {
+            list.push({
+                id: 'original',
+                body: ticket.description,
+                createdAt: ticket.created_at,
+                authorKey: ownerUuid,
+                authorName: ownerIsMe
+                    ? t('tickets.thread.you')
+                    : (ticket.user?.username ?? currentUser?.username ?? ''),
+                avatarName: ownerIsMe ? currentUser?.username : ticket.user?.username,
+                authorAvatar: ownerIsMe ? currentUser?.avatar : ticket.user?.avatar,
+                side: ownerIsMe ? 'end' : 'start',
+                tone: ownerIsMe ? 'accent' : 'neutral',
+                label: t('tickets.originalRequest'),
+            });
+        }
+        for (const msg of messages) {
+            const isMe = Boolean(currentUser && msg.user && currentUser.uuid === msg.user.uuid);
+            const isInternal = msg.is_internal === 1 || msg.is_internal === true;
+            list.push({
+                id: msg.id,
+                body: msg.message,
+                createdAt: msg.created_at,
+                authorKey: msg.user?.uuid ?? 'system',
+                authorName: isMe ? t('tickets.thread.you') : msg.user?.username || t('tickets.system'),
+                avatarName: msg.user?.username,
+                authorAvatar: msg.user?.avatar,
+                authorRole: isMe ? null : msg.user?.role,
+                side: isMe ? 'end' : 'start',
+                tone: isInternal ? 'internal' : isMe ? 'accent' : 'neutral',
+                attachments: msg.attachments?.map((att) => ({
+                    id: att.id,
+                    name: att.file_name,
+                    size: att.file_size,
+                    url: resolveAttachmentUrl(att.url) ?? att.url,
+                })),
+                onDelete: isMe && !ticket.closed_at ? () => void deleteMessage(msg.id) : undefined,
+            });
+        }
+        return list;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ticket, messages, currentUser, t]);
 
-    const formatFileSize = (bytes: number) => {
-        if (bytes === 0) return '0 B';
-        const k = 1024;
-        const sizes = ['B', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-    };
+    const participants = useMemo(() => {
+        const seen = new Map<string, { name: string; avatar?: string; role?: RoleBadgeRole | null; count: number }>();
+        for (const msg of messages) {
+            if (!msg.user) continue;
+            const existing = seen.get(msg.user.uuid);
+            if (existing) existing.count += 1;
+            else
+                seen.set(msg.user.uuid, {
+                    name: msg.user.username,
+                    avatar: msg.user.avatar,
+                    role: msg.user.role,
+                    count: 1,
+                });
+        }
+        return Array.from(seen.entries());
+    }, [messages]);
 
     if (loading) {
         return (
@@ -283,358 +323,110 @@ export default function TicketViewPage() {
         );
     }
 
+    const lastActivity = messages.length > 0 ? messages[messages.length - 1].created_at : ticket.created_at;
+
     return (
-        <div className='flex h-[calc(100vh-6rem)] w-full flex-col pt-2 pb-6'>
+        <div className='flex w-full flex-col gap-4 pt-2 pb-6 xl:h-[calc(100dvh-6rem)]'>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets-view', 'top-of-page')} />
 
-            <div className='fp-surface mb-4 flex shrink-0 items-center justify-between rounded-lg border p-3 px-1 sm:p-4'>
-                <div className='flex min-w-0 items-center gap-3'>
+            <div className='flex shrink-0 items-start gap-3'>
+                <Button
+                    asChild
+                    aria-label={t('tickets.backToTickets')}
+                    variant='ghost'
+                    size='icon'
+                    className='-ml-1 shrink-0'
+                >
                     <Link href='/dashboard/tickets'>
-                        <Button variant='ghost' size='icon' className='h-9 w-9'>
-                            <ArrowLeft className='h-4 w-4' />
-                        </Button>
+                        <ArrowLeft className='h-4 w-4' />
                     </Link>
-                    <div className='min-w-0'>
-                        <h1 className='line-clamp-1 text-lg font-semibold tracking-tight sm:text-xl'>{ticket.title}</h1>
-                        <div className='text-muted-foreground flex items-center gap-2 text-xs'>
-                            <span className='font-mono'>#{ticket.id}</span>
-                            <span>•</span>
-                            <span>{formatDateTimeInTz(ticket.created_at, dateOpts)}</span>
-                        </div>
+                </Button>
+                <div className='min-w-0 flex-1'>
+                    <h1 className='text-xl font-semibold tracking-tight wrap-break-word sm:text-2xl'>{ticket.title}</h1>
+                    <div className='text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs'>
+                        <TicketStatusPill status={ticket.status} />
+                        <TicketPriorityTag priority={ticket.priority} />
+                        {ticket.category && <span>{ticket.category.name}</span>}
+                        <span className='font-mono'>#{ticket.id}</span>
+                        <span title={formatDateTimeInTz(ticket.created_at, dateOpts)}>
+                            {t('tickets.detail.opened', { time: formatRelativeTime(ticket.created_at, dateOpts) })}
+                        </span>
                     </div>
-                </div>
-                <div className='hidden items-center gap-2 sm:flex'>
-                    <Badge
-                        className='h-6 px-2.5 text-xs'
-                        style={{
-                            backgroundColor: ticket.status?.color ? `${ticket.status.color}20` : undefined,
-                            color: ticket.status?.color,
-                            borderColor: ticket.status?.color ? `${ticket.status.color}40` : undefined,
-                        }}
-                        variant='outline'
-                    >
-                        {ticket.status?.name}
-                    </Badge>
                 </div>
             </div>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets-view', 'after-header')} />
 
-            <div className='grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-12 xl:gap-6'>
-                <div className='fp-surface flex h-full flex-col overflow-hidden rounded-lg border xl:col-span-9 2xl:col-span-10'>
-                    <div className='custom-scrollbar flex-1 space-y-8 overflow-y-auto p-4 sm:p-6 lg:p-8'>
-                        <div className='group flex gap-4'>
-                            <Avatar className='ring-border/50 bg-primary/10 text-primary mt-1 h-10 w-10 ring-2'>
-                                <div className='flex h-full w-full items-center justify-center'>
-                                    <FileText className='h-4 w-4' />
-                                </div>
-                            </Avatar>
-                            <div className='max-w-[92%] flex-1 space-y-1 lg:max-w-[88%]'>
-                                <div className='flex items-center gap-2'>
-                                    <span className='text-sm font-semibold'>{t('tickets.originalRequest')}</span>
-                                    <span className='text-muted-foreground text-xs'>
-                                        {formatDateTimeInTz(ticket.created_at, dateOpts)}
-                                    </span>
-                                </div>
-                                <div className='bg-card/70 border-border/50 rounded-lg rounded-tl-sm border p-4 text-sm leading-relaxed whitespace-pre-wrap'>
-                                    <ReactMarkdown>{ticket.description}</ReactMarkdown>
-                                </div>
-                            </div>
-                        </div>
-
-                        {messages.length > 0 && (
-                            <div className='relative flex items-center py-2'>
-                                <div className='border-border/50 grow border-t'></div>
-                                <span className='text-muted-foreground mx-4 shrink-0 text-xs font-medium'>
-                                    {t('tickets.conversation')}
-                                </span>
-                                <div className='border-border/50 grow border-t'></div>
-                            </div>
-                        )}
-
-                        {messages.map((msg) => {
-                            const isMe = currentUser?.uuid === msg.user?.uuid;
-                            const isInternal = msg.is_internal === 1 || msg.is_internal === true;
-
-                            return (
-                                <div
-                                    key={msg.id}
-                                    className={clsx('group flex gap-4', isMe ? 'flex-row-reverse' : 'flex-row')}
-                                >
-                                    <Avatar className='ring-border/50 mt-1 h-10 w-10 shrink-0 ring-2'>
-                                        <AvatarImage src={msg.user?.avatar} />
-                                    </Avatar>
-
-                                    <div
-                                        className={clsx(
-                                            'flex max-w-[92%] flex-col lg:max-w-[84%] 2xl:max-w-[78%]',
-                                            isMe ? 'items-end' : 'items-start',
-                                        )}
-                                    >
-                                        {!isMe && (
-                                            <div className='mb-1 flex items-center gap-2 px-1'>
-                                                <span className='text-sm font-semibold'>
-                                                    {msg.user?.username || t('tickets.system')}
-                                                </span>
-                                                {msg.user?.role && (
-                                                    <RoleBadge
-                                                        role={msg.user.role}
-                                                        className='h-4 px-1 text-[11px] leading-none'
-                                                    />
-                                                )}
-                                            </div>
-                                        )}
-
-                                        <div
-                                            className={clsx(
-                                                'relative w-fit min-w-[150px] px-4 py-3 text-sm shadow-sm',
-                                                isInternal
-                                                    ? 'rounded-lg border border-dashed border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                                                    : 'bg-card/75 text-foreground border-border/50 rounded-lg border',
-                                            )}
-                                        >
-                                            {isInternal && (
-                                                <div className='text-muted-foreground mb-2 flex items-center gap-1.5 border-b border-amber-500/20 pb-2 text-xs font-medium'>
-                                                    <AlertCircle className='h-3 w-3' />
-                                                    {t('tickets.internalNote')}
-                                                </div>
-                                            )}
-
-                                            <div
-                                                className={clsx(
-                                                    'prose prose-sm dark:prose-invert max-w-none text-left leading-normal wrap-break-word',
-                                                )}
-                                            >
-                                                <ReactMarkdown
-                                                    components={{
-                                                        p: ({ children }) => (
-                                                            <p className='mb-1 whitespace-pre-wrap last:mb-0'>
-                                                                {children}
-                                                            </p>
-                                                        ),
-                                                        hr: () => (
-                                                            <hr
-                                                                className={clsx(
-                                                                    'my-4 border-t',
-                                                                    isMe
-                                                                        ? 'border-primary/20 dashed'
-                                                                        : 'border-border/60 dashed',
-                                                                )}
-                                                            />
-                                                        ),
-                                                        ul: ({ children }) => (
-                                                            <ul className='mb-2 list-disc space-y-1 pl-4'>
-                                                                {children}
-                                                            </ul>
-                                                        ),
-                                                        ol: ({ children }) => (
-                                                            <ol className='mb-2 list-decimal space-y-1 pl-4'>
-                                                                {children}
-                                                            </ol>
-                                                        ),
-                                                        li: ({ children }) => <li className='mb-0.5'>{children}</li>,
-                                                    }}
-                                                >
-                                                    {msg.message
-                                                        .replace(/\n---\n-\n/g, '\n---\n')
-                                                        .replace(/\n---\n---\n/g, '\n---\n')
-                                                        .replace(/\n\s*\n\s*\n/g, '\n\n')}
-                                                </ReactMarkdown>
-                                            </div>
-
-                                            <div
-                                                className={clsx(
-                                                    'text-muted-foreground/70 mt-1 flex items-center justify-end gap-2 select-none',
-                                                )}
-                                            >
-                                                <span className='text-xs'>
-                                                    {formatTimeInTz(msg.created_at, dateOpts)}
-                                                </span>
-                                            </div>
-
-                                            {canDeleteMessage(msg) && (
-                                                <button
-                                                    onClick={() => deleteMessage(msg.id)}
-                                                    className={clsx(
-                                                        'absolute top-2 -right-8 p-1.5 opacity-0 transition-all group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100',
-                                                        'text-muted-foreground hover:text-destructive',
-                                                    )}
-                                                    title={t('tickets.deleteMessage')}
-                                                >
-                                                    <Trash2 className='h-4 w-4' />
-                                                </button>
-                                            )}
-                                        </div>
-
-                                        {msg.attachments && msg.attachments.length > 0 && (
-                                            <div className='mt-1 flex flex-wrap justify-end gap-2'>
-                                                {msg.attachments.map((att) => (
-                                                    <a
-                                                        key={att.id}
-                                                        href={att.url}
-                                                        target='_blank'
-                                                        rel='noopener noreferrer'
-                                                        className='fp-surface fp-surface-interactive flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors'
-                                                    >
-                                                        <div className='bg-muted text-muted-foreground rounded-md p-1.5'>
-                                                            <Paperclip className='h-3.5 w-3.5' />
-                                                        </div>
-                                                        <div className='flex min-w-0 flex-col'>
-                                                            <span className='max-w-[120px] truncate font-medium'>
-                                                                {att.file_name}
-                                                            </span>
-                                                            <span className='text-muted-foreground text-xs'>
-                                                                {formatFileSize(att.file_size)}
-                                                            </span>
-                                                        </div>
-                                                    </a>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                        <div ref={messagesEndRef} />
+            <div className='grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_18rem]'>
+                <section className='fp-surface flex h-[75dvh] min-h-[28rem] flex-col overflow-hidden rounded-lg border xl:h-full xl:min-h-0'>
+                    <div ref={scrollRef} className='custom-scrollbar flex-1 overflow-y-auto px-4 py-5 sm:px-6'>
+                        <TicketThread entries={entries} />
                     </div>
 
-                    <div className='bg-card border-border/50 border-t p-4'>
+                    <div className='border-border/60 shrink-0 border-t p-3 sm:p-4'>
                         {ticket.closed_at ? (
-                            <div className='fp-surface-inset text-muted-foreground flex items-center justify-center gap-2 rounded-lg border border-dashed p-4'>
-                                <XCircle className='h-5 w-5' />
-                                <span className='font-medium'>{t('tickets.ticketClosed')}</span>
-                            </div>
-                        ) : (
-                            <form onSubmit={handleReply} className='relative flex flex-col gap-2' data-fp-save-shortcut>
-                                {files.length > 0 && (
-                                    <div className='bg-card/75 border-border/40 mb-2 flex flex-wrap gap-2 rounded-lg border p-2'>
-                                        {files.map((file, idx) => (
-                                            <Badge
-                                                key={idx}
-                                                variant='secondary'
-                                                className='bg-background border-border flex items-center gap-1 border py-1 pr-1 pl-2'
-                                            >
-                                                <span className='max-w-[150px] truncate'>{file.name}</span>
-                                                <button
-                                                    type='button'
-                                                    onClick={() => removeFile(idx)}
-                                                    className='hover:bg-destructive/10 hover:text-destructive ml-1 rounded-full p-0.5 transition-colors'
-                                                >
-                                                    <X className='h-3 w-3' />
-                                                </button>
-                                            </Badge>
-                                        ))}
-                                    </div>
-                                )}
-
-                                <div className='flex items-end gap-2'>
-                                    <Button
-                                        type='button'
-                                        variant='ghost'
-                                        size='icon'
-                                        className={clsx(
-                                            'text-muted-foreground hover:bg-card/80 border-border/40 h-[44px] w-[44px] shrink-0 rounded-lg border font-normal',
-                                            isDragging && 'bg-primary/10 text-primary',
-                                        )}
-                                        onClick={() => fileInputRef.current?.click()}
-                                        onDragOver={(e) => {
-                                            e.preventDefault();
-                                            setIsDragging(true);
-                                        }}
-                                        onDragLeave={(e) => {
-                                            e.preventDefault();
-                                            setIsDragging(false);
-                                        }}
-                                        onDrop={(e) => {
-                                            e.preventDefault();
-                                            setIsDragging(false);
-                                            if (e.dataTransfer.files) addFiles(Array.from(e.dataTransfer.files));
-                                        }}
-                                        title={t('tickets.attachFiles')}
-                                    >
-                                        <Paperclip className='h-5 w-5' />
-                                    </Button>
-
-                                    <div className='relative flex-1'>
-                                        <Textarea
-                                            value={replyMessage}
-                                            onChange={(e) => setReplyMessage(e.target.value)}
-                                            placeholder={t('tickets.typeReply')}
-                                            className='border-border/60 bg-card/85 hover:border-primary/50 focus:border-primary focus:ring-primary/20 max-h-[220px] min-h-[46px] resize-none rounded-lg py-3 pr-12'
-                                            rows={1}
-                                            style={{ height: '46px' }}
-                                            onInput={(e) => {
-                                                const target = e.target as HTMLTextAreaElement;
-                                                target.style.height = '46px';
-                                                target.style.height = `${Math.min(target.scrollHeight, 220)}px`;
-                                            }}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' && !e.shiftKey) {
-                                                    e.preventDefault();
-                                                    handleReply(e);
-                                                }
-                                            }}
-                                        />
-                                        <Button
-                                            type='submit'
-                                            size='icon'
-                                            className='bg-primary text-primary-foreground hover:bg-primary/90 shadow-primary/30 absolute top-1.5 right-1.5 h-8.5 w-8.5 shadow-sm transition-all'
-                                            loading={replying}
-                                            disabled={!replyMessage.trim() && files.length === 0}
-                                        >
-                                            <Send className='h-4 w-4' />
-                                        </Button>
+                            <div className='fp-surface-inset flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center'>
+                                <div className='flex min-w-0 flex-1 items-center gap-3'>
+                                    <Lock className='text-muted-foreground h-4 w-4 shrink-0' />
+                                    <div className='min-w-0'>
+                                        <p className='text-sm font-medium'>{t('tickets.detail.closed_title')}</p>
+                                        <p className='text-muted-foreground text-xs'>
+                                            {t('tickets.detail.closed_desc', {
+                                                date: formatDateTimeInTz(ticket.closed_at, dateOpts),
+                                            })}
+                                        </p>
                                     </div>
                                 </div>
-                                <input
-                                    type='file'
-                                    ref={fileInputRef}
-                                    className='hidden'
-                                    multiple
-                                    onChange={handleFileSelect}
-                                />
-                            </form>
+                                <Button asChild variant='outline' size='sm'>
+                                    <Link href='/dashboard/tickets/create'>
+                                        <Plus className='mr-1.5 h-3.5 w-3.5' />
+                                        {t('tickets.detail.new_ticket')}
+                                    </Link>
+                                </Button>
+                            </div>
+                        ) : (
+                            <TicketComposer
+                                value={replyMessage}
+                                onChange={setReplyMessage}
+                                onSubmit={() => void handleReply()}
+                                files={files}
+                                onAddFiles={addFiles}
+                                onRemoveFile={removeFile}
+                                submitting={replying}
+                            />
                         )}
                     </div>
                     <WidgetRenderer widgets={getWidgets('dashboard-tickets-view', 'after-messages')} />
-                </div>
+                </section>
 
-                <div className='custom-scrollbar h-full space-y-4 overflow-y-auto pb-6 xl:col-span-3 2xl:col-span-2'>
+                <aside className='custom-scrollbar space-y-4 xl:min-h-0 xl:overflow-y-auto'>
                     <WidgetRenderer widgets={getWidgets('dashboard-tickets-view', 'sidebar-top')} />
 
-                    <Card className='sticky top-2'>
-                        <CardHeader className='pb-2'>
-                            <CardTitle className='text-muted-foreground text-sm font-medium'>
-                                {t('tickets.details')}
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className='space-y-4'>
-                            <div className='bg-card/75 border-border/50 flex items-center justify-between rounded-lg border p-3'>
-                                <span className='text-sm font-medium'>{t('tickets.statusLabel')}</span>
-                                <Badge
-                                    className='h-6 px-2.5 text-xs'
-                                    style={{
-                                        backgroundColor: ticket.status?.color ? `${ticket.status.color}20` : undefined,
-                                        color: ticket.status?.color,
-                                        borderColor: ticket.status?.color ? `${ticket.status.color}40` : undefined,
-                                    }}
-                                    variant='outline'
-                                >
-                                    {ticket.status?.name}
-                                </Badge>
+                    <div className='fp-surface rounded-lg border'>
+                        <h2 className='border-border/60 border-b px-4 py-3 text-sm font-medium'>
+                            {t('tickets.details')}
+                        </h2>
+                        <dl className='space-y-3 px-4 py-3.5 text-sm'>
+                            <div className='flex items-center justify-between gap-3'>
+                                <dt className='text-muted-foreground'>{t('tickets.statusLabel')}</dt>
+                                <dd>
+                                    <TicketStatusPill status={ticket.status} />
+                                </dd>
                             </div>
-
-                            <div className='bg-card/75 border-border/50 flex items-center justify-between rounded-lg border p-3'>
-                                <span className='text-sm font-medium'>{t('tickets.priority')}</span>
-                                <Badge variant='secondary' className='h-6 px-2.5 text-xs font-semibold'>
-                                    {ticket.priority?.name}
-                                </Badge>
+                            <div className='flex items-center justify-between gap-3'>
+                                <dt className='text-muted-foreground'>{t('tickets.priority')}</dt>
+                                <dd>
+                                    {ticket.priority ? (
+                                        <TicketPriorityTag priority={ticket.priority} muted={false} />
+                                    ) : (
+                                        '—'
+                                    )}
+                                </dd>
                             </div>
-
-                            <div className='bg-card/75 border-border/50 flex items-center justify-between rounded-lg border p-3'>
-                                <span className='text-sm font-medium'>{t('tickets.category')}</span>
-                                <div className='flex items-center gap-2'>
+                            <div className='flex items-center justify-between gap-3'>
+                                <dt className='text-muted-foreground'>{t('tickets.category')}</dt>
+                                <dd className='flex min-w-0 items-center gap-2 font-medium'>
                                     {ticket.category?.icon && (
-                                        <div className='relative h-4 w-4 opacity-75'>
+                                        <span className='relative h-4 w-4 shrink-0 opacity-75'>
                                             <Image
                                                 src={resolveAttachmentUrl(ticket.category.icon) ?? ticket.category.icon}
                                                 alt=''
@@ -643,40 +435,83 @@ export default function TicketViewPage() {
                                                 sizes='16px'
                                                 unoptimized
                                             />
-                                        </div>
+                                        </span>
                                     )}
-                                    <span className='text-muted-foreground text-sm'>{ticket.category?.name}</span>
-                                </div>
+                                    <span className='truncate'>{ticket.category?.name ?? '—'}</span>
+                                </dd>
                             </div>
-                        </CardContent>
-                    </Card>
-
-                    {ticket.server && (
-                        <Card>
-                            <CardHeader className='pb-2'>
-                                <CardTitle className='text-muted-foreground text-sm font-medium'>
-                                    {t('tickets.server')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className='bg-card/75 border-border/50 flex items-center gap-3 rounded-lg border p-3'>
-                                    <div className='bg-muted rounded p-2'>
-                                        <ServerIcon className='text-muted-foreground h-4 w-4' />
-                                    </div>
-                                    <div className='min-w-0 flex-1'>
-                                        <div className='truncate text-sm font-medium' title={ticket.server.name}>
-                                            {ticket.server.name}
-                                        </div>
-                                        <div className='text-muted-foreground text-xs'>
-                                            {t('tickets.serverId')}: {ticket.server.id}
-                                        </div>
-                                    </div>
+                            {ticket.server && (
+                                <div className='flex items-center justify-between gap-3'>
+                                    <dt className='text-muted-foreground'>{t('tickets.server')}</dt>
+                                    <dd className='flex min-w-0 items-center gap-1.5 font-medium'>
+                                        <ServerIcon className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
+                                        {ticket.server.uuidShort ? (
+                                            <Link
+                                                href={`/server/${ticket.server.uuidShort}`}
+                                                className='truncate hover:underline'
+                                                title={ticket.server.name}
+                                            >
+                                                {ticket.server.name}
+                                            </Link>
+                                        ) : (
+                                            <span className='truncate' title={ticket.server.name}>
+                                                {ticket.server.name}
+                                            </span>
+                                        )}
+                                    </dd>
                                 </div>
-                            </CardContent>
-                        </Card>
+                            )}
+                        </dl>
+                        <dl className='border-border/60 grid grid-cols-2 border-t text-sm'>
+                            <div className='border-border/60 border-r px-4 py-3'>
+                                <dt className='text-muted-foreground text-xs'>{t('tickets.created')}</dt>
+                                <dd
+                                    className='mt-0.5 truncate font-medium'
+                                    title={formatDateTimeInTz(ticket.created_at, dateOpts)}
+                                >
+                                    {formatDateInTz(ticket.created_at, dateOpts)}
+                                </dd>
+                            </div>
+                            <div className='px-4 py-3'>
+                                <dt className='text-muted-foreground text-xs'>{t('tickets.detail.last_activity')}</dt>
+                                <dd
+                                    className='mt-0.5 truncate font-medium'
+                                    title={formatDateTimeInTz(lastActivity, dateOpts)}
+                                >
+                                    {formatRelativeTime(lastActivity, dateOpts)}
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+
+                    {participants.length > 0 && (
+                        <div className='fp-surface rounded-lg border'>
+                            <h2 className='border-border/60 border-b px-4 py-3 text-sm font-medium'>
+                                {t('tickets.detail.people')}
+                            </h2>
+                            <ul className='space-y-3 px-4 py-3.5'>
+                                {participants.map(([key, person]) => (
+                                    <li key={key} className='flex items-center gap-2.5'>
+                                        <Avatar className='h-7 w-7'>
+                                            <AvatarFallback name={person.name} />
+                                            {person.avatar ? <AvatarImage src={person.avatar} /> : null}
+                                        </Avatar>
+                                        <div className='min-w-0 flex-1'>
+                                            <div className='flex min-w-0 items-center gap-1.5'>
+                                                <span className='truncate text-sm font-medium'>{person.name}</span>
+                                                {person.role && <RoleBadge role={person.role} size='xs' />}
+                                            </div>
+                                            <p className='text-muted-foreground text-xs'>
+                                                {t('tickets.detail.message_count', { count: String(person.count) })}
+                                            </p>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     )}
                     <WidgetRenderer widgets={getWidgets('dashboard-tickets-view', 'sidebar-bottom')} />
-                </div>
+                </aside>
             </div>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets-view', 'bottom-of-page')} />
         </div>

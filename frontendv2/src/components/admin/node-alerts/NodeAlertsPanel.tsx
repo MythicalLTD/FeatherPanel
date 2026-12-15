@@ -47,6 +47,9 @@ import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Select } from '@/components/ui/select-native';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 
 export interface NodeAlert {
     id: number;
@@ -85,10 +88,17 @@ const TYPE_ICONS = {
     test: Send,
 } as const;
 
+/** Badge tone: the shared Badge turns red/amber into a status dot and keeps neutral text. */
 const SEVERITY_TONE = {
-    critical: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
-    warning: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
-    info: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
+    critical: 'text-red-600',
+    warning: 'text-amber-600',
+    info: '',
+} as const;
+
+const SEVERITY_ICON = {
+    critical: 'text-red-600 dark:text-red-400',
+    warning: 'text-amber-600 dark:text-amber-400',
+    info: 'text-muted-foreground',
 } as const;
 
 function AlertRow({
@@ -106,13 +116,8 @@ function AlertRow({
     return (
         <li className='flex flex-col gap-3 py-3 sm:flex-row sm:items-center'>
             <div className='flex min-w-0 flex-1 items-start gap-3'>
-                <span
-                    className={cn(
-                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
-                        SEVERITY_TONE[alert.severity] ?? SEVERITY_TONE.info,
-                    )}
-                >
-                    <Icon className='h-4 w-4' />
+                <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border'>
+                    <Icon className={cn('h-4 w-4', SEVERITY_ICON[alert.severity] ?? SEVERITY_ICON.info)} />
                 </span>
                 <div className='min-w-0'>
                     <p className='text-sm font-medium [overflow-wrap:anywhere]'>{alert.message}</p>
@@ -215,13 +220,18 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
     const [saving, setSaving] = useState(false);
     const [testing, setTesting] = useState(false);
     const [testResult, setTestResult] = useState<Record<string, string> | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
         axios
             .get('/api/admin/node-alerts/settings')
-            .then(({ data }) => setSettings(data.data.settings))
-            .catch((error) => toast.error(getApiErrorMessage(error, t, 'adminNodeAlerts.settings.loadFailed')));
-    }, [t]);
+            .then(({ data }) => {
+                setSettings(data.data.settings);
+                setLoadError(null);
+            })
+            .catch((error) => setLoadError(getApiErrorMessage(error, t, 'adminNodeAlerts.settings.loadFailed')));
+    }, [t, reloadKey]);
 
     const update = <K extends keyof Settings>(key: K, value: Settings[K]) =>
         setSettings((s) => (s ? { ...s, [key]: value } : s));
@@ -270,6 +280,7 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
         }
     };
 
+    if (!settings && loadError) return <ErrorState message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />;
     if (!settings) return <TableSkeleton count={3} />;
     const off = !canEdit || !settings.enabled;
 
@@ -412,22 +423,22 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
             {testResult && (
                 <div className='fp-surface-inset flex flex-wrap gap-2 rounded-lg border p-3 text-xs'>
                     {Object.entries(testResult).map(([channel, result]) => (
-                        <span
+                        <Badge
                             key={channel}
-                            className={cn(
-                                'rounded-md border px-2 py-1',
+                            variant='outline'
+                            className={
                                 result === 'sent'
-                                    ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                    ? 'text-emerald-600'
                                     : result === 'skipped'
                                       ? 'text-muted-foreground'
-                                      : 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
-                            )}
+                                      : 'text-red-600'
+                            }
                         >
                             {t(`adminNodeAlerts.settings.channelNames.${channel}`)}:{' '}
                             {['sent', 'skipped', 'mail_disabled', 'no_recipients'].includes(result)
                                 ? t(`adminNodeAlerts.settings.results.${result}`)
                                 : result}
-                        </span>
+                        </Badge>
                     ))}
                 </div>
             )}
@@ -552,14 +563,15 @@ function HistoryTab({ refreshKey }: { refreshKey: number }) {
                             key: 'type',
                             header: t('adminNodeAlerts.history.type'),
                             cell: (row) => (
-                                <span
+                                <Badge
+                                    variant='outline'
                                     className={cn(
-                                        'rounded-md border px-2 py-0.5 text-xs whitespace-nowrap',
+                                        'whitespace-nowrap',
                                         SEVERITY_TONE[row.severity] ?? SEVERITY_TONE.info,
                                     )}
                                 >
                                     {t(`adminNodeAlerts.types.${row.type}`)}
-                                </span>
+                                </Badge>
                             ),
                         },
                         {
@@ -574,7 +586,7 @@ function HistoryTab({ refreshKey }: { refreshKey: number }) {
                             className: 'whitespace-nowrap',
                             cell: (row) =>
                                 row.status === 'open' ? (
-                                    <span className='text-red-500'>{t('adminNodeAlerts.status.open')}</span>
+                                    <StatusBadge status='failed' label={t('adminNodeAlerts.status.open')} />
                                 ) : (
                                     <span className='text-muted-foreground'>
                                         {t('adminNodeAlerts.status.resolved')}
@@ -586,14 +598,9 @@ function HistoryTab({ refreshKey }: { refreshKey: number }) {
                     mobileCard={(row) => (
                         <div className='min-w-0 space-y-1'>
                             <div className='flex items-center justify-between gap-2'>
-                                <span
-                                    className={cn(
-                                        'rounded-md border px-2 py-0.5 text-xs',
-                                        SEVERITY_TONE[row.severity] ?? SEVERITY_TONE.info,
-                                    )}
-                                >
+                                <Badge variant='outline' className={SEVERITY_TONE[row.severity] ?? SEVERITY_TONE.info}>
                                     {t(`adminNodeAlerts.types.${row.type}`)}
-                                </span>
+                                </Badge>
                                 <span
                                     className={cn(
                                         'text-xs',
@@ -696,7 +703,7 @@ export function NodeAlertsPanel({
                     <TabsTrigger value='open'>
                         {t('adminNodeAlerts.tabs.open')}
                         {openAlerts.length > 0 && (
-                            <span className='ml-1.5 rounded-full bg-red-500/10 px-1.5 text-xs text-red-700 dark:text-red-400'>
+                            <span className='bg-muted text-foreground/80 ml-1.5 rounded-full px-1.5 text-xs tabular-nums'>
                                 {openAlerts.length}
                             </span>
                         )}

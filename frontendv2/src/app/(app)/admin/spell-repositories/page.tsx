@@ -28,6 +28,7 @@ import { Textarea } from '@/components/featherui/Textarea';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TipCard, TipGrid } from '@/components/featherui/TipCard';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -37,6 +38,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
 import { useDiscardConfirm } from '@/hooks/useUnsavedChangesGuard';
 
@@ -120,6 +122,7 @@ function isSshUrl(url: string): boolean {
 export default function SpellRepositoriesPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [repos, setRepos] = useState<Repository[]>([]);
     const [localAllowed, setLocalAllowed] = useState(false);
     const [refreshKey, setRefreshKey] = useState(0);
@@ -149,13 +152,14 @@ export default function SpellRepositoriesPage() {
         const load = async () => {
             setLoading(true);
             try {
+                setLoadError(null);
                 const { data } = await axios.get('/api/admin/spell-git-repositories');
                 if (cancelled) return;
                 setRepos(data.data.repositories || []);
                 setLocalAllowed(Boolean(data.data.local_allowed));
             } catch (error) {
                 if (!cancelled)
-                    toast.error(getApiErrorMessage(error, t, 'admin.spellRepositories.messages.fetchFailed'));
+                    setLoadError(getApiErrorMessage(error, t, 'admin.spellRepositories.messages.fetchFailed'));
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -378,6 +382,8 @@ export default function SpellRepositoriesPage() {
 
             {loading ? (
                 <TableSkeleton count={3} />
+            ) : loadError && repos.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : repos.length === 0 ? (
                 <ListEmptyState
                     icon={FolderGit2}
@@ -451,7 +457,7 @@ export default function SpellRepositoriesPage() {
                                     <Button
                                         size='sm'
                                         variant='ghost'
-                                        className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                        className='hover:text-destructive hover:bg-destructive/10'
                                         onClick={() => setDeleting(repo)}
                                         aria-label={t('admin.spellRepositories.delete')}
                                     >
@@ -734,14 +740,9 @@ export default function SpellRepositoriesPage() {
                                         <div className='min-w-0 flex-1 space-y-1'>
                                             <div className='flex flex-wrap items-center gap-2'>
                                                 <span className='text-sm font-medium'>{egg.name}</span>
-                                                <span
-                                                    className={cn(
-                                                        'rounded-full border px-2 py-0.5 text-[11px] font-medium',
-                                                        eggStatusClass[egg.status],
-                                                    )}
-                                                >
+                                                <Badge className={cn(eggStatusClass[egg.status])}>
                                                     {t(`admin.spellRepositories.eggStatus.${egg.status}`)}
-                                                </span>
+                                                </Badge>
                                                 {egg.format && (
                                                     <span className='text-muted-foreground text-xs'>{egg.format}</span>
                                                 )}

@@ -322,6 +322,7 @@ function SurfaceList({
             <div className='flex items-center justify-between'>
                 <h3 className='text-sm font-semibold'>{t('admin.dev.plugin_builder.surfaces.pages')}</h3>
                 <Button
+                    aria-label={t('common.add')}
                     type='button'
                     size='sm'
                     variant='outline'
@@ -349,6 +350,7 @@ function SurfaceList({
             <div className='flex items-center justify-between pt-2'>
                 <h3 className='text-sm font-semibold'>{t('admin.dev.plugin_builder.surfaces.widgets')}</h3>
                 <Button
+                    aria-label={t('common.add')}
                     type='button'
                     size='sm'
                     variant='outline'
@@ -419,6 +421,7 @@ function SurfaceButton({
     onClick: () => void;
     onRemove: () => void;
 }) {
+    const { t } = useTranslation();
     return (
         <li>
             <div
@@ -431,7 +434,14 @@ function SurfaceButton({
                     <div className='truncate font-medium'>{label}</div>
                     <div className='text-muted-foreground truncate text-xs'>{hint}</div>
                 </button>
-                <Button type='button' size='sm' variant='ghost' className='h-7 w-7 p-0' onClick={onRemove}>
+                <Button
+                    aria-label={t('common.remove')}
+                    type='button'
+                    size='sm'
+                    variant='ghost'
+                    className='h-7 w-7 p-0'
+                    onClick={onRemove}
+                >
                     <Trash2 className='h-3.5 w-3.5' />
                 </Button>
             </div>
@@ -587,6 +597,7 @@ function CanvasBlock({
                     {label && <div className='truncate text-sm'>{label}</div>}
                 </div>
                 <Button
+                    aria-label={t('common.delete')}
                     type='button'
                     size='sm'
                     variant='ghost'
@@ -1204,6 +1215,7 @@ function BlockFields({
                                             }}
                                         />
                                         <Button
+                                            aria-label={t('common.delete')}
                                             type='button'
                                             size='sm'
                                             variant='ghost'

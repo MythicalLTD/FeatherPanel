@@ -32,7 +32,7 @@ import { cn, isEnabled } from '@/lib/utils';
 import type { Proxy, ProxiesResponse } from '@/types/server';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { EmptyState } from '@/components/featherui/EmptyState';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { safeBack } from '@/lib/safe-back';
 import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
 import { PageLoading } from '@/components/featherui/PageLoading';
@@ -135,16 +135,19 @@ export default function ServerProxyPage() {
 
     if (!proxyEnabled) {
         return (
-            <EmptyState
-                title={t('serverProxy.featureDisabled')}
-                description={t('serverProxy.featureDisabledDescription')}
-                icon={ArrowRightLeft}
-                action={
-                    <Button variant='secondary' onClick={() => safeBack(router)}>
-                        {t('common.goBack')}
-                    </Button>
-                }
-            />
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverProxy.title')} description={t('serverProxy.description')} />
+                <EmptyState
+                    title={t('serverProxy.featureDisabled')}
+                    description={t('serverProxy.featureDisabledDescription')}
+                    icon={ArrowRightLeft}
+                    action={
+                        <Button variant='secondary' onClick={() => safeBack(router)}>
+                            {t('common.goBack')}
+                        </Button>
+                    }
+                />
+            </div>
         );
     }
 
@@ -228,7 +231,7 @@ export default function ServerProxyPage() {
                     }
                 />
             ) : (
-                <div className='grid grid-cols-1 gap-4'>
+                <ResourceTable>
                     {proxies.map((proxy) => (
                         <ResourceCard
                             key={proxy.id}
@@ -276,18 +279,21 @@ export default function ServerProxyPage() {
                                 canManage && (
                                     <div className='flex items-center gap-3'>
                                         <Button
-                                            variant='destructive'
+                                            aria-label={t('common.delete')}
+                                            title={t('common.delete')}
+                                            variant='ghost'
+                                            size='sm'
                                             onClick={() => promptDelete(proxy)}
-                                            className='h-10 w-10 rounded-lg p-0'
+                                            className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
                                         >
-                                            <Trash2 className='h-5 w-5 stroke-2' />
+                                            <Trash2 className='h-4 w-4' />
                                         </Button>
                                     </div>
                                 )
                             }
                         />
                     ))}
-                </div>
+                </ResourceTable>
             )}
 
             <WidgetRenderer widgets={getWidgets('server-proxy', 'after-proxies-list')} />

@@ -182,6 +182,7 @@ export function StartupTab({
                                 className='font-mono'
                             />
                             <Button
+                                aria-label={t('common.add')}
                                 variant='default'
                                 size='default'
                                 onClick={onAddCustomVariable}

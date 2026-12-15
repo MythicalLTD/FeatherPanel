@@ -101,6 +101,9 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
         web: emptyState(),
     });
     const mountedRef = useRef(false);
+    // Read t through a ref so a locale change doesn't refetch policies and drop unsaved edits.
+    const tRef = useRef(t);
+    tRef.current = t;
 
     useEffect(() => {
         mountedRef.current = true;
@@ -154,8 +157,9 @@ export function NodeVisibilityEditor({ subjectType, subjectId }: NodeVisibilityE
                             ...previous,
                             [kind.id]: { ...previous[kind.id], loading: false, loadFailed: true },
                         }));
+                        const tr = tRef.current;
                         toast.error(
-                            t('admin.node_visibility.load_failed', { nodeType: t(kind.titleKey).toLowerCase() }),
+                            tr('admin.node_visibility.load_failed', { nodeType: tr(kind.titleKey).toLowerCase() }),
                         );
                     }
                 }),

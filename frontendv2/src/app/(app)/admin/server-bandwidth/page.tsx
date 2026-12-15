@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { lazy, Suspense } from 'react';
 import * as React from 'react';
 import Link from 'next/link';
 import axios from 'axios';
@@ -22,10 +23,15 @@ import { ArrowDownToLine, ArrowUpFromLine, CalendarDays, Loader2, Network, Serve
 import { useTranslation } from '@/contexts/TranslationContext';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { PageCard } from '@/components/featherui/PageCard';
-import { BandwidthDailyChart, type BandwidthDay } from '@/components/bandwidth/BandwidthDailyChart';
+import type { BandwidthDay } from '@/components/bandwidth/BandwidthDailyChart';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { formatBytes } from '@/lib/format';
 import { cn } from '@/lib/utils';
+
+// Loaded on demand so recharts isn't pulled in when this page is only prefetched.
+const BandwidthDailyChart = lazy(() =>
+    import('@/components/bandwidth/BandwidthDailyChart').then((m) => ({ default: m.BandwidthDailyChart })),
+);
 
 interface Traffic {
     rx_bytes: number;
@@ -166,7 +172,7 @@ export default function AdminServerBandwidthPage() {
             )}
 
             {data && !data.settings.enabled && (
-                <div className='rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 text-sm'>
+                <div className='fp-surface-inset rounded-lg border p-4 text-sm'>
                     {t('adminServerBandwidth.disabled_note')}
                 </div>
             )}
@@ -192,7 +198,9 @@ export default function AdminServerBandwidthPage() {
                             description={t('bandwidth.utc_note')}
                             icon={CalendarDays}
                         >
-                            <BandwidthDailyChart days={data.days} from={data.from} to={data.to} />
+                            <Suspense fallback={null}>
+                                <BandwidthDailyChart days={data.days} from={data.from} to={data.to} />
+                            </Suspense>
                         </PageCard>
 
                         <div className='grid gap-6 xl:grid-cols-2'>

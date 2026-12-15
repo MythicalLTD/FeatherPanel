@@ -33,6 +33,7 @@ import axios from 'axios';
 
 import { WelcomeWidget, type WelcomeChip } from '@/components/admin/WelcomeWidget';
 import { QuickStatsWidget } from '@/components/admin/QuickStatsWidget';
+import { AdminPulseWidget } from '@/components/admin/AdminPulseWidget';
 import { CronStatusWidget } from '@/components/admin/CronStatusWidget';
 import { SystemHealthWidget } from '@/components/admin/SystemHealthWidget';
 import { VersionInfoWidget } from '@/components/admin/VersionInfoWidget';
@@ -71,6 +72,7 @@ export default function AdminDashboardPage() {
     const [isClearingCache, setIsClearingCache] = useState(false);
     const [isCustomizing, setIsCustomizing] = useState(false);
     const [hiddenWidgets, setHiddenWidgets] = useState<string[]>([]);
+    const [pulseKey, setPulseKey] = useState(0);
 
     useEffect(() => {
         fetchWidgets();
@@ -200,6 +202,7 @@ export default function AdminDashboardPage() {
                         onClick={() => {
                             refresh();
                             refreshHealth();
+                            setPulseKey((k) => k + 1);
                         }}
                         loading={loading}
                         className='gap-1.5'
@@ -280,14 +283,11 @@ export default function AdminDashboardPage() {
             )}
 
             {updateAvailable && latestVersion && !showAppUrlWarning && (
-                <div
-                    role='status'
-                    className='fp-surface rounded-lg border border-amber-500/30 p-4 text-amber-800 dark:text-amber-400'
-                >
+                <div role='status' className='fp-surface text-foreground rounded-lg border p-4'>
                     <div className='relative z-10 flex flex-col justify-between gap-3 sm:flex-row sm:items-center'>
                         <div className='flex min-w-0 items-start gap-3'>
                             <div className='flex h-10 w-6 shrink-0 items-center justify-center'>
-                                <Download className='h-5 w-5' />
+                                <Download className='h-5 w-5 text-amber-500' />
                             </div>
                             <div className='min-w-0 space-y-0.5'>
                                 <h2 className='text-sm font-semibold'>
@@ -315,6 +315,10 @@ export default function AdminDashboardPage() {
                     updateAvailable={updateAvailable}
                     latestVersion={latestVersion}
                 />
+            </AdminWidgetFrame>
+
+            <AdminWidgetFrame widgetId='pulse' {...frameProps}>
+                <AdminPulseWidget refreshKey={pulseKey} />
             </AdminWidgetFrame>
 
             <AdminWidgetFrame widgetId='stats' {...frameProps}>

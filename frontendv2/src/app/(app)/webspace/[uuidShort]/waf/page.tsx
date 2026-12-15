@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { lazy, Suspense } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -22,7 +23,11 @@ import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpace
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
-import { WebSpaceWafDashboard } from '@/components/webspace/WebSpaceWafDashboard';
+
+// Loaded on demand so recharts isn't pulled in when this page is only prefetched.
+const WebSpaceWafDashboard = lazy(() =>
+    import('@/components/webspace/WebSpaceWafDashboard').then((m) => ({ default: m.WebSpaceWafDashboard })),
+);
 
 export default function WebSpaceWafPage() {
     const params = useParams();
@@ -56,7 +61,9 @@ export default function WebSpaceWafPage() {
             <div className='space-y-6 pb-10'>
                 <PageHeader title={t('webSpaces.wafPage.title')} description={t('webSpaces.wafPage.description')} />
 
-                <WebSpaceWafDashboard uuidShort={uuidShort} onDenyIp={denyIp} />
+                <Suspense fallback={null}>
+                    <WebSpaceWafDashboard uuidShort={uuidShort} onDenyIp={denyIp} />
+                </Suspense>
             </div>
         </WebSpacePageWidgets>
     );

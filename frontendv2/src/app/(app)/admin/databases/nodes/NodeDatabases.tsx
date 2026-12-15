@@ -27,6 +27,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select-native';
@@ -57,6 +58,7 @@ import {
 } from './FeatherNestHostFields';
 import { FeatherNestNodeStatus } from './FeatherNestNodeStatus';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface Database {
     id: number;
@@ -104,6 +106,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
     const { t } = useTranslation();
     const { fetchWidgets, getWidgets } = usePluginWidgets(slug);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [databases, setDatabases] = useState<Database[]>([]);
     const [node, setNode] = useState<Node | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
@@ -228,6 +231,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
     const fetchDatabases = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/databases', {
                 params: {
                     page: 1,
@@ -263,7 +267,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
             }));
         } catch (error) {
             console.error('Error fetching databases:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.node_databases.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.node_databases.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -460,6 +464,8 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && databases.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchDatabases()} />
             ) : databases.length === 0 ? (
                 <EmptyState
                     icon={DatabaseIcon}
@@ -477,7 +483,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                             subtitle={
                                 <div className='flex items-center gap-2 text-xs'>
                                     <Calendar className='h-3 w-3' />
-                                    {new Date(db.created_at).toLocaleDateString()}
+                                    {formatApiDate(db.created_at)}
                                 </div>
                             }
                             icon={DatabaseIcon}
@@ -541,6 +547,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                         <Activity className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.view')}
                                         size='sm'
                                         variant='ghost'
                                         onClick={() => {
@@ -551,6 +558,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                         <Eye className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.edit')}
                                         size='sm'
                                         variant='ghost'
                                         onClick={() => {
@@ -575,9 +583,10 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                         <Pencil className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.delete')}
                                         size='sm'
                                         variant='ghost'
-                                        className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                        className='hover:text-destructive hover:bg-destructive/10'
                                         onClick={() => handleDelete(db)}
                                     >
                                         <Trash2 className='h-4 w-4' />
@@ -592,6 +601,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
             {pagination.totalPages > 1 && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={!pagination.hasPrev}
@@ -603,6 +613,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                         {pagination.page} / {pagination.totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={!pagination.hasNext}
@@ -1044,7 +1055,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                         {t('admin.node_databases.table.created')}
                                     </Label>
                                     <div className='text-muted-foreground text-sm'>
-                                        {new Date(selectedDatabase.created_at).toLocaleString()}
+                                        {formatApiDate(selectedDatabase.created_at, 'datetime')}
                                     </div>
                                 </div>
                                 <div className='space-y-1'>
@@ -1052,7 +1063,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                         {t('ui.admin.databases.nodes.nodeDatabases.updated')}
                                     </Label>
                                     <div className='text-muted-foreground text-sm'>
-                                        {new Date(selectedDatabase.updated_at).toLocaleString()}
+                                        {formatApiDate(selectedDatabase.updated_at, 'datetime')}
                                     </div>
                                 </div>
                             </div>

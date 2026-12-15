@@ -596,6 +596,7 @@ export default function PanelDebugConsole() {
                                                             {formatBytes(row.size)}
                                                         </span>
                                                         <Button
+                                                            aria-label={t('common.copy')}
                                                             size='sm'
                                                             variant='ghost'
                                                             className='h-7 px-2'

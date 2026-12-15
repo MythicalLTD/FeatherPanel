@@ -109,7 +109,13 @@ export function IgnoredContentDialog({ open, onOpenChange, uuid, onSuccess }: Ig
                             onKeyDown={(e) => e.key === 'Enter' && addPattern()}
                             className='bg-muted/30'
                         />
-                        <Button variant='secondary' size='icon' onClick={addPattern} className='shrink-0'>
+                        <Button
+                            aria-label={t('common.add')}
+                            variant='secondary'
+                            size='icon'
+                            onClick={addPattern}
+                            className='shrink-0'
+                        >
                             <Plus className='h-4 w-4' />
                         </Button>
                     </div>

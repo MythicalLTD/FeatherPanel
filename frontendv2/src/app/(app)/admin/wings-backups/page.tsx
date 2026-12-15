@@ -37,6 +37,7 @@ import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getApiErrorMessage } from '@/lib/api-errors';
@@ -68,6 +69,7 @@ export default function AdminWingsBackupsPage() {
     const [destinations, setDestinations] = useState<Destination[]>([]);
     const [loading, setLoading] = useState(true);
     const [runningId, setRunningId] = useState<number | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const load = async () => {
         setLoading(true);
@@ -78,8 +80,9 @@ export default function AdminWingsBackupsPage() {
             ]);
             setPolicies(p.data?.data?.policies ?? []);
             setDestinations(d.data?.data?.destinations ?? []);
+            setLoadError(null);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'adminWingsBackups.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'adminWingsBackups.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -181,6 +184,8 @@ export default function AdminWingsBackupsPage() {
                 <TabsContent value='policies' className='space-y-6'>
                     {loading ? (
                         <TableSkeleton count={4} />
+                    ) : loadError && policies.length === 0 ? (
+                        <ErrorState message={loadError} onRetry={() => void load()} />
                     ) : policies.length === 0 ? (
                         <EmptyState
                             icon={HardDrive}
@@ -284,6 +289,8 @@ export default function AdminWingsBackupsPage() {
                 <TabsContent value='destinations' className='space-y-6'>
                     {loading ? (
                         <TableSkeleton count={4} />
+                    ) : loadError && destinations.length === 0 ? (
+                        <ErrorState message={loadError} onRetry={() => void load()} />
                     ) : destinations.length === 0 ? (
                         <EmptyState
                             icon={Server}

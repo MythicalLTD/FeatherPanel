@@ -544,8 +544,8 @@ export default function NodeStatusPage() {
                                             )}
 
                                             {(alerts?.failed_backups[node.id]?.count ?? 0) > 0 && (
-                                                <div className='mt-4 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3'>
-                                                    <p className='flex items-center gap-2 text-sm font-medium text-amber-600 dark:text-amber-400'>
+                                                <div className='fp-surface-inset mt-4 rounded-lg border p-3'>
+                                                    <p className='text-foreground flex items-center gap-2 text-sm font-medium'>
                                                         <Archive className='h-4 w-4' />
                                                         {t('adminNodeAlerts.failedBackups', {
                                                             count: String(alerts!.failed_backups[node.id].count),

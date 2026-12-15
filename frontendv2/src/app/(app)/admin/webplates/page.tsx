@@ -27,6 +27,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { toast } from 'sonner';
 import {
     LayoutTemplate,
@@ -79,6 +80,7 @@ export default function WebPlatesPage() {
     const { searchQuery, runtime, page, pageSize } = filters;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [plates, setPlates] = useState<WebPlate[]>([]);
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [refreshKey, setRefreshKey] = useState(0);
@@ -108,6 +110,7 @@ export default function WebPlatesPage() {
 
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/webplates', {
                 params: {
                     page,
@@ -128,7 +131,7 @@ export default function WebPlatesPage() {
             });
         } catch (error) {
             console.error(error);
-            toast.error(getApiErrorMessage(error, t, 'admin.webPlates.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.webPlates.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -233,6 +236,8 @@ export default function WebPlatesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && plates.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchPlates()} />
             ) : plates.length === 0 ? (
                 <ListEmptyState
                     icon={LayoutTemplate}
@@ -296,7 +301,7 @@ export default function WebPlatesPage() {
                                         size='sm'
                                         variant='ghost'
                                         title={t('common.delete')}
-                                        className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                        className='hover:text-destructive hover:bg-destructive/10'
                                         onClick={() => setConfirmDeleteId(plate.id)}
                                     >
                                         <Trash2 className='h-4 w-4' />
@@ -311,6 +316,7 @@ export default function WebPlatesPage() {
             {pagination.totalPages > 1 && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={!pagination.hasPrev}
@@ -322,6 +328,7 @@ export default function WebPlatesPage() {
                         {page} / {pagination.totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={!pagination.hasNext}

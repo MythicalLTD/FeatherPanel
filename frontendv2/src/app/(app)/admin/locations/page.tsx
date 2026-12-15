@@ -28,6 +28,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Select } from '@/components/ui/select-native';
 import { Label } from '@/components/ui/label';
@@ -58,6 +59,7 @@ import NextImage from 'next/image';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
 import { useDiscardConfirm } from '@/hooks/useUnsavedChangesGuard';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { formatApiDate } from '@/lib/dateUtils';
 
 type LocationType = 'game' | 'vps' | 'web';
 
@@ -235,11 +237,10 @@ function TypeBadge({ type }: { type: LocationType }) {
     return (
         <span
             className={cn(
-                'inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs font-semibold',
-                cfg.badgeClass,
+                'border-border text-foreground/85 inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-xs font-medium',
             )}
         >
-            <Icon className='h-2.5 w-2.5' />
+            <Icon className='text-muted-foreground h-3 w-3' />
             {t(`admin.locations.type.${type}.badge`)}
         </span>
     );
@@ -249,6 +250,7 @@ export default function LocationsPage() {
     const { t } = useTranslation();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [locations, setLocations] = useState<Location[]>([]);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
         LOCATIONS_LIST_FILTERS_KEY,
@@ -340,6 +342,7 @@ export default function LocationsPage() {
         const fetchLocations = async () => {
             setLoading(true);
             try {
+                setLoadError(null);
                 const { data } = await axios.get('/api/admin/locations', {
                     params: {
                         page,
@@ -356,7 +359,7 @@ export default function LocationsPage() {
                     hasPrev: p.has_prev,
                 });
             } catch (error) {
-                toast.error(getApiErrorMessage(error, t, 'admin.locations.messages.fetch_failed'));
+                setLoadError(getApiErrorMessage(error, t, 'admin.locations.messages.fetch_failed'));
             } finally {
                 setLoading(false);
             }
@@ -509,6 +512,8 @@ export default function LocationsPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && locations.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : locations.length === 0 ? (
                 <ListEmptyState
                     icon={Globe}
@@ -531,7 +536,7 @@ export default function LocationsPage() {
                             title={location.name}
                             subtitle={
                                 location.created_at && !isNaN(new Date(location.created_at).getTime())
-                                    ? new Date(location.created_at).toLocaleDateString()
+                                    ? formatApiDate(location.created_at)
                                     : undefined
                             }
                             icon={Globe}
@@ -541,14 +546,19 @@ export default function LocationsPage() {
                                     {location.flag_code && (
                                         <NextImage
                                             src={`https://flagcdn.com/16x12/${location.flag_code}.png`}
-                                            alt={location.flag_code}
+                                            alt=''
                                             width={16}
                                             height={12}
-                                            className='rounded-sm'
+                                            className='shrink-0 rounded-sm'
                                             unoptimized
+                                            onError={(e) => {
+                                                e.currentTarget.style.display = 'none';
+                                            }}
                                         />
                                     )}
-                                    <span>{location.description || t('common.nA')}</span>
+                                    <span className={location.description ? undefined : 'italic opacity-70'}>
+                                        {location.description || t('admin.locations.noDescription')}
+                                    </span>
                                     {location.latitude != null &&
                                         location.longitude != null &&
                                         location.latitude !== '' &&
@@ -603,7 +613,7 @@ export default function LocationsPage() {
                                         <Button
                                             size='sm'
                                             variant='ghost'
-                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                            className='hover:text-destructive hover:bg-destructive/10'
                                             onClick={() => handleDelete(location)}
                                             title={t('admin.locations.actions.delete')}
                                         >
@@ -620,6 +630,7 @@ export default function LocationsPage() {
             {pagination.totalPages > 1 && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === 1}
@@ -631,6 +642,7 @@ export default function LocationsPage() {
                         {page} / {pagination.totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === pagination.totalPages}
@@ -686,7 +698,9 @@ export default function LocationsPage() {
                     </SheetHeader>
                     <form onSubmit={handleUpdate} className='mt-6 space-y-5' data-fp-save-shortcut>
                         <div className='space-y-2'>
-                            <Label htmlFor='edit-name'>{t('admin.locations.form.name')} *</Label>
+                            <Label htmlFor='edit-name'>
+                                {t('admin.locations.form.name')} <span className='font-semibold text-red-500'>*</span>
+                            </Label>
                             <Input
                                 id='edit-name'
                                 value={editForm.name}
@@ -781,7 +795,9 @@ export default function LocationsPage() {
                     </SheetHeader>
                     <form onSubmit={handleCreate} className='mt-6 space-y-5' data-fp-save-shortcut>
                         <div className='space-y-2'>
-                            <Label htmlFor='create-name'>{t('admin.locations.form.name')} *</Label>
+                            <Label htmlFor='create-name'>
+                                {t('admin.locations.form.name')} <span className='font-semibold text-red-500'>*</span>
+                            </Label>
                             <Input
                                 id='create-name'
                                 value={createForm.name}
@@ -842,7 +858,9 @@ export default function LocationsPage() {
                         </div>
                         <p className='text-muted-foreground text-xs'>{t('admin.locations.form.coordinates_help')}</p>
                         <div className='space-y-2'>
-                            <Label>{t('admin.locations.form.type')} *</Label>
+                            <Label>
+                                {t('admin.locations.form.type')} <span className='font-semibold text-red-500'>*</span>
+                            </Label>
                             <p className='text-muted-foreground text-xs'>
                                 {t('admin.locations.form.type_description')}
                             </p>

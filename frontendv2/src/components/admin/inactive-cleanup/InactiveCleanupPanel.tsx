@@ -36,6 +36,7 @@ import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import Permissions from '@/lib/permissions';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { DataTable } from '@/components/featherui/DataTable';
@@ -121,9 +122,9 @@ function formatBytes(bytes: number | null): string {
 function StepBadge({ step }: { step: Step }) {
     const { t } = useTranslation();
     return (
-        <span className={cn('rounded-md border px-2 py-0.5 text-xs whitespace-nowrap', STEP_TONE[step])}>
+        <Badge variant='outline' className={cn('whitespace-nowrap', STEP_TONE[step])}>
             {t(`adminInactive.steps.${step}`)}
-        </span>
+        </Badge>
     );
 }
 
@@ -256,9 +257,9 @@ function PreviewTab({ refreshKey, onChanged }: { refreshKey: number; onChanged: 
                 <div className='flex flex-wrap gap-2'>
                     {plan &&
                         (Object.entries(plan.counts) as [Step, number][]).map(([step, count]) => (
-                            <span key={step} className={cn('rounded-md border px-2 py-0.5 text-xs', STEP_TONE[step])}>
+                            <Badge key={step} variant='outline' className={STEP_TONE[step]}>
                                 {t(`adminInactive.steps.${step}`)} · {count}
-                            </span>
+                            </Badge>
                         ))}
                 </div>
                 <div className='flex gap-2'>

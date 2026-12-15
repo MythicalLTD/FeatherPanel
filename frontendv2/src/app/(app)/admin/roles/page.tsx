@@ -26,6 +26,7 @@ import { useSession } from '@/contexts/SessionContext';
 import { Shield, Plus, Trash2, KeyRound, Copy, Users, Pencil, UserPlus } from 'lucide-react';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Button } from '@/components/featherui/Button';
 import { DataTable, RowActionsMenu } from '@/components/featherui/DataTable';
@@ -38,6 +39,7 @@ import { RoleBadge, RoleIconAvatar } from '@/components/RoleBadge';
 import { type Role } from '@/lib/role-utils';
 import { RoleDeleteDialog } from '@/components/admin/RoleDeleteDialog';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface Pagination {
     page: number;
@@ -63,6 +65,7 @@ export default function RolesPage() {
     const [roles, setRoles] = useState<Role[]>([]);
     const [permissionCounts, setPermissionCounts] = useState<Record<number, number>>({});
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
         ROLES_LIST_FILTERS_KEY,
         ROLES_LIST_FILTERS_DEFAULTS,
@@ -111,6 +114,7 @@ export default function RolesPage() {
         const fetchRoles = async () => {
             setLoading(true);
             try {
+                setLoadError(null);
                 const { data } = await axios.get('/api/admin/roles', {
                     params: {
                         page,
@@ -154,7 +158,7 @@ export default function RolesPage() {
             } catch (error) {
                 if (!axios.isCancel(error)) {
                     console.error('Error fetching roles:', error);
-                    toast.error(getApiErrorMessage(error, t, 'admin.roles.messages.fetch_failed'));
+                    setLoadError(getApiErrorMessage(error, t, 'admin.roles.messages.fetch_failed'));
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -261,6 +265,8 @@ export default function RolesPage() {
 
             {loading ? (
                 <TableSkeleton count={6} />
+            ) : loadError && roles.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : roles.length === 0 ? (
                 <ListEmptyState
                     icon={Shield}
@@ -357,7 +363,7 @@ export default function RolesPage() {
                                 key: 'created',
                                 header: t('admin.roles.table.created'),
                                 className: 'text-muted-foreground text-xs whitespace-nowrap',
-                                cell: (role) => new Date(role.created_at).toLocaleDateString(),
+                                cell: (role) => formatApiDate(role.created_at),
                             },
                         ]}
                         mobileCard={(role) => (

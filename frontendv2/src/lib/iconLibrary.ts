@@ -14,16 +14,15 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import type { LucideIcon } from 'lucide-react';
-import { iconNames } from 'lucide-react/dynamic';
 
 export type IconLibrary = 'lucide' | 'tabler' | 'mdi' | 'phosphor';
 
-const KNOWN_LUCIDE_NAMES = new Set<string>(iconNames as readonly string[]);
-
-/** True when `name` is a valid Lucide DynamicIcon slug (avoids console errors on unknown names). */
+/**
+ * True when `name` has the shape of a Lucide slug. The full name list lives in Lucide's dynamic
+ * icon map, which is loaded on demand (see lib/lucideDynamic); use hasLucideIcon for an exact check.
+ */
 export function isKnownLucideName(name: string | null | undefined): boolean {
-    if (!name) return false;
-    return KNOWN_LUCIDE_NAMES.has(name);
+    return Boolean(name) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name as string);
 }
 
 export const ICON_LIBRARY_PREFIX: Record<IconLibrary, string> = {

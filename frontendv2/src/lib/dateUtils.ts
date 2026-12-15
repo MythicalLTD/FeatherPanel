@@ -735,3 +735,16 @@ const FALLBACK_TIMEZONES: string[] = [
 
     'UTC',
 ];
+
+/**
+ * Short locale date (or date and time) for an API timestamp. Unlike `new Date(value)`, this reads naive
+ * `YYYY-MM-DD HH:MM:SS` values as UTC and works in Safari. Returns an em dash when the value is missing or invalid.
+ */
+export function formatApiDate(
+    value: string | number | Date | null | undefined,
+    kind: 'date' | 'datetime' = 'date',
+): string {
+    const d = parseApiDate(value);
+    if (!d) return '—';
+    return kind === 'datetime' ? d.toLocaleString() : d.toLocaleDateString();
+}

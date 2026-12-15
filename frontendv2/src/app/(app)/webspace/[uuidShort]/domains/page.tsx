@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios, { isAxiosError } from 'axios';
@@ -101,6 +102,8 @@ export default function WebSpaceDomainsPage() {
         days_remaining?: number | null;
     } | null>(null);
 
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const load = useCallback(async () => {
         try {
             const [showRes, sslRes, customSslRes] = await Promise.all([
@@ -119,9 +122,10 @@ export default function WebSpaceDomainsPage() {
             });
             setSslInfo((sslRes?.data?.data?.ssl as typeof sslInfo) || null);
             setCustomSsl((customSslRes?.data?.data as typeof customSsl) ?? null);
+            setLoadError(null);
         } catch (error) {
             console.error(error);
-            toast.error(getApiErrorMessage(error, t, 'webSpaces.settings.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'webSpaces.settings.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -240,6 +244,18 @@ export default function WebSpaceDomainsPage() {
             setRemovingSsl(false);
         }
     };
+
+    if (!loading && !permissionsLoading && !space && loadError) {
+        return (
+            <ErrorState
+                message={loadError}
+                onRetry={() => {
+                    setLoading(true);
+                    void load();
+                }}
+            />
+        );
+    }
 
     if (loading || permissionsLoading || !space) {
         return <PageLoading />;

@@ -237,14 +237,20 @@ export default function CreateSpellPage() {
                         <div className='space-y-4'>
                             <div className='grid grid-cols-2 gap-4'>
                                 <div className='space-y-2'>
-                                    <Label>{t('admin.spells.form.name')} *</Label>
+                                    <Label>
+                                        {t('admin.spells.form.name')}{' '}
+                                        <span className='font-semibold text-red-500'>*</span>
+                                    </Label>
                                     <Input
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
                                     />
                                 </div>
                                 <div className='space-y-2'>
-                                    <Label>{t('admin.spells.form.realm')} *</Label>
+                                    <Label>
+                                        {t('admin.spells.form.realm')}{' '}
+                                        <span className='font-semibold text-red-500'>*</span>
+                                    </Label>
                                     <Select
                                         value={form.realm_id}
                                         onChange={(e) => setForm({ ...form, realm_id: e.target.value })}
@@ -330,6 +336,7 @@ export default function CreateSpellPage() {
                                                 className='flex-1'
                                             />
                                             <Button
+                                                aria-label={t('common.delete')}
                                                 type='button'
                                                 size='sm'
                                                 variant='destructive'
@@ -404,6 +411,7 @@ export default function CreateSpellPage() {
                                             className='flex-1'
                                         />
                                         <Button
+                                            aria-label={t('common.delete')}
                                             type='button'
                                             size='sm'
                                             variant='destructive'

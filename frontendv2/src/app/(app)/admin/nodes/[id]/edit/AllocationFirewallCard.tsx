@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 import { type NodeForm } from './page';
 
@@ -79,16 +80,7 @@ const toneClass: Record<Tone, string> = {
 };
 
 function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
-    return (
-        <span
-            className={cn(
-                'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-                toneClass[tone],
-            )}
-        >
-            {children}
-        </span>
-    );
+    return <Badge className={cn('inline-flex items-center whitespace-nowrap', toneClass[tone])}>{children}</Badge>;
 }
 
 function formatTime(value?: string): string | null {

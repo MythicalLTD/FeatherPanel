@@ -33,6 +33,8 @@ export interface DataTableColumn<T> {
     cell: (row: T) => ReactNode;
     /** Extra classes for the header and cells of this column (width, alignment, hiding below a breakpoint). */
     className?: string;
+    /** Extra classes for this column's cells only (e.g. a monospace font that the header should not get). */
+    cellClassName?: string;
 }
 
 interface DataTableProps<T> {
@@ -109,7 +111,10 @@ export function DataTable<T>({
                                 )}
                             >
                                 {columns.map((col) => (
-                                    <td key={col.key} className={cn('px-4 py-3 align-middle', col.className)}>
+                                    <td
+                                        key={col.key}
+                                        className={cn('px-4 py-3 align-middle', col.className, col.cellClassName)}
+                                    >
                                         {col.cell(row)}
                                     </td>
                                 ))}

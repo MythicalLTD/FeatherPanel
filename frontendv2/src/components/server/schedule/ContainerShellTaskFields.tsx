@@ -41,7 +41,7 @@ export function ContainerShellTaskFields({ fields, setFields, disabled = false }
         <div className='space-y-6'>
             <div className='space-y-2.5'>
                 <Label className='text-sm font-medium'>
-                    {t('serverTasks.containerShellCommand')} <span className='text-primary'>*</span>
+                    {t('serverTasks.containerShellCommand')} <span className='font-semibold text-red-500'>*</span>
                 </Label>
                 <Textarea
                     className='min-h-[100px] font-mono text-xs font-medium'

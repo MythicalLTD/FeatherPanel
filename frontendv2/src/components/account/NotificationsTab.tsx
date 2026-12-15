@@ -32,6 +32,7 @@ import {
     subscribeWebPush,
     unsubscribeWebPush,
 } from '@/lib/web-push';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 type EventKey =
     | 'server_crashed'
@@ -143,6 +144,7 @@ export default function NotificationsTab() {
 
     const [settings, setSettings] = useState<NotificationSettings>(DEFAULTS);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [testing, setTesting] = useState(false);
     const [pushBusy, setPushBusy] = useState(false);
@@ -164,8 +166,9 @@ export default function NotificationsTab() {
             const { data } = await axios.get('/api/user/notification-settings');
             if (data?.data)
                 setSettings({ ...DEFAULTS, ...data.data, events: { ...DEFAULTS.events, ...(data.data.events || {}) } });
+            setLoadError(null);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'account.notifications.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'account.notifications.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -253,6 +256,19 @@ export default function NotificationsTab() {
         setSettings((s) => ({ ...s, events: { ...s.events, [key]: value } }));
 
     const pushActive = settings.push_enabled || hasLocalSub;
+
+    // Don't show the form with defaults: saving it would overwrite the real settings.
+    if (loadError) {
+        return (
+            <ErrorState
+                message={loadError}
+                onRetry={() => {
+                    setLoading(true);
+                    void load();
+                }}
+            />
+        );
+    }
 
     return (
         <div className='space-y-6'>

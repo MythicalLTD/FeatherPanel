@@ -26,6 +26,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select } from '@/components/ui/select-native';
@@ -48,6 +49,7 @@ const EMPTY_FORM = {
 export function ProxiesTab() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [proxies, setProxies] = useState<NetworkProxy[]>([]);
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
@@ -61,10 +63,11 @@ export function ProxiesTab() {
     const load = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/featherproxy/proxies');
             setProxies((data.data?.proxies || []) as NetworkProxy[]);
         } catch (e) {
-            toast.error(getApiErrorMessage(e, t, 'admin.privateNetworks.proxies.fetchFailed'));
+            setLoadError(getApiErrorMessage(e, t, 'admin.privateNetworks.proxies.fetchFailed'));
         } finally {
             setLoading(false);
         }
@@ -162,6 +165,8 @@ export function ProxiesTab() {
 
             {loading && proxies.length === 0 ? (
                 <TableSkeleton count={3} />
+            ) : loadError && proxies.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : proxies.length === 0 ? (
                 <ListEmptyState
                     icon={ArrowRightLeft}
@@ -210,7 +215,7 @@ export function ProxiesTab() {
                                         <Button
                                             size='sm'
                                             variant='ghost'
-                                            className='text-destructive'
+                                            className='hover:bg-destructive/10 hover:text-destructive'
                                             onClick={() => setConfirmDeleteId(p.id)}
                                             title={t('common.delete')}
                                             aria-label={t('common.delete')}

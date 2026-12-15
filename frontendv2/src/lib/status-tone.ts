@@ -117,3 +117,44 @@ export function statusIsTransient(status: string | null | undefined): boolean {
 export function statusPillClass(status: string | null | undefined): string {
     return `border-border bg-transparent ${STATUS_TONE_TEXT[statusTone(status)]}`;
 }
+
+/** The three states a colour can stand for in a list. Anything else is shown without colour. */
+export type ColourTone = 'good' | 'warning' | 'critical';
+
+export const COLOUR_TONE_DOT: Record<ColourTone, string> = {
+    good: 'bg-emerald-500',
+    warning: 'bg-amber-500',
+    critical: 'bg-red-500',
+};
+
+export const COLOUR_TONE_TEXT: Record<ColourTone, string> = {
+    good: 'text-emerald-600 dark:text-emerald-400',
+    warning: 'text-amber-600 dark:text-amber-400',
+    critical: 'text-red-600 dark:text-red-400',
+};
+
+/**
+ * Pages often describe a badge or icon tile with Tailwind colour classes ("bg-red-500/10 text-red-700").
+ * This reads the colour family back, so shared components can show every page's status the same
+ * quiet way (a dot or a tinted icon) instead of a different tinted pill per page. Blues, purples and
+ * the primary colour mark categories, not states, and return null.
+ */
+export function toneFromClasses(className?: string | null): ColourTone | null {
+    if (!className) return null;
+    if (/\b(?:bg|text|border)-(?:emerald|green|lime|teal)-/.test(className)) return 'good';
+    if (/\b(?:bg|text|border)-(?:amber|yellow|orange)-/.test(className)) return 'warning';
+    if (/\b(?:bg|text|border)-(?:red|rose)-|\b(?:bg|text|border)-destructive\b/.test(className)) return 'critical';
+    return null;
+}
+
+/** Colour utilities a page may pass for a status, in any variant ("dark:text-red-400", "bg-sky-500/10"). */
+const COLOUR_CLASS =
+    /^(?:[a-z-]+:)*(?:bg|text|border)-(?:emerald|green|lime|teal|amber|yellow|orange|red|rose|sky|blue|cyan|indigo|violet|purple|fuchsia|pink|primary|destructive)(?:-\d{2,3})?(?:\/[\d.[\]]+)?$/;
+
+/** Drops colour utilities from a class list and keeps the rest (size, radius, layout). */
+export function stripColourClasses(className?: string | null): string | undefined {
+    return className
+        ?.split(/\s+/)
+        .filter((token) => token && !COLOUR_CLASS.test(token))
+        .join(' ');
+}

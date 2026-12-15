@@ -121,20 +121,17 @@ function SegmentGroup({
     children: React.ReactNode;
     columns?: 2 | 3 | 4 | 5;
 }) {
+    void columns;
     return (
-        <div className='space-y-2'>
-            <div>
-                <p className='text-foreground text-sm font-semibold'>{label}</p>
-                {hint && <p className='text-muted-foreground text-xs leading-relaxed'>{hint}</p>}
+        <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+            <div className='min-w-0'>
+                <p className='text-foreground text-sm font-medium'>{label}</p>
+                {hint && <p className='text-muted-foreground mt-0.5 text-xs leading-relaxed'>{hint}</p>}
             </div>
             <div
-                className={cn(
-                    'grid gap-2',
-                    columns === 2 && 'grid-cols-2',
-                    columns === 3 && 'grid-cols-3',
-                    columns === 4 && 'grid-cols-2 sm:grid-cols-4',
-                    columns === 5 && 'grid-cols-5',
-                )}
+                role='group'
+                aria-label={label}
+                className='fp-surface-field inline-flex max-w-full shrink-0 flex-wrap gap-0.5 self-start rounded-md border p-0.5 sm:self-auto'
             >
                 {children}
             </div>
@@ -162,11 +159,9 @@ function SegmentButton({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                'flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors',
-                active
-                    ? 'border-primary/40 bg-primary/10 text-primary'
-                    : 'border-border/60 bg-background/40 text-muted-foreground',
-                !active && !disabled && 'hover:border-border hover:bg-muted/50 hover:text-foreground',
+                'inline-flex h-8 items-center justify-center gap-1.5 rounded-[5px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+                active ? 'bg-foreground/[0.08] text-foreground' : 'text-muted-foreground',
+                !active && !disabled && 'hover:text-foreground',
                 disabled && 'cursor-not-allowed opacity-50',
                 className,
             )}
@@ -470,10 +465,7 @@ export default function AppearanceSettingsPanel() {
 
     return (
         <div className='grid gap-6 lg:grid-cols-[minmax(0,220px)_1fr]'>
-            <nav
-                ref={navRef}
-                className='fp-surface flex flex-wrap gap-1 self-start rounded-lg border p-2 lg:sticky lg:top-4 lg:flex-col lg:flex-nowrap'
-            >
+            <nav ref={navRef} className='flex flex-wrap gap-1 self-start lg:sticky lg:top-4 lg:flex-col lg:flex-nowrap'>
                 {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
                     const active = section === item.id;
@@ -484,10 +476,10 @@ export default function AppearanceSettingsPanel() {
                             aria-current={active ? 'page' : undefined}
                             onClick={() => setSection(item.id)}
                             className={cn(
-                                'flex shrink-0 items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-left transition-colors lg:w-full',
+                                'flex h-9 shrink-0 items-center gap-2.5 rounded-md px-3 text-left transition-colors lg:w-full',
                                 active
-                                    ? 'border-primary/15 bg-primary/10 text-primary'
-                                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground border-transparent',
+                                    ? 'bg-muted text-foreground [&>svg]:text-primary'
+                                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                             )}
                         >
                             <Icon className='h-4 w-4 shrink-0' aria-hidden />
@@ -503,7 +495,7 @@ export default function AppearanceSettingsPanel() {
                 {/* THEME */}
                 {section === 'theme' && (
                     <div className='space-y-6'>
-                        <FormSection variant='inset'>
+                        <FormSection variant='plain'>
                             <SegmentGroup label={t('appearance.theme.modeTitle')} columns={2}>
                                 <SegmentButton
                                     active={theme === 'dark'}
@@ -525,7 +517,7 @@ export default function AppearanceSettingsPanel() {
                         </FormSection>
 
                         {(themePacks.length > 1 || uiPacks.length > 0) && (
-                            <FormSection variant='inset' className='space-y-4'>
+                            <FormSection variant='plain' className='space-y-4'>
                                 {themePacks.length > 1 && (
                                     <div>
                                         <p className='text-foreground mb-1 text-sm font-semibold'>
@@ -619,7 +611,7 @@ export default function AppearanceSettingsPanel() {
                             </FormSection>
                         )}
 
-                        <FormSection variant='inset'>
+                        <FormSection variant='plain'>
                             <p className='text-foreground mb-4 text-sm font-semibold'>{t('appearance.accentColor')}</p>
                             <div className='grid grid-cols-5 gap-3 sm:grid-cols-8 lg:grid-cols-10'>
                                 {ACCENT_PRESET_IDS.map((presetId) => {
@@ -660,7 +652,7 @@ export default function AppearanceSettingsPanel() {
                             </div>
                         </FormSection>
 
-                        <FormSection variant='inset' className='space-y-4'>
+                        <FormSection variant='plain' className='space-y-4'>
                             <div>
                                 <p className='text-foreground text-sm font-semibold'>
                                     {t('appearance.customAccent.title')}
@@ -728,7 +720,7 @@ export default function AppearanceSettingsPanel() {
                 {section === 'background' && (
                     <div className='space-y-6'>
                         {isBackgroundDisabled ? (
-                            <FormSection variant='inset' className='border-amber-500/20 bg-amber-500/5'>
+                            <FormSection variant='plain'>
                                 <p className='text-foreground text-sm font-medium'>
                                     {theme === 'light'
                                         ? t('appearance.background.notAvailableInLight')
@@ -794,7 +786,7 @@ export default function AppearanceSettingsPanel() {
                                 )}
 
                                 {backgroundTab === 'custom' && (
-                                    <FormSection variant='inset' className='space-y-5'>
+                                    <FormSection variant='plain' className='space-y-5'>
                                         <StaticPreviewTile
                                             active={backgroundType === 'image'}
                                             onClick={() => setBackgroundType('image')}
@@ -874,7 +866,7 @@ export default function AppearanceSettingsPanel() {
                                     </FormSection>
                                 )}
 
-                                <FormSection variant='inset' className='space-y-6'>
+                                <FormSection variant='plain' className='space-y-6'>
                                     <SegmentGroup label={t('appearance.background.backdropBlur')} columns={3}>
                                         {BLUR_STEPS.map((px) => (
                                             <SegmentButton
@@ -990,7 +982,7 @@ export default function AppearanceSettingsPanel() {
                 {/* LAYOUT */}
                 {section === 'layout' && (
                     <div>
-                        <FormSection variant='inset' className='space-y-6'>
+                        <FormSection variant='plain' className='space-y-6'>
                             <SegmentGroup
                                 label={t('appearance.density.title')}
                                 hint={t('appearance.density.hint')}
@@ -1053,7 +1045,7 @@ export default function AppearanceSettingsPanel() {
                 {/* SIDEBAR */}
                 {section === 'sidebar' && (
                     <div>
-                        <FormSection variant='inset' className='space-y-6'>
+                        <FormSection variant='plain' className='space-y-6'>
                             <SegmentGroup label={t('appearance.sidebar.positionTitle')} columns={3}>
                                 <SegmentButton
                                     active={sidebar.sidebarPosition === 'left'}
@@ -1264,13 +1256,13 @@ export default function AppearanceSettingsPanel() {
                 {section === 'language' && (
                     <div className='space-y-4'>
                         {isLocaleLocked && (
-                            <FormSection variant='inset' className='border-amber-500/20 bg-amber-500/5'>
+                            <FormSection variant='plain'>
                                 <p className='text-foreground text-sm font-medium'>
                                     {t('appearance.languageLockedByAdmin')}
                                 </p>
                             </FormSection>
                         )}
-                        <FormSection variant='inset'>
+                        <FormSection variant='plain'>
                             <div className='mb-4 flex items-start gap-3'>
                                 <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                                     <Globe className='h-4 w-4' aria-hidden />

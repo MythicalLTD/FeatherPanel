@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { activateOnKey } from '@/lib/a11y';
 import { BlockedState } from '@/components/featherui/BlockedState';
 import { PageLoading } from '@/components/featherui/PageLoading';
 import * as React from 'react';
@@ -331,8 +332,8 @@ export default function ServerTransferSpellPage() {
     if (!canChangeSpell) {
         return (
             <BlockedState
-                title={t('serverStartup.featureDisabled')}
-                description={t('serverStartup.noStartupPermission')}
+                title={t('serverStartup.spellChangeDisabled')}
+                description={t('serverStartup.spellChangeDisabledDescription')}
                 actionLabel={t('common.goBack')}
                 onAction={() => router.push(`/server/${uuidShort}`)}
             />
@@ -391,6 +392,9 @@ export default function ServerTransferSpellPage() {
                     { step: 3, label: t('serverStartup.configureVariables'), disabled: false },
                 ].map((s) => (
                     <div
+                        role='button'
+                        tabIndex={0}
+                        onKeyDown={activateOnKey}
                         key={s.step}
                         onClick={() => !s.disabled && currentStep > s.step && handleBackToStep(s.step as 1 | 2 | 3)}
                         className={cn(
@@ -492,7 +496,7 @@ export default function ServerTransferSpellPage() {
                                             selectedSpellId === String(spell.id) && 'ring-primary/60 ring-2',
                                         )}
                                     >
-                                        <div className='fp-icon-tile h-9 w-9 shrink-0'>
+                                        <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
                                             <Zap
                                                 className={cn(
                                                     'h-4 w-4 transition-colors',
@@ -546,6 +550,9 @@ export default function ServerTransferSpellPage() {
 
                                     <div className='border-border/60 bg-muted/60 flex items-center gap-4 rounded-lg border p-4 dark:border-white/5 dark:bg-black/20'>
                                         <div
+                                            role='button'
+                                            tabIndex={0}
+                                            onKeyDown={activateOnKey}
                                             className='group/wipe relative flex cursor-pointer items-center select-none'
                                             onClick={() => setWipeFiles(!wipeFiles)}
                                         >
@@ -602,7 +609,7 @@ export default function ServerTransferSpellPage() {
                                                 <label className='text-muted-foreground group-hover/var:text-foreground text-xs font-medium tracking-[0.15em] transition-all'>
                                                     {v.name}{' '}
                                                     {v.rules && v.rules.includes('required') && (
-                                                        <span className='text-primary'>*</span>
+                                                        <span className='font-semibold text-red-500'>*</span>
                                                     )}
                                                 </label>
                                             </div>

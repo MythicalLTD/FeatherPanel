@@ -468,6 +468,7 @@ export function DiscordEmbedBuilder({
                                                                     }
                                                                 />
                                                                 <Button
+                                                                    aria-label={t('common.delete')}
                                                                     type='button'
                                                                     variant='ghost'
                                                                     size='sm'

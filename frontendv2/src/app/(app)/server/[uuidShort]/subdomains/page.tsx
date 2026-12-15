@@ -24,6 +24,7 @@ import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard
 import { Globe, Plus, Trash2, RefreshCw, AlertTriangle } from 'lucide-react';
 
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Button } from '@/components/featherui/Button';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -63,6 +64,8 @@ export default function ServerSubdomainsPage() {
     const [deleting, setDeleting] = React.useState(false);
     const createDialog = useQueryDialog('create');
 
+    const [loadError, setLoadError] = React.useState<string | null>(null);
+
     const fetchData = React.useCallback(async () => {
         if (!uuidShort) return;
         setLoading(true);
@@ -70,6 +73,7 @@ export default function ServerSubdomainsPage() {
             const { data } = await axios.get<{ data: { overview: SubdomainOverview; subdomains: SubdomainEntry[] } }>(
                 `/api/user/servers/${uuidShort}/subdomains`,
             );
+            setLoadError(null);
             if (data?.data?.overview) {
                 setOverview(data.data.overview);
                 if (data.data.overview.subdomains) {
@@ -78,7 +82,7 @@ export default function ServerSubdomainsPage() {
             }
         } catch (error) {
             console.error('Failed to fetch subdomains:', error);
-            toast.error(getApiErrorMessage(error, t, 'serverSubdomains.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'serverSubdomains.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -188,13 +192,11 @@ export default function ServerSubdomainsPage() {
             <WidgetRenderer widgets={getWidgets('server-subdomains', 'after-header')} />
 
             {limitReached && (
-                <div className='flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3'>
+                <div className='fp-surface-inset flex items-start gap-3 rounded-lg border px-4 py-3'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
                     <div className='space-y-0.5 text-sm'>
-                        <p className='font-medium text-amber-700 dark:text-amber-300'>
-                            {t('serverSubdomains.limitReached')}
-                        </p>
-                        <p className='text-amber-700/80 dark:text-amber-300/80'>
+                        <p className='text-foreground font-medium'>{t('serverSubdomains.limitReached')}</p>
+                        <p className='text-muted-foreground'>
                             {t('serverSubdomains.limitReachedDescription', {
                                 limit: String(overview?.max_allowed),
                             })}
@@ -205,7 +207,9 @@ export default function ServerSubdomainsPage() {
 
             <WidgetRenderer widgets={getWidgets('server-subdomains', 'before-subdomains-list')} />
 
-            {subdomains.length === 0 ? (
+            {loadError && subdomains.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => fetchData()} />
+            ) : subdomains.length === 0 ? (
                 <EmptyState
                     title={t('serverSubdomains.noSubdomains')}
                     description={t('serverSubdomains.noSubdomainsDescription')}
@@ -254,9 +258,10 @@ export default function ServerSubdomainsPage() {
                                 canDelete && (
                                     <div className='flex items-center gap-3'>
                                         <Button
+                                            aria-label={t('common.delete')}
                                             size='sm'
-                                            variant='destructive'
-                                            className='h-8 w-8 p-0'
+                                            variant='ghost'
+                                            className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
                                             onClick={() => {
                                                 setSelectedSubdomain(sub);
                                                 setIsDeleteOpen(true);

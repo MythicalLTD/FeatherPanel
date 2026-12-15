@@ -17,6 +17,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TipCard, TipGrid } from '@/components/featherui/TipCard';
 import { DataTable, RowActionsMenu, StatusDot, TableIdentity } from '@/components/featherui/DataTable';
 import { useState, useEffect, useCallback } from 'react';
@@ -61,14 +62,14 @@ import {
     type ApiClient,
     type GrantablePermissions,
 } from '@/lib/api-keys';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface ApiKeysTabProps {
     slug?: string;
 }
 
 const BADGE = 'rounded-md border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap';
-const BADGE_AMBER = BADGE + 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
-const BADGE_PRIMARY = BADGE + ' border-primary/25 bg-primary/10 text-primary';
+const BADGE_PRIMARY = BADGE + ' border-border text-foreground/85';
 const BADGE_MUTED = BADGE + ' border-border/70 bg-muted/40 text-muted-foreground';
 
 // Keys created before v1.5.8 may still sign in with their public key (deprecated).
@@ -103,13 +104,13 @@ function ApiKeyStatus({ client }: { client: ApiClient }) {
                 <StatusDot tone='success'>{t('account.apiKeys.statuses.active')}</StatusDot>
             )}
             {state === 'expiring' ? (
-                <span className={BADGE_AMBER}>{t('account.apiKeys.v2.statusExpiring')}</span>
+                <StatusDot tone='warning'>{t('account.apiKeys.v2.statusExpiring')}</StatusDot>
             ) : null}
             {hasIpAllowlist(client) ? (
-                <span className={BADGE_AMBER}>{t('account.apiKeys.badges.ipLocked')}</span>
+                <span className={BADGE_MUTED}>{t('account.apiKeys.badges.ipLocked')}</span>
             ) : null}
             {usesLegacyPublicKeyAuth(client) ? (
-                <span className={BADGE_AMBER}>{t('account.apiKeys.badges.publicKeyAuth')}</span>
+                <StatusDot tone='warning'>{t('account.apiKeys.badges.publicKeyAuth')}</StatusDot>
             ) : null}
         </div>
     );
@@ -139,6 +140,7 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
     const { settings } = useSettings();
     const [clients, setClients] = useState<ApiClient[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [editorMode, setEditorMode] = useState<'create' | 'edit' | null>(null);
     const [viewModal, setViewModal] = useState(false);
     const [deleteModal, setDeleteModal] = useState(false);
@@ -160,10 +162,11 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
             const { data } = await axios.get('/api/user/api-clients');
             if (data.success) {
                 setClients(data.data.api_clients || []);
+                setLoadError(null);
             }
         } catch (error) {
             console.error('Error fetching API clients:', error);
-            toast.error(t('account.apiKeys.loadClientsFailed'));
+            setLoadError(t('account.apiKeys.loadClientsFailed'));
         } finally {
             setLoading(false);
         }
@@ -351,52 +354,61 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
         />
     );
 
+    const inAccount = slug === 'account-api-keys';
+    const headerActions = (
+        <>
+            <Button
+                onClick={() => window.open('/icanhasfeatherpanel/api/index.html', '_blank')}
+                variant='outline'
+                size='sm'
+            >
+                <BookOpen className='mr-2 h-4 w-4' />
+                {t('account.apiKeys.apiDocs')}
+            </Button>
+            <Button onClick={fetchClients} variant='outline' size='sm'>
+                <RefreshCw className='mr-2 h-4 w-4' />
+                {t('account.apiKeys.refresh')}
+            </Button>
+            {canCreateApiKeys && (
+                <Button onClick={() => router.push('/dashboard/account/oauth2/api/new')} variant='outline' size='sm'>
+                    <ShieldCheck className='mr-2 h-4 w-4' />
+                    {t('account.apiKeys.oauth2.consentButton')}
+                </Button>
+            )}
+            {canCreateApiKeys && (
+                <Button onClick={openCreate} size='sm' data-testid='api-key-add'>
+                    <Plus className='mr-2 h-4 w-4' />
+                    {t('account.apiKeys.addKey')}
+                </Button>
+            )}
+        </>
+    );
+
     return (
         <div className='space-y-5'>
             <WidgetRenderer widgets={getWidgets(slug, 'top-of-page')} />
-            <PageHeader
-                title={t('account.apiKeys.title')}
-                description={t('account.apiKeys.description')}
-                icon={Key}
-                actions={
-                    <>
-                        <Button
-                            onClick={() => window.open('/icanhasfeatherpanel/api/index.html', '_blank')}
-                            variant='outline'
-                            size='sm'
-                        >
-                            <BookOpen className='mr-2 h-4 w-4' />
-                            {t('account.apiKeys.apiDocs')}
-                        </Button>
-                        <Button onClick={fetchClients} variant='outline' size='sm'>
-                            <RefreshCw className='mr-2 h-4 w-4' />
-                            {t('account.apiKeys.refresh')}
-                        </Button>
-                        {canCreateApiKeys && (
-                            <Button
-                                onClick={() => router.push('/dashboard/account/oauth2/api/new')}
-                                variant='outline'
-                                size='sm'
-                            >
-                                <ShieldCheck className='mr-2 h-4 w-4' />
-                                {t('account.apiKeys.oauth2.consentButton')}
-                            </Button>
-                        )}
-                        {canCreateApiKeys && (
-                            <Button onClick={openCreate} size='sm' data-testid='api-key-add'>
-                                <Plus className='mr-2 h-4 w-4' />
-                                {t('account.apiKeys.addKey')}
-                            </Button>
-                        )}
-                    </>
-                }
-            />
+            {inAccount ? (
+                <div className='border-border flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between'>
+                    <div className='min-w-0 flex-1'>
+                        <h3 className='text-foreground text-base font-semibold'>{t('account.apiKeys.title')}</h3>
+                        <p className='text-muted-foreground mt-1 text-sm'>{t('account.apiKeys.description')}</p>
+                    </div>
+                    <div className='flex flex-wrap gap-2 sm:shrink-0 sm:justify-end'>{headerActions}</div>
+                </div>
+            ) : (
+                <PageHeader
+                    title={t('account.apiKeys.title')}
+                    description={t('account.apiKeys.description')}
+                    icon={Key}
+                    actions={headerActions}
+                />
+            )}
 
             <WidgetRenderer widgets={getWidgets(slug, 'after-header')} />
 
-            <div className='fp-surface flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
                 <div className='relative min-w-0 flex-1'>
-                    <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
+                    <Search className='text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input
                         type='text'
                         value={searchQuery}
@@ -411,7 +423,7 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
             </div>
 
             {legacyClients.length > 0 && (
-                <div className='rounded-lg border border-amber-500/25 bg-amber-500/5 p-4'>
+                <div className='fp-surface-inset rounded-lg border p-4'>
                     <div className='flex items-start gap-3'>
                         <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
                         <div className='min-w-0 space-y-1 text-sm'>
@@ -428,7 +440,9 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                 </div>
             )}
 
-            {filteredClients.length === 0 ? (
+            {loadError && clients.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchClients()} />
+            ) : filteredClients.length === 0 ? (
                 <ListEmptyState
                     icon={Key}
                     title={t('account.apiKeys.noKeys')}
@@ -475,7 +489,7 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                             key: 'created',
                             header: t('account.apiKeys.createdAt'),
                             className: 'text-muted-foreground text-xs whitespace-nowrap',
-                            cell: (client) => new Date(client.created_at).toLocaleDateString(),
+                            cell: (client) => formatApiDate(client.created_at),
                         },
                     ]}
                     mobileCard={(client) => (
@@ -626,8 +640,8 @@ export default function ApiKeysTab({ slug = 'account-api-keys' }: ApiKeysTabProp
                             </div>
                         )}
                         {usesLegacyPublicKeyAuth(selectedClient) && (
-                            <div className='rounded-md border border-amber-500/25 bg-amber-500/5 p-3 text-xs'>
-                                <p className='font-medium text-amber-600 dark:text-amber-400'>
+                            <div className='fp-surface-inset rounded-md border p-3 text-xs'>
+                                <p className='text-foreground font-medium'>
                                     {t('account.apiKeys.badges.publicKeyAuth')}
                                 </p>
                                 <p className='text-muted-foreground mt-1'>

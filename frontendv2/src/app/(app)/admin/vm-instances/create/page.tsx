@@ -949,7 +949,9 @@ export default function VmInstancesCreatePage() {
                                                     )}
                                                 </div>
                                                 <Button
+                                                    aria-label={t('common.search')}
                                                     type='button'
+                                                    variant='outline'
                                                     size='icon'
                                                     onClick={() => setTemplatePickerOpen(true)}
                                                     className='h-11 w-11'
@@ -964,11 +966,11 @@ export default function VmInstancesCreatePage() {
                                             )}
                                         </div>
                                         {noFreeIpsAvailable && (
-                                            <div className='rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
-                                                <p className='text-sm font-medium text-amber-700 dark:text-amber-300'>
+                                            <div className='fp-surface-inset rounded-lg border p-4'>
+                                                <p className='text-foreground text-sm font-medium'>
                                                     {t('admin.vmInstances.no_free_ips')}
                                                 </p>
-                                                <p className='mt-1 text-xs text-amber-700/90 dark:text-amber-300/90'>
+                                                <p className='text-muted-foreground mt-1 text-xs'>
                                                     {t('admin.vmInstances.ip_pool_required')}
                                                 </p>
                                                 <Button

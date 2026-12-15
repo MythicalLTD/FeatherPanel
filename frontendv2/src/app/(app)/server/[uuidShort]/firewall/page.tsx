@@ -23,13 +23,14 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { Button } from '@/components/featherui/Button';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Input } from '@/components/featherui/Input';
 import { Label } from '@/components/ui/label';
 import { HeadlessSelect } from '@/components/ui/headless-select';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Info, Shield, RefreshCw, Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { cn, isEnabled } from '@/lib/utils';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -48,6 +49,7 @@ import { safeBack } from '@/lib/safe-back';
 import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
 import { PageLoading } from '@/components/featherui/PageLoading';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { formatApiDate } from '@/lib/dateUtils';
 
 export default function ServerFirewallPage() {
     const params = useParams();
@@ -103,18 +105,21 @@ export default function ServerFirewallPage() {
         }
     }, [uuidShort, t]);
 
+    const [loadError, setLoadError] = React.useState<string | null>(null);
+
     const fetchRules = React.useCallback(async () => {
         if (!uuidShort || !firewallEnabled) return;
 
         setLoading(true);
         try {
             const { data } = await axios.get<FirewallRulesResponse>(`/api/user/servers/${uuidShort}/firewall`);
+            setLoadError(null);
             if (data.success) {
                 setRules(data.data.data || []);
             }
         } catch (error) {
             console.error('Failed to fetch firewall rules:', error);
-            toast.error(getApiErrorMessage(error, t, 'serverFirewall.fetchError'));
+            setLoadError(getApiErrorMessage(error, t, 'serverFirewall.fetchError'));
         } finally {
             setLoading(false);
         }
@@ -334,16 +339,19 @@ export default function ServerFirewallPage() {
 
     if (!firewallEnabled) {
         return (
-            <EmptyState
-                icon={Shield}
-                title={t('serverFirewall.featureDisabled')}
-                description={t('serverFirewall.featureDisabledDescription')}
-                action={
-                    <Button variant='outline' size='default' onClick={() => safeBack(router)}>
-                        {t('common.goBack')}
-                    </Button>
-                }
-            />
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverFirewall.title')} description={t('serverFirewall.description')} />
+                <EmptyState
+                    icon={Shield}
+                    title={t('serverFirewall.featureDisabled')}
+                    description={t('serverFirewall.featureDisabledDescription')}
+                    action={
+                        <Button variant='outline' size='default' onClick={() => safeBack(router)}>
+                            {t('common.goBack')}
+                        </Button>
+                    }
+                />
+            </div>
         );
     }
 
@@ -410,7 +418,9 @@ export default function ServerFirewallPage() {
 
             <WidgetRenderer widgets={getWidgets('server-firewall', 'before-rules-list')} />
 
-            {rules.length === 0 ? (
+            {loadError && rules.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => fetchRules()} />
+            ) : rules.length === 0 ? (
                 <EmptyState
                     icon={Shield}
                     title={t('serverFirewall.noRulesTitle')}
@@ -425,7 +435,7 @@ export default function ServerFirewallPage() {
                     }
                 />
             ) : (
-                <div className='grid grid-cols-1 gap-4'>
+                <ResourceTable>
                     {sortedRules.map((rule) => (
                         <ResourceCard
                             key={rule.id}
@@ -459,28 +469,40 @@ export default function ServerFirewallPage() {
                                     </div>
                                     <div className='text-muted-foreground ml-auto flex items-center gap-2 opacity-60 sm:ml-0'>
                                         <span className='text-xs font-semibold'>
-                                            {new Date(rule.created_at).toLocaleString()}
+                                            {formatApiDate(rule.created_at, 'datetime')}
                                         </span>
                                     </div>
                                 </div>
                             }
                             actions={
                                 canManage && (
-                                    <div className='flex items-center gap-2 sm:self-center'>
-                                        <Button variant='glass' size='sm' onClick={() => openEditModal(rule)}>
-                                            <Pencil className='mr-1.5 h-3.5 w-3.5' />
-                                            <span className='hidden sm:inline'>{t('common.edit')}</span>
+                                    <div className='flex items-center gap-1 sm:self-center'>
+                                        <Button
+                                            variant='ghost'
+                                            size='sm'
+                                            className='h-8 w-8 p-0'
+                                            onClick={() => openEditModal(rule)}
+                                            aria-label={t('common.edit')}
+                                            title={t('common.edit')}
+                                        >
+                                            <Pencil className='h-4 w-4' />
                                         </Button>
-                                        <Button variant='destructive' size='sm' onClick={() => promptDelete(rule)}>
-                                            <Trash2 className='mr-1.5 h-3.5 w-3.5' />
-                                            <span className='hidden sm:inline'>{t('common.delete')}</span>
+                                        <Button
+                                            variant='ghost'
+                                            size='sm'
+                                            className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
+                                            onClick={() => promptDelete(rule)}
+                                            aria-label={t('common.delete')}
+                                            title={t('common.delete')}
+                                        >
+                                            <Trash2 className='h-4 w-4' />
                                         </Button>
                                     </div>
                                 )
                             }
                         />
                     ))}
-                </div>
+                </ResourceTable>
             )}
 
             <WidgetRenderer widgets={getWidgets('server-firewall', 'after-rules-list')} />

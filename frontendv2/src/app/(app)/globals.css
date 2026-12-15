@@ -210,6 +210,25 @@ body:has([data-fp-dashboard-shell]) {
     }
 }
 
+/* Native selects that are not already custom-styled: one chevron, padding for it, and option lists
+   that follow the theme instead of the OS default (dark text on a dark list, or the reverse). */
+@layer base {
+    select:not([multiple]):not([size]):not(.appearance-none) {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.6rem center;
+        background-size: 1rem;
+        /* Utilities like px-3 would otherwise put text under the chevron. */
+        padding-right: 2rem !important;
+    }
+    select option,
+    select optgroup {
+        background-color: hsl(var(--popover));
+        color: hsl(var(--popover-foreground));
+    }
+}
+
 /* Full-bleed plugin routes: body bg stacks under the fixed theme layer (pattern holes etc.),
    which reads as an extra slab in dark mode. Let BackgroundWrapper own the canvas.
    html[data-fp-plugin-fullbleed] mirrors body.fp-fullwidth-plugin for specificity vs late-loaded plugin-css. */

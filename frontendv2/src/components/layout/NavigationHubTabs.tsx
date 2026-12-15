@@ -26,6 +26,14 @@ import { cn } from '@/lib/utils';
  * Tabs for the pages that share one sidebar entry (Network: allocations, subdomains, firewall...).
  * Renders nothing on pages that are not part of a hub, so headers can always include it.
  */
+// On narrow screens the strip scrolls sideways; bring the current tab into view without moving the page.
+function keepInView(el: HTMLAnchorElement | null) {
+    const list = el?.closest('ul');
+    if (!el || !list || list.scrollWidth <= list.clientWidth) return;
+    const item = el.parentElement ?? el;
+    list.scrollLeft = item.offsetLeft - list.offsetLeft - 16;
+}
+
 export function NavigationHubTabs({ className }: { className?: string }) {
     const pathname = usePathname() ?? '';
     const { navigationItems } = useNavigation();
@@ -44,7 +52,8 @@ export function NavigationHubTabs({ className }: { className?: string }) {
         for (const child of page.children ?? []) owner.set(child.url, page.url);
     }
     const currentMatch = [...owner.keys()].filter(matches).sort((a, b) => b.length - a.length)[0];
-    const currentUrl = currentMatch ? owner.get(currentMatch) : undefined;
+    // Pages whose URL sits outside the item's own path (article editors) rely on the item's isActive.
+    const currentUrl = currentMatch ? owner.get(currentMatch) : pages.find((page) => page.isActive)?.url;
 
     const tabs = [
         ...(hub.hubOverviewUrl
@@ -55,13 +64,14 @@ export function NavigationHubTabs({ className }: { className?: string }) {
 
     return (
         <nav aria-label={hub.name} className={cn('border-b border-[var(--fp-surface-border)]', className)}>
-            <ul className='-mb-px flex flex-wrap items-center gap-x-5'>
+            <ul className='-mb-px flex items-center gap-x-5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden'>
                 {tabs.map((tab) => {
                     const current = tab.url === hub.hubOverviewUrl ? pathname === tab.url : tab.url === currentUrl;
                     return (
                         <li key={tab.id} className='shrink-0'>
                             <Link
                                 href={tab.url}
+                                ref={current ? keepInView : undefined}
                                 aria-current={current ? 'page' : undefined}
                                 className={cn(
                                     'flex h-11 items-center border-b-2 text-[13px] whitespace-nowrap transition-colors sm:h-9',

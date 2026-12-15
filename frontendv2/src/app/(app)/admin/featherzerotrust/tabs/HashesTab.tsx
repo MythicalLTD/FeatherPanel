@@ -31,7 +31,9 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface HashRecord {
     id: number;
@@ -62,6 +64,7 @@ interface HashStats {
 const HashesTab = () => {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [stats, setStats] = useState<HashStats>({
         totalHashes: 0,
         confirmedHashes: 0,
@@ -114,6 +117,7 @@ const HashesTab = () => {
     const fetchHashes = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/featherzerotrust/hashes', {
                 params: {
                     confirmed_only: confirmedOnly ? 'true' : 'false',
@@ -124,7 +128,7 @@ const HashesTab = () => {
             }
         } catch (error: unknown) {
             const err = error as { response?: { data?: { message?: string } } };
-            toast.error(getApiErrorMessage(err, t, 'admin.featherzerotrust.hashes.messages.fetchFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.featherzerotrust.hashes.messages.fetchFailed'));
         } finally {
             setLoading(false);
         }
@@ -473,6 +477,8 @@ const HashesTab = () => {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && filteredHashes.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchHashes()} />
             ) : filteredHashes.length === 0 ? (
                 <EmptyState
                     title={t('admin.featherzerotrust.hashes.noHashesFound')}
@@ -528,7 +534,7 @@ const HashesTab = () => {
                                             {t('admin.featherzerotrust.hashes.firstSeen')}
                                         </span>
                                         <span className='text-muted-foreground text-xs'>
-                                            {new Date(h.first_seen).toLocaleDateString()}
+                                            {formatApiDate(h.first_seen)}
                                         </span>
                                     </div>
                                     <div className='flex flex-col'>
@@ -536,7 +542,7 @@ const HashesTab = () => {
                                             {t('admin.featherzerotrust.hashes.lastSeen')}
                                         </span>
                                         <span className='text-muted-foreground text-xs'>
-                                            {new Date(h.last_seen).toLocaleDateString()}
+                                            {formatApiDate(h.last_seen)}
                                         </span>
                                     </div>
                                 </div>
@@ -564,13 +570,15 @@ const HashesTab = () => {
                                         </Button>
                                     )}
                                     <Button
-                                        variant='destructive'
+                                        variant='ghost'
                                         size='sm'
+                                        className='hover:bg-destructive/10 hover:text-destructive'
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             void handleDeleteHash(h.hash);
                                         }}
                                         title={t('admin.featherzerotrust.hashes.deleteFromDb')}
+                                        aria-label={t('admin.featherzerotrust.hashes.deleteFromDb')}
                                     >
                                         <Trash2 className='h-4 w-4' />
                                     </Button>

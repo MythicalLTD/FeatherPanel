@@ -112,11 +112,13 @@ export function TicketList({ t, tickets, loading }: TicketListProps) {
                                 {ticket.status && (
                                     <>
                                         <span aria-hidden>·</span>
-                                        <span
-                                            className='truncate'
-                                            style={ticket.status.color ? { color: ticket.status.color } : undefined}
-                                        >
-                                            {ticket.status.name}
+                                        <span className='inline-flex min-w-0 items-center gap-1.5'>
+                                            <span
+                                                aria-hidden
+                                                className='h-1.5 w-1.5 shrink-0 rounded-full'
+                                                style={{ backgroundColor: ticket.status.color || 'currentColor' }}
+                                            />
+                                            <span className='truncate'>{ticket.status.name}</span>
                                         </span>
                                     </>
                                 )}

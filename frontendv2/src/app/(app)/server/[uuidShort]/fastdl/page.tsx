@@ -218,16 +218,19 @@ export default function ServerFastDlPage() {
 
     if (!fastDlEnabled) {
         return (
-            <EmptyState
-                title={t('serverFastDl.featureDisabled')}
-                description={t('serverFastDl.featureDisabledDescription')}
-                icon={Download}
-                action={
-                    <Button variant='secondary' onClick={() => safeBack(router)}>
-                        {t('common.goBack')}
-                    </Button>
-                }
-            />
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverFastDl.title')} description={t('serverFastDl.description')} />
+                <EmptyState
+                    title={t('serverFastDl.featureDisabled')}
+                    description={t('serverFastDl.featureDisabledDescription')}
+                    icon={Download}
+                    action={
+                        <Button variant='secondary' onClick={() => safeBack(router)}>
+                            {t('common.goBack')}
+                        </Button>
+                    }
+                />
+            </div>
         );
     }
 

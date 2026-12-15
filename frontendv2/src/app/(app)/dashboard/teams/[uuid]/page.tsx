@@ -36,6 +36,7 @@ import {
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { PageLoading } from '@/components/featherui/PageLoading';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
@@ -98,17 +99,19 @@ export default function TeamDetailPage() {
     const [transferTo, setTransferTo] = useState('');
     const [confirm, setConfirm] = useState<'delete' | 'leave' | null>(null);
     const [busy, setBusy] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const reload = useCallback(async () => {
         try {
             const { data } = await axios.get(`/api/user/teams/${uuid}`);
             setDetail(data?.data ?? null);
             setNotFound(false);
+            setLoadError(null);
         } catch (error) {
             if (axios.isAxiosError(error) && error.response?.status === 404) {
                 setNotFound(true);
             } else {
-                toast.error(getApiErrorMessage(error, t, 'teams.loadFailed'));
+                setLoadError(getApiErrorMessage(error, t, 'teams.loadFailed'));
             }
         } finally {
             setLoading(false);
@@ -121,6 +124,18 @@ export default function TeamDetailPage() {
 
     if (loading) {
         return <PageLoading />;
+    }
+
+    if (!detail && !notFound && loadError) {
+        return (
+            <ErrorState
+                message={loadError}
+                onRetry={() => {
+                    setLoading(true);
+                    void reload();
+                }}
+            />
+        );
     }
 
     if (notFound || !detail) {

@@ -23,12 +23,14 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { Clock, Server, AlertTriangle, CheckCircle, XCircle, Eye, FileText, RefreshCw } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface CronLog {
     id: number;
@@ -74,6 +76,7 @@ interface ScanLog {
 const LogsTab = () => {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [logs, setLogs] = useState<CronLog[]>([]);
     const [pagination, setPagination] = useState({
         page: 1,
@@ -90,6 +93,7 @@ const LogsTab = () => {
     const fetchLogs = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/featherzerotrust/logs', {
                 params: {
                     page: pagination.page,
@@ -109,7 +113,7 @@ const LogsTab = () => {
             }
         } catch (error: unknown) {
             const err = error as { response?: { data?: { message?: string } } };
-            toast.error(getApiErrorMessage(err, t, 'admin.featherzerotrust.logs.messages.fetchFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.featherzerotrust.logs.messages.fetchFailed'));
         } finally {
             setLoading(false);
         }
@@ -171,13 +175,15 @@ const LogsTab = () => {
 
     const formatDate = (dateString: string | null) => {
         if (!dateString) return 'N/A';
-        return new Date(dateString).toLocaleString();
+        return formatApiDate(dateString, 'datetime');
     };
 
     return (
         <div className='space-y-6'>
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && logs.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchLogs()} />
             ) : logs.length === 0 ? (
                 <EmptyState
                     title={t('admin.featherzerotrust.logs.noLogs')}

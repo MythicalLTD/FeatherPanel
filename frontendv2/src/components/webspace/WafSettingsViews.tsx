@@ -373,7 +373,7 @@ export function BlockOnlyNote({ mode }: { mode: WafMode }) {
     const { t } = useTranslation();
     if (mode === 'block') return null;
     return (
-        <p className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
+        <p className='text-foreground fp-surface-inset rounded-lg border p-3 text-sm'>
             {t('webSpaces.wafDashboard.blockOnlyNote')}
         </p>
     );

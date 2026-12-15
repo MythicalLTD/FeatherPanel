@@ -16,7 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { Ban, Copy, Key, Mail, RefreshCw, Unlock, ShieldCheck, ShieldAlert } from 'lucide-react';
-import { Avatar, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
@@ -59,7 +59,8 @@ export function UserIdentityCard({
     return (
         <div className='fp-surface space-y-3 rounded-lg border p-3 sm:p-4'>
             <div className='flex flex-wrap items-start gap-x-4 gap-y-3'>
-                <Avatar className='ring-background h-14 w-14 shrink-0 shadow-md ring-2'>
+                <Avatar className='h-14 w-14 shrink-0'>
+                    <AvatarFallback name={user.username} className='text-base' />
                     <AvatarImage src={user.avatar} alt={user.username} />
                 </Avatar>
 
@@ -84,7 +85,10 @@ export function UserIdentityCard({
                     </p>
                     <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
                         {user.role ? <RoleBadge role={user.role} variant='solid' size='sm' /> : null}
-                        <Badge variant={banned ? 'destructive' : 'secondary'}>
+                        <Badge
+                            variant={banned ? 'destructive' : 'outline'}
+                            className={banned ? undefined : 'text-emerald-600'}
+                        >
                             {banned ? t('admin.users.badges.banned') : t('admin.users.badges.active')}
                         </Badge>
                         {isFlagOn(user.locked) && (
@@ -100,18 +104,21 @@ export function UserIdentityCard({
                         {user.email_verified === false && (
                             <Badge variant='outline'>{t('admin.users.badges.email_unverified')}</Badge>
                         )}
-                        <Badge variant={user.two_fa_enabled === 'true' ? 'secondary' : 'outline'}>
+                        <Badge
+                            variant='outline'
+                            className={user.two_fa_enabled === 'true' ? 'text-emerald-600' : 'text-amber-600'}
+                        >
                             {user.two_fa_enabled === 'true'
                                 ? t('admin.users.badges.2fa')
                                 : t('admin.users.badges.no_2fa')}
                         </Badge>
                         {isLdap ? (
-                            <Badge className='border-primary/20 bg-primary/10 text-primary'>
+                            <Badge variant='outline'>
                                 {t('admin.users.badges.ldap')}
                                 {sourceName ? ` · ${sourceName}` : ''}
                             </Badge>
                         ) : isOidc ? (
-                            <Badge className='border-sky-500/20 bg-sky-500/10 text-sky-600 dark:text-sky-400'>
+                            <Badge variant='outline'>
                                 {t('admin.users.badges.oidc')}
                                 {sourceName ? ` · ${sourceName}` : ''}
                             </Badge>
@@ -119,9 +126,7 @@ export function UserIdentityCard({
                             <Badge variant='outline'>{t('admin.users.badges.local')}</Badge>
                         )}
                         {user.discord_oauth2_linked === 'true' && (
-                            <Badge className='border-[#5865F2]/20 bg-[#5865F2]/10 text-[#5865F2]'>
-                                {t('admin.users.badges.discord_linked')}
-                            </Badge>
+                            <Badge variant='outline'>{t('admin.users.badges.discord_linked')}</Badge>
                         )}
                     </div>
                 </div>

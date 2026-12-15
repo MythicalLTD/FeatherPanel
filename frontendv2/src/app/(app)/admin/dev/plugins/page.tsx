@@ -29,6 +29,7 @@ import { Textarea } from '@/components/featherui/Textarea';
 import { Badge } from '@/components/ui/badge';
 import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Sheet, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import {
     DropdownMenu,
@@ -124,6 +125,7 @@ export default function PluginManagerPage() {
     const router = useRouter();
     const { isDeveloperModeEnabled, loading: developerModeLoading } = useDeveloperMode();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [plugins, setPlugins] = useState<Plugin[]>([]);
     const [selectedPlugin, setSelectedPlugin] = useState<Plugin | null>(null);
     const [showDetailsSheet, setShowDetailsSheet] = useState(false);
@@ -146,6 +148,7 @@ export default function PluginManagerPage() {
     const fetchPlugins = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const response = await axios.get<{ success: boolean; data: Plugin[]; message?: string }>(
                 '/api/admin/plugin-manager',
             );
@@ -156,7 +159,7 @@ export default function PluginManagerPage() {
             }
         } catch (error) {
             console.error('Failed to fetch plugins:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.dev.plugins.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.dev.plugins.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -488,11 +491,12 @@ export default function PluginManagerPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-dev-plugins', 'before-list')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row'>
+            <div className='flex flex-col items-center gap-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('admin.dev.plugins.search_placeholder')}
+                        aria-label={t('admin.dev.plugins.search_placeholder')}
                         className='pl-9'
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -506,6 +510,8 @@ export default function PluginManagerPage() {
                     description={t('admin.dev.plugins.loading')}
                     icon={RefreshCw}
                 />
+            ) : loadError && filteredPlugins.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchPlugins()} />
             ) : filteredPlugins.length === 0 ? (
                 <EmptyState
                     icon={searchQuery ? Package : Code}
@@ -628,6 +634,7 @@ export default function PluginManagerPage() {
                                             </Button>
                                         )}
                                         <Button
+                                            aria-label={t('common.edit')}
                                             variant='outline'
                                             size='sm'
                                             onClick={(e) => {
@@ -639,6 +646,7 @@ export default function PluginManagerPage() {
                                             <Pencil className='h-4 w-4' />
                                         </Button>
                                         <Button
+                                            aria-label={t('common.download')}
                                             variant='outline'
                                             size='sm'
                                             onClick={(e) => {
@@ -668,6 +676,7 @@ export default function PluginManagerPage() {
                                             />
                                         </Button>
                                         <Button
+                                            aria-label={t('common.delete')}
                                             variant='destructive'
                                             size='sm'
                                             onClick={(e) => {
@@ -981,7 +990,7 @@ export default function PluginManagerPage() {
                                         </Label>
                                         {field.type === 'file' && (
                                             <div className='mb-2'>
-                                                <div className='text-foreground mb-2 flex items-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3 text-xs [&_svg]:text-amber-500'>
+                                                <div className='text-foreground fp-surface-inset mb-2 flex items-center gap-2 rounded-lg border p-3 text-xs [&_svg]:text-amber-500'>
                                                     <AlertCircle className='h-4 w-4 shrink-0 font-semibold' />
                                                     <span>{t('admin.dev.plugins.create_action.file_warning')}</span>
                                                 </div>

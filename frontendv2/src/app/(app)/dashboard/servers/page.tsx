@@ -54,6 +54,7 @@ import {
     Folder,
     ChevronLeft,
     ChevronRight,
+    Layers,
     LayoutGrid,
     List,
 } from 'lucide-react';
@@ -68,6 +69,7 @@ import { BulkSelectionRow, BulkServerActions } from '@/components/servers/BulkSe
 import { ServerGroupsBar } from '@/components/servers/ServerGroupsBar';
 import { ServerGroupsDialog } from '@/components/servers/ServerGroupsDialog';
 import { useServerGroups } from '@/hooks/useServerGroups';
+import { getApiErrorMessage } from '@/lib/api-errors';
 
 export default function ServersPage() {
     const { t } = useTranslation();
@@ -186,7 +188,7 @@ export default function ServersPage() {
                     return;
                 }
                 console.error('Failed to fetch servers:', err);
-                setError(err instanceof Error ? err.message : t('servers.errorLoading'));
+                setError(getApiErrorMessage(err, t, 'servers.errorLoading'));
             } finally {
                 if (fetchId === fetchGenerationRef.current) {
                     setLoading(false);
@@ -224,7 +226,7 @@ export default function ServersPage() {
                     return;
                 }
                 console.error('Failed to fetch all other servers', err);
-                setError(err instanceof Error ? err.message : t('servers.errorLoading'));
+                setError(getApiErrorMessage(err, t, 'servers.errorLoading'));
             } finally {
                 if (fetchId === fetchGenerationRef.current) {
                     setLoading(false);
@@ -234,17 +236,21 @@ export default function ServersPage() {
         [pagination.per_page, searchQuery, showOnlyRunning, t, monitorServersForLiveStats],
     );
 
+    // Refs keep the fetchers out of the deps: their identity changes when a response updates
+    // pagination, which would otherwise send the same request twice.
     const fetchServersRef = useRef(fetchServers);
     fetchServersRef.current = fetchServers;
+    const fetchAllOtherServersRef = useRef(fetchAllOtherServers);
+    fetchAllOtherServersRef.current = fetchAllOtherServers;
 
     useEffect(() => {
         setSelectedServerIds([]);
         if (serverScope === 'all') {
-            void fetchAllOtherServers(1);
+            void fetchAllOtherServersRef.current(1);
         } else {
             fetchServersRef.current(1, viewMode === 'folders' || activeGroupId !== null);
         }
-    }, [viewMode, serverScope, searchQuery, showOnlyRunning, fetchAllOtherServers, activeGroupId]);
+    }, [viewMode, serverScope, searchQuery, showOnlyRunning, activeGroupId]);
 
     // Drop a group filter whose group was deleted.
     useEffect(() => {
@@ -478,11 +484,12 @@ export default function ServersPage() {
                         <Switch
                             checked={showOnlyRunning}
                             onChange={setShowOnlyRunning}
+                            aria-label={t('servers.runningOnly')}
                             className='group focus:ring-primary bg-muted data-checked:bg-primary relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none'
                         >
                             <span className='inline-block h-3 w-3 translate-x-1 transform rounded-full bg-white transition-transform group-data-checked:translate-x-4' />
                         </Switch>
-                        <span className='text-muted-foreground hidden text-sm whitespace-nowrap sm:block'>
+                        <span className='text-muted-foreground text-xs whitespace-nowrap sm:text-sm'>
                             {t('servers.runningOnly')}
                         </span>
                     </div>
@@ -496,21 +503,13 @@ export default function ServersPage() {
                         disabled={loading}
                         className='fp-surface-field border-border hover:bg-foreground/[0.05] ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors disabled:opacity-50 sm:ml-0'
                         title={t('servers.refresh')}
+                        aria-label={t('servers.refresh')}
                     >
                         <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
                     </button>
                 </div>
 
                 <WidgetRenderer widgets={getWidgets('dashboard-servers', 'before-server-list')} />
-                {servers.length > 0 && (
-                    <BulkSelectionRow
-                        className='mt-1'
-                        selectedCount={selectedServers.length}
-                        visibleCount={filteredServers.length}
-                        onSelectAll={selectAllVisible}
-                        onClear={clearSelection}
-                    />
-                )}
                 <WidgetRenderer widgets={getWidgets('dashboard-servers', 'after-server-list')} />
             </div>
             <WidgetRenderer widgets={getWidgets('dashboard-servers', 'bottom-of-page')} />
@@ -564,6 +563,16 @@ export default function ServersPage() {
                 <>
                     <div className='flex items-start justify-between gap-2 sm:items-center'>
                         <div className='flex min-w-0 flex-1 flex-wrap items-center gap-2'>
+                            {servers.length > 0 && (
+                                <BulkSelectionRow
+                                    compact
+                                    className='mr-1'
+                                    selectedCount={selectedServers.length}
+                                    visibleCount={filteredServers.length}
+                                    onSelectAll={selectAllVisible}
+                                    onClear={clearSelection}
+                                />
+                            )}
                             {canViewAllServers && (
                                 <div
                                     role='tablist'
@@ -638,6 +647,17 @@ export default function ServersPage() {
                             )}
                         </div>
 
+                        {serverScope === 'mine' && serverGroupsEnabled && serverGroups.length === 0 && (
+                            <button
+                                type='button'
+                                onClick={() => setIsGroupsDialogOpen(true)}
+                                title={t('servers.groups.emptyHint')}
+                                className='focus-visible:ring-ring/60 border-border hover:bg-foreground/[0.05] flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 sm:min-h-9'
+                            >
+                                <Layers className='h-4 w-4' aria-hidden />
+                                <span className='hidden sm:inline'>{t('servers.groups.label')}</span>
+                            </button>
+                        )}
                         {serverScope === 'mine' && viewMode === 'folders' && (
                             <button
                                 type='button'

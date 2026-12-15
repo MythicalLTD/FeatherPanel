@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
@@ -23,7 +24,6 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
 import { Select } from '@/components/ui/select-native';
 import { Button } from '@/components/featherui/Button';
-import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-errors';
 
 interface MailboxRow {
@@ -43,12 +43,15 @@ export default function WebSpaceWebmailPage() {
     const [rows, setRows] = useState<MailboxRow[]>([]);
     const [selectedId, setSelectedId] = useState('');
     const [frameUrl, setFrameUrl] = useState('');
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [frameError, setFrameError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         try {
             const { data } = await axios.get(`/api/user/webspaces/${uuidShort}/mailboxes`);
             const list = (data?.data?.data || []) as MailboxRow[];
             setRows(list);
+            setLoadError(null);
             const requested = searchParams.get('mailbox');
             const initial = list.find((r) => String(r.id) === requested) ?? list[0];
             if (initial) {
@@ -56,7 +59,7 @@ export default function WebSpaceWebmailPage() {
             }
         } catch (err) {
             console.error(err);
-            toast.error(getApiErrorMessage(err, t, 'webSpaces.email.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'webSpaces.email.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -70,6 +73,7 @@ export default function WebSpaceWebmailPage() {
         async (mailboxId: string) => {
             if (!mailboxId) return;
             setFrameUrl('');
+            setFrameError(null);
             try {
                 const { data } = await axios.post(
                     `/api/user/webspaces/${uuidShort}/mailboxes/${mailboxId}/webmail/token`,
@@ -83,7 +87,8 @@ export default function WebSpaceWebmailPage() {
                 }
             } catch (err) {
                 console.error(err);
-                toast.error(getApiErrorMessage(err, t, 'webSpaces.email.webmailFailed'));
+                // Shown in place of the frame, so the page never sits on "Opening webmail…" forever.
+                setFrameError(getApiErrorMessage(err, t, 'webSpaces.email.webmailFailed'));
             }
         },
         [uuidShort, t],
@@ -121,7 +126,19 @@ export default function WebSpaceWebmailPage() {
                     ))}
                 </Select>
             )}
-            {frameUrl ? (
+            {loadError ? (
+                <ErrorState
+                    message={loadError}
+                    onRetry={() => {
+                        setLoading(true);
+                        void load();
+                    }}
+                />
+            ) : enabledRows.length === 0 ? (
+                <p className='text-muted-foreground text-sm'>{t('webSpaces.email.webmailNoMailbox')}</p>
+            ) : frameError ? (
+                <ErrorState message={frameError} onRetry={() => void openMailbox(selectedId)} />
+            ) : frameUrl ? (
                 <iframe
                     title={t('webSpaces.email.webmail')}
                     src={frameUrl}

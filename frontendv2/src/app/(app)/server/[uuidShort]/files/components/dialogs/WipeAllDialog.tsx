@@ -57,7 +57,7 @@ export function WipeAllDialog({ open, onOpenChange, uuid, onSuccess }: WipeAllDi
             dangerFrame
             title={
                 <span className='flex items-center gap-3'>
-                    <span className='flex h-10 w-10 items-center justify-center rounded-lg border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400'>
+                    <span className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border text-red-700 dark:text-red-400'>
                         <AlertTriangle className='h-5 w-5' />
                     </span>
                     <span className='text-xl font-semibold text-red-500'>{t('files.dialogs.wipe.title')}</span>

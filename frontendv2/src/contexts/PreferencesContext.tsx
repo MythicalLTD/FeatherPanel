@@ -16,7 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import axios from 'axios';
+import { getUserPreferences, patchUserPreferences } from '@/lib/user-preferences-request';
 import { getEffectiveTimezone, type FormatDateOptions } from '@/lib/dateUtils';
 import { useSession } from '@/contexts/SessionContext';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -101,7 +101,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         let cancelled = false;
         (async () => {
             try {
-                const { data } = await axios.get('/api/user/preferences');
+                const { data } = await getUserPreferences();
                 if (cancelled) return;
                 const fetched: UserPreferences =
                     data?.success && data.data?.preferences && typeof data.data.preferences === 'object'
@@ -121,7 +121,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
                     if (detected && detected !== 'UTC') {
                         autoPersistedForUuid.current = user.uuid;
                         try {
-                            await axios.patch('/api/user/preferences', { timezone: detected });
+                            await patchUserPreferences({ timezone: detected });
                             if (!cancelled) {
                                 setPreferences((prev) => ({ ...prev, timezone: detected }));
                             }
@@ -145,7 +145,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const setTimezone = useCallback(async (tz: string | null): Promise<boolean> => {
         localEdits.current = { ...localEdits.current, timezone: tz };
         try {
-            const { data } = await axios.patch('/api/user/preferences', { timezone: tz });
+            const { data } = await patchUserPreferences({ timezone: tz });
             if (data?.success) {
                 const updated: UserPreferences | null =
                     data.data?.preferences && typeof data.data.preferences === 'object'
@@ -169,7 +169,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         localEdits.current = { ...localEdits.current, hide_server_ips: hidden };
         setPreferences((prev) => ({ ...prev, hide_server_ips: hidden }));
         try {
-            const { data } = await axios.patch('/api/user/preferences', { hide_server_ips: hidden });
+            const { data } = await patchUserPreferences({ hide_server_ips: hidden });
             if (data?.success) {
                 const updated: UserPreferences | null =
                     data.data?.preferences && typeof data.data.preferences === 'object'

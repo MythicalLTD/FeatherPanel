@@ -30,11 +30,9 @@ import {
     HardDrive,
     Puzzle,
     RefreshCw,
-    Repeat,
     Server,
     Settings,
     Ticket,
-    UserPlus,
     Users,
     type LucideIcon,
 } from 'lucide-react';
@@ -50,22 +48,16 @@ import { ModuleBadge } from '@/components/ui/module-badge';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import {
     ActivityPanel,
+    EngagementPanel,
     GrowthChart,
-    KpiCard,
+    HeadlineBand,
+    InsightGrid,
     ModuleMix,
     NodeCapacity,
     TicketsChart,
     TopConsumers,
 } from '@/components/admin/analytics/KpiOverview';
-import {
-    KPI_PRESETS,
-    formatCompact,
-    formatRangeDay,
-    isoDay,
-    presetRange,
-    type KpiOverview,
-    type KpiPreset,
-} from '@/lib/kpi-overview';
+import { KPI_PRESETS, formatRangeDay, isoDay, presetRange, type KpiOverview, type KpiPreset } from '@/lib/kpi-overview';
 
 const fieldClass =
     'border-border/60 bg-background/60 focus-visible:ring-primary/40 h-8 rounded-lg border px-2.5 text-xs outline-none transition-colors focus-visible:ring-2';
@@ -213,8 +205,6 @@ export default function AnalyticsDashboardPage() {
     );
 
     const anyModule = Boolean(data && (data.game || data.web || data.vds));
-    const activePct =
-        data && data.users.seen_in_range > 0 ? Math.round((data.users.returning / data.users.seen_in_range) * 100) : 0;
 
     return (
         <>
@@ -312,136 +302,34 @@ export default function AnalyticsDashboardPage() {
 
                 {data && (
                     <div className={cn('space-y-4 transition-opacity', loading && 'opacity-60')}>
-                        <div className='grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4'>
-                            <KpiCard
-                                icon={UserPlus}
-                                label={t('admin.analytics.overview.kpi.new_users')}
-                                value={formatCompact(data.users.new)}
-                                current={data.users.new}
-                                previous={data.users.new_previous}
-                                hint={t('admin.analytics.overview.kpi.users_total', {
-                                    count: formatCompact(data.users.total),
-                                })}
-                                series={data.series}
-                                seriesKey='signups'
-                                href='/admin/analytics/users'
-                            />
-                            <KpiCard
-                                icon={Users}
-                                label={t('admin.analytics.overview.kpi.active_users')}
-                                value={formatCompact(data.users.seen_in_range)}
-                                hint={t('admin.analytics.overview.kpi.active_hint', {
-                                    day: formatCompact(data.users.active_24h),
-                                    week: formatCompact(data.users.active_7d),
-                                })}
-                            />
-                            <KpiCard
-                                icon={Repeat}
-                                label={t('admin.analytics.overview.kpi.returning')}
-                                value={formatCompact(data.users.returning)}
-                                hint={t('admin.analytics.overview.kpi.returning_hint', { percent: String(activePct) })}
-                            />
-                            <KpiCard
-                                icon={Activity}
-                                label={t('admin.analytics.overview.kpi.activity')}
-                                value={formatCompact(data.activity.total)}
-                                current={data.activity.total}
-                                previous={data.activity.previous}
-                                hint={t('admin.analytics.overview.kpi.activity_hint', {
-                                    count: formatCompact(data.activity.unique_users),
-                                })}
-                                series={data.series}
-                                seriesKey='activity'
-                                href='/admin/analytics/activity'
-                            />
-                            {data.game && (
-                                <KpiCard
-                                    icon={Server}
-                                    module='game'
-                                    label={t('admin.analytics.overview.kpi.new_servers')}
-                                    value={formatCompact(data.game.new)}
-                                    current={data.game.new}
-                                    previous={data.game.new_previous}
-                                    hint={t('admin.analytics.overview.kpi.servers_hint', {
-                                        total: formatCompact(data.game.total),
-                                        suspended: formatCompact(data.game.suspended),
-                                    })}
-                                    series={data.series}
-                                    seriesKey='servers'
-                                    href='/admin/analytics/servers'
-                                />
-                            )}
-                            {data.web && (
-                                <KpiCard
-                                    icon={Globe}
-                                    module='web'
-                                    label={t('admin.analytics.overview.kpi.new_webspaces')}
-                                    value={formatCompact(data.web.new)}
-                                    current={data.web.new}
-                                    previous={data.web.new_previous}
-                                    hint={t('admin.analytics.overview.kpi.webspaces_hint', {
-                                        total: formatCompact(data.web.total),
-                                    })}
-                                    series={data.series}
-                                    seriesKey='webspaces'
-                                    href='/admin/webspaces'
-                                />
-                            )}
-                            {data.vds && (
-                                <KpiCard
-                                    icon={Boxes}
-                                    module='vds'
-                                    label={t('admin.analytics.overview.kpi.new_vds')}
-                                    value={formatCompact(data.vds.new)}
-                                    current={data.vds.new}
-                                    previous={data.vds.new_previous}
-                                    hint={t('admin.analytics.overview.kpi.vds_hint', {
-                                        total: formatCompact(data.vds.total),
-                                        suspended: formatCompact(data.vds.suspended),
-                                    })}
-                                    series={data.series}
-                                    seriesKey='vds'
-                                    href='/admin/analytics/vds'
-                                />
-                            )}
-                            {data.tickets && (
-                                <KpiCard
-                                    icon={Ticket}
-                                    label={t('admin.analytics.overview.kpi.tickets')}
-                                    value={formatCompact(data.tickets.opened)}
-                                    current={data.tickets.opened}
-                                    previous={data.tickets.opened_previous}
-                                    hint={t('admin.analytics.overview.kpi.tickets_hint', {
-                                        open: formatCompact(data.tickets.open_now),
-                                        resolution:
-                                            data.tickets.avg_resolution_hours === null
-                                                ? t('admin.analytics.overview.kpi.none')
-                                                : t('admin.analytics.overview.kpi.hours', {
-                                                      value: String(data.tickets.avg_resolution_hours),
-                                                  }),
-                                    })}
-                                    series={data.series}
-                                    seriesKey='tickets_opened'
-                                    href='/admin/analytics/tickets'
-                                />
-                            )}
-                        </div>
+                        <HeadlineBand data={data} />
+                        <InsightGrid data={data} />
 
                         <div className='grid gap-4 lg:grid-cols-3'>
                             <GrowthChart data={data} />
-                            {anyModule && <ModuleMix data={data} />}
+                            <EngagementPanel data={data} />
                         </div>
 
                         {anyModule && (
                             <div className='grid gap-4 lg:grid-cols-3'>
                                 <NodeCapacity data={data} />
-                                <TopConsumers data={data} />
+                                <ModuleMix data={data} />
                             </div>
                         )}
 
-                        <div className='grid gap-4 lg:grid-cols-2'>
+                        <div
+                            className={cn(
+                                'grid gap-4',
+                                data.tickets && anyModule
+                                    ? 'lg:grid-cols-3'
+                                    : data.tickets || anyModule
+                                      ? 'lg:grid-cols-2'
+                                      : undefined,
+                            )}
+                        >
                             <TicketsChart data={data} />
                             <ActivityPanel data={data} />
+                            {anyModule && <TopConsumers data={data} />}
                         </div>
                     </div>
                 )}

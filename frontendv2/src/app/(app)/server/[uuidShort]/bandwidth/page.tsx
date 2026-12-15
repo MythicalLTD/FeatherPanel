@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { lazy, Suspense } from 'react';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
@@ -26,13 +27,18 @@ import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { PageCard } from '@/components/featherui/PageCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Button } from '@/components/featherui/Button';
-import { BandwidthDailyChart, type BandwidthDay } from '@/components/bandwidth/BandwidthDailyChart';
+import type { BandwidthDay } from '@/components/bandwidth/BandwidthDailyChart';
 import { BandwidthPeriodSummary, type BandwidthReport } from '@/components/bandwidth/BandwidthPeriodSummary';
 import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { isEnabledUnlessExplicitlyFalse, cn } from '@/lib/utils';
 import { formatBytes } from '@/lib/format';
 import { safeBack } from '@/lib/safe-back';
+
+// Loaded on demand so recharts isn't pulled in when this page is only prefetched.
+const BandwidthDailyChart = lazy(() =>
+    import('@/components/bandwidth/BandwidthDailyChart').then((m) => ({ default: m.BandwidthDailyChart })),
+);
 
 const RANGES = [7, 30, 90] as const;
 
@@ -149,7 +155,7 @@ export default function ServerBandwidthPage() {
             {report && (
                 <>
                     {report.node.state === 'unavailable' && (
-                        <div className='flex items-start gap-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4'>
+                        <div className='fp-surface-inset flex items-start gap-3 rounded-lg border p-4'>
                             <Info className='mt-0.5 h-5 w-5 shrink-0 text-amber-500' />
                             <p className='text-muted-foreground text-sm'>{t('bandwidth.node_unavailable')}</p>
                         </div>
@@ -178,7 +184,9 @@ export default function ServerBandwidthPage() {
                                 </div>
                             </div>
                         </div>
-                        <BandwidthDailyChart days={days} from={report.from} to={report.to} />
+                        <Suspense fallback={null}>
+                            <BandwidthDailyChart days={days} from={report.from} to={report.to} />
+                        </Suspense>
                     </PageCard>
                 </>
             )}

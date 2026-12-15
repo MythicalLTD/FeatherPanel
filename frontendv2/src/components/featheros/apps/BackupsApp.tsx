@@ -38,6 +38,7 @@ import type { BackupItem } from '@/types/server';
 import { useFeatherOs } from '../FeatherOsContext';
 import { formatBytes } from '../utils';
 import type { OsAppProps } from './index';
+import { formatApiDate } from '@/lib/dateUtils';
 
 export default function BackupsApp({ win }: OsAppProps) {
     const { t } = useTranslation();
@@ -205,7 +206,7 @@ export default function BackupsApp({ win }: OsAppProps) {
                                     ) : (
                                         <XCircle className='h-3 w-3 text-red-500' />
                                     )}
-                                    <span>{new Date(b.created_at).toLocaleString()}</span>
+                                    <span>{formatApiDate(b.created_at, 'datetime')}</span>
                                     {done && <span>· {formatBytes(b.bytes)}</span>}
                                 </div>
                             </div>

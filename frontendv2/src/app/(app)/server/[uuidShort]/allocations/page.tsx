@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { activateOnKey } from '@/lib/a11y';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import axios from 'axios';
@@ -34,12 +35,13 @@ import {
     Globe,
 } from 'lucide-react';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { PageLoading } from '@/components/featherui/PageLoading';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -110,6 +112,8 @@ export default function ServerAllocationsPage() {
     const [selectedAssignId, setSelectedAssignId] = useState<number | null>(null);
     const [isAssigning, setIsAssigning] = useState(false);
 
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const fetchAllocations = useCallback(async () => {
         if (!uuidShort) return;
 
@@ -117,6 +121,7 @@ export default function ServerAllocationsPage() {
             setLoading(true);
             const { data } = await axios.get<AllocationsResponse>(`/api/user/servers/${uuidShort}/allocations`);
 
+            setLoadError(null);
             if (data.success) {
                 setServer(data.data.server as unknown as Server);
                 setAllocations(data.data.allocations);
@@ -125,7 +130,7 @@ export default function ServerAllocationsPage() {
             }
         } catch (error) {
             console.error('Error fetching allocations:', error);
-            toast.error(getApiErrorMessage(error, t, 'serverAllocations.failedToFetch'));
+            setLoadError(getApiErrorMessage(error, t, 'serverAllocations.failedToFetch'));
         } finally {
             setLoading(false);
         }
@@ -294,13 +299,11 @@ export default function ServerAllocationsPage() {
 
     if (!canRead) {
         return (
-            <div className='flex min-h-[400px] flex-col items-center justify-center p-4 text-center'>
-                <div className='mb-4 rounded-full bg-red-500/10 p-4'>
-                    <Network className='h-10 w-10 text-red-500' />
-                </div>
-                <h2 className='mb-2 text-2xl font-semibold'>{t('serverAllocations.noAllocationPermission')}</h2>
-                <p className='text-muted-foreground max-w-md'>{t('common.contactAdmin')}</p>
-            </div>
+            <BlockedState
+                icon={Network}
+                title={t('serverAllocations.noAllocationPermission')}
+                description={t('common.contactAdmin')}
+            />
         );
     }
 
@@ -316,7 +319,7 @@ export default function ServerAllocationsPage() {
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('serverAllocations.description')}</span>
                         {server && (
-                            <span className='bg-primary/5 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold whitespace-nowrap'>
+                            <span className='text-muted-foreground border-border inline-flex h-6 items-center rounded-md border px-2 text-xs font-medium whitespace-nowrap tabular-nums'>
                                 {server.current_allocations || allocations.length} /{' '}
                                 {server.allocation_limit === 0 ? '∞' : server.allocation_limit}
                             </span>
@@ -370,7 +373,7 @@ export default function ServerAllocationsPage() {
             <WidgetRenderer widgets={getWidgets('server-allocations', 'allocation-header')} />
 
             {limitReached && (
-                <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
+                <div className='fp-surface-inset rounded-lg border px-3.5 py-3 text-sm'>
                     <div className='flex items-start gap-3'>
                         <div className='mt-0.5 shrink-0'>
                             <AlertTriangle className='h-4 w-4 text-amber-500' />
@@ -408,6 +411,8 @@ export default function ServerAllocationsPage() {
                             <div key={i} className='bg-card/20 h-40 animate-pulse rounded-lg' />
                         ))}
                     </div>
+                ) : loadError && allocations.length === 0 ? (
+                    <ErrorState message={loadError} onRetry={() => fetchAllocations()} />
                 ) : allocations.length === 0 ? (
                     <EmptyState
                         title={t('serverAllocations.noAllocationsFound')}
@@ -422,136 +427,116 @@ export default function ServerAllocationsPage() {
                         }
                     />
                 ) : (
-                    <div className='grid grid-cols-1 gap-4'>
+                    <div className='fp-surface divide-border/60 divide-y overflow-hidden rounded-lg border'>
                         {filteredAllocations.map((allocation) => (
-                            <ResourceCard
-                                key={allocation.id}
-                                className={cn(
-                                    allocation.is_primary && 'bg-primary/5 border-primary/20 hover:border-primary/40',
-                                )}
-                                icon={Globe}
-                                iconWrapperClassName={cn(
-                                    allocation.is_primary
-                                        ? 'bg-primary/20 border-primary/30'
-                                        : 'bg-card/40 border-border/60',
-                                )}
-                                iconClassName={cn(allocation.is_primary ? 'text-primary' : 'text-muted-foreground')}
-                                title={ipMask.endpoint(allocation.ip_alias || allocation.ip, allocation.port)}
-                                badges={
-                                    allocation.is_primary && (
-                                        <Badge
-                                            variant='secondary'
-                                            className='bg-primary/20 text-primary border-primary/20 px-3 py-1 text-xs leading-none font-semibold'
-                                        >
-                                            {t('serverAllocations.primary')}
-                                        </Badge>
-                                    )
-                                }
-                                description={
-                                    <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
-                                        <div className='text-muted-foreground border-border/60 bg-muted/60 flex items-center gap-2 rounded-lg border p-1 px-2 dark:border-white/5 dark:bg-black/40'>
-                                            <span className='text-muted-foreground text-xs font-medium'>
-                                                {t('ui.server.allocations.iP')}
-                                            </span>
-                                            <span className='text-foreground/80 font-mono text-sm font-semibold'>
+                            <div key={allocation.id} className={cn('flex items-start gap-3 px-4 py-3 sm:items-center')}>
+                                <span
+                                    className={cn(
+                                        'fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
+                                        allocation.is_primary ? 'text-foreground' : 'text-muted-foreground',
+                                    )}
+                                >
+                                    <Globe className='h-4 w-4' />
+                                </span>
+                                <div className='min-w-0 flex-1 space-y-1'>
+                                    <div className='flex min-w-0 flex-wrap items-center gap-2'>
+                                        <span className='truncate font-mono text-sm font-semibold'>
+                                            {ipMask.endpoint(allocation.ip_alias || allocation.ip, allocation.port)}
+                                        </span>
+                                        {allocation.is_primary && (
+                                            <Badge variant='outline' className='h-5 px-1.5'>
+                                                {t('serverAllocations.primary')}
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    <div className='text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
+                                        <span className='inline-flex items-center gap-1'>
+                                            {t('ui.server.allocations.iP')}
+                                            <span className='text-foreground/80 font-mono'>
                                                 <Sensitive>{allocation.ip}</Sensitive>
                                             </span>
-                                            <IpVisibilityButton className='-mr-1' />
-                                        </div>
-                                        <div className='text-muted-foreground border-border/60 bg-muted/60 flex items-center gap-2 rounded-lg border p-1 px-2 dark:border-white/5 dark:bg-black/40'>
-                                            <span className='text-muted-foreground text-xs font-medium'>
-                                                {t('ui.server.allocations.port')}
-                                            </span>
-                                            <span className='text-foreground/80 font-mono text-sm font-semibold'>
-                                                {allocation.port}
-                                            </span>
-                                        </div>
+                                            <IpVisibilityButton className='-my-1' />
+                                        </span>
+                                        <span>
+                                            {t('ui.server.allocations.port')}{' '}
+                                            <span className='text-foreground/80 font-mono'>{allocation.port}</span>
+                                        </span>
                                         {allocation.notes && (
-                                            <div
-                                                className='text-muted-foreground flex items-center gap-2'
+                                            <span
+                                                className='truncate italic'
                                                 title={t('serverAllocations.notes.adminNote')}
                                             >
-                                                <div className='bg-muted-foreground/40 h-1 w-1 rounded-full' />
-                                                <span className='text-muted-foreground text-sm'>
-                                                    &quot;{allocation.notes}&quot;
-                                                </span>
-                                            </div>
+                                                &quot;{allocation.notes}&quot;
+                                            </span>
                                         )}
-                                        <div className='basis-full'>
-                                            <AllocationNote
-                                                uuidShort={uuidShort}
-                                                allocationId={allocation.id}
-                                                note={allocation.server_notes}
-                                                canEdit={canUpdate}
-                                                onSaved={(note) =>
-                                                    setAllocations((prev) =>
-                                                        prev.map((a) =>
-                                                            a.id === allocation.id ? { ...a, server_notes: note } : a,
-                                                        ),
-                                                    )
-                                                }
-                                            />
-                                        </div>
                                     </div>
-                                }
-                                actions={
-                                    <div className='flex items-center gap-3 sm:self-center'>
-                                        <Button
-                                            size='default'
-                                            variant='glass'
-                                            onClick={() => handleCopy(`${allocation.ip}:${allocation.port}`)}
-                                            className='px-6 font-semibold'
-                                        >
-                                            <Copy className='mr-2 h-4 w-4' />
-                                            {t('common.copy')}
-                                        </Button>
+                                    <AllocationNote
+                                        uuidShort={uuidShort}
+                                        allocationId={allocation.id}
+                                        note={allocation.server_notes}
+                                        canEdit={canUpdate}
+                                        onSaved={(note) =>
+                                            setAllocations((prev) =>
+                                                prev.map((a) =>
+                                                    a.id === allocation.id ? { ...a, server_notes: note } : a,
+                                                ),
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <div className='flex shrink-0 items-center gap-1'>
+                                    <button
+                                        type='button'
+                                        onClick={() => handleCopy(`${allocation.ip}:${allocation.port}`)}
+                                        title={t('common.copy')}
+                                        aria-label={t('common.copy')}
+                                        className='text-muted-foreground hover:text-foreground hover:bg-muted flex h-8 w-8 items-center justify-center rounded-md transition-colors'
+                                    >
+                                        <Copy className='h-4 w-4' />
+                                    </button>
+                                    {!allocation.is_primary && (canUpdate || canDelete) && (
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger className='text-muted-foreground hover:text-foreground hover:bg-muted flex h-8 w-8 items-center justify-center rounded-md transition-colors outline-none'>
+                                                <MoreVertical className='h-4 w-4' />
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align='end' className='w-56 rounded-lg p-1'>
+                                                {canUpdate && (
+                                                    <DropdownMenuItem
+                                                        onClick={() => {
+                                                            setSelectedAllocation(allocation);
+                                                            setPrimaryDialogOpen(true);
+                                                        }}
+                                                        className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
+                                                    >
+                                                        <Star className='h-4 w-4 text-amber-400' />
+                                                        <span className='font-semibold'>
+                                                            {t('serverAllocations.setPrimary')}
+                                                        </span>
+                                                    </DropdownMenuItem>
+                                                )}
 
-                                        {!allocation.is_primary && (canUpdate || canDelete) && (
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger className='bg-card/40 group-hover:bg-card/60 border-border/50 hover:bg-muted/70 flex h-10 w-10 items-center justify-center rounded-lg border transition-all outline-none'>
-                                                    <MoreVertical className='text-muted-foreground group-hover:text-primary h-5 w-5 transition-colors' />
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align='end' className='w-56 rounded-lg p-1'>
-                                                    {canUpdate && (
+                                                {canDelete && (
+                                                    <>
+                                                        {canUpdate && (
+                                                            <DropdownMenuSeparator className='bg-border/40 my-1' />
+                                                        )}
                                                         <DropdownMenuItem
                                                             onClick={() => {
                                                                 setSelectedAllocation(allocation);
-                                                                setPrimaryDialogOpen(true);
+                                                                setDeleteDialogOpen(true);
                                                             }}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
+                                                            className='flex cursor-pointer items-center gap-3 rounded-lg p-3 text-red-500 focus:bg-red-500/10 focus:text-red-500'
                                                         >
-                                                            <Star className='h-4 w-4 text-amber-400' />
-                                                            <span className='font-semibold'>
-                                                                {t('serverAllocations.setPrimary')}
-                                                            </span>
+                                                            <Trash2 className='h-4 w-4' />
+                                                            <span className='font-semibold'>{t('common.delete')}</span>
                                                         </DropdownMenuItem>
-                                                    )}
-
-                                                    {canDelete && (
-                                                        <>
-                                                            {canUpdate && (
-                                                                <DropdownMenuSeparator className='bg-border/40 my-1' />
-                                                            )}
-                                                            <DropdownMenuItem
-                                                                onClick={() => {
-                                                                    setSelectedAllocation(allocation);
-                                                                    setDeleteDialogOpen(true);
-                                                                }}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3 text-red-500 focus:bg-red-500/10 focus:text-red-500'
-                                                            >
-                                                                <Trash2 className='h-4 w-4' />
-                                                                <span className='font-semibold'>
-                                                                    {t('common.delete')}
-                                                                </span>
-                                                            </DropdownMenuItem>
-                                                        </>
-                                                    )}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        )}
-                                    </div>
-                                }
-                            />
+                                                    </>
+                                                )}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    )}
+                                </div>
+                            </div>
                         ))}
                     </div>
                 )}
@@ -563,7 +548,7 @@ export default function ServerAllocationsPage() {
                         <div className='space-y-6 p-6'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10'>
+                                    <div className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border'>
                                         <Trash2 className='h-5 w-5 text-red-500' />
                                     </div>
                                     <div className='space-y-0.5'>
@@ -608,7 +593,7 @@ export default function ServerAllocationsPage() {
                         <div className='space-y-6 p-6'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10'>
+                                    <div className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border'>
                                         <Star className='h-5 w-5 fill-amber-500 text-amber-600 dark:text-amber-400' />
                                     </div>
                                     <div className='space-y-0.5'>
@@ -620,15 +605,13 @@ export default function ServerAllocationsPage() {
                                 </div>
                             </DialogHeader>
 
-                            <div className='bg-primary/10 border-primary/20 flex items-center justify-between rounded-lg border p-4'>
+                            <div className='fp-surface-inset flex items-center justify-between rounded-lg border p-4'>
                                 <span className='font-mono text-sm font-semibold'>
                                     <Sensitive>
                                         {maskEndpoint(selectedAllocation?.ip, selectedAllocation?.port, false)}
                                     </Sensitive>
                                 </span>
-                                <Badge variant='outline' className='border-primary/50 text-primary bg-primary/10'>
-                                    {t('ui.server.allocations.newPrimary')}
-                                </Badge>
+                                <Badge variant='outline'>{t('ui.server.allocations.newPrimary')}</Badge>
                             </div>
 
                             <DialogFooter>
@@ -675,32 +658,25 @@ export default function ServerAllocationsPage() {
                                 ) : (
                                     availableAllocations.map((item) => (
                                         <div
+                                            role='button'
+                                            tabIndex={0}
+                                            onKeyDown={activateOnKey}
                                             key={item.id}
                                             className={cn(
-                                                'flex cursor-pointer items-center justify-between rounded-lg border p-4 transition-all duration-200',
+                                                'flex cursor-pointer items-center justify-between rounded-lg border px-4 py-3 transition-colors',
                                                 selectedAssignId === item.id
-                                                    ? 'bg-primary/10 border-primary/50 scale-[1.02]'
-                                                    : 'border-border/60 bg-muted/60 hover:border-border hover:bg-muted dark:border-white/5 dark:bg-black/20 dark:hover:border-white/10 dark:hover:bg-black/40',
+                                                    ? 'border-primary bg-primary/[0.04]'
+                                                    : 'border-border hover:bg-muted/40',
                                             )}
                                             onClick={() => setSelectedAssignId(item.id)}
                                         >
                                             <div className='flex items-center gap-4'>
                                                 <div
                                                     className={cn(
-                                                        'flex h-10 w-10 items-center justify-center rounded-lg border transition-colors',
-                                                        selectedAssignId === item.id
-                                                            ? 'bg-primary/20 border-primary/30'
-                                                            : 'border-border/50 bg-muted/40',
+                                                        'fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg border',
                                                     )}
                                                 >
-                                                    <Network
-                                                        className={cn(
-                                                            'h-5 w-5',
-                                                            selectedAssignId === item.id
-                                                                ? 'text-primary'
-                                                                : 'text-muted-foreground',
-                                                        )}
-                                                    />
+                                                    <Network className='text-muted-foreground h-4 w-4' />
                                                 </div>
                                                 <div className='flex flex-col'>
                                                     <span className='font-mono text-sm font-semibold tracking-tight'>
@@ -714,8 +690,8 @@ export default function ServerAllocationsPage() {
                                                 </div>
                                             </div>
                                             {selectedAssignId === item.id && (
-                                                <div className='bg-primary text-primary-foreground flex h-8 w-8 scale-100 transform items-center justify-center rounded-full transition-transform'>
-                                                    <Check className='h-5 w-5' />
+                                                <div className='bg-primary text-primary-foreground flex h-5 w-5 items-center justify-center rounded-full'>
+                                                    <Check className='h-3.5 w-3.5' />
                                                 </div>
                                             )}
                                         </div>

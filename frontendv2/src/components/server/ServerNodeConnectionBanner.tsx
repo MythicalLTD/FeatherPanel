@@ -33,7 +33,7 @@ export function ServerNodeConnectionBanner() {
     return (
         <div
             role='status'
-            className='mb-4 flex items-start gap-3 rounded-lg border border-amber-500/30 px-3.5 py-2.5 text-sm'
+            className='fp-surface-inset mb-4 flex items-start gap-3 rounded-lg border px-3.5 py-2.5 text-sm'
         >
             <Icon className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
             <div className='min-w-0 flex-1'>

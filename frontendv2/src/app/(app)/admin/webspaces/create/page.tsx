@@ -577,7 +577,6 @@ export default function CreateWebSpacePage() {
 
                                 <div className='min-w-0 space-y-3'>
                                     <Label className='flex items-center gap-1.5'>
-                                        <LayoutTemplate className='h-4 w-4' />
                                         {t('admin.webSpaces.form.webplate')}
                                         <span className='font-semibold text-red-500'>*</span>
                                     </Label>
@@ -592,14 +591,14 @@ export default function CreateWebSpacePage() {
                                         {t('admin.webSpaces.webplate_help')}
                                     </p>
                                     {plates.length === 0 && !loadingOptions && (
-                                        <div className='rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
-                                            <p className='text-sm font-medium text-amber-700 dark:text-amber-300'>
+                                        <div className='fp-surface-inset flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3'>
+                                            <p className='text-muted-foreground text-sm'>
                                                 {t('admin.webSpaces.create_webplate_first')}
                                             </p>
                                             <Button
                                                 type='button'
-                                                variant='link'
-                                                className='mt-1 h-auto p-0 text-amber-700 dark:text-amber-300'
+                                                variant='outline'
+                                                size='sm'
                                                 onClick={() => router.push('/admin/webplates/create')}
                                             >
                                                 {t('admin.webPlates.create')}
@@ -650,10 +649,7 @@ export default function CreateWebSpacePage() {
                             )}
                             <div className='grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3'>
                                 <div className='space-y-3'>
-                                    <Label className='flex items-center gap-1.5'>
-                                        <HardDrive className='h-4 w-4' />
-                                        {t('admin.webSpaces.form.disk')}
-                                    </Label>
+                                    <Label>{t('admin.webSpaces.form.disk')}</Label>
                                     <SizeInput
                                         value={form.disk === '' ? '' : Number(form.disk)}
                                         onValueChange={(value) => setForm((prev) => ({ ...prev, disk: String(value) }))}

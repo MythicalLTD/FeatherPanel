@@ -27,8 +27,8 @@ import { FileManagerApiProvider, useFileManagerApi } from '@/contexts/FileManage
 import { useFileManager } from '@/hooks/useFileManager';
 import { useFilesViewPrefs, useFilesQuickAccess, sortAndFilterFiles } from '@/lib/files-view-prefs';
 import { FileInfoSheet } from '@/app/(app)/server/[uuidShort]/files/components/FileInfoSheet';
-import { FileListControls } from '@/app/(app)/server/[uuidShort]/files/components/FileListControls';
-import { FileQuickAccess } from '@/app/(app)/server/[uuidShort]/files/components/FileQuickAccess';
+import { FileViewOptions, nextSort } from '@/app/(app)/server/[uuidShort]/files/components/FileListControls';
+import { FileQuickAccess, FileQuickAccessPanel } from '@/app/(app)/server/[uuidShort]/files/components/FileQuickAccess';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
 import { useWebSpacePermissions } from '@/hooks/useWebSpacePermissions';
 import { WebSpaceSubuserPermissions } from '@/lib/webspace-permissions';
@@ -52,7 +52,10 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { isEnabled } from '@/lib/utils';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FileObject } from '@/types/server';
-import { FileActionToolbar } from '@/app/(app)/server/[uuidShort]/files/components/FileActionToolbar';
+import {
+    FileSelectionBar,
+    FileToolbarActions,
+} from '@/app/(app)/server/[uuidShort]/files/components/FileActionToolbar';
 import { FileBreadcrumbs } from '@/app/(app)/server/[uuidShort]/files/components/FileBreadcrumbs';
 import { FileList } from '@/app/(app)/server/[uuidShort]/files/components/FileList';
 import { getApiErrorMessage } from '@/lib/api-errors';
@@ -939,74 +942,51 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
 
     return (
         <div className='relative flex min-h-screen flex-col gap-6 pb-20'>
-            <PageHeader
-                title={t('files.title')}
-                description={t('files.manage_description', { directory: currentDirectory || '/' })}
-            />
-            <WebSpacePageTips page='files' />
+            <PageHeader title={t('files.title')} />
 
             <div className='flex flex-col gap-4'>
-                <div className='fp-surface flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'>
-                    <FileBreadcrumbs
-                        currentDirectory={currentDirectory || '/'}
-                        onNavigate={navigate}
-                        searchQuery={searchQuery}
-                        onSearchChange={setSearchQuery}
-                        onDropFilesToPath={canUpdate || canArchive ? handleDropOnPath : undefined}
-                        onToggleFilters={fileSearchEnabled ? () => setSearchFiltersOpen(true) : undefined}
-                        activeFiltersCount={activeAdvancedFiltersCount}
-                    />
+                <div className='sticky top-0 z-20'>
+                    <div className='fp-surface rounded-lg border p-1.5'>
+                        <FileBreadcrumbs
+                            currentDirectory={currentDirectory || '/'}
+                            onNavigate={navigate}
+                            searchQuery={searchQuery}
+                            onSearchChange={setSearchQuery}
+                            onDropFilesToPath={canUpdate || canArchive ? handleDropOnPath : undefined}
+                            onToggleFilters={fileSearchEnabled ? () => setSearchFiltersOpen(true) : undefined}
+                            activeFiltersCount={activeAdvancedFiltersCount}
+                            pinned={quickAccess.pins.includes(currentDirectory || '/')}
+                            onTogglePin={() => quickAccess.togglePin(currentDirectory || '/')}
+                            trailing={
+                                <FileToolbarActions
+                                    loading={loading}
+                                    onRefresh={() => void refresh()}
+                                    onCreateFile={() => setCreateFileOpen(true)}
+                                    onCreateFolder={() => setCreateFolderOpen(true)}
+                                    onUploadFiles={() => fileInputRef.current?.click()}
+                                    onUploadFolders={() => folderInputRef.current?.click()}
+                                    onPullFile={() => setPullFileOpen(true)}
+                                    onWipeAll={wipeAllEnabled ? () => setWipeAllOpen(true) : undefined}
+                                    canCreate={canCreate}
+                                    canDelete={canDelete}
+                                    currentDirectory={currentDirectory || '/'}
+                                />
+                            }
+                        />
+                    </div>
                 </div>
 
-                <div className='flex flex-wrap items-center justify-end gap-2'>
-                    <FileQuickAccess
-                        currentDirectory={currentDirectory || '/'}
-                        pins={quickAccess.pins}
-                        recent={quickAccess.recent}
-                        onTogglePin={quickAccess.togglePin}
-                        onClearRecent={quickAccess.clearRecent}
-                        onNavigate={navigate}
-                    />
-                    <FileListControls prefs={viewPrefs} onChange={updateViewPrefs} />
-                </div>
-
-                <FileActionToolbar
-                    loading={loading}
-                    selectedCount={selectedFiles.length}
-                    onRefresh={() => void refresh()}
-                    onCreateFile={() => setCreateFileOpen(true)}
-                    onCreateFolder={() => setCreateFolderOpen(true)}
-                    onUploadFiles={() => fileInputRef.current?.click()}
-                    onUploadFolders={() => folderInputRef.current?.click()}
-                    onDeleteSelected={() => {
-                        setActionFile(null);
-                        setDeleteOpen(true);
-                    }}
-                    onArchiveSelected={() => {
-                        setFilesToCompress(selectedFiles);
-                        setCompressOpen(true);
-                    }}
-                    onClearSelection={() => setSelectedFiles([])}
-                    onPullFile={() => setPullFileOpen(true)}
-                    onWipeAll={wipeAllEnabled ? () => setWipeAllOpen(true) : undefined}
-                    onCopySelected={() => {
-                        setActionFile(null);
-                        setMoveCopyAction('copy');
-                        setMoveCopyOpen(true);
-                    }}
-                    onMoveSelected={() => {
-                        setActionFile(null);
-                        setMoveCopyAction('move');
-                        setMoveCopyOpen(true);
-                    }}
-                    onPermissionsSelected={() => {
-                        setActionFile(null);
-                        setPermissionsOpen(true);
-                    }}
-                    canCreate={canCreate}
-                    canDelete={canDelete}
-                    currentDirectory={currentDirectory || '/'}
-                />
+                {(quickAccess.pins.length > 0 || quickAccess.recent.length > 0) && (
+                    <div className='lg:hidden'>
+                        <FileQuickAccess
+                            currentDirectory={currentDirectory || '/'}
+                            pins={quickAccess.pins}
+                            recent={quickAccess.recent}
+                            onClearRecent={quickAccess.clearRecent}
+                            onNavigate={navigate}
+                        />
+                    </div>
+                )}
 
                 <input
                     ref={fileInputRef}
@@ -1209,34 +1189,103 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                     onExtractComplete={() => void refresh()}
                 />
 
-                <FileList
-                    files={visibleFiles}
-                    loading={loading || searchLoading}
-                    selectedFiles={selectedFiles}
-                    onSelect={toggleSelect}
-                    onSelectAll={handleSelectAll}
-                    onModifierClick={handleModifierClick}
-                    onNavigate={handleNavigate}
-                    onAction={handleAction}
-                    onRowDragStart={handleRowDragStart}
-                    onRowDragEnd={handleRowDragEnd}
-                    onDropFiles={canUpdate || canArchive ? handleDropOnFolder : undefined}
-                    draggingFileNames={draggingFileNames}
-                    canEdit={canUpdate || canReadContent}
+                <div className='flex items-start gap-4'>
+                    <div className='min-w-0 flex-1'>
+                        <FileList
+                            files={visibleFiles}
+                            loading={loading || searchLoading}
+                            selectedFiles={selectedFiles}
+                            onSelect={toggleSelect}
+                            onSelectAll={handleSelectAll}
+                            onModifierClick={handleModifierClick}
+                            onNavigate={handleNavigate}
+                            onAction={handleAction}
+                            onRowDragStart={handleRowDragStart}
+                            onRowDragEnd={handleRowDragEnd}
+                            onDropFiles={canUpdate || canArchive ? handleDropOnFolder : undefined}
+                            draggingFileNames={draggingFileNames}
+                            canEdit={canUpdate || canReadContent}
+                            canDelete={canDelete}
+                            canDownload={canRead}
+                            canShare={shareEnabled && canUpdate}
+                            canBrowseArchiveFeature={archiveBrowseEnabled}
+                            canDownloadDirectory={directoryDownloadEnabled}
+                            acceptArchiveExtract={canArchive && archiveBrowseEnabled}
+                            serverUuid={uuidShort}
+                            filesBasePath={filesBasePath}
+                            currentDirectory={currentDirectory || '/'}
+                            anchorName={anchorName}
+                            isSearching={Boolean(searchQuery.trim()) || searchResults !== null}
+                            view={viewPrefs.view}
+                            emptyActions={
+                                canCreate ? (
+                                    <>
+                                        <Button onClick={() => fileInputRef.current?.click()} className='gap-2'>
+                                            <Upload className='h-4 w-4' />
+                                            {t('files.list.empty_upload')}
+                                        </Button>
+                                        <Button variant='outline' onClick={() => setCreateFileOpen(true)}>
+                                            {t('files.toolbar.new_file')}
+                                        </Button>
+                                        <Button variant='outline' onClick={() => setCreateFolderOpen(true)}>
+                                            {t('files.toolbar.new_folder')}
+                                        </Button>
+                                    </>
+                                ) : undefined
+                            }
+                            sortKey={viewPrefs.sortKey}
+                            sortDir={viewPrefs.sortDir}
+                            onSort={(key) => updateViewPrefs(nextSort(viewPrefs, key))}
+                            headerEnd={
+                                <FileViewOptions prefs={viewPrefs} onChange={updateViewPrefs} showQuickPanelToggle />
+                            }
+                        />
+                    </div>
+                    {viewPrefs.sidePanel && (quickAccess.pins.length > 0 || quickAccess.recent.length > 0) && (
+                        <div className='hidden lg:block'>
+                            <FileQuickAccessPanel
+                                currentDirectory={currentDirectory || '/'}
+                                pins={quickAccess.pins}
+                                recent={quickAccess.recent}
+                                onTogglePin={quickAccess.togglePin}
+                                onClearRecent={quickAccess.clearRecent}
+                                onNavigate={navigate}
+                                onCollapse={() => updateViewPrefs({ sidePanel: false })}
+                            />
+                        </div>
+                    )}
+                </div>
+
+                <FileSelectionBar
+                    selectedCount={selectedFiles.length}
+                    onClearSelection={() => setSelectedFiles([])}
+                    onDeleteSelected={() => {
+                        setActionFile(null);
+                        setDeleteOpen(true);
+                    }}
+                    onArchiveSelected={() => {
+                        setFilesToCompress(selectedFiles);
+                        setCompressOpen(true);
+                    }}
+                    onCopySelected={() => {
+                        setActionFile(null);
+                        setMoveCopyAction('copy');
+                        setMoveCopyOpen(true);
+                    }}
+                    onMoveSelected={() => {
+                        setActionFile(null);
+                        setMoveCopyAction('move');
+                        setMoveCopyOpen(true);
+                    }}
+                    onPermissionsSelected={() => {
+                        setActionFile(null);
+                        setPermissionsOpen(true);
+                    }}
                     canDelete={canDelete}
-                    canDownload={canRead}
-                    canShare={shareEnabled && canUpdate}
-                    canBrowseArchiveFeature={archiveBrowseEnabled}
-                    canDownloadDirectory={directoryDownloadEnabled}
-                    acceptArchiveExtract={canArchive && archiveBrowseEnabled}
-                    serverUuid={uuidShort}
-                    filesBasePath={filesBasePath}
-                    currentDirectory={currentDirectory || '/'}
-                    anchorName={anchorName}
-                    isSearching={Boolean(searchQuery.trim()) || searchResults !== null}
-                    view={viewPrefs.view}
                 />
             </div>
+
+            <WebSpacePageTips page='files' />
 
             <FileInfoSheet
                 file={infoFile}
@@ -1433,7 +1482,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
             {isDragging && canCreate && (
                 <div className='pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/40'>
                     <div className='bg-muted/60 rounded-lg border border-dashed border-white/30 px-10 py-8 text-center shadow-sm'>
-                        <Download className='text-primary mx-auto mb-3 h-10 w-10' />
+                        <Download className='mx-auto mb-3 h-8 w-8 text-white' />
                         <p className='text-lg font-semibold text-white'>{t('files.messages.drop_to_upload')}</p>
                     </div>
                 </div>

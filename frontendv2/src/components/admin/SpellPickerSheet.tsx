@@ -336,12 +336,13 @@ export function SpellPickerSheet({
                                                 </div>
                                                 <div className='flex shrink-0 flex-col items-end gap-1'>
                                                     {installed ? (
-                                                        <span className='rounded-md bg-sky-500/10 px-1.5 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-400'>
+                                                        <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
                                                             {t('admin.marketplace.plugins.installed')}
                                                         </span>
                                                     ) : null}
                                                     {spell.verified ? (
-                                                        <span className='rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
+                                                        <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
+                                                            <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500' />
                                                             {t('ui.components.admin.spellPickerSheet.verified')}
                                                         </span>
                                                     ) : null}

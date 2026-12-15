@@ -26,6 +26,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select } from '@/components/ui/select-native';
@@ -46,6 +47,7 @@ const EMPTY_FORM = { endpoint: '', relay: false, via_node_id: '', keepalive: 25,
 export function MeshNodesTab() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [nodes, setNodes] = useState<MeshNode[]>([]);
     const [revision, setRevision] = useState(0);
     const [busy, setBusy] = useState<number | null>(null);
@@ -61,11 +63,12 @@ export function MeshNodesTab() {
     const load = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/featherproxy/nodes');
             setNodes((data.data?.nodes || []) as MeshNode[]);
             setRevision(Number(data.data?.revision || 0));
         } catch (e) {
-            toast.error(getApiErrorMessage(e, t, 'admin.privateNetworks.nodes.fetchFailed'));
+            setLoadError(getApiErrorMessage(e, t, 'admin.privateNetworks.nodes.fetchFailed'));
         } finally {
             setLoading(false);
         }
@@ -205,6 +208,8 @@ export function MeshNodesTab() {
 
             {loading && nodes.length === 0 ? (
                 <TableSkeleton count={3} />
+            ) : loadError && nodes.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : nodes.length === 0 ? (
                 <ListEmptyState
                     icon={ServerCog}

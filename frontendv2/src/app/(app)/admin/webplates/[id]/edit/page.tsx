@@ -189,7 +189,10 @@ export default function EditWebPlatePage() {
                         <div className='space-y-4'>
                             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                 <div className='space-y-2'>
-                                    <Label>{t('admin.webPlates.form.name')} *</Label>
+                                    <Label>
+                                        {t('admin.webPlates.form.name')}{' '}
+                                        <span className='font-semibold text-red-500'>*</span>
+                                    </Label>
                                     <Input value={form.name} onChange={(e) => setField('name', e.target.value)} />
                                 </div>
                                 <div className='space-y-2'>

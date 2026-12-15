@@ -150,7 +150,7 @@ export function AutoNodePreview({ state, detailed = false }: AutoNodePreviewProp
                     </p>
                 </div>
             ) : (
-                <div className='flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 text-sm'>
+                <div className='fp-surface-inset flex items-start gap-2 rounded-lg border p-4 text-sm'>
                     <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
                     <p>{t('admin.servers.form.auto_node.none')}</p>
                 </div>

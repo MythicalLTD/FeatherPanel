@@ -353,6 +353,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                             />
                         </div>
                         <Button
+                            aria-label={t('common.refresh')}
                             variant='outline'
                             size='icon'
                             onClick={() => fetchAllocations()}
@@ -424,7 +425,8 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                                         <Sensitive>{allocation.ip}</Sensitive>
                                                     </span>
                                                     {allocation.server_id ? (
-                                                        <span className='rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
+                                                        <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium'>
+                                                            <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500' />
                                                             {t('admin.node.allocations.assigned')}
                                                         </span>
                                                     ) : (
@@ -507,7 +509,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                                         <Button
                                                             variant='ghost'
                                                             size='sm'
-                                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                            className='hover:text-destructive hover:bg-destructive/10'
                                                             onClick={() => setDeleteConfirmId(allocation.id)}
                                                             title={t('admin.node.allocations.delete_allocation')}
                                                         >
@@ -534,6 +536,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                             </p>
                             <div className='flex items-center gap-2'>
                                 <Button
+                                    aria-label={t('common.previousPage')}
                                     variant='outline'
                                     size='icon'
                                     disabled={!pagination.hasPrev}
@@ -545,6 +548,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                     {pagination.page} / {pagination.totalPages}
                                 </span>
                                 <Button
+                                    aria-label={t('common.nextPage')}
                                     variant='outline'
                                     size='icon'
                                     disabled={!pagination.hasNext}
@@ -676,6 +680,7 @@ export function AllocationsTab({ nodeId, nodeName }: AllocationsTabProps) {
                                     className='flex-1'
                                 />
                                 <Button
+                                    aria-label={t('common.add')}
                                     variant='outline'
                                     size='icon'
                                     className='h-9 w-9 shrink-0'

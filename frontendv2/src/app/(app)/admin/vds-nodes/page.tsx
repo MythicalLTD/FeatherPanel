@@ -26,6 +26,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -109,6 +110,7 @@ export default function VdsNodesPage() {
     const locationIdFilter = urlLocationId;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [vmNodes, setVmNodes] = useState<VmNode[]>([]);
     const [locations, setLocations] = useState<Location[]>([]);
     const [searchQueryDebounced, setDebouncedSearchQuery] = useState('');
@@ -205,6 +207,7 @@ export default function VdsNodesPage() {
                 },
             });
 
+            setLoadError(null);
             const fetchedNodes = (data.data.vm_nodes || []) as VmNode[];
             setVmNodes(fetchedNodes);
             const apiPagination = data.data.pagination;
@@ -221,7 +224,7 @@ export default function VdsNodesPage() {
             }
         } catch (error) {
             console.error('Error fetching VM nodes:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.vdsNodes.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.vdsNodes.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -295,11 +298,12 @@ export default function VdsNodesPage() {
 
             <VdsCapacityOverview />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row'>
+            <div className='flex flex-col items-center gap-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('admin.vdsNodes.search_placeholder')}
+                        aria-label={t('admin.vdsNodes.search_placeholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
                         className='w-full pl-9'
@@ -320,6 +324,8 @@ export default function VdsNodesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && vmNodes.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchVmNodes()} />
             ) : vmNodes.length === 0 ? (
                 <ListEmptyState
                     icon={Server}
@@ -407,7 +413,7 @@ export default function VdsNodesPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                className='hover:text-destructive hover:bg-destructive/10'
                                                 onClick={() => handleDelete(node.id)}
                                                 title={t('admin.vdsNodes.actions.delete')}
                                             >
@@ -425,6 +431,7 @@ export default function VdsNodesPage() {
             {pagination.totalPages > 1 && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === 1}
@@ -436,6 +443,7 @@ export default function VdsNodesPage() {
                         {page} / {pagination.totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === pagination.totalPages}

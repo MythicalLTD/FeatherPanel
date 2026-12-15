@@ -131,7 +131,7 @@ export function ImagePreviewDialog({
 
                     {error && (
                         <div className='flex flex-col items-center gap-3 px-4 text-center'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10'>
+                            <div className='fp-surface-inset flex h-12 w-12 items-center justify-center rounded-full border'>
                                 <AlertCircle className='h-6 w-6 text-red-500' />
                             </div>
                             <p className='max-w-xs text-sm font-medium text-red-400'>{error}</p>

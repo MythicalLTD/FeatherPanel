@@ -23,6 +23,7 @@ import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
 import { Button } from '@/components/featherui/Button';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useWebSpacePermissions } from '@/hooks/useWebSpacePermissions';
@@ -54,6 +55,7 @@ export default function WebSpaceTrashPage({ params }: { params: Promise<{ uuidSh
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState<string[]>([]);
     const [emptyOpen, setEmptyOpen] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [restoreOpen, setRestoreOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [fileCaps, setFileCaps] = useState<WebSpaceFileCapabilitiesMap | null>(null);
@@ -75,8 +77,9 @@ export default function WebSpaceTrashPage({ params }: { params: Promise<{ uuidSh
             setEntries(data.entries ?? []);
             setTotalSize(data.total_size ?? 0);
             setSelected([]);
+            setLoadError(null);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'files.trash.messages.load_error'));
+            setLoadError(getApiErrorMessage(error, t, 'files.trash.messages.load_error'));
         } finally {
             setLoading(false);
         }
@@ -87,6 +90,9 @@ export default function WebSpaceTrashPage({ params }: { params: Promise<{ uuidSh
     }, [refresh]);
 
     const headerDescription = useMemo(() => {
+        if (loadError && entries.length === 0) {
+            return t('files.trash.subtitle');
+        }
         if (entries.length === 0 && !loading) {
             return t('files.trash.empty');
         }
@@ -94,7 +100,7 @@ export default function WebSpaceTrashPage({ params }: { params: Promise<{ uuidSh
             count: String(entries.length),
             size: formatBytes(totalSize),
         });
-    }, [entries.length, loading, t, totalSize]);
+    }, [entries.length, loading, loadError, t, totalSize]);
 
     const toggleSelect = (id: string) => {
         setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -188,13 +194,17 @@ export default function WebSpaceTrashPage({ params }: { params: Promise<{ uuidSh
                     onEmpty={() => setEmptyOpen(true)}
                 />
 
-                <TrashList
-                    entries={entries}
-                    loading={loading}
-                    selectedIds={selected}
-                    onToggle={toggleSelect}
-                    onToggleAll={toggleSelectAll}
-                />
+                {loadError && entries.length === 0 ? (
+                    <ErrorState message={loadError} onRetry={() => void refresh()} />
+                ) : (
+                    <TrashList
+                        entries={entries}
+                        loading={loading}
+                        selectedIds={selected}
+                        onToggle={toggleSelect}
+                        onToggleAll={toggleSelectAll}
+                    />
+                )}
 
                 <RestoreTrashDialog
                     open={restoreOpen}

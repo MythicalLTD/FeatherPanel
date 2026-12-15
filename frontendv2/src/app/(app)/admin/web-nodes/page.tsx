@@ -29,6 +29,7 @@ import { Button } from '@/components/featherui/Button';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -107,6 +108,7 @@ export default function WebNodesPage() {
     const locationIdFilter = urlLocationId;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [webNodes, setWebNodes] = useState<WebNode[]>([]);
     const [locations, setLocations] = useState<Location[]>([]);
     const [searchQueryDebounced, setDebouncedSearchQuery] = useState('');
@@ -198,6 +200,7 @@ export default function WebNodesPage() {
                 },
             });
 
+            setLoadError(null);
             const fetched = (data.data.web_nodes || []) as WebNode[];
             setWebNodes(fetched);
             const apiPagination = data.data.pagination;
@@ -213,7 +216,7 @@ export default function WebNodesPage() {
             }
         } catch (error) {
             console.error('Error fetching web nodes:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.webNodes.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.webNodes.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -296,6 +299,8 @@ export default function WebNodesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && webNodes.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchWebNodes()} />
             ) : webNodes.length === 0 ? (
                 <ListEmptyState
                     icon={Server}
@@ -397,7 +402,7 @@ export default function WebNodesPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                className='hover:text-destructive hover:bg-destructive/10'
                                                 onClick={() => setConfirmDeleteId(node.id)}
                                                 title={t('admin.webNodes.actions.delete')}
                                             >
@@ -415,6 +420,7 @@ export default function WebNodesPage() {
             {pagination.totalPages > 1 && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === 1}
@@ -426,6 +432,7 @@ export default function WebNodesPage() {
                         {page} / {pagination.totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === pagination.totalPages}

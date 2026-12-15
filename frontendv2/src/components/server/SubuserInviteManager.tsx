@@ -154,7 +154,7 @@ export function SubuserInviteManager({
                                 <p className='text-sm font-semibold'>{t('serverSubusers.invites.linkReady')}</p>
                                 <div className='flex gap-2'>
                                     <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
-                                    <Button variant='outline' onClick={() => copy(link)}>
+                                    <Button aria-label={t('common.copy')} variant='outline' onClick={() => copy(link)}>
                                         <Copy className='h-4 w-4' />
                                     </Button>
                                 </div>

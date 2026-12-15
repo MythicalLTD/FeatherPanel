@@ -522,7 +522,7 @@ export default function PterodactylImporterPage() {
                                 </div>
                             </div>
                         ) : (
-                            <div className='text-muted-foreground py-8 text-center'>
+                            <div className='text-muted-foreground py-8 text-center text-sm'>
                                 {t('admin.pterodactyl_importer.prerequisites.failed')}
                             </div>
                         )}
@@ -696,18 +696,18 @@ export default function PterodactylImporterPage() {
                         icon={AlertTriangle}
                     >
                         <ul className='space-y-2'>
-                            {Object.values(getTranslationObject('admin.pterodactyl_importer.info.items')).map(
-                                (item, i) => (
+                            {Object.values(getTranslationObject('admin.pterodactyl_importer.info.items'))
+                                .filter((item) => typeof item === 'string' && item.trim() !== '')
+                                .map((item, i) => (
                                     <li key={i} className='text-muted-foreground flex items-center gap-2 text-sm'>
                                         <span className='h-1.5 w-1.5 rounded-full bg-amber-500/50' />
                                         {item}
                                     </li>
-                                ),
-                            )}
+                                ))}
                         </ul>
-                        <div className='mt-4 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3 text-xs text-amber-500/90'>
+                        <p className='text-muted-foreground mt-4 text-xs'>
                             {t('admin.pterodactyl_importer.info.footer')}
-                        </div>
+                        </p>
                     </PageCard>
                 </div>
             </div>
@@ -737,10 +737,10 @@ export default function PterodactylImporterPage() {
                                 {t('admin.pterodactyl_importer.create_key.help_text')}
                             </p>
                         </div>
-                        <div className='rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3'>
+                        <div className='fp-surface-inset rounded-lg border p-3'>
                             <div className='flex items-start gap-2'>
                                 <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
-                                <div className='text-xs text-amber-500/90'>
+                                <div className='text-muted-foreground text-xs'>
                                     <p className='mb-1 font-medium'>
                                         {t('admin.pterodactyl_importer.create_key.important')}
                                     </p>

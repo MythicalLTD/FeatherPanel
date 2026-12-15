@@ -376,10 +376,14 @@ export function DiagnosticsTab({ nodeId, systemLogsEnabled = false }: Diagnostic
                                 </div>
                                 <div className='flex gap-2'>
                                     <Input value={result.url} readOnly className='font-mono text-sm' />
-                                    <Button variant='outline' onClick={() => copyToClipboard(result.url!)}>
+                                    <Button
+                                        aria-label={t('common.copy')}
+                                        variant='outline'
+                                        onClick={() => copyToClipboard(result.url!)}
+                                    >
                                         <Clipboard className='h-4 w-4' />
                                     </Button>
-                                    <Button variant='outline' asChild>
+                                    <Button aria-label={t('common.open')} variant='outline' asChild>
                                         <a href={result.url} target='_blank' rel='noopener noreferrer'>
                                             <ExternalLink className='h-4 w-4' />
                                         </a>

@@ -33,7 +33,7 @@ import {
 } from '@/lib/server-utils';
 import type { Server, ServerFolder } from '@/types/server';
 import { StatusBadge } from './StatusBadge';
-import { ResourceBar } from './ResourceBar';
+import { ResourceBar, ResourceCell } from './ResourceBar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { OverflowText } from '@/components/featherui/OverflowText';
 import { safeCssUrl } from '@/lib/safe-css-url';
@@ -96,6 +96,7 @@ export function ServerCard({
                     <div className='self-start pt-1'>
                         <Checkbox
                             checked={selected}
+                            aria-label={t('servers.select_server', { name: server.name })}
                             onCheckedChange={() => onToggleSelect && onToggleSelect()}
                             className='h-4 w-4'
                         />
@@ -131,42 +132,39 @@ export function ServerCard({
                                 )}
                             </div>
                         </div>
-                        {server.description ? (
-                            <p className='text-muted-foreground line-clamp-1 text-xs wrap-break-word'>
-                                {server.description}
-                            </p>
-                        ) : null}
+                        <p className='text-muted-foreground line-clamp-1 text-xs wrap-break-word'>
+                            {[server.spell?.name, server.node?.name].filter(Boolean).join(' · ')}
+                            {server.description ? ` — ${server.description}` : ''}
+                        </p>
                     </div>
                 </Link>
 
                 <div className='mt-1 flex w-full flex-col gap-3 sm:mt-0 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4'>
                     <Link
                         href={serverUrl}
-                        className='flex min-w-0 cursor-pointer flex-wrap items-start gap-x-6 gap-y-2 text-sm'
+                        tabIndex={-1}
+                        className='grid min-w-0 cursor-pointer grid-cols-3 gap-3 sm:w-72 sm:flex-none'
                     >
-                        <div className='min-w-0'>
-                            <div className='text-muted-foreground text-xs sm:text-xs'>{t('servers.node')}</div>
-                            <div className='max-w-[10rem] text-xs font-medium sm:max-w-[14rem] sm:text-sm'>
-                                <OverflowText>{server.node?.name}</OverflowText>
-                            </div>
-                        </div>
-                        <div className='min-w-0'>
-                            <div className='text-muted-foreground text-xs sm:text-xs'>{t('servers.spell')}</div>
-                            <div className='max-w-[10rem] text-xs font-medium sm:max-w-[14rem] sm:text-sm'>
-                                <OverflowText>{server.spell?.name}</OverflowText>
-                            </div>
-                        </div>
-                        {server.expires_at ? (
-                            <div className='min-w-0'>
-                                <div className='text-muted-foreground text-xs sm:text-xs'>
-                                    {t('service_expiry.label')}
-                                </div>
-                                <div className='mt-0.5'>
-                                    <ServiceExpiryChip expiresAt={server.expires_at} compact />
-                                </div>
-                            </div>
-                        ) : null}
+                        <ResourceBar
+                            label={t('servers.cpuShort')}
+                            used={cpu}
+                            limit={getServerCpuLimit(server)}
+                            formatter={formatCpu}
+                        />
+                        <ResourceBar
+                            label={t('servers.memoryShort')}
+                            used={memory}
+                            limit={getServerMemoryLimit(server)}
+                            formatter={formatMemory}
+                        />
+                        <ResourceBar
+                            label={t('servers.diskShort')}
+                            used={disk}
+                            limit={getServerDiskLimit(server)}
+                            formatter={formatDisk}
+                        />
                     </Link>
+                    {server.expires_at ? <ServiceExpiryChip expiresAt={server.expires_at} compact /> : null}
 
                     <div className='flex shrink-0 items-center gap-0.5 self-end sm:self-auto'>
                         {showFavoriteToggle && onToggleFavorite ? (
@@ -268,24 +266,6 @@ export function ServerCard({
                 !accessible && 'opacity-60',
             )}
         >
-            {selectable && (
-                <div
-                    className='absolute top-3 right-3 z-20'
-                    onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                    }}
-                >
-                    <Checkbox
-                        checked={selected}
-                        onCheckedChange={() => {
-                            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-                            onToggleSelect && onToggleSelect();
-                        }}
-                        className='bg-card/80 h-4 w-4'
-                    />
-                </div>
-            )}
             <Link href={serverUrl} className='relative block cursor-pointer'>
                 {server.spell?.banner && (
                     <div className='relative h-24 overflow-hidden sm:h-28'>
@@ -313,15 +293,34 @@ export function ServerCard({
             <div className='space-y-3 p-4'>
                 <div className='flex items-start justify-between gap-3'>
                     <Link href={serverUrl} className='block min-w-0 flex-1 cursor-pointer'>
-                        <h3 className='text-sm font-semibold'>
+                        <h3 className='text-[15px] font-semibold tracking-tight'>
                             <OverflowText>{server.name}</OverflowText>
                         </h3>
-                        <p className='text-muted-foreground mt-0.5 line-clamp-1 text-xs'>
-                            {server.description || t('servers.noDescription')}
-                        </p>
+                        {server.description ? (
+                            <p className='text-muted-foreground mt-0.5 line-clamp-1 text-xs'>{server.description}</p>
+                        ) : null}
                     </Link>
 
                     <div className='flex shrink-0 items-center gap-0.5'>
+                        {selectable && (
+                            <span
+                                className='inline-flex h-7 w-7 items-center justify-center'
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                }}
+                            >
+                                <Checkbox
+                                    checked={selected}
+                                    aria-label={t('servers.select_server', { name: server.name })}
+                                    onCheckedChange={() => {
+                                        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+                                        onToggleSelect && onToggleSelect();
+                                    }}
+                                    className='h-4 w-4'
+                                />
+                            </span>
+                        )}
                         {showFavoriteToggle && onToggleFavorite ? (
                             <button
                                 type='button'
@@ -411,8 +410,14 @@ export function ServerCard({
                     </div>
                 </div>
 
-                <Link href={serverUrl} className='flex cursor-pointer flex-wrap items-center gap-1.5'>
+                <Link
+                    href={serverUrl}
+                    className='flex min-w-0 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1.5 text-xs'
+                >
                     {isSuspended ? <StatusBadge status='suspended' t={t} /> : <StatusBadge status={status} t={t} />}
+                    <span className='text-muted-foreground min-w-0 truncate'>
+                        {[server.spell?.name, server.node?.name].filter(Boolean).join(' · ')}
+                    </span>
                     {(server.team_access?.length ?? 0) > 0 ? (
                         <span
                             className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs'
@@ -431,31 +436,24 @@ export function ServerCard({
                     <ServiceExpiryChip expiresAt={server.expires_at} compact />
                 </Link>
 
-                <Link href={serverUrl} className='grid cursor-pointer grid-cols-1 gap-3 min-[400px]:grid-cols-2'>
-                    <div className='min-w-0 text-sm'>
-                        <div className='text-muted-foreground mb-0.5 text-xs'>{t('servers.node')}</div>
-                        <OverflowText className='font-medium'>{server.node?.name || 'N/A'}</OverflowText>
-                    </div>
-                    <div className='min-w-0 text-sm'>
-                        <div className='text-muted-foreground mb-0.5 text-xs'>{t('servers.spell')}</div>
-                        <OverflowText className='font-medium'>{server.spell?.name || 'N/A'}</OverflowText>
-                    </div>
-                </Link>
-
-                <Link href={serverUrl} className='border-border block min-w-0 cursor-pointer space-y-2 border-t pt-3'>
-                    <ResourceBar
+                <Link
+                    href={serverUrl}
+                    className='fp-surface-inset grid cursor-pointer grid-cols-3 divide-x divide-[var(--fp-surface-border)] rounded-md border'
+                >
+                    <ResourceCell
+                        label={t('servers.cpuShort')}
+                        used={cpu}
+                        limit={getServerCpuLimit(server)}
+                        formatter={formatCpu}
+                        showPercent={false}
+                    />
+                    <ResourceCell
                         label={t('servers.memoryShort')}
                         used={memory}
                         limit={getServerMemoryLimit(server)}
                         formatter={formatMemory}
                     />
-                    <ResourceBar
-                        label={t('servers.cpuShort')}
-                        used={cpu}
-                        limit={getServerCpuLimit(server)}
-                        formatter={formatCpu}
-                    />
-                    <ResourceBar
+                    <ResourceCell
                         label={t('servers.diskShort')}
                         used={disk}
                         limit={getServerDiskLimit(server)}

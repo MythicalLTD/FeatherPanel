@@ -155,6 +155,7 @@ export function OpsEditor({ content, readonly = false, saving = false, onSave, o
                                     />
                                 </div>
                                 <Button
+                                    aria-label={t('common.delete')}
                                     variant='ghost'
                                     size='sm'
                                     className='text-muted-foreground hover:text-destructive'

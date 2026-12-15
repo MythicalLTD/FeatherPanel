@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 
@@ -90,16 +91,16 @@ export function LifecycleHookCard({
             </div>
 
             <div className='mt-4 flex flex-wrap items-center gap-2'>
-                <span
+                <Badge
                     className={cn(
-                        'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium',
+                        'inline-flex items-center',
                         isActive
                             ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                             : 'text-muted-foreground border-border/60 bg-muted/40',
                     )}
                 >
                     {isActive ? enabledLabel : disabledLabel}
-                </span>
+                </Badge>
                 {isSelected ? (
                     <span className='border-primary/30 bg-primary/15 text-primary inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium'>
                         {selectedLabel}

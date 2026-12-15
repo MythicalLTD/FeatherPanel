@@ -21,6 +21,7 @@ const ROUTE_ALIASES: readonly [string, string][] = [
     ['/admin/feathercloud/plugins', '/admin/feathercloud/marketplace'],
     ['/admin/feathercloud/spells', '/admin/feathercloud/marketplace'],
     ['/admin/feathercloud/translations', '/admin/feathercloud/marketplace'],
+    ['/admin/knowledgebase/articles', '/admin/knowledgebase/categories'],
 ];
 
 function applyAlias(pathname: string): string {

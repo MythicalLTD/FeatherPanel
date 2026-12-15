@@ -87,7 +87,7 @@ function TrashRow({
 
             <div
                 className={cn(
-                    'border-border/40 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-all group-hover:scale-110',
+                    'border-border/40 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
                     entry.is_directory
                         ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
                         : 'bg-muted text-muted-foreground',

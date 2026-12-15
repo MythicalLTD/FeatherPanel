@@ -38,13 +38,15 @@ import {
     RotateCcw,
     Download,
     AlertTriangle,
+    Clock,
     Info,
     FolderOpen,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
-import { formatDateTimeInTz } from '@/lib/dateUtils';
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
@@ -53,13 +55,15 @@ import { BackupStorageBadge } from '@/components/server/backup/BackupStorageBadg
 import { BackupBrowseSheet } from '@/components/server/backup/BackupBrowseSheet';
 import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
 import { cn, formatMib } from '@/lib/utils';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { triggerSignedUrlDownload } from '@/lib/trigger-signed-download';
-import { formatBackupLimitLabel, isBackupLimitDisabled } from '@/lib/server-utils';
+import { isBackupLimitDisabled } from '@/lib/server-utils';
 
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { ServerPageTips } from '@/components/server/ServerPageTips';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PageLoading } from '@/components/featherui/PageLoading';
@@ -86,19 +90,13 @@ function BackupStatus({
 }) {
     const { t } = useTranslation();
     const pending = !backup.completed_at && !backup.is_successful;
-    const cls = pending
-        ? backup.is_stale
-            ? 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400'
-            : 'animate-pulse bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
-        : backup.is_successful
-          ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
-          : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
+    const status = pending ? (backup.is_stale ? 'warning' : 'creating') : backup.is_successful ? 'completed' : 'failed';
     const label = pending
         ? t(backup.is_stale ? 'serverBackups.statusStale' : 'serverBackups.statusCreating')
         : backup.is_successful
           ? t('serverBackups.statusSuccessful')
           : t('serverBackups.statusFailed');
-    return <span className={cn('inline-flex h-6 items-center rounded-md border px-2 text-xs', cls)}>{label}</span>;
+    return <StatusBadge status={status} label={label} />;
 }
 
 export default function ServerBackupsPage() {
@@ -181,6 +179,8 @@ export default function ServerBackupsPage() {
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const fetchBackups = useCallback(
         async (targetPage = page, quiet = false) => {
             if (!uuidShort) return;
@@ -196,8 +196,11 @@ export default function ServerBackupsPage() {
                     }),
                     quiet
                         ? Promise.resolve(null)
-                        : axios.get<{ success: boolean; data: Server }>(`/api/user/servers/${uuidShort}`),
+                        : axios
+                              .get<{ success: boolean; data: Server }>(`/api/user/servers/${uuidShort}`)
+                              .catch(() => null),
                 ]);
+                setLoadError(null);
 
                 if (backupsRes.data.success) {
                     setBackups(backupsRes.data.data.data);
@@ -217,7 +220,9 @@ export default function ServerBackupsPage() {
                 }
             } catch (error) {
                 console.error('Error fetching backups:', error);
-                toast.error(getApiErrorMessage(error, t, 'serverBackups.failedToFetch'));
+                const message = getApiErrorMessage(error, t, 'serverBackups.failedToFetch');
+                if (quiet) toast.error(message);
+                else setLoadError(message);
             } finally {
                 if (!quiet) setLoading(false);
             }
@@ -447,6 +452,75 @@ export default function ServerBackupsPage() {
         backupCountTotal >= server.backup_limit;
     const showHeaderCreateAction = canCreate && (activeTab === 'databases' || backups.length > 0);
 
+    const backupLimit = server?.backup_limit ?? 0;
+    const totalBytes = backups.reduce((sum, b) => sum + (b.bytes || 0), 0);
+    const latestBackup = backups
+        .filter((b) => b.is_successful === 1)
+        .reduce<BackupItem | null>(
+            (latest, b) =>
+                !latest || (b.completed_at ?? b.created_at) > (latest.completed_at ?? latest.created_at) ? b : latest,
+            null,
+        );
+    const lockedCount = backups.filter((b) => b.is_locked === 1).length;
+    const failedCount = backups.filter((b) => b.completed_at && b.is_successful !== 1).length;
+    const statItems: StatBandItem[] = [
+        {
+            key: 'count',
+            label: t('serverBackups.stats.count'),
+            icon: Archive,
+            value: String(backupCountTotal),
+            sub: [
+                server
+                    ? backupsDisabled
+                        ? t('common.disabled')
+                        : backupLimit > 0
+                          ? t('serverBackups.stats.of_limit', { limit: String(backupLimit) })
+                          : t('serverBackups.stats.no_limit')
+                    : null,
+                fifoRolling ? 'FIFO' : null,
+                uncountedBackups > 0
+                    ? t('serverBackups.storageTarget.uncounted', { count: String(uncountedBackups) })
+                    : null,
+            ]
+                .filter(Boolean)
+                .join(' · '),
+            segments: backupLimit > 0 ? { filled: backupCountTotal, total: backupLimit } : undefined,
+            tone: atBackupCapacity ? 'warning' : 'default',
+        },
+        {
+            key: 'size',
+            label: t('serverBackups.stats.size'),
+            icon: HardDrive,
+            value: formatMib(totalBytes / 1024 / 1024),
+            sub: t('serverBackups.stats.size_hint', { count: String(backups.length) }),
+        },
+        {
+            key: 'latest',
+            label: t('serverBackups.stats.latest'),
+            icon: Clock,
+            value: latestBackup
+                ? formatRelativeTime(latestBackup.completed_at ?? latestBackup.created_at, dateOpts)
+                : t('serverBackups.stats.never'),
+            sub: latestBackup?.name,
+        },
+        failedCount > 0
+            ? {
+                  key: 'failed',
+                  label: t('serverBackups.stats.failed'),
+                  icon: AlertTriangle,
+                  value: String(failedCount),
+                  sub: t('serverBackups.stats.failed_hint'),
+                  tone: 'danger',
+              }
+            : {
+                  key: 'locked',
+                  label: t('serverBackups.stats.locked'),
+                  icon: Lock,
+                  value: String(lockedCount),
+                  sub: t('serverBackups.stats.locked_hint'),
+              },
+    ];
+
     if (permissionsLoading || (activeTab === 'files' && loading && backups.length === 0)) {
         return <PageLoading />;
     }
@@ -458,15 +532,6 @@ export default function ServerBackupsPage() {
                 description={
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('serverBackups.description')}</span>
-                        {server && activeTab === 'files' && (
-                            <span className='bg-primary/5 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold whitespace-nowrap'>
-                                {backupCountTotal} / {formatBackupLimitLabel(server.backup_limit, t('common.disabled'))}
-                                {fifoRolling ? ' · FIFO' : ''}
-                                {uncountedBackups > 0
-                                    ? ` · ${t('serverBackups.storageTarget.uncounted', { count: String(uncountedBackups) })}`
-                                    : ''}
-                            </span>
-                        )}
                     </div>
                 }
                 actions={
@@ -516,6 +581,8 @@ export default function ServerBackupsPage() {
                 </TabsList>
 
                 <TabsContent value='files' className='mt-0 space-y-6'>
+                    {backups.length > 0 && <StatBand items={statItems} />}
+
                     {server && fifoRolling && server.backup_limit > 0 && (
                         <div className='rounded-lg border border-sky-500/30 px-3.5 py-3 text-sm'>
                             <div className='flex items-start gap-3'>
@@ -537,7 +604,7 @@ export default function ServerBackupsPage() {
                     )}
 
                     {backupsDisabled && (
-                        <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
+                        <div className='fp-surface-inset rounded-lg border px-3.5 py-3 text-sm'>
                             <div className='flex items-start gap-3'>
                                 <div className='mt-0.5 shrink-0'>
                                     <AlertTriangle className='h-4 w-4 text-amber-500' />
@@ -551,7 +618,7 @@ export default function ServerBackupsPage() {
                     )}
 
                     {atBackupCapacity && (
-                        <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
+                        <div className='fp-surface-inset rounded-lg border px-3.5 py-3 text-sm'>
                             <div className='flex items-start gap-3'>
                                 <div className='mt-0.5 shrink-0'>
                                     <AlertTriangle className='h-4 w-4 text-amber-500' />
@@ -583,47 +650,32 @@ export default function ServerBackupsPage() {
                             />
                         </div>
                         {canDelete && backups.length > 0 && (
-                            <Button
-                                variant='destructive'
-                                size='default'
-                                onClick={handleDeleteAll}
-                                disabled={loading || actionLoading || pagination.total === 0}
-                                className='w-full shrink-0 sm:w-auto'
-                            >
-                                <Trash2 className='mr-2 h-4 w-4' />
-                                {t('serverBackups.deleteAll')}
-                            </Button>
+                            <div className='flex shrink-0 items-center gap-2'>
+                                {selectedUuids.length > 0 ? (
+                                    <Button
+                                        variant='destructive'
+                                        size='sm'
+                                        onClick={handleDeleteSelected}
+                                        disabled={actionLoading}
+                                    >
+                                        <Trash2 className='mr-2 h-4 w-4' />
+                                        {t('serverBackups.deleteSelected')} ({selectedUuids.length})
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        variant='ghost'
+                                        size='sm'
+                                        onClick={handleDeleteAll}
+                                        disabled={loading || actionLoading || pagination.total === 0}
+                                        className='text-red-500 hover:text-red-500'
+                                    >
+                                        <Trash2 className='mr-2 h-4 w-4' />
+                                        {t('serverBackups.deleteAll')}
+                                    </Button>
+                                )}
+                            </div>
                         )}
                     </div>
-
-                    {canDelete && backups.length > 0 && (
-                        <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3'>
-                            <div className='flex items-center gap-3'>
-                                <Checkbox
-                                    checked={allDeletableSelected}
-                                    onCheckedChange={toggleSelectAllDeletable}
-                                    disabled={deletableBackups.length === 0}
-                                    aria-label={t('serverBackups.selectAll')}
-                                />
-                                <span className='text-sm font-medium'>
-                                    {selectedUuids.length > 0
-                                        ? t('serverBackups.selectedCount', { count: String(selectedUuids.length) })
-                                        : t('serverBackups.selectAll')}
-                                </span>
-                            </div>
-                            {selectedUuids.length > 0 && (
-                                <Button
-                                    variant='destructive'
-                                    size='sm'
-                                    onClick={handleDeleteSelected}
-                                    disabled={actionLoading}
-                                >
-                                    <Trash2 className='mr-2 h-4 w-4' />
-                                    {t('serverBackups.deleteSelected')} ({selectedUuids.length})
-                                </Button>
-                            )}
-                        </div>
-                    )}
 
                     {pagination.total > pagination.per_page && (
                         <ListPagination
@@ -634,7 +686,9 @@ export default function ServerBackupsPage() {
                         />
                     )}
 
-                    {backups.length === 0 ? (
+                    {loadError && backups.length === 0 ? (
+                        <ErrorState message={loadError} onRetry={() => fetchBackups()} />
+                    ) : backups.length === 0 ? (
                         <EmptyState
                             title={t('serverBackups.noBackups')}
                             description={
@@ -661,7 +715,14 @@ export default function ServerBackupsPage() {
                                     ? [
                                           {
                                               key: 'select',
-                                              header: '',
+                                              header: (
+                                                  <Checkbox
+                                                      checked={allDeletableSelected}
+                                                      onCheckedChange={toggleSelectAllDeletable}
+                                                      disabled={deletableBackups.length === 0}
+                                                      aria-label={t('serverBackups.selectAll')}
+                                                  />
+                                              ),
                                               className: 'w-10',
                                               cell: (backup: (typeof backups)[number]) => (
                                                   <Checkbox
@@ -827,6 +888,7 @@ export default function ServerBackupsPage() {
                             </p>
                             <div className='flex items-center gap-3'>
                                 <Button
+                                    aria-label={t('common.previousPage')}
                                     variant='glass'
                                     size='sm'
                                     disabled={pagination.current_page === 1 || loading}
@@ -842,6 +904,7 @@ export default function ServerBackupsPage() {
                                     {pagination.current_page} / {pagination.last_page}
                                 </span>
                                 <Button
+                                    aria-label={t('common.nextPage')}
                                     variant='glass'
                                     size='sm'
                                     disabled={pagination.current_page === pagination.last_page || loading}
@@ -891,7 +954,7 @@ export default function ServerBackupsPage() {
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
                         <div className='flex items-center gap-4'>
-                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10'>
+                            <div className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border'>
                                 <RotateCcw className='h-5 w-5 text-amber-500' />
                             </div>
                             <div className='space-y-0.5'>
@@ -901,12 +964,12 @@ export default function ServerBackupsPage() {
                         </div>
                     </DialogHeader>
 
-                    <div className='mx-1 space-y-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-5'>
-                        <div className='flex items-center gap-3 text-amber-500'>
+                    <div className='fp-surface-inset mx-1 space-y-3 rounded-lg border p-5'>
+                        <div className='text-muted-foreground flex items-center gap-3'>
                             <AlertTriangle className='h-5 w-5' />
                             <h4 className='text-xs leading-none font-semibold'>{t('serverBackups.caution')}</h4>
                         </div>
-                        <p className='text-sm leading-relaxed font-medium text-amber-700/80 dark:text-amber-500/80'>
+                        <p className='text-foreground text-sm leading-relaxed font-medium'>
                             {t('serverBackups.truncateDirectoryHelp')}
                         </p>
                     </div>

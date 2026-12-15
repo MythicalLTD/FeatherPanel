@@ -283,7 +283,7 @@ export function ModulesTab({ node }: ModulesTabProps) {
 
                 <div className='space-y-4 py-4'>
                     {selectedModule?.enabled && (
-                        <div className='flex items-center gap-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4 text-xs text-amber-500'>
+                        <div className='text-foreground fp-surface-inset flex items-center gap-3 rounded-lg border p-4 text-xs'>
                             <AlertTriangle className='h-4 w-4 shrink-0' />
                             {t('admin.node.view.modules.configure_disabled_notice')}
                         </div>

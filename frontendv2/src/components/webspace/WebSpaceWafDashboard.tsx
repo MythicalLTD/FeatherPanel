@@ -57,6 +57,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import {
     AllowDenyView,
     AntiBotView,
@@ -917,11 +918,11 @@ export function WebSpaceWafDashboard({
             <style>{WAF_CSS}</style>
 
             {overview.daemon_unreachable ? (
-                <p className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
+                <p className='text-foreground fp-surface-inset rounded-lg border p-3 text-sm'>
                     {t('webSpaces.wafDashboard.nodeUnreachable')}
                 </p>
             ) : !overview.engine_available ? (
-                <p className='rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
+                <p className='text-foreground fp-surface-inset rounded-lg border p-3 text-sm'>
                     {t('webSpaces.wafDashboard.engineMissing')}
                 </p>
             ) : null}
@@ -1048,7 +1049,12 @@ export function WebSpaceWafDashboard({
                                     </button>
                                 ))}
                             </div>
-                            <Button size='sm' variant='outline' onClick={() => void load()}>
+                            <Button
+                                aria-label={t('common.refresh')}
+                                size='sm'
+                                variant='outline'
+                                onClick={() => void load()}
+                            >
                                 <RefreshCw className='h-4 w-4' />
                             </Button>
                         </div>
@@ -1387,16 +1393,15 @@ export function WebSpaceWafDashboard({
                                                             </div>
                                                         </td>
                                                         <td className='py-2 pr-3'>
-                                                            <span
-                                                                className={cn(
-                                                                    'rounded-full px-2 py-0.5 text-xs',
+                                                            <Badge
+                                                                className={
                                                                     e.action === 'blocked'
-                                                                        ? 'bg-red-500/10 text-red-700 dark:text-red-400'
-                                                                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-                                                                )}
+                                                                        ? 'text-red-600'
+                                                                        : 'text-amber-600'
+                                                                }
                                                             >
                                                                 {t(`webSpaces.wafDashboard.action_${e.action}`)}
-                                                            </span>
+                                                            </Badge>
                                                         </td>
                                                         <td className='py-2 text-right whitespace-nowrap'>
                                                             <Button

@@ -57,6 +57,7 @@ import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { formatApiDate } from '@/lib/dateUtils';
 
 export interface SubdomainSpellMapping {
     spell_id: number;
@@ -555,12 +556,13 @@ export default function AdminSubdomainsPage() {
                 </Alert>
             )}
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-lg border p-4 sm:flex-row'>
+            <div className='flex flex-col items-center gap-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         className='w-full pl-9'
                         placeholder={t('admin.subdomains.searchPlaceholder')}
+                        aria-label={t('admin.subdomains.searchPlaceholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
                     />
@@ -590,7 +592,7 @@ export default function AdminSubdomainsPage() {
                                 subtitle={
                                     <div className='flex items-center gap-2 text-xs'>
                                         <History className='h-3 w-3' />
-                                        {domain.updated_at ? new Date(domain.updated_at).toLocaleDateString() : 'N/A'}
+                                        {domain.updated_at ? formatApiDate(domain.updated_at) : 'N/A'}
                                     </div>
                                 }
                                 icon={Globe}
@@ -634,7 +636,7 @@ export default function AdminSubdomainsPage() {
                                             variant='ghost'
                                             size='sm'
                                             title={t('common.delete')}
-                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                            className='hover:text-destructive hover:bg-destructive/10'
                                             onClick={() => handleDelete(domain)}
                                         >
                                             <Trash2 className='h-4 w-4' />
@@ -653,6 +655,7 @@ export default function AdminSubdomainsPage() {
                     {pagination.totalPages > 1 && (
                         <div className='mt-8 flex items-center justify-center gap-2'>
                             <Button
+                                aria-label={t('common.previousPage')}
                                 variant='outline'
                                 size='icon'
                                 disabled={page === 1}
@@ -664,6 +667,7 @@ export default function AdminSubdomainsPage() {
                                 {page} / {pagination.totalPages}
                             </span>
                             <Button
+                                aria-label={t('common.nextPage')}
                                 variant='outline'
                                 size='icon'
                                 disabled={page === pagination.totalPages}
@@ -942,6 +946,7 @@ export default function AdminSubdomainsPage() {
                                                     </Select>
                                                 </div>
                                                 <Button
+                                                    aria-label={t('common.delete')}
                                                     type='button'
                                                     variant='ghost'
                                                     size='icon'
@@ -1064,7 +1069,7 @@ export default function AdminSubdomainsPage() {
                                             </div>
                                         </div>
                                         <div className='text-muted-foreground text-right text-xs tabular-nums'>
-                                            {entry.created_at ? new Date(entry.created_at).toLocaleDateString() : 'N/A'}
+                                            {entry.created_at ? formatApiDate(entry.created_at) : 'N/A'}
                                         </div>
                                     </div>
                                 ))}

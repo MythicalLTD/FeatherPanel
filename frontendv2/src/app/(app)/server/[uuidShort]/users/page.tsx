@@ -24,6 +24,7 @@ import axios, { AxiosError } from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { ServerPageTips } from '@/components/server/ServerPageTips';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import {
     Users,
@@ -115,6 +116,8 @@ export default function ServerSubusersPage() {
     const closePermissions = guardPermissionsClose(setIsPermissionsOpen);
     const [savingPermissions, setSavingPermissions] = React.useState(false);
 
+    const [loadError, setLoadError] = React.useState<string | null>(null);
+
     const fetchSubusers = React.useCallback(
         async (page = 1) => {
             if (!uuidShort || !isEnabled(settings?.server_allow_subusers)) return;
@@ -127,13 +130,14 @@ export default function ServerSubusersPage() {
                         search: searchQuery || undefined,
                     },
                 });
+                setLoadError(null);
                 if (data?.success && data?.data) {
                     setSubusers(data.data.data || []);
                     setPagination(data.data.pagination);
                 }
             } catch (error) {
                 console.error('Failed to fetch subusers:', error);
-                toast.error(getApiErrorMessage(error, t, 'serverSubusers.failedToFetch'));
+                setLoadError(getApiErrorMessage(error, t, 'serverSubusers.failedToFetch'));
             } finally {
                 setLoading(false);
             }
@@ -298,12 +302,15 @@ export default function ServerSubusersPage() {
 
     if (!isEnabled(settings?.server_allow_subusers)) {
         return (
-            <BlockedState
-                title={t('serverSubusers.featureDisabled')}
-                description={t('serverSubusers.featureDisabledDescription')}
-                actionLabel={t('common.goBack')}
-                onAction={() => router.push(`/server/${uuidShort}`)}
-            />
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverSubusers.title')} description={t('serverSubusers.description')} />
+                <BlockedState
+                    title={t('serverSubusers.featureDisabled')}
+                    description={t('serverSubusers.featureDisabledDescription')}
+                    actionLabel={t('common.goBack')}
+                    onAction={() => router.push(`/server/${uuidShort}`)}
+                />
+            </div>
         );
     }
 
@@ -360,7 +367,9 @@ export default function ServerSubusersPage() {
             />
             <WidgetRenderer widgets={getWidgets('server-users', 'after-header')} />
 
-            {subusers.length === 0 && !searchQuery ? (
+            {loadError && subusers.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => fetchSubusers()} />
+            ) : subusers.length === 0 && !searchQuery ? (
                 <EmptyState
                     title={t('serverSubusers.noSubusers')}
                     description={t('serverSubusers.noSubusersDescription')}
@@ -499,6 +508,7 @@ export default function ServerSubusersPage() {
                             </div>
                             <div className='flex items-center gap-3'>
                                 <Button
+                                    aria-label={t('common.previousPage')}
                                     variant='outline'
                                     size='sm'
                                     disabled={pagination.current_page <= 1 || loading}
@@ -752,7 +762,7 @@ export default function ServerSubusersPage() {
 
                     <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-lg border px-5 py-4 text-xs font-semibold'>
                         <Shield className='h-4 w-4' />
-                        {selectedPermissions.length} {t('serverSubusers.permissionsSelected')}
+                        {t('serverSubusers.permissionsSelectedCount', { count: String(selectedPermissions.length) })}
                     </div>
 
                     <div className='border-border/5 flex justify-end gap-3 border-t pt-6'>

@@ -429,7 +429,7 @@ export default function AdminDevicesPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive'
+                                                className='hover:bg-destructive/10 hover:text-destructive'
                                                 onClick={() => setConfirmDeleteId(d.id)}
                                                 title={t('common.delete')}
                                                 aria-label={t('common.delete')}

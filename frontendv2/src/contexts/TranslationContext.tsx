@@ -372,13 +372,23 @@ export function TranslationProvider({ children, initialLocale, initialTranslatio
         (key: string, params?: Record<string, string>): string => {
             const keys = key.split('.');
             let value: unknown = translations;
+            let parent: Record<string, unknown> | null = null;
 
             for (const k of keys) {
                 if (value && typeof value === 'object' && k in value) {
-                    value = (value as Record<string, unknown>)[k];
+                    parent = value as Record<string, unknown>;
+                    value = parent[k];
                 } else {
                     return params?.defaultValue || key;
                 }
+            }
+
+            // English singular: `foo_one` next to `foo` is used when count is 1. Other locales merge the
+            // English catalog underneath, so only English picks this up to avoid mixing languages.
+            const count = (params as Record<string, unknown> | undefined)?.count;
+            if (parent && (count === 1 || count === '1') && locale.split('-')[0] === 'en') {
+                const singular = parent[`${keys[keys.length - 1]}_one`];
+                if (typeof singular === 'string') value = singular;
             }
 
             if (typeof value !== 'string') {
@@ -396,7 +406,7 @@ export function TranslationProvider({ children, initialLocale, initialTranslatio
 
             return value;
         },
-        [translations],
+        [translations, locale],
     );
 
     const contextValue = useMemo(

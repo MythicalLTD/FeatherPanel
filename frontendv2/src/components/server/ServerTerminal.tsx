@@ -592,6 +592,13 @@ const GLASS_TERMINAL_THEME_LIGHT = {
 const glassTheme = (tone: 'dark' | 'light') =>
     tone === 'light' ? { ...GLASS_TERMINAL_THEME_LIGHT } : { ...GLASS_TERMINAL_THEME };
 
+const MAX_PENDING_WRITES = 2000;
+
+function queuePendingWrite(queue: string[], data: string) {
+    queue.push(data);
+    if (queue.length > MAX_PENDING_WRITES) queue.splice(0, queue.length - MAX_PENDING_WRITES);
+}
+
 const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
     (
         {
@@ -618,6 +625,8 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
         glassToneRef.current = glassTone;
         const terminalRef = useRef<HTMLDivElement>(null);
         const terminalInstanceRef = useRef<Terminal | null>(null);
+        // Writes that arrive before xterm is created are replayed right after it opens.
+        const pendingWritesRef = useRef<string[]>([]);
         const fitAddonRef = useRef<FitAddon | null>(null);
         const showScrollButtonRef = useRef(false);
         const autoScrollRef = useRef(true);
@@ -862,12 +871,16 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                     if (terminalInstanceRef.current) {
                         terminalInstanceRef.current.write(data);
                         maybeFollowOutput();
+                    } else {
+                        queuePendingWrite(pendingWritesRef.current, data);
                     }
                 },
                 writeln: (data: string) => {
                     if (terminalInstanceRef.current) {
                         terminalInstanceRef.current.writeln(data);
                         maybeFollowOutput();
+                    } else {
+                        queuePendingWrite(pendingWritesRef.current, `${data}\r\n`);
                     }
                 },
                 clear: () => {
@@ -922,6 +935,10 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
 
             terminal.open(terminalRef.current);
             terminalInstanceRef.current = terminal;
+            if (pendingWritesRef.current.length > 0) {
+                terminal.write(pendingWritesRef.current.join(''));
+                pendingWritesRef.current = [];
+            }
             fitAddonRef.current = fitAddon;
 
             applyTerminalTheme(terminal);
@@ -1893,7 +1910,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                 </div>
                             )}
                             {canSendCommands && !canSend && (
-                                <div className='text-foreground flex w-full min-w-0 items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.04] px-2.5 py-1.5 text-xs font-medium [&_svg]:text-amber-500'>
+                                <div className='text-foreground fp-surface-inset flex w-full min-w-0 items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium [&_svg]:text-amber-500'>
                                     <AlertCircle className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden />
                                     <span className='min-w-0 leading-snug'>
                                         {t('servers.console.terminal.server_running_required')}

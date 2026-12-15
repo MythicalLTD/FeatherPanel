@@ -155,7 +155,14 @@ export function DetailsTab({
                                         </span>
                                     )}
                                 </div>
-                                <Button type='button' size='icon' onClick={onOpenOwnerModal} className='h-9 w-9'>
+                                <Button
+                                    type='button'
+                                    variant='outline'
+                                    size='icon'
+                                    onClick={onOpenOwnerModal}
+                                    className='h-9 w-9'
+                                    aria-label={t('common.search')}
+                                >
                                     <SearchIcon className='h-4 w-4' />
                                 </Button>
                                 {selectedOwner && (

@@ -25,6 +25,8 @@ import { Activity, Plus, Pencil, Trash2, GitBranch, Eye, Settings2, ChevronUp, C
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { TicketSettingsTabs } from '@/components/admin/TicketSettingsTabs';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
+import { TicketStatusPill } from '@/components/tickets/TicketBits';
+import { cn } from '@/lib/utils';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Button } from '@/components/featherui/Button';
@@ -322,17 +324,23 @@ export default function TicketStatusesPage() {
                         {filteredStatuses.map((status, index) => (
                             <ResourceCard
                                 key={status.id}
-                                icon={Activity}
+                                icon={({ className }: { className?: string }) => (
+                                    <span className={cn('flex items-center justify-center', className)}>
+                                        <span
+                                            className='h-3 w-3 rounded-full'
+                                            style={{ backgroundColor: status.color }}
+                                        />
+                                    </span>
+                                )}
                                 title={status.name}
                                 subtitle={t('admin.tickets.statuses.levelLabel').replace(
                                     '{level}',
-                                    String(status.sort_order),
+                                    String(status.sort_order ?? index + 1),
                                 )}
-                                iconClassName='text-primary'
-                                style={{ borderLeft: `4px solid ${status.color}` }}
                                 description={
                                     <div className='flex flex-wrap items-center gap-2'>
-                                        <span className='text-muted-foreground text-sm'>{status.color}</span>
+                                        <TicketStatusPill status={status} />
+                                        <span className='text-muted-foreground font-mono text-xs'>{status.color}</span>
                                         {status.is_default === 1 ? (
                                             <Badge variant='secondary' className='text-xs'>
                                                 {t('admin.tickets.statuses.defaultBadge')}
@@ -362,13 +370,19 @@ export default function TicketStatusesPage() {
                                         >
                                             <ChevronDown className='h-4 w-4' />
                                         </Button>
-                                        <Button size='sm' variant='ghost' onClick={() => openEdit(status)}>
+                                        <Button
+                                            aria-label={t('common.edit')}
+                                            size='sm'
+                                            variant='ghost'
+                                            onClick={() => openEdit(status)}
+                                        >
                                             <Pencil className='h-4 w-4' />
                                         </Button>
                                         <Button
+                                            aria-label={t('common.delete')}
                                             size='sm'
                                             variant='ghost'
-                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                            className='hover:text-destructive hover:bg-destructive/10'
                                             onClick={() => handleDelete(status.id)}
                                         >
                                             <Trash2 className='h-4 w-4' />

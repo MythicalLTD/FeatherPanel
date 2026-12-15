@@ -477,8 +477,8 @@ export default function DatabaseBrowserPage() {
                                                           })}
                                                 </span>
                                                 {data.primary_key.length > 0 ? (
-                                                    <span className='inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400'>
-                                                        <KeyRound className='h-3 w-3' />
+                                                    <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium'>
+                                                        <KeyRound className='h-3 w-3 text-amber-600 dark:text-amber-400' />
                                                         {data.primary_key.join(', ')}
                                                     </span>
                                                 ) : (

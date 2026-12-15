@@ -22,15 +22,14 @@ import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { ServerPageTips } from '@/components/server/ServerPageTips';
-import { FileActionToolbar } from './components/FileActionToolbar';
+import { FileSelectionBar, FileToolbarActions } from './components/FileActionToolbar';
 import { FileBreadcrumbs } from './components/FileBreadcrumbs';
 import { FileList } from './components/FileList';
-import { FileListControls } from './components/FileListControls';
+import { FileViewOptions, nextSort } from './components/FileListControls';
 import { FileTransferDialog } from './components/FileTransferDialog';
 import { FileTransfersPanel } from './components/FileTransfersPanel';
 import { FileInfoSheet } from './components/FileInfoSheet';
 import { FileQuickAccess, FileQuickAccessPanel } from './components/FileQuickAccess';
-import { PanelRightOpen } from 'lucide-react';
 import { useFilesViewPrefs, useFilesQuickAccess, sortAndFilterFiles } from '@/lib/files-view-prefs';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import {
@@ -1424,30 +1423,59 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
     return (
         <div className='relative flex flex-col gap-6 pb-12'>
             <WidgetRenderer widgets={getWidgets('server-files', 'top-of-page')} />
-            <ServerPageHeader
-                title={t('files.title')}
-                description={t('files.manage_description', { directory: currentDirectory || '/' })}
-            />
+            <ServerPageHeader title={t('files.title')} />
             <WidgetRenderer widgets={getWidgets('server-files', 'after-header')} />
 
             <div className='flex flex-col gap-4'>
-                <div className='fp-surface flex flex-col gap-2 rounded-lg border p-1.5 sm:flex-row sm:items-center sm:justify-between'>
-                    <FileBreadcrumbs
-                        currentDirectory={currentDirectory || '/'}
-                        onNavigate={navigate}
-                        searchQuery={searchQuery}
-                        onSearchChange={setSearchQuery}
-                        onDropFilesToPath={canUpdate || canArchive ? handleDropOnPath : undefined}
-                        onToggleFilters={fileSearchEnabled ? () => setSearchFiltersOpen(true) : undefined}
-                        activeFiltersCount={activeAdvancedFiltersCount}
-                        listFolders={async (path) => {
-                            const res = await filesApi.getFiles(uuidShort, path);
-                            return res.contents
-                                .filter((f) => !f.isFile)
-                                .map((f) => f.name)
-                                .sort((a, b) => a.localeCompare(b));
-                        }}
-                    />
+                <div className='sticky top-0 z-20'>
+                    <div className='fp-surface rounded-lg border p-1.5'>
+                        <FileBreadcrumbs
+                            currentDirectory={currentDirectory || '/'}
+                            onNavigate={navigate}
+                            searchQuery={searchQuery}
+                            onSearchChange={setSearchQuery}
+                            onDropFilesToPath={canUpdate || canArchive ? handleDropOnPath : undefined}
+                            onToggleFilters={fileSearchEnabled ? () => setSearchFiltersOpen(true) : undefined}
+                            activeFiltersCount={activeAdvancedFiltersCount}
+                            pinned={quickAccess.pins.includes(currentDirectory || '/')}
+                            onTogglePin={() => quickAccess.togglePin(currentDirectory || '/')}
+                            listFolders={async (path) => {
+                                const res = await filesApi.getFiles(uuidShort, path);
+                                return res.contents
+                                    .filter((f) => !f.isFile)
+                                    .map((f) => f.name)
+                                    .sort((a, b) => a.localeCompare(b));
+                            }}
+                            trailing={
+                                error ? undefined : (
+                                    <FileToolbarActions
+                                        loading={
+                                            loading ||
+                                            uploadQueue.some((u) => u.status === 'uploading' || u.status === 'pending')
+                                        }
+                                        onRefresh={refresh}
+                                        onCreateFile={() => setCreateFileOpen(true)}
+                                        onCreateFolder={() => setCreateFolderOpen(true)}
+                                        onUploadFiles={handleUploadFiles}
+                                        onUploadFolders={handleUploadFolders}
+                                        onPullFile={() => setPullFileOpen(true)}
+                                        onWipeAll={() => setWipeAllOpen(true)}
+                                        onIgnoredContent={() => setIgnoredOpen(true)}
+                                        onOpenInIDE={() => {
+                                            const idePath = `/server/${uuidShort}/files/ide?directory=${encodeURIComponent(
+                                                currentDirectory || '/',
+                                            )}`;
+                                            window.open(idePath, '_blank', 'noopener');
+                                        }}
+                                        onOpenInCalagopus={() => setCalagopusOpen(true)}
+                                        canCreate={canCreate}
+                                        canDelete={canDelete}
+                                        currentDirectory={currentDirectory || '/'}
+                                    />
+                                )
+                            }
+                        />
+                    </div>
                 </div>
                 <WidgetRenderer widgets={getWidgets('server-files', 'after-search-bar')} />
 
@@ -1469,80 +1497,17 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                     </div>
                 ) : (
                     <>
-                        <FileActionToolbar
-                            loading={
-                                loading || uploadQueue.some((u) => u.status === 'uploading' || u.status === 'pending')
-                            }
-                            selectedCount={selectedFiles.length}
-                            onRefresh={refresh}
-                            onCreateFile={() => setCreateFileOpen(true)}
-                            onCreateFolder={() => setCreateFolderOpen(true)}
-                            onUploadFiles={handleUploadFiles}
-                            onUploadFolders={handleUploadFolders}
-                            onDeleteSelected={() => {
-                                setActionFile(null);
-                                setDeleteOpen(true);
-                            }}
-                            onArchiveSelected={() => handleCompress(selectedFiles)}
-                            onDownloadSelected={canRead ? handleDownloadSelected : undefined}
-                            onTransferSelected={canRead && canArchive ? () => setTransferOpen(true) : undefined}
-                            onClearSelection={() => setSelectedFiles([])}
-                            onPullFile={() => setPullFileOpen(true)}
-                            onWipeAll={() => setWipeAllOpen(true)}
-                            onIgnoredContent={() => setIgnoredOpen(true)}
-                            onMoveSelected={() => {
-                                setActionFile(null);
-                                setMoveCopyAction('move');
-                                setMoveCopyOpen(true);
-                            }}
-                            onCopySelected={() => {
-                                setActionFile(null);
-                                setMoveCopyAction('copy');
-                                setMoveCopyOpen(true);
-                            }}
-                            onPermissionsSelected={() => {
-                                setActionFile(null);
-                                setPermissionsOpen(true);
-                            }}
-                            onOpenInIDE={() => {
-                                const idePath = `/server/${uuidShort}/files/ide?directory=${encodeURIComponent(
-                                    currentDirectory || '/',
-                                )}`;
-                                window.open(idePath, '_blank', 'noopener');
-                            }}
-                            onOpenInCalagopus={() => setCalagopusOpen(true)}
-                            canCreate={canCreate}
-                            canDelete={canDelete}
-                            currentDirectory={currentDirectory || '/'}
-                            secondary={
-                                <div className='flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-end'>
-                                    <div className='lg:hidden'>
-                                        <FileQuickAccess
-                                            currentDirectory={currentDirectory || '/'}
-                                            pins={quickAccess.pins}
-                                            recent={quickAccess.recent}
-                                            onTogglePin={quickAccess.togglePin}
-                                            onClearRecent={quickAccess.clearRecent}
-                                            onNavigate={(path) => navigateAndCloseArchive(path)}
-                                        />
-                                    </div>
-                                    <div className='flex flex-wrap items-center justify-end gap-2'>
-                                        <FileListControls prefs={viewPrefs} onChange={updateViewPrefs} />
-                                        {!viewPrefs.sidePanel && (
-                                            <button
-                                                type='button'
-                                                onClick={() => updateViewPrefs({ sidePanel: true })}
-                                                className='fp-surface-inset text-muted-foreground hover:text-foreground hidden h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs lg:inline-flex'
-                                                title={t('files.quick.expand')}
-                                            >
-                                                <PanelRightOpen className='h-3.5 w-3.5' />
-                                                {t('files.quick.title')}
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                            }
-                        />
+                        {(quickAccess.pins.length > 0 || quickAccess.recent.length > 0) && (
+                            <div className='lg:hidden'>
+                                <FileQuickAccess
+                                    currentDirectory={currentDirectory || '/'}
+                                    pins={quickAccess.pins}
+                                    recent={quickAccess.recent}
+                                    onClearRecent={quickAccess.clearRecent}
+                                    onNavigate={(path) => navigateAndCloseArchive(path)}
+                                />
+                            </div>
+                        )}
 
                         {uploadQueue.length > 0 && (
                             <div className='mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
@@ -1849,7 +1814,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                         <WidgetRenderer widgets={getWidgets('server-files', 'before-files-list')} />
 
                         {listLimited && searchResults === null ? (
-                            <div className='flex items-start gap-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400'>
+                            <div className='text-foreground fp-surface-inset flex items-start gap-3 rounded-lg border px-4 py-3 text-sm'>
                                 <Info className='mt-0.5 h-4 w-4 shrink-0 text-amber-400' />
                                 <p>
                                     {t('files.list.truncated', {
@@ -1889,6 +1854,16 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             <div className='min-w-0 flex-1'>
                                 <FileList
                                     view={viewPrefs.view}
+                                    sortKey={viewPrefs.sortKey}
+                                    sortDir={viewPrefs.sortDir}
+                                    onSort={(key) => updateViewPrefs(nextSort(viewPrefs, key))}
+                                    headerEnd={
+                                        <FileViewOptions
+                                            prefs={viewPrefs}
+                                            onChange={updateViewPrefs}
+                                            showQuickPanelToggle
+                                        />
+                                    }
                                     emptyActions={
                                         canCreate ? (
                                             <>
@@ -1941,7 +1916,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                     currentDirectory={currentDirectory || '/'}
                                 />
                             </div>
-                            {viewPrefs.sidePanel && (
+                            {viewPrefs.sidePanel && (quickAccess.pins.length > 0 || quickAccess.recent.length > 0) && (
                                 <div className='hidden lg:block'>
                                     <FileQuickAccessPanel
                                         currentDirectory={currentDirectory || '/'}
@@ -1955,6 +1930,33 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                 </div>
                             )}
                         </div>
+
+                        <FileSelectionBar
+                            selectedCount={selectedFiles.length}
+                            onClearSelection={() => setSelectedFiles([])}
+                            onDeleteSelected={() => {
+                                setActionFile(null);
+                                setDeleteOpen(true);
+                            }}
+                            onArchiveSelected={() => handleCompress(selectedFiles)}
+                            onDownloadSelected={canRead ? handleDownloadSelected : undefined}
+                            onTransferSelected={canRead && canArchive ? () => setTransferOpen(true) : undefined}
+                            onMoveSelected={() => {
+                                setActionFile(null);
+                                setMoveCopyAction('move');
+                                setMoveCopyOpen(true);
+                            }}
+                            onCopySelected={() => {
+                                setActionFile(null);
+                                setMoveCopyAction('copy');
+                                setMoveCopyOpen(true);
+                            }}
+                            onPermissionsSelected={() => {
+                                setActionFile(null);
+                                setPermissionsOpen(true);
+                            }}
+                            canDelete={canDelete}
+                        />
 
                         <WidgetRenderer widgets={getWidgets('server-files', 'after-files-list')} />
                     </>

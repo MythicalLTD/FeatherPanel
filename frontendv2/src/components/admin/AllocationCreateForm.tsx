@@ -163,6 +163,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                             className='flex-1'
                         />
                         <Button
+                            aria-label={t('common.add')}
                             type='button'
                             variant='outline'
                             size='icon'

@@ -41,6 +41,7 @@ import { Input } from '@/components/featherui/Input';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import {
@@ -477,16 +478,16 @@ export default function MythicProductsPage() {
                                                     )}
                                                 </div>
                                             </button>
-                                            <span
+                                            <Badge
                                                 className={cn(
-                                                    'absolute top-2.5 right-2.5 rounded-md border px-2 py-0.5 text-xs font-medium',
+                                                    'absolute top-2.5 right-2.5',
                                                     isFree
                                                         ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                         : 'border-white/10 bg-black/50 text-white',
                                                 )}
                                             >
                                                 {priceLabel}
-                                            </span>
+                                            </Badge>
                                             {actionable ? (
                                                 <div className='absolute top-2.5 left-2.5 rounded-md border border-white/10 bg-black/50 p-1'>
                                                     <Checkbox

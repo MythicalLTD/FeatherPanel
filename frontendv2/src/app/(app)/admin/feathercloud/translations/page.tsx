@@ -33,6 +33,7 @@ import { useRouter } from 'next/navigation';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Input } from '@/components/featherui/Input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
@@ -118,6 +119,7 @@ export default function MythicTranslationsPage() {
     const [locales, setLocales] = useState<LocaleRow[]>([]);
     const [installedLangs, setInstalledLangs] = useState<Set<string>>(new Set());
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState<'all' | 'complete' | 'in_progress' | 'installed'>('all');
     const [busyLocale, setBusyLocale] = useState<string | null>(null);
@@ -147,6 +149,7 @@ export default function MythicTranslationsPage() {
     const load = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const settings = await axios.get('/api/admin/cloud/translations/settings').catch(() => null);
             const useSlug = String(settings?.data?.data?.project || 'featherpanel').trim() || 'featherpanel';
             setProject(useSlug);
@@ -171,7 +174,7 @@ export default function MythicTranslationsPage() {
             }
             setSelected(new Set());
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'admin.feathercloud.translations.load_failed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.feathercloud.translations.load_failed'));
             setLocales([]);
         } finally {
             setLoading(false);
@@ -437,6 +440,8 @@ export default function MythicTranslationsPage() {
                 <div className='text-muted-foreground flex items-center gap-2 py-16 text-sm'>
                     <Loader2 className='h-4 w-4 animate-spin' /> {t('admin.feathercloud.translations.loading')}
                 </div>
+            ) : loadError && filtered.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : filtered.length === 0 ? (
                 <EmptyState
                     title={t('admin.feathercloud.translations.empty_title')}
@@ -492,12 +497,13 @@ export default function MythicTranslationsPage() {
                                         </div>
                                         <div className='flex shrink-0 flex-col items-end gap-1'>
                                             {installed ? (
-                                                <span className='bg-primary/10 text-primary rounded-md px-1.5 py-0.5 text-xs font-medium'>
+                                                <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
                                                     {t('admin.feathercloud.translations.labels.installed')}
                                                 </span>
                                             ) : null}
                                             {row.isBaseLanguage ? (
-                                                <span className='rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
+                                                <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
+                                                    <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500' />
                                                     {t('admin.feathercloud.translations.labels.base')}
                                                 </span>
                                             ) : null}

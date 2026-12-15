@@ -25,6 +25,7 @@ import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select-native';
@@ -73,6 +74,7 @@ const EMPTY_FORM = {
 export default function MyPrivateNetworksPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [networks, setNetworks] = useState<MyNetwork[]>([]);
     const [teams, setTeams] = useState<ManagedTeam[]>([]);
     const [open, setOpen] = useState(false);
@@ -87,8 +89,9 @@ export default function MyPrivateNetworksPage() {
             const { data } = await axios.get('/api/user/private-networks');
             setNetworks((data.data?.networks || []) as MyNetwork[]);
             setTeams((data.data?.teams || []) as ManagedTeam[]);
+            setLoadError(null);
         } catch (e) {
-            toast.error(getApiErrorMessage(e, t, 'privateNetworks.fetchFailed'));
+            setLoadError(getApiErrorMessage(e, t, 'privateNetworks.fetchFailed'));
         } finally {
             setLoading(false);
         }
@@ -178,6 +181,8 @@ export default function MyPrivateNetworksPage() {
 
             {loading && networks.length === 0 ? (
                 <TableSkeleton count={3} />
+            ) : loadError && networks.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : networks.length === 0 ? (
                 <EmptyState
                     icon={Network}
@@ -255,7 +260,7 @@ export default function MyPrivateNetworksPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive'
+                                                className='hover:bg-destructive/10 hover:text-destructive'
                                                 onClick={() => setConfirmDelete(n.uuid)}
                                                 title={t('common.delete')}
                                                 aria-label={t('common.delete')}

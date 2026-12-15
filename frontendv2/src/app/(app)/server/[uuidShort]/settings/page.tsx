@@ -40,7 +40,6 @@ import {
     User,
     KeyRound,
     Info,
-    Settings,
     Archive,
     AlertTriangle,
     Loader2,
@@ -486,7 +485,7 @@ export default function ServerSettingsPage() {
                                     <div className='fp-surface-inset flex h-9 items-center rounded-md border px-4 text-sm font-medium'>
                                         {server?.backup_limit != null
                                             ? formatBackupLimitLabel(server.backup_limit, t('common.disabled'))
-                                            : '-'}
+                                            : '—'}
                                     </div>
                                     <p className='text-muted-foreground ml-1 text-xs break-words'>
                                         {t('serverSettings.backupLimitReadOnlyHelp')}
@@ -564,6 +563,7 @@ export default function ServerSettingsPage() {
                                         checked={autoStart}
                                         onCheckedChange={setAutoStart}
                                         disabled={savingAutoStart}
+                                        aria-label={t('serverSettings.autoStartLabel')}
                                     />
                                 </div>
                                 <div className='space-y-2'>
@@ -643,6 +643,7 @@ export default function ServerSettingsPage() {
                                         )}
                                     </code>
                                     <Button
+                                        aria-label={t('common.copy')}
                                         variant='ghost'
                                         size='sm'
                                         className='text-muted-foreground hover:bg-muted/70 h-8 w-8 p-0 hover:text-sky-400'
@@ -669,6 +670,7 @@ export default function ServerSettingsPage() {
                                         )}
                                     </code>
                                     <Button
+                                        aria-label={t('common.copy')}
                                         variant='ghost'
                                         size='sm'
                                         className='text-muted-foreground hover:bg-muted/70 h-8 w-8 p-0 hover:text-sky-400'
@@ -693,6 +695,7 @@ export default function ServerSettingsPage() {
                                         )}
                                     </code>
                                     <Button
+                                        aria-label={t('common.copy')}
                                         variant='ghost'
                                         size='sm'
                                         className='text-muted-foreground hover:bg-muted/70 h-8 w-8 p-0 hover:text-sky-400'
@@ -726,6 +729,7 @@ export default function ServerSettingsPage() {
                                     {resolvedSftpUrl ? <Sensitive>{resolvedSftpUrl}</Sensitive> : t('common.nA')}
                                 </code>
                                 <Button
+                                    aria-label={t('common.copy')}
                                     variant='ghost'
                                     size='sm'
                                     className='text-muted-foreground hover:bg-muted/70 h-8 w-8 p-0 hover:text-sky-400'
@@ -734,6 +738,7 @@ export default function ServerSettingsPage() {
                                     <Copy className='h-3.5 w-3.5' />
                                 </Button>
                                 <Button
+                                    aria-label={t('common.open')}
                                     variant='ghost'
                                     size='sm'
                                     className='text-muted-foreground hover:bg-muted/70 h-8 w-8 p-0 hover:text-sky-400'
@@ -768,12 +773,12 @@ export default function ServerSettingsPage() {
                 <div className='min-w-0 space-y-8 lg:col-span-4'>
                     {canAbortInstall && (
                         <PageCard title={t('serverSettings.abortInstall')} icon={OctagonX} variant='warning'>
-                            <p className='text-xs leading-relaxed font-medium text-amber-200/60'>
+                            <p className='text-muted-foreground text-sm leading-relaxed'>
                                 {t('serverSettings.abortInstallDescription')}
                             </p>
                             <Button
-                                variant='destructive'
-                                className='mt-4 h-9 w-full rounded-md border border-amber-500/20 bg-amber-500/10 text-xs font-medium text-amber-500 hover:border-amber-500/50 hover:bg-amber-500/20'
+                                variant='outline'
+                                className='mt-4 w-full'
                                 loading={abortingInstall}
                                 onClick={handleAbortInstall}
                             >
@@ -785,14 +790,14 @@ export default function ServerSettingsPage() {
 
                     {canReinstall && (
                         <>
-                            <PageCard title={t('serverSettings.reinstallServer')} icon={Settings} variant='warning'>
-                                <p className='text-xs leading-relaxed font-medium text-amber-200/60'>
+                            <PageCard title={t('serverSettings.reinstallServer')} icon={RotateCcw}>
+                                <p className='text-muted-foreground text-sm leading-relaxed'>
                                     {t('serverSettings.reinstallWarning')}
                                 </p>
 
                                 <Button
-                                    variant='destructive'
-                                    className='mt-4 h-9 w-full rounded-md border border-amber-500/20 bg-amber-500/10 text-xs font-medium text-amber-500 hover:border-amber-500/50 hover:bg-amber-500/20'
+                                    variant='outline'
+                                    className='mt-4 w-full'
                                     onClick={() => setShowReinstallDialog(true)}
                                 >
                                     {t('serverSettings.reinstallServer')}
@@ -804,13 +809,13 @@ export default function ServerSettingsPage() {
 
                     {canDeleteServer && (
                         <PageCard title={t('serverSettings.deleteServer')} icon={AlertTriangle} variant='danger'>
-                            <p className='text-xs leading-relaxed font-medium text-red-200/60'>
+                            <p className='text-muted-foreground text-sm leading-relaxed'>
                                 {t('serverSettings.deleteServerDescription')}
                             </p>
 
                             <Button
                                 variant='destructive'
-                                className='mt-4 h-9 w-full rounded-md border border-red-500/20 bg-red-500/10 text-xs font-medium text-red-500 hover:border-red-500/50 hover:bg-red-500/20'
+                                className='mt-4 w-full'
                                 onClick={() => {
                                     setShowDeleteDialog(true);
                                     setDeleteStep(1);
@@ -848,13 +853,13 @@ export default function ServerSettingsPage() {
                                 {t('serverSettings.typeReinstallToConfirm')}
                             </p>
                         </div>
-                        <div className='flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-4'>
+                        <div className='fp-surface-inset flex items-center gap-2 rounded-lg border p-4'>
                             <Checkbox
                                 id='wipeFiles'
                                 checked={wipeFilesOnReinstall}
                                 onCheckedChange={setWipeFilesOnReinstall}
                             />
-                            <Label htmlFor='wipeFiles' className='cursor-pointer text-sm text-amber-200'>
+                            <Label htmlFor='wipeFiles' className='cursor-pointer text-sm'>
                                 {t('serverSettings.wipeFiles')}
                             </Label>
                         </div>

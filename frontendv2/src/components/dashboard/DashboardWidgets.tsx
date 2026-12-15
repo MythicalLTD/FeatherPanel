@@ -160,6 +160,25 @@ function UsageRow({
     );
 }
 
+/** Small allocation readout: label over a number, laid out as an inset grid. */
+function AllocGrid({ items }: { items: { label: string; value: string }[] }) {
+    return (
+        <dl
+            className={cn(
+                'fp-surface-inset grid divide-x divide-[var(--fp-surface-border)] rounded-md border',
+                items.length === 1 ? 'grid-cols-1' : items.length === 2 ? 'grid-cols-2' : 'grid-cols-3',
+            )}
+        >
+            {items.map((item) => (
+                <div key={item.label} className='min-w-0 px-3 py-2'>
+                    <dt className='text-muted-foreground truncate text-[11px] font-medium'>{item.label}</dt>
+                    <dd className='mt-0.5 truncate text-sm font-semibold'>{item.value}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
 function percentOf(used: number, limit: number): number | null {
     return limit > 0 ? (used / limit) * 100 : null;
 }
@@ -203,11 +222,12 @@ export function UsageWidget({
     const bwLimitedCount = webspaces.filter((ws) => (ws.bandwidth_limit_gb || 0) > 0).length;
     const bwLimit = webspaces.reduce((sum, ws) => sum + (ws.bandwidth_limit_gb || 0) * GIB, 0);
 
-    if (!usage && vms.length === 0 && webspaces.length === 0) return null;
+    const showWebspaces = webspaces.length > 0 && (bwLimitedCount > 0 || wsDisk > 0);
+    if (!usage && vms.length === 0 && !showWebspaces) return null;
 
     return (
         <DashboardPanel title={t('dashboard.widgets.usage.title')} icon={Gauge}>
-            <div className='space-y-4'>
+            <div className='space-y-5'>
                 {usage && (
                     <div className='space-y-3'>
                         <p className='text-muted-foreground text-xs font-medium'>
@@ -257,8 +277,8 @@ export function UsageWidget({
                         )}
                     </div>
                 )}
-                {webspaces.length > 0 && (
-                    <div className='space-y-3'>
+                {showWebspaces && (
+                    <div className='space-y-2'>
                         <p className='text-muted-foreground text-xs font-medium'>
                             {t('dashboard.widgets.usage.webspaces', { count: String(webspaces.length) })}
                         </p>
@@ -271,24 +291,26 @@ export function UsageWidget({
                             />
                         ) : null}
                         {wsDisk > 0 && (
-                            <p className='text-muted-foreground text-xs'>
-                                {t('dashboard.widgets.usage.allocated_disk', { disk: formatDisk(wsDisk) })}
-                            </p>
+                            <AllocGrid
+                                items={[
+                                    { label: t('dashboard.widgets.usage.disk_allocated'), value: formatDisk(wsDisk) },
+                                ]}
+                            />
                         )}
                     </div>
                 )}
                 {vms.length > 0 && (
-                    <div className='space-y-1.5'>
+                    <div className='space-y-2'>
                         <p className='text-muted-foreground text-xs font-medium'>
                             {t('dashboard.widgets.usage.vds', { count: String(vms.length) })}
                         </p>
-                        <p className='text-xs tabular-nums'>
-                            {t('dashboard.widgets.usage.allocated_vds', {
-                                cpu: String(vmCpu),
-                                ram: formatMemory(vmRam),
-                                disk: formatDisk(vmDisk),
-                            })}
-                        </p>
+                        <AllocGrid
+                            items={[
+                                { label: t('dashboard.widgets.usage.vcpu'), value: String(vmCpu) },
+                                { label: t('dashboard.home.meters.ram'), value: formatMemory(vmRam) },
+                                { label: t('dashboard.home.meters.disk'), value: formatDisk(vmDisk) },
+                            ]}
+                        />
                     </div>
                 )}
             </div>

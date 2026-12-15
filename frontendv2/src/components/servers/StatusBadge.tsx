@@ -34,7 +34,9 @@ interface StatusBadgeProps {
  * coloured dot, and a tinted label only for problem states.
  */
 export function StatusBadge({ status, t, label, liveConnected, size = 'sm', title, className }: StatusBadgeProps) {
-    const displayStatus = label ?? (t ? t(`servers.status.${status}`, { defaultValue: status }) : status);
+    // Unknown states from the API ("needs_reconciliation") still read as words, not raw identifiers.
+    const fallback = status ? status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ') : status;
+    const displayStatus = label ?? (t ? t(`servers.status.${status}`, { defaultValue: fallback }) : fallback);
     const showLivePulse = liveConnected && status === 'running';
 
     return (

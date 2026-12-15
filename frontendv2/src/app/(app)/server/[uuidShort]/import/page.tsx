@@ -62,10 +62,19 @@ export default function ServerImportPage() {
         }
     }, [uuidShort, t]);
 
+    const isImportEnabled =
+        isEnabled(settings?.server_allow_user_made_import) &&
+        supportsDaemonFeature(server?.node?.capabilities, 'import', server?.node?.daemon_type);
+
     React.useEffect(() => {
-        fetchImports();
         fetchWidgets();
-    }, [fetchImports, fetchWidgets]);
+    }, [fetchWidgets]);
+
+    // Only ask for imports once we know the feature is on, so a disabled panel shows no error toast.
+    React.useEffect(() => {
+        if (settingsLoading || permissionsLoading || !isImportEnabled) return;
+        fetchImports();
+    }, [settingsLoading, permissionsLoading, isImportEnabled, fetchImports]);
 
     const getStatusConfig = (status: ImportItem['status']) => {
         switch (status) {
@@ -109,9 +118,6 @@ export default function ServerImportPage() {
         }
     };
 
-    const isImportEnabled =
-        isEnabled(settings?.server_allow_user_made_import) &&
-        supportsDaemonFeature(server?.node?.capabilities, 'import', server?.node?.daemon_type);
     const showHeaderCreateAction = isImportEnabled && canManage && imports.length > 0;
 
     if (permissionsLoading || settingsLoading) {
@@ -124,16 +130,19 @@ export default function ServerImportPage() {
 
     if (!isImportEnabled) {
         return (
-            <EmptyState
-                title={t('serverImport.featureDisabled')}
-                description={t('serverImport.featureDisabledDescription')}
-                icon={DownloadCloud}
-                action={
-                    <Button variant='secondary' onClick={() => router.back()}>
-                        {t('common.goBack')}
-                    </Button>
-                }
-            />
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverImport.title')} description={t('serverImport.description')} />
+                <EmptyState
+                    title={t('serverImport.featureDisabled')}
+                    description={t('serverImport.featureDisabledDescription')}
+                    icon={DownloadCloud}
+                    action={
+                        <Button variant='secondary' onClick={() => router.back()}>
+                            {t('common.goBack')}
+                        </Button>
+                    }
+                />
+            </div>
         );
     }
 

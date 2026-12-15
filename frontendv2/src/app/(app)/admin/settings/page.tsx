@@ -26,6 +26,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { adminSettingsApi, OrganizedSettings, Setting } from '@/lib/admin-settings-api';
 import { useDemoMode } from '@/hooks/useDemoMode';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { BlockedState } from '@/components/featherui/BlockedState';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
@@ -43,6 +44,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import {
+    AlertTriangle,
     Settings,
     Mail,
     Shield,
@@ -65,7 +67,12 @@ import {
 import { reopenSetup } from '@/lib/setup-wizard';
 import { copyToClipboard, cn } from '@/lib/utils';
 import { ImageAttachmentField } from '@/components/featherui/ImageAttachmentField';
-import { matchesAdminSettingQuery, resolveAdminSettingLabel } from '@/lib/admin-settings-search';
+import {
+    formatAdminSettingName,
+    matchesAdminSettingQuery,
+    resolveAdminSettingCategory,
+    resolveAdminSettingLabel,
+} from '@/lib/admin-settings-search';
 import { groupSearchText } from '@/lib/admin-settings-groups';
 
 interface LogData {
@@ -78,46 +85,6 @@ interface LogData {
 
 const UPDATE_PROGRESS_STORAGE_KEY = 'featherpanel:update_in_progress';
 const UPDATE_PROGRESS_TTL_MS = 10 * 60 * 1000;
-
-const ADMIN_SETTING_DISPLAY_NAMES: Record<string, string> = {
-    server_require_subdomain: 'Require subdomain before server start',
-    server_lifecycle_hooks_enabled: 'Lifecycle hooks (pre-start / pre-stop / post-start / crash)',
-    server_lifecycle_hooks_container_shell_enabled: 'Container Shell (docker exec) for lifecycle hooks & schedules',
-    auth_shell_tagline: 'Auth marketing tagline',
-    auth_aside_title: 'Marketing panel title',
-    auth_login_headline: 'Login headline',
-    auth_login_subheadline: 'Login subheadline',
-    auth_register_headline: 'Register headline',
-    auth_register_subheadline: 'Register subheadline',
-    auth_sso_headline: 'SSO portal headline',
-    auth_sso_subheadline: 'SSO portal subheadline',
-    auth_show_qr_login: 'QR code login',
-    auth_show_marketing_panel: 'Marketing panel (desktop)',
-    auth_aside_image_url: 'Marketing panel image',
-    auth_template: 'Login page template',
-    auth_visual_preset: 'Login visual preset',
-    auth_form_density: 'Form density',
-    auth_secondary_layout: 'Alternate methods layout',
-    auth_show_theme_customizer: 'Theme customizer on auth',
-    auth_footer_style: 'Auth footer style',
-    login_default_method: 'Default login method',
-    login_methods_order: 'Login methods order',
-    login_hidden_methods: 'Hidden login methods',
-    oidc_allow_unverified_id_token: 'Allow OIDC id_tokens without a checkable signature',
-    vnc_proxy_via_panel: 'Proxy VNC via panel',
-    vnc_use_pve_redirect: 'Open Proxmox noVNC in new tab',
-};
-
-function formatSettingName(name: string, key: string) {
-    if (ADMIN_SETTING_DISPLAY_NAMES[key]) {
-        return ADMIN_SETTING_DISPLAY_NAMES[key];
-    }
-    const textToFormat = name || key;
-    return textToFormat
-        .split('_')
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ');
-}
 
 function matchesSettingsQuery(
     query: string,
@@ -161,7 +128,8 @@ function SettingFieldRow({
     const translatedLabel = t(labelKey);
     const translatedDescription = t(descriptionKey);
 
-    const rawName = translatedLabel !== labelKey ? translatedLabel : formatSettingName(currentSetting.name, settingKey);
+    const rawName =
+        translatedLabel !== labelKey ? translatedLabel : formatAdminSettingName(currentSetting.name, settingKey);
     const formattedName = switchBooleans ? rawName.replace(/^Vds\s+/i, '') : rawName;
     const isBoolSelect =
         switchBooleans &&
@@ -180,7 +148,7 @@ function SettingFieldRow({
         return (
             <div className='fp-surface-inset hover:border-primary/25 flex flex-row items-center justify-between gap-4 rounded-lg border p-4 transition-colors'>
                 <div className='min-w-0 space-y-0.5 pr-2'>
-                    <Label htmlFor={settingKey} className='text-base font-medium'>
+                    <Label htmlFor={settingKey} className='text-sm font-medium'>
                         {formattedName}
                     </Label>
                     <p className='text-muted-foreground max-w-[min(100%,42rem)] text-sm'>{description}</p>
@@ -205,7 +173,7 @@ function SettingFieldRow({
     if (currentSetting.type === 'textarea') {
         return (
             <div className='space-y-3'>
-                <Label htmlFor={settingKey} className='text-base font-medium'>
+                <Label htmlFor={settingKey} className='text-sm font-medium'>
                     {formattedName}
                 </Label>
                 <Textarea
@@ -223,7 +191,7 @@ function SettingFieldRow({
     if (currentSetting.type === 'select') {
         return (
             <div className='space-y-3'>
-                <Label htmlFor={settingKey} className='text-base font-medium'>
+                <Label htmlFor={settingKey} className='text-sm font-medium'>
                     {formattedName}
                 </Label>
                 <Select
@@ -280,7 +248,7 @@ function SettingFieldRow({
 
     return (
         <div className='space-y-3'>
-            <Label htmlFor={settingKey} className='text-base font-medium'>
+            <Label htmlFor={settingKey} className='text-sm font-medium'>
                 {formattedName}
             </Label>
             <Input
@@ -331,7 +299,16 @@ export default function SettingsPage() {
             let n = 0;
             for (const [settingKey, setting] of Object.entries(data.settings)) {
                 const currentSetting = settings[settingKey] || setting;
-                if (matchesSettingsQuery(searchTrimmed, settingKey, currentSetting, catKey, data.category.name, t)) {
+                if (
+                    matchesSettingsQuery(
+                        searchTrimmed,
+                        settingKey,
+                        currentSetting,
+                        catKey,
+                        resolveAdminSettingCategory(catKey, data.category, t).name,
+                        t,
+                    )
+                ) {
                     n += 1;
                 }
             }
@@ -382,6 +359,8 @@ export default function SettingsPage() {
         [pathname, router],
     );
 
+    const [reloadKey, setReloadKey] = useState(0);
+
     useEffect(() => {
         const fetchSettings = async () => {
             setLoading(true);
@@ -403,7 +382,7 @@ export default function SettingsPage() {
         };
 
         fetchSettings();
-    }, [t]);
+    }, [t, reloadKey]);
 
     useEffect(() => {
         if (!organizedSettings) return;
@@ -422,7 +401,16 @@ export default function SettingsPage() {
             let n = 0;
             for (const [settingKey, setting] of Object.entries(data.settings)) {
                 const currentSetting = settings[settingKey] || setting;
-                if (matchesSettingsQuery(searchTrimmed, settingKey, currentSetting, catKey, data.category.name, t)) {
+                if (
+                    matchesSettingsQuery(
+                        searchTrimmed,
+                        settingKey,
+                        currentSetting,
+                        catKey,
+                        resolveAdminSettingCategory(catKey, data.category, t).name,
+                        t,
+                    )
+                ) {
                     n += 1;
                 }
             }
@@ -546,7 +534,7 @@ export default function SettingsPage() {
                 return t('admin.settings.messages.save_success');
             },
             error: (error) => {
-                return error instanceof Error ? error.message : t('admin.settings.logs.upload_failed');
+                return getApiErrorMessage(error, t, 'admin.settings.logs.upload_failed');
             },
         });
     };
@@ -619,15 +607,30 @@ export default function SettingsPage() {
 
     if (loading) {
         return (
-            <div className='flex flex-col items-center justify-center gap-4 p-16'>
-                <Loader2 className='text-primary h-10 w-10 animate-spin' />
-                <p className='text-muted-foreground text-sm'>{t('admin.settings.title')}…</p>
+            <div className='text-muted-foreground flex items-center justify-center gap-2 p-16 text-sm'>
+                <Loader2 className='h-4 w-4 animate-spin' />
+                {t('admin.settings.loading')}
             </div>
         );
     }
 
     if (!organizedSettings) {
-        return <div className='text-muted-foreground p-8 text-center'>{t('admin.settings.no_settings')}</div>;
+        return (
+            <div className='space-y-6'>
+                <PageHeader
+                    title={t('admin.settings.title')}
+                    description={t('admin.settings.subtitle')}
+                    icon={Settings}
+                />
+                <BlockedState
+                    icon={AlertTriangle}
+                    title={t('admin.settings.no_settings')}
+                    description={t('admin.settings.no_settings_desc')}
+                    actionLabel={t('common.retry')}
+                    onAction={() => setReloadKey((key) => key + 1)}
+                />
+            </div>
+        );
     }
 
     return (
@@ -716,7 +719,7 @@ export default function SettingsPage() {
                             >
                                 {Object.entries(organizedSettings).map(([key, data]) => (
                                     <option key={key} value={key}>
-                                        {data.category.name}
+                                        {resolveAdminSettingCategory(key, data.category, t).name}
                                         {searchTrimmed
                                             ? ` (${categoryMatchCounts[key] ?? 0}/${Object.keys(data.settings).length})`
                                             : ''}
@@ -744,7 +747,9 @@ export default function SettingsPage() {
                                         )}
                                     >
                                         <Icon className='h-4 w-4 shrink-0 opacity-80' />
-                                        <span className='min-w-0 flex-1 truncate text-left'>{data.category.name}</span>
+                                        <span className='min-w-0 flex-1 truncate text-left'>
+                                            {resolveAdminSettingCategory(key, data.category, t).name}
+                                        </span>
                                         {Object.keys(data.settings).some((k) => dirtyKeys.has(k)) && (
                                             <span
                                                 className='ml-2 h-2 w-2 shrink-0 rounded-full bg-amber-500'
@@ -788,7 +793,7 @@ export default function SettingsPage() {
                                     settingKey,
                                     currentSetting,
                                     key,
-                                    data.category.name,
+                                    resolveAdminSettingCategory(key, data.category, t).name,
                                     t,
                                 );
                             });
@@ -802,14 +807,17 @@ export default function SettingsPage() {
                                     className='mt-0 focus-visible:ring-0 focus-visible:outline-none'
                                 >
                                     <PageCard
-                                        title={data.category.name}
+                                        title={resolveAdminSettingCategory(key, data.category, t).name}
                                         description={
                                             searchTrimmed
-                                                ? `${data.category.description} · ${t('admin.settings.search_showing', {
-                                                      shown: String(shown),
-                                                      total: String(totalInCategory),
-                                                  })}`
-                                                : data.category.description
+                                                ? `${resolveAdminSettingCategory(key, data.category, t).description} · ${t(
+                                                      'admin.settings.search_showing',
+                                                      {
+                                                          shown: String(shown),
+                                                          total: String(totalInCategory),
+                                                      },
+                                                  )}`
+                                                : resolveAdminSettingCategory(key, data.category, t).description
                                         }
                                         footer={
                                             <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -932,8 +940,8 @@ export default function SettingsPage() {
                                                                 </Button>
                                                             </div>
                                                         </div>
-                                                        <div className='rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
-                                                            <p className='font-mono text-xs text-amber-900 dark:text-amber-200'>
+                                                        <div className='fp-surface-inset rounded-lg border p-4'>
+                                                            <p className='text-muted-foreground font-mono text-xs'>
                                                                 <strong className='font-semibold'>
                                                                     {t('ui.admin.settings.troubleshooting')}
                                                                 </strong>{' '}
@@ -989,6 +997,7 @@ export default function SettingsPage() {
                                     <div className='flex gap-2'>
                                         <Input value={uploadedLogs.web.url} readOnly />
                                         <Button
+                                            aria-label={t('common.copy')}
                                             size='icon'
                                             variant='outline'
                                             onClick={() => {
@@ -1012,6 +1021,7 @@ export default function SettingsPage() {
                                     <div className='flex gap-2'>
                                         <Input value={uploadedLogs.app.url} readOnly />
                                         <Button
+                                            aria-label={t('common.copy')}
                                             size='icon'
                                             variant='outline'
                                             onClick={() => {
@@ -1036,6 +1046,7 @@ export default function SettingsPage() {
                                         <div className='flex gap-2'>
                                             <Input value={uploadedLogs.runner.url} readOnly />
                                             <Button
+                                                aria-label={t('common.copy')}
                                                 size='icon'
                                                 variant='outline'
                                                 onClick={() => {

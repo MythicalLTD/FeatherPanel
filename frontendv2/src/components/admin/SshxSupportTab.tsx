@@ -35,7 +35,7 @@ export function SshxSupportTab() {
     return (
         <div className='space-y-6'>
             <div
-                className='text-foreground flex items-start gap-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4 [&_svg]:text-amber-500'
+                className='text-foreground fp-surface-inset flex items-start gap-3 rounded-lg border p-4 [&_svg]:text-amber-500'
                 role='alert'
             >
                 <ShieldAlert className='mt-0.5 h-5 w-5 shrink-0' aria-hidden />

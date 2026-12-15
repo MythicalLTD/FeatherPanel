@@ -157,6 +157,7 @@ export function AllocationsTab({
                             )}
                         </div>
                         <Button
+                            aria-label={t('common.search')}
                             variant='outline'
                             type='button'
                             size='icon'
@@ -226,6 +227,7 @@ export function AllocationsTab({
                                             {t('admin.servers.edit.allocations.set_primary')}
                                         </Button>
                                         <Button
+                                            aria-label={t('common.delete')}
                                             type='button'
                                             variant='destructive'
                                             size='sm'

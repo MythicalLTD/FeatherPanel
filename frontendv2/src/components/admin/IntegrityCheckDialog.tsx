@@ -211,7 +211,7 @@ export function IntegrityCheckDialog({ open, onOpenChange }: IntegrityCheckDialo
                                     </p>
                                 </div>
                             ) : (
-                                <div className='text-foreground rounded-lg border border-amber-500/25 bg-amber-500/[0.04] px-3 py-2 text-xs [&_svg]:text-amber-500'>
+                                <div className='text-foreground fp-surface-inset rounded-lg border px-3 py-2 text-xs [&_svg]:text-amber-500'>
                                     {t('admin.version.integrity_no_baseline')}
                                 </div>
                             )}

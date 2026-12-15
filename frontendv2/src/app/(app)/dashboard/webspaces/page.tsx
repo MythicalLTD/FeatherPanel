@@ -48,8 +48,10 @@ import { WebSpaceCard, type DashboardWebSpace } from '@/components/webspace/WebS
 import { WebSpaceEmptyState } from '@/components/webspace/WebSpaceEmptyState';
 import { cn } from '@/lib/utils';
 import { ErrorState } from '@/components/featherui/ErrorState';
+import { Checkbox } from '@/components/ui/checkbox';
 import { getWebSpaceRouteId } from '@/lib/webspace-switch';
 import { displayWebSpaceStatus } from '@/lib/webspace-utils';
+import { getApiErrorMessage } from '@/lib/api-errors';
 
 const PER_PAGE = 12;
 
@@ -96,7 +98,7 @@ export default function WebSpacesDashboardPage() {
             setSpaces((data.data?.webspaces || []) as DashboardWebSpace[]);
         } catch (err) {
             console.error(err);
-            setError(err instanceof Error ? err.message : t('webSpaces.errorLoading'));
+            setError(getApiErrorMessage(err, t, 'webSpaces.errorLoading'));
         } finally {
             setLoading(false);
         }
@@ -190,7 +192,7 @@ export default function WebSpacesDashboardPage() {
 
             <WidgetRenderer widgets={getWidgets('dashboard-webspaces', 'after-header')} />
 
-            <div className='fp-surface flex flex-col gap-3 rounded-lg border p-3'>
+            <div className='flex flex-col gap-3'>
                 <div className='flex flex-wrap items-center gap-2'>
                     <input
                         type='text'
@@ -315,9 +317,23 @@ export default function WebSpacesDashboardPage() {
                 </div>
 
                 {filteredSpaces.length > 0 && (
-                    <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3'>
+                    <div
+                        className={cn(
+                            'flex min-h-9 flex-wrap items-center justify-between gap-3',
+                            selectedIds.length > 0 && 'fp-surface-solid rounded-lg border px-4 py-2',
+                        )}
+                    >
                         <div className='flex flex-wrap items-center gap-2 text-sm'>
-                            <button type='button' onClick={selectAllVisible} className='text-primary hover:underline'>
+                            <Checkbox
+                                checked={paginatedSpaces.length > 0 && selectedIds.length >= paginatedSpaces.length}
+                                onCheckedChange={(checked) => (checked ? selectAllVisible() : clearSelection())}
+                                aria-label={t('servers.bulk.selectAllPage')}
+                            />
+                            <button
+                                type='button'
+                                onClick={selectAllVisible}
+                                className='text-foreground hover:text-foreground/80 text-[13px] font-medium'
+                            >
                                 {t('servers.bulk.selectAllPage')}
                             </button>
                             {selectedIds.length > 0 && (
@@ -335,32 +351,34 @@ export default function WebSpacesDashboardPage() {
                                 </>
                             )}
                         </div>
-                        <div className='flex flex-wrap gap-2'>
-                            <button
-                                type='button'
-                                onClick={() => handleBulkPowerAction('start')}
-                                disabled={selectedIds.length === 0 || bulkActionLoading}
-                                className='border-border bg-background hover:bg-muted inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
-                            >
-                                {t('servers.start')}
-                            </button>
-                            <button
-                                type='button'
-                                onClick={() => handleBulkPowerAction('stop')}
-                                disabled={selectedIds.length === 0 || bulkActionLoading}
-                                className='border-border bg-background hover:bg-muted inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
-                            >
-                                {t('servers.stop')}
-                            </button>
-                            <button
-                                type='button'
-                                onClick={() => handleBulkPowerAction('restart')}
-                                disabled={selectedIds.length === 0 || bulkActionLoading}
-                                className='border-border bg-background hover:bg-muted inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
-                            >
-                                {t('servers.restart')}
-                            </button>
-                        </div>
+                        {selectedIds.length > 0 && (
+                            <div className='flex flex-wrap gap-2'>
+                                <button
+                                    type='button'
+                                    onClick={() => handleBulkPowerAction('start')}
+                                    disabled={selectedIds.length === 0 || bulkActionLoading}
+                                    className='border-border bg-background hover:bg-muted inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
+                                >
+                                    {t('servers.start')}
+                                </button>
+                                <button
+                                    type='button'
+                                    onClick={() => handleBulkPowerAction('stop')}
+                                    disabled={selectedIds.length === 0 || bulkActionLoading}
+                                    className='border-border bg-background hover:bg-muted inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
+                                >
+                                    {t('servers.stop')}
+                                </button>
+                                <button
+                                    type='button'
+                                    onClick={() => handleBulkPowerAction('restart')}
+                                    disabled={selectedIds.length === 0 || bulkActionLoading}
+                                    className='border-border bg-background hover:bg-muted inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm'
+                                >
+                                    {t('servers.restart')}
+                                </button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

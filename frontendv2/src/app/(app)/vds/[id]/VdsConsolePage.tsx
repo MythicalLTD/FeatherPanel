@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, lazy, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
 import { useVmInstance } from '@/contexts/VmInstanceContext';
@@ -30,9 +30,7 @@ import ServerHeader from '@/components/server/ServerHeader';
 import ServerConsoleStats from '@/components/server/ServerConsoleStats';
 import { toast } from 'sonner';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
-import VdsPerformance from '@/components/vds/VdsPerformance';
 import { VdsScreen } from '@/components/vds/VdsScreen';
-import { VdsResourceGraphs } from '@/components/vds/VdsResourceGraphs';
 import { useVdsFeatures } from '@/hooks/useVdsFeatures';
 import { VdsPageLoading } from '@/components/vds/VdsPageLoading';
 import { Monitor, AlertTriangle, RefreshCw, Info, Eye, EyeOff, Lock, Copy, Check } from 'lucide-react';
@@ -72,6 +70,12 @@ function formatUptime(seconds: number): string {
     if (s > 0 || parts.length === 0) parts.push(`${s}s`);
     return parts.join(' ');
 }
+
+// Charts pull in recharts; load them only when the console is shown.
+const VdsPerformance = lazy(() => import('@/components/vds/VdsPerformance'));
+const VdsResourceGraphs = lazy(() =>
+    import('@/components/vds/VdsResourceGraphs').then((m) => ({ default: m.VdsResourceGraphs })),
+);
 
 export default function VdsConsolePage() {
     const { id } = useParams() as { id: string };
@@ -492,7 +496,7 @@ export default function VdsConsolePage() {
             {statusError && (
                 <div
                     role='status'
-                    className='flex items-start gap-2.5 rounded-lg border border-amber-500/25 px-3 py-2.5 text-sm'
+                    className='fp-surface-inset flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm'
                 >
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' aria-hidden />
                     <p className='min-w-0'>
@@ -502,74 +506,68 @@ export default function VdsConsolePage() {
                 </div>
             )}
 
-            <div className='grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_20rem]'>
-                <div className='flex min-w-0 flex-col'>
-                    <VdsScreen
-                        status={displayStatus}
-                        canConsole={canConsole}
-                        vncUrl={vncUrl}
-                        vncPassword={vncPassword}
-                        vncLoading={vncLoading}
-                        onConnect={() => {
-                            void openVnc();
-                        }}
-                        onDisconnect={handleVncDisconnect}
-                        vmId={instance.id}
-                        hostname={instance.hostname ?? undefined}
-                        features={features}
-                        canPower={canPower}
-                        canSettings={hasPermission('settings')}
-                        onClose={() => {
-                            wantVncRef.current = false;
-                            vncReconnectAttemptsRef.current = 0;
-                            if (vncReconnectTimerRef.current) {
-                                clearTimeout(vncReconnectTimerRef.current);
-                                vncReconnectTimerRef.current = null;
-                            }
-                            clearVncSession();
-                        }}
-                        className='h-[calc(75vw+6.5rem)] max-h-[70dvh] min-h-[18rem] sm:h-[min(70dvh,40rem)] sm:max-h-none sm:min-h-[22rem] xl:h-auto xl:min-h-[max(32rem,calc(100dvh-22rem))] xl:flex-1'
-                    />
-                </div>
-                <div className='flex min-w-0 flex-col'>
-                    <ServerConsoleStats
-                        className='xl:flex-1 xl:auto-rows-fr'
-                        statsReady={statsReady}
-                        diskReady={diskReady}
-                        diskUnavailableHint={diskUnavailableHint}
-                        cpuUsage={(vmStatus?.cpu ?? 0) * cpuScale}
-                        cpuLimit={cpuCores > 0 ? cpuCores * 100 : 0}
-                        memoryUsage={(vmStatus?.mem ?? 0) / MiB}
-                        memoryLimit={memLimitMib}
-                        diskUsage={(vmStatus?.disk ?? 0) / MiB}
-                        diskLimit={diskLimitMib}
-                        networkRx={networkRxRate}
-                        networkTx={networkTxRate}
-                        networkRxTotal={networkRxTotal}
-                        networkTxTotal={networkTxTotal}
-                        cpuData={cpuData.map((p) => ({ timestamp: p.timestamp, value: (p.value / 100) * cpuScale }))}
-                        memoryData={memoryData.map((p) => ({ timestamp: p.timestamp, value: p.value / MiB }))}
-                        diskData={diskData}
-                        networkData={networkRxData.map((p, i) => ({
-                            timestamp: p.timestamp,
-                            value: p.value + (networkTxData[i]?.value ?? 0),
-                            rx: p.value,
-                            tx: networkTxData[i]?.value ?? 0,
-                        }))}
-                        diskIo={
-                            diskIoRate
-                                ? {
-                                      read: diskIoRate.read,
-                                      write: diskIoRate.write,
-                                      readTotal: vmStatus?.diskread ?? 0,
-                                      writeTotal: vmStatus?.diskwrite ?? 0,
-                                      data: diskIoData,
-                                  }
-                                : null
-                        }
-                    />
-                </div>
-            </div>
+            <ServerConsoleStats
+                statsReady={statsReady}
+                diskReady={diskReady}
+                diskUnavailableHint={diskUnavailableHint}
+                cpuUsage={(vmStatus?.cpu ?? 0) * cpuScale}
+                cpuLimit={cpuCores > 0 ? cpuCores * 100 : 0}
+                memoryUsage={(vmStatus?.mem ?? 0) / MiB}
+                memoryLimit={memLimitMib}
+                diskUsage={(vmStatus?.disk ?? 0) / MiB}
+                diskLimit={diskLimitMib}
+                networkRx={networkRxRate}
+                networkTx={networkTxRate}
+                networkRxTotal={networkRxTotal}
+                networkTxTotal={networkTxTotal}
+                cpuData={cpuData.map((p) => ({ timestamp: p.timestamp, value: (p.value / 100) * cpuScale }))}
+                memoryData={memoryData.map((p) => ({ timestamp: p.timestamp, value: p.value / MiB }))}
+                diskData={diskData}
+                networkData={networkRxData.map((p, i) => ({
+                    timestamp: p.timestamp,
+                    value: p.value + (networkTxData[i]?.value ?? 0),
+                    rx: p.value,
+                    tx: networkTxData[i]?.value ?? 0,
+                }))}
+                diskIo={
+                    diskIoRate
+                        ? {
+                              read: diskIoRate.read,
+                              write: diskIoRate.write,
+                              readTotal: vmStatus?.diskread ?? 0,
+                              writeTotal: vmStatus?.diskwrite ?? 0,
+                              data: diskIoData,
+                          }
+                        : null
+                }
+            />
+
+            <VdsScreen
+                status={displayStatus}
+                canConsole={canConsole}
+                vncUrl={vncUrl}
+                vncPassword={vncPassword}
+                vncLoading={vncLoading}
+                onConnect={() => {
+                    void openVnc();
+                }}
+                onDisconnect={handleVncDisconnect}
+                vmId={instance.id}
+                hostname={instance.hostname ?? undefined}
+                features={features}
+                canPower={canPower}
+                canSettings={hasPermission('settings')}
+                onClose={() => {
+                    wantVncRef.current = false;
+                    vncReconnectAttemptsRef.current = 0;
+                    if (vncReconnectTimerRef.current) {
+                        clearTimeout(vncReconnectTimerRef.current);
+                        vncReconnectTimerRef.current = null;
+                    }
+                    clearVncSession();
+                }}
+                className='h-[calc(75vw+6.5rem)] max-h-[70dvh] min-h-[18rem] sm:h-[min(70dvh,40rem)] sm:max-h-none sm:min-h-[22rem] xl:h-[max(34rem,calc(100dvh-24rem))]'
+            />
 
             <WidgetRenderer widgets={getVdsWidgets('after-stats')} />
 
@@ -657,18 +655,22 @@ export default function VdsConsolePage() {
             </div>
 
             {canConsole && features?.graphs.enabled && features.graphs.timeframes.length > 0 ? (
-                <VdsResourceGraphs vmId={instance.id} timeframes={features.graphs.timeframes} />
+                <Suspense fallback={null}>
+                    <VdsResourceGraphs vmId={instance.id} timeframes={features.graphs.timeframes} />
+                </Suspense>
             ) : (
-                <VdsPerformance
-                    cpuData={cpuData}
-                    memoryData={memoryData}
-                    networkRxData={networkRxData}
-                    networkTxData={networkTxData}
-                    cpuCores={cpuCores}
-                    memoryLimit={memLimitMib * MiB}
-                    networkRxTotal={networkRxTotal}
-                    networkTxTotal={networkTxTotal}
-                />
+                <Suspense fallback={null}>
+                    <VdsPerformance
+                        cpuData={cpuData}
+                        memoryData={memoryData}
+                        networkRxData={networkRxData}
+                        networkTxData={networkTxData}
+                        cpuCores={cpuCores}
+                        memoryLimit={memLimitMib * MiB}
+                        networkRxTotal={networkRxTotal}
+                        networkTxTotal={networkTxTotal}
+                    />
+                </Suspense>
             )}
         </div>
     );

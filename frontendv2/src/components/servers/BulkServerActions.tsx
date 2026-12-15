@@ -62,6 +62,8 @@ interface BulkSelectionRowProps {
     onSelectAll: () => void;
     onClear: () => void;
     className?: string;
+    /** Hide the hint until something is selected (for toolbars that are already busy). */
+    compact?: boolean;
 }
 
 /** Inline row above a server list: select every server on the page, or clear the selection. */
@@ -71,6 +73,7 @@ export function BulkSelectionRow({
     onSelectAll,
     onClear,
     className,
+    compact = false,
 }: BulkSelectionRowProps) {
     const { t } = useTranslation();
     const allSelected = visibleCount > 0 && selectedCount >= visibleCount;
@@ -91,11 +94,13 @@ export function BulkSelectionRow({
                     {t('servers.bulk.selectAllPage')}
                 </button>
             </div>
-            <span className='text-muted-foreground text-xs sm:text-sm'>
-                {selectedCount > 0
-                    ? t('servers.bulk.selectedCount', { count: String(selectedCount) })
-                    : t('servers.bulk.hint')}
-            </span>
+            {(!compact || selectedCount > 0) && (
+                <span className='text-muted-foreground text-xs sm:text-sm'>
+                    {selectedCount > 0
+                        ? t('servers.bulk.selectedCount', { count: String(selectedCount) })
+                        : t('servers.bulk.hint')}
+                </span>
+            )}
         </div>
     );
 }

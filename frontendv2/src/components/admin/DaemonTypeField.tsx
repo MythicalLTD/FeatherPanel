@@ -80,11 +80,11 @@ export function DaemonTypeField({
                 </div>
             ) : (
                 <div className='space-y-3'>
-                    <div className='rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4'>
+                    <div className='fp-surface-inset rounded-lg border p-4'>
                         <div className='flex gap-3'>
                             <Zap className='mt-0.5 h-5 w-5 shrink-0 text-amber-500' />
                             <div className='space-y-1'>
-                                <p className='text-sm font-semibold text-amber-600 dark:text-amber-400'>
+                                <p className='text-foreground text-sm font-semibold'>
                                     {t('admin.node.form.daemon_type_performance_title')}
                                 </p>
                                 <p className='text-muted-foreground text-xs leading-relaxed'>

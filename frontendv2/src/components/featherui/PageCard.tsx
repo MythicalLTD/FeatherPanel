@@ -34,7 +34,7 @@ interface PageCardProps {
 }
 
 const variantStyles = {
-    // Icons sit next to the title without a tile; colour only marks danger and warning cards.
+    // Icons sit next to the title without a tile; colour only marks danger cards and warning icons.
     default: {
         surface: '',
         iconColor: 'text-muted-foreground',
@@ -45,10 +45,11 @@ const variantStyles = {
         iconColor: 'text-red-600 dark:text-red-400',
         title: 'text-red-600 dark:text-red-400',
     },
+    // Warnings stay neutral; only the icon carries the colour.
     warning: {
-        surface: 'border-amber-500/30',
+        surface: '',
         iconColor: 'text-amber-600 dark:text-amber-400',
-        title: 'text-amber-700 dark:text-amber-400',
+        title: '',
     },
 };
 
@@ -69,6 +70,8 @@ export function PageCard({
     // The title starts on the same vertical line as the content below it. A leading icon would add
     // a second edge, so it only shows where it carries meaning: danger / warning cards and plugin logos.
     const showIcon = Boolean(iconSrc) || (Boolean(Icon) && variant !== 'default');
+    // Untitled cards are plain containers: an empty header would leave a bare divider line on top.
+    const showHeader = Boolean(title || description || action);
 
     return (
         <div
@@ -80,36 +83,38 @@ export function PageCard({
                 className,
             )}
         >
-            <div
-                className={cn(
-                    'relative flex min-w-0 flex-wrap items-start justify-between gap-3 border-b border-[var(--fp-surface-border)]',
-                    compact ? 'pb-2.5' : 'pb-3.5',
-                )}
-            >
-                <div className='flex min-w-48 flex-1 items-start gap-2.5'>
-                    {showIcon && (
-                        <div className='mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden'>
-                            {iconSrc ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={iconSrc} alt={title} className='h-full w-full object-contain' />
-                            ) : (
-                                Icon && <Icon className={cn('h-4 w-4', styles.iconColor)} />
+            {showHeader && (
+                <div
+                    className={cn(
+                        'relative flex min-w-0 flex-wrap items-start justify-between gap-3 border-b border-[var(--fp-surface-border)]',
+                        compact ? 'pb-2.5' : 'pb-3.5',
+                    )}
+                >
+                    <div className='flex min-w-48 flex-1 items-start gap-2.5'>
+                        {showIcon && (
+                            <div className='mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden'>
+                                {iconSrc ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={iconSrc} alt={title} className='h-full w-full object-contain' />
+                                ) : (
+                                    Icon && <Icon className={cn('h-4 w-4', styles.iconColor)} />
+                                )}
+                            </div>
+                        )}
+                        <div className='min-w-0 flex-1 space-y-0.5'>
+                            <h2 className={cn('text-sm leading-5 font-semibold', styles.title)} title={title}>
+                                <OverflowText>{title}</OverflowText>
+                            </h2>
+                            {description && (
+                                <p className='text-muted-foreground line-clamp-3 text-[13px] leading-snug break-words'>
+                                    {description}
+                                </p>
                             )}
                         </div>
-                    )}
-                    <div className='min-w-0 flex-1 space-y-0.5'>
-                        <h2 className={cn('text-sm leading-5 font-semibold', styles.title)} title={title}>
-                            <OverflowText>{title}</OverflowText>
-                        </h2>
-                        {description && (
-                            <p className='text-muted-foreground line-clamp-3 text-[13px] leading-snug break-words'>
-                                {description}
-                            </p>
-                        )}
                     </div>
+                    {action && <div className='shrink-0'>{action}</div>}
                 </div>
-                {action && <div className='shrink-0'>{action}</div>}
-            </div>
+            )}
 
             <div className='relative'>{children}</div>
 

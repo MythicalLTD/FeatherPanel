@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { activateOnKey } from '@/lib/a11y';
 import { PageLoading } from '@/components/featherui/PageLoading';
 import { DataTable, RowActionsMenu } from '@/components/featherui/DataTable';
 
@@ -59,6 +60,7 @@ import { Input } from '@/components/featherui/Input';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { ServerPageTips } from '@/components/server/ServerPageTips';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogTitle, DialogDescription, DialogHeader, DialogFooter } from '@/components/ui/dialog';
@@ -169,12 +171,15 @@ export default function ServerDatabasesPage() {
 
     const createDialog = useQueryDialog('create');
 
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const fetchDatabases = useCallback(
         async (page = pagination.current_page) => {
             if (!uuidShort) return;
 
             try {
                 setLoading(true);
+                // The server details and the phpMyAdmin check are extras: if either fails, still show the list.
                 const [databasesRes, serverRes, pmaRes] = await Promise.all([
                     axios.get<DatabasesResponse>(`/api/user/servers/${uuidShort}/databases`, {
                         params: {
@@ -183,11 +188,16 @@ export default function ServerDatabasesPage() {
                             search: searchQuery || undefined,
                         },
                     }),
-                    axios.get<{ success: boolean; data: Server }>(`/api/user/servers/${uuidShort}`),
-                    axios.get<{ success: boolean; data: { installed: boolean } }>(
-                        `/api/user/servers/${uuidShort}/databases/phpmyadmin/check`,
-                    ),
+                    axios
+                        .get<{ success: boolean; data: Server }>(`/api/user/servers/${uuidShort}`)
+                        .catch(() => ({ data: { success: false, data: null as unknown as Server } })),
+                    axios
+                        .get<{ success: boolean; data: { installed: boolean } }>(
+                            `/api/user/servers/${uuidShort}/databases/phpmyadmin/check`,
+                        )
+                        .catch(() => ({ data: { success: false, data: { installed: false } } })),
                 ]);
+                setLoadError(null);
 
                 if (databasesRes.data.success) {
                     setDatabases(databasesRes.data.data.data);
@@ -210,7 +220,7 @@ export default function ServerDatabasesPage() {
                 }
             } catch (error) {
                 console.error('Error fetching databases:', error);
-                toast.error(getApiErrorMessage(error, t, 'serverDatabases.failedToFetch'));
+                setLoadError(getApiErrorMessage(error, t, 'serverDatabases.failedToFetch'));
             } finally {
                 setLoading(false);
             }
@@ -469,6 +479,11 @@ export default function ServerDatabasesPage() {
     const copyToClipboard = (text: string) => copyUtil(text, t);
     const getDatabaseDisplayHost = (db: Pick<Database, 'database_host' | 'database_subdomain'>) =>
         db.database_subdomain || db.database_host || '';
+    const getDatabaseAddress = (db: Pick<Database, 'database_host' | 'database_subdomain' | 'database_port'>) => {
+        const host = getDatabaseDisplayHost(db);
+        if (!host) return '—';
+        return db.database_port ? `${host}:${db.database_port}` : host;
+    };
 
     if (loading && databases.length === 0) {
         return <PageLoading />;
@@ -492,7 +507,7 @@ export default function ServerDatabasesPage() {
                 description={
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                         <span>{t('serverDatabases.description')}</span>
-                        {server && (
+                        {server && server.database_limit > 0 && (
                             <span className='bg-primary/5 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold whitespace-nowrap'>
                                 {pagination.total} / {server.database_limit}
                             </span>
@@ -528,7 +543,7 @@ export default function ServerDatabasesPage() {
             />
 
             {limitReached && (
-                <div className='rounded-lg border border-amber-500/30 px-3.5 py-3 text-sm'>
+                <div className='fp-surface-inset rounded-lg border px-3.5 py-3 text-sm'>
                     <div className='flex items-start gap-3'>
                         <div className='mt-0.5 shrink-0'>
                             <AlertTriangle className='h-4 w-4 text-amber-500' />
@@ -559,18 +574,6 @@ export default function ServerDatabasesPage() {
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
                     </div>
-                    {canDelete && databases.length > 0 && (
-                        <Button
-                            variant='destructive'
-                            size='default'
-                            onClick={handleDeleteAll}
-                            disabled={loading || actionLoading || pagination.total === 0}
-                            className='w-full shrink-0 sm:w-auto'
-                        >
-                            <Trash2 className='mr-2 h-4 w-4' />
-                            {t('serverDatabases.deleteAll')}
-                        </Button>
-                    )}
                 </div>
 
                 {canDelete && databases.length > 0 && (
@@ -598,6 +601,18 @@ export default function ServerDatabasesPage() {
                                 {t('serverDatabases.deleteSelected')} ({selectedIds.length})
                             </Button>
                         )}
+                        {selectedIds.length === 0 && (
+                            <Button
+                                variant='ghost'
+                                size='sm'
+                                onClick={handleDeleteAll}
+                                disabled={loading || actionLoading || pagination.total === 0}
+                                className='text-red-500 hover:text-red-500'
+                            >
+                                <Trash2 className='mr-2 h-4 w-4' />
+                                {t('serverDatabases.deleteAll')}
+                            </Button>
+                        )}
                     </div>
                 )}
 
@@ -613,7 +628,9 @@ export default function ServerDatabasesPage() {
                     />
                 )}
 
-                {databases.length === 0 ? (
+                {loadError && databases.length === 0 ? (
+                    <ErrorState message={loadError} onRetry={() => fetchDatabases()} />
+                ) : databases.length === 0 ? (
                     <EmptyState
                         title={t('serverDatabases.noDatabases')}
                         description={
@@ -675,10 +692,8 @@ export default function ServerDatabasesPage() {
                             {
                                 key: 'host',
                                 header: t('serverDatabases.host'),
-                                className: 'font-mono text-xs',
-                                cell: (db) => (
-                                    <Sensitive>{`${getDatabaseDisplayHost(db)}:${db.database_port}`}</Sensitive>
-                                ),
+                                cellClassName: 'font-mono text-xs',
+                                cell: (db) => <Sensitive>{getDatabaseAddress(db)}</Sensitive>,
                             },
                             {
                                 key: 'remote',
@@ -707,10 +722,11 @@ export default function ServerDatabasesPage() {
                                 <div className='min-w-0 space-y-1'>
                                     <p className='truncate font-medium'>{db.database}</p>
                                     <p className='text-muted-foreground text-xs'>
-                                        {db.database_type} · <Sensitive>{db.username}</Sensitive>
+                                        {db.database_type ? `${db.database_type} · ` : ''}
+                                        <Sensitive>{db.username}</Sensitive>
                                     </p>
                                     <p className='text-muted-foreground font-mono text-xs'>
-                                        <Sensitive>{`${getDatabaseDisplayHost(db)}:${db.database_port}`}</Sensitive>
+                                        <Sensitive>{getDatabaseAddress(db)}</Sensitive>
                                     </p>
                                 </div>
                             </div>
@@ -804,6 +820,7 @@ export default function ServerDatabasesPage() {
                         </p>
                         <div className='flex items-center gap-3'>
                             <Button
+                                aria-label={t('common.previousPage')}
                                 variant='glass'
                                 size='sm'
                                 disabled={pagination.current_page === 1 || loading}
@@ -819,6 +836,7 @@ export default function ServerDatabasesPage() {
                                 {pagination.current_page} / {pagination.last_page}
                             </span>
                             <Button
+                                aria-label={t('common.nextPage')}
                                 variant='glass'
                                 size='sm'
                                 disabled={pagination.current_page === pagination.last_page || loading}
@@ -839,7 +857,7 @@ export default function ServerDatabasesPage() {
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
                         <div className='flex items-center gap-4'>
-                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10'>
+                            <div className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border'>
                                 <Trash2 className='h-5 w-5 text-red-500' />
                             </div>
                             <div className='space-y-0.5'>
@@ -883,9 +901,7 @@ export default function ServerDatabasesPage() {
             <Dialog open={sensitiveWarningOpen} onClose={() => setSensitiveWarningOpen(false)} className='max-w-md'>
                 <div className='space-y-6 p-2'>
                     <DialogHeader className='text-center'>
-                        <div className='mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10'>
-                            <ShieldAlert className='h-8 w-8 text-amber-600 dark:text-amber-400' />
-                        </div>
+                        <ShieldAlert className='mx-auto mb-2 h-6 w-6 text-amber-600 dark:text-amber-400' />
                         <DialogTitle>{t('serverDatabases.sensitiveInfoWarning')}</DialogTitle>
                         <DialogDescription>{t('serverDatabases.sensitiveInfoDescription')}</DialogDescription>
                     </DialogHeader>
@@ -972,6 +988,7 @@ export default function ServerDatabasesPage() {
                                                     className='pr-10 font-mono text-sm'
                                                 />
                                                 <Button
+                                                    aria-label={t('common.copy')}
                                                     variant='ghost'
                                                     size='sm'
                                                     className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
@@ -1000,6 +1017,7 @@ export default function ServerDatabasesPage() {
                                                 className='pr-10 font-mono text-sm'
                                             />
                                             <Button
+                                                aria-label={t('common.copy')}
                                                 variant='ghost'
                                                 size='sm'
                                                 className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
@@ -1030,6 +1048,7 @@ export default function ServerDatabasesPage() {
                                                 className='pr-10 font-mono text-sm'
                                             />
                                             <Button
+                                                aria-label={t('common.copy')}
                                                 variant='ghost'
                                                 size='sm'
                                                 className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
@@ -1073,9 +1092,7 @@ export default function ServerDatabasesPage() {
             >
                 <div className='space-y-6 p-2'>
                     <DialogHeader className='text-center'>
-                        <div className='mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-red-500/10'>
-                            <Trash2 className='h-8 w-8 text-red-500' />
-                        </div>
+                        <Trash2 className='mx-auto mb-2 h-6 w-6 text-red-500' />
                         <DialogTitle>{t('serverDatabases.confirmDeleteTitle')}</DialogTitle>
                         <DialogDescription>
                             {t('serverDatabases.confirmDeleteDescription', {
@@ -1121,7 +1138,7 @@ export default function ServerDatabasesPage() {
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
                         <div className='flex items-center gap-4'>
-                            <div className='flex h-10 w-10 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10'>
+                            <div className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border'>
                                 <Upload className='h-5 w-5 text-amber-600 dark:text-amber-400' />
                             </div>
                             <div className='space-y-0.5'>
@@ -1185,6 +1202,9 @@ export default function ServerDatabasesPage() {
                     ) : (
                         <>
                             <div
+                                role='button'
+                                tabIndex={0}
+                                onKeyDown={activateOnKey}
                                 className='border-border/60 bg-muted/40 hover:border-border flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-5 transition-colors'
                                 onClick={() => importFileRef.current?.click()}
                             >

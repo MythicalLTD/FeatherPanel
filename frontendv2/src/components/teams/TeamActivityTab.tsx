@@ -17,10 +17,10 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { toast } from 'sonner';
 import { History, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -37,6 +37,7 @@ export function TeamActivityTab({ teamUuid }: { teamUuid: string }) {
     const [totalPages, setTotalPages] = useState(1);
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const load = useCallback(
         async (target: number) => {
@@ -48,8 +49,9 @@ export function TeamActivityTab({ teamUuid }: { teamUuid: string }) {
                 setEntries(data?.data?.activities ?? []);
                 setTotalPages(data?.data?.pagination?.total_pages ?? 1);
                 setTotal(data?.data?.pagination?.total ?? 0);
+                setLoadError(null);
             } catch (error) {
-                toast.error(getApiErrorMessage(error, t, 'teams.activity.loadFailed'));
+                setLoadError(getApiErrorMessage(error, t, 'teams.activity.loadFailed'));
             } finally {
                 setLoading(false);
             }
@@ -86,6 +88,8 @@ export function TeamActivityTab({ teamUuid }: { teamUuid: string }) {
             </div>
             {loading ? (
                 <TableSkeleton count={4} />
+            ) : loadError && entries.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load(page)} />
             ) : entries.length === 0 ? (
                 <EmptyState icon={History} title={t('teams.activity.emptyTitle')} />
             ) : (

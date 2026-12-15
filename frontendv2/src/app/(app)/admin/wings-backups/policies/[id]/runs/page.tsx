@@ -29,6 +29,7 @@ import { getApiErrorMessage } from '@/lib/api-errors';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { safeBack } from '@/lib/safe-back';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 type Run = {
     id: number;
@@ -137,14 +138,7 @@ export default function WingsBackupPolicyRunsPage() {
                                         <div className='font-semibold'>
                                             #{run.id} · {run.status}
                                         </div>
-                                        <span
-                                            className={cn(
-                                                'rounded-md px-2 py-0.5 text-xs font-medium',
-                                                statusClass(run.status),
-                                            )}
-                                        >
-                                            {run.status}
-                                        </span>
+                                        <Badge className={cn(statusClass(run.status))}>{run.status}</Badge>
                                     </div>
                                     <div className='text-muted-foreground mt-1 text-sm'>
                                         {t('adminWingsBackups.runSummary', {
@@ -180,14 +174,7 @@ export default function WingsBackupPolicyRunsPage() {
                                 <PageCard key={item.id} className='p-4'>
                                     <div className='flex items-center justify-between gap-2'>
                                         <div className='font-medium'>{item.node_name ?? `#${item.id}`}</div>
-                                        <span
-                                            className={cn(
-                                                'rounded-md px-2 py-0.5 text-xs font-medium',
-                                                statusClass(item.status),
-                                            )}
-                                        >
-                                            {item.status}
-                                        </span>
+                                        <Badge className={cn(statusClass(item.status))}>{item.status}</Badge>
                                     </div>
                                     {item.remote_path && (
                                         <div className='text-muted-foreground mt-1 font-mono text-xs break-all'>

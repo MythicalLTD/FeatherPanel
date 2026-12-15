@@ -26,7 +26,7 @@ import ThemeCustomizer from '@/components/layout/ThemeCustomizer';
 import { PrivacyModeButton } from '@/components/common/PrivacyModeButton';
 import { useGlobalSearch } from '@/contexts/GlobalSearchContext';
 import { SidebarCollapseToggle } from '@/components/sidebar/SidebarCollapseToggle';
-import { GlobalSearchTrigger } from '@/components/global-search/GlobalSearchDialog';
+import { GlobalSearchTrigger } from '@/components/global-search/GlobalSearchTrigger';
 import { cn } from '@/lib/utils';
 import type { SidebarPosition, SidebarTogglePlacement, SidebarGlow } from '@/hooks/useSidebarPreferences';
 import { getChromeGlowClass } from '@/lib/sidebarLayout';

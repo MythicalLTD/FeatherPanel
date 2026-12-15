@@ -240,7 +240,7 @@ export function TerminalTab({ node }: TerminalTabProps) {
                 </div>
             </PageCard>
 
-            <div className='flex items-start gap-3 rounded-lg border border-amber-500/30 px-4 py-3'>
+            <div className='fp-surface-inset flex items-start gap-3 rounded-lg border px-4 py-3'>
                 <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                 <div className='min-w-0'>
                     <p className='text-sm font-medium'>{t('admin.node.view.terminal.warning_title')}</p>

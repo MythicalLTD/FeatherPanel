@@ -53,7 +53,7 @@ export function ServerVariableImpact({ plan, removedMode, onRemovedModeChange }:
             </div>
 
             {plan.invalid_count > 0 && (
-                <div className='text-foreground flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/[0.04] p-3 text-sm [&_svg]:text-amber-500'>
+                <div className='text-foreground fp-surface-inset flex gap-2 rounded-md border p-3 text-sm [&_svg]:text-amber-500'>
                     <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                     <div>
                         <p className='font-medium'>

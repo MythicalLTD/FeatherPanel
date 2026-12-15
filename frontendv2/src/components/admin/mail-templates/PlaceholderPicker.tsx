@@ -69,7 +69,7 @@ export function PlaceholderPicker({ placeholders, unknown = [], components = [],
                 <p className='text-muted-foreground text-xs'>{t('admin.mail_templates.placeholders.help')}</p>
             </div>
             {unknown.length > 0 && (
-                <div className='rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400'>
+                <div className='text-foreground fp-surface-inset rounded-lg border px-3 py-2 text-xs'>
                     {t('admin.mail_templates.placeholders.unknown', {
                         list: unknown.map((key) => `{${key}}`).join(', '),
                     })}

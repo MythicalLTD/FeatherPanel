@@ -25,6 +25,7 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -68,6 +69,7 @@ export default function AdminServerBackupsPage() {
     const [totalRecords, setTotalRecords] = useState(0);
     const [backups, setBackups] = useState<AdminBackup[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
 
     const canCreate =
@@ -97,6 +99,7 @@ export default function AdminServerBackupsPage() {
         if (scope === 'failed') return;
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/server-backups', {
                 params: { scope, search: debouncedSearch || undefined, page, limit: 20 },
             });
@@ -104,7 +107,7 @@ export default function AdminServerBackupsPage() {
             setTotalPages(Number(data?.data?.pagination?.total_pages ?? 1));
             setTotalRecords(Number(data?.data?.pagination?.total_records ?? 0));
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin.serverBackups.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.serverBackups.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -209,6 +212,8 @@ export default function AdminServerBackupsPage() {
                 />
             ) : loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && backups.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : backups.length === 0 ? (
                 <EmptyState
                     icon={Archive}

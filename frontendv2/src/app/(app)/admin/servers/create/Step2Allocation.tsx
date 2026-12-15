@@ -124,7 +124,13 @@ export function Step2Allocation({
                                     </span>
                                 )}
                             </div>
-                            <Button variant='outline' type='button' size='icon' onClick={openLocationModal}>
+                            <Button
+                                aria-label={t('common.search')}
+                                variant='outline'
+                                type='button'
+                                size='icon'
+                                onClick={openLocationModal}
+                            >
                                 <Search className='h-4 w-4' />
                             </Button>
                         </div>
@@ -228,6 +234,7 @@ export function Step2Allocation({
                                         )}
                                     </div>
                                     <Button
+                                        aria-label={t('common.search')}
                                         variant='outline'
                                         type='button'
                                         size='icon'
@@ -282,6 +289,7 @@ export function Step2Allocation({
                                         )}
                                     </div>
                                     <Button
+                                        aria-label={t('common.search')}
                                         variant='outline'
                                         type='button'
                                         size='icon'

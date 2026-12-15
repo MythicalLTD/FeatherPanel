@@ -23,6 +23,7 @@ import { featherOsApi, type FeatherOsNote, type FeatherOsNoteColor } from '@/lib
 import { cn } from '@/lib/utils';
 import { useFeatherOs } from '../FeatherOsContext';
 import type { OsAppProps } from './index';
+import { formatApiDate } from '@/lib/dateUtils';
 
 const COLORS: Record<FeatherOsNoteColor, string> = {
     yellow: 'bg-yellow-300',
@@ -195,8 +196,7 @@ export default function NotesApp({ win }: OsAppProps) {
                                     {n.pinned && <Pin className='h-3 w-3 shrink-0 opacity-60' />}
                                 </span>
                                 <span className='text-muted-foreground block truncate text-[11px]'>
-                                    {new Date(n.updated_at).toLocaleDateString()} ·{' '}
-                                    {n.content.replace(/\s+/g, ' ').slice(0, 40)}
+                                    {formatApiDate(n.updated_at)} · {n.content.replace(/\s+/g, ' ').slice(0, 40)}
                                 </span>
                             </span>
                         </button>

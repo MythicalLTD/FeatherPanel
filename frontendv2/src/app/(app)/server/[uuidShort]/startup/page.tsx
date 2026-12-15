@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { activateOnKey } from '@/lib/a11y';
 import { BlockedState } from '@/components/featherui/BlockedState';
 import * as React from 'react';
 import { validateEggVariable } from '@/lib/eggVariableRules';
@@ -39,6 +40,7 @@ import { cn, isEnabled } from '@/lib/utils';
 import { buildSpellDockerImageOptions, resolveSpellDefaultDockerImage } from '@/lib/spellDockerImages';
 import type { Variable, Server, CustomVariable } from '@/types/server';
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 
@@ -71,6 +73,7 @@ export default function ServerStartupPage() {
 
     const [server, setServer] = React.useState<(Server & { variables: Variable[] }) | null>(null);
     const [loading, setLoading] = React.useState(true);
+    const [loadError, setLoadError] = React.useState<string | null>(null);
     const [saving, setSaving] = React.useState(false);
     const [variables, setVariables] = React.useState<Variable[]>([]);
     const [customVariables, setCustomVariables] = React.useState<CustomVariable[]>([]);
@@ -136,6 +139,7 @@ export default function ServerStartupPage() {
             if (data.success) {
                 const s = data.data;
                 setServer(s);
+                setLoadError(null);
                 setForm({
                     startup: s.startup || '',
                     image: s.image || s.docker_image || '',
@@ -183,11 +187,11 @@ export default function ServerStartupPage() {
         } catch (error) {
             console.error('Failed to fetch startup data:', error);
             if (axios.isAxiosError(error) && error.code === 'ECONNABORTED') {
-                toast.error(getApiErrorMessage(error, t, 'serverStartup.loadTimeout'));
+                setLoadError(getApiErrorMessage(error, t, 'serverStartup.loadTimeout'));
             } else if (error instanceof Error && error.message === 'Request timeout') {
-                toast.error(t('serverStartup.loadTimeout'));
+                setLoadError(t('serverStartup.loadTimeout'));
             } else {
-                toast.error(getApiErrorMessage(error, t, 'serverStartup.failedToFetchServer'));
+                setLoadError(getApiErrorMessage(error, t, 'serverStartup.failedToFetchServer'));
             }
         } finally {
             setLoading(false);
@@ -361,17 +365,29 @@ export default function ServerStartupPage() {
 
     if (!canRead) {
         return (
-            <BlockedState
-                title={t('serverStartup.featureDisabled')}
-                description={t('serverStartup.noStartupPermission')}
-                actionLabel={t('common.goBack')}
-                onAction={() => router.push(`/server/${uuidShort}`)}
-            />
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverStartup.title')} description={t('serverStartup.description')} />
+                <BlockedState
+                    title={t('common.accessDenied')}
+                    description={t('serverStartup.noStartupPermission')}
+                    actionLabel={t('common.goBack')}
+                    onAction={() => router.push(`/server/${uuidShort}`)}
+                />
+            </div>
         );
     }
 
     if (loading && !server) {
         return <PageLoading />;
+    }
+
+    if (!server && loadError) {
+        return (
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverStartup.title')} description={t('serverStartup.description')} />
+                <ErrorState message={loadError} onRetry={() => void fetchData()} />
+            </div>
+        );
     }
 
     return (
@@ -449,18 +465,21 @@ export default function ServerStartupPage() {
                         description={t('serverStartup.variablesHelp')}
                         icon={Settings}
                         action={
-                            <div className='bg-secondary/50 border-border/10 text-muted-foreground rounded-lg border px-5 py-2 text-xs font-semibold'>
-                                {variableCount}{' '}
-                                {variableCount === 1
-                                    ? t('serverStartup.variableSingular')
-                                    : t('serverStartup.variablePlural')}
-                            </div>
+                            variableCount > 0 ? (
+                                <span className='text-muted-foreground text-xs tabular-nums'>
+                                    {variableCount}{' '}
+                                    {(variableCount === 1
+                                        ? t('serverStartup.variableSingular')
+                                        : t('serverStartup.variablePlural')
+                                    ).toLowerCase()}
+                                </span>
+                            ) : undefined
                         }
                     >
                         {viewableVariables.length === 0 && customVariables.length === 0 ? (
-                            <div className='flex flex-col items-center justify-center space-y-4 py-16 text-center'>
-                                <Settings className='text-muted-foreground/30 h-12 w-12' />
-                                <p className='text-muted-foreground text-sm font-medium'>
+                            <div className='flex flex-col items-center justify-center gap-2 py-12 text-center'>
+                                <Settings className='text-muted-foreground h-5 w-5 opacity-60' />
+                                <p className='text-muted-foreground text-sm'>
                                     {t('serverStartup.noVariablesConfigured')}
                                 </p>
                             </div>
@@ -603,6 +622,7 @@ export default function ServerStartupPage() {
                                             className='font-mono text-sm'
                                         />
                                         <Button
+                                            aria-label={t('common.add')}
                                             variant='default'
                                             size='default'
                                             onClick={handleAddCustomVariable}
@@ -644,7 +664,7 @@ export default function ServerStartupPage() {
                         <div className='space-y-6'>
                             {allowCustomDockerImage ? (
                                 <div className='space-y-2.5'>
-                                    <label className='text-sm font-medium'>{t('serverStartup.dockerImage')}</label>
+                                    <label className='text-sm font-medium'>{t('serverStartup.currentImage')}</label>
                                     <Input
                                         value={form.image}
                                         onChange={(e) => setForm((prev) => ({ ...prev, image: e.target.value }))}
@@ -655,7 +675,7 @@ export default function ServerStartupPage() {
                                 </div>
                             ) : (
                                 <div className='space-y-2.5'>
-                                    <label className='text-sm font-medium'>{t('serverStartup.dockerImage')}</label>
+                                    <label className='text-sm font-medium'>{t('serverStartup.currentImage')}</label>
                                     <div className='fp-surface-inset rounded-lg border px-3 py-2.5 text-xs'>
                                         <p className='font-medium'>
                                             {selectedDockerImageLabel || t('serverStartup.noDockerImageSelected')}
@@ -682,6 +702,9 @@ export default function ServerStartupPage() {
                                     <div className='scrollbar-hide max-h-50 space-y-2 overflow-y-auto pr-2'>
                                         {availableDockerImages.map((image) => (
                                             <div
+                                                role='button'
+                                                tabIndex={0}
+                                                onKeyDown={activateOnKey}
                                                 key={image.value}
                                                 onClick={() =>
                                                     canUpdateDockerImage &&

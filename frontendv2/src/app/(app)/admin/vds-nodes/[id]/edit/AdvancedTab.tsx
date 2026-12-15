@@ -57,6 +57,7 @@ function KeyValueList({
     onAdd,
     onRemove,
 }: KeyValueListProps) {
+    const { t } = useTranslation();
     return (
         <PageCard title={title} icon={Settings} description={description}>
             <TabSection
@@ -93,10 +94,11 @@ function KeyValueList({
                                     onChange={(e) => onChange(index, 'value', e.target.value)}
                                 />
                                 <Button
+                                    aria-label={t('common.delete')}
                                     type='button'
                                     size='icon'
                                     variant='ghost'
-                                    className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                    className='hover:text-destructive hover:bg-destructive/10'
                                     onClick={() => onRemove(index)}
                                 >
                                     <Trash2 className='h-4 w-4' />
@@ -176,10 +178,11 @@ export function AdvancedTab({
                                         onChange={(e) => onParamChange(index, 'value', e.target.value)}
                                     />
                                     <Button
+                                        aria-label={t('common.delete')}
                                         type='button'
                                         size='icon'
                                         variant='ghost'
-                                        className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                        className='hover:text-destructive hover:bg-destructive/10'
                                         onClick={() => onRemoveParam(index)}
                                     >
                                         <Trash2 className='h-4 w-4' />

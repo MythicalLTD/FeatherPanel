@@ -25,6 +25,7 @@ import { Flag, Plus, Pencil, Trash2, Zap, Palette, AlertTriangle, ChevronUp, Che
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { TicketSettingsTabs } from '@/components/admin/TicketSettingsTabs';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
+import { TicketPriorityTag } from '@/components/tickets/TicketBits';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Button } from '@/components/featherui/Button';
@@ -302,15 +303,22 @@ export default function TicketPrioritiesPage() {
                         {filteredPriorities.map((priority, index) => (
                             <ResourceCard
                                 key={priority.id}
-                                icon={Flag}
+                                icon={({ className }: { className?: string }) => (
+                                    <Flag className={className} style={{ color: priority.color }} />
+                                )}
                                 title={priority.name}
                                 subtitle={t('admin.tickets.priorities.levelLabel').replace(
                                     '{level}',
-                                    String(priority.sort_order),
+                                    String(priority.sort_order ?? index + 1),
                                 )}
-                                iconClassName='text-primary'
-                                style={{ borderLeft: `4px solid ${priority.color}` }}
-                                description={<span className='text-muted-foreground text-sm'>{priority.color}</span>}
+                                description={
+                                    <div className='flex flex-wrap items-center gap-3'>
+                                        <TicketPriorityTag priority={priority} muted={false} />
+                                        <span className='text-muted-foreground font-mono text-xs'>
+                                            {priority.color}
+                                        </span>
+                                    </div>
+                                }
                                 actions={
                                     <div className='flex items-center gap-2'>
                                         <Button
@@ -333,13 +341,19 @@ export default function TicketPrioritiesPage() {
                                         >
                                             <ChevronDown className='h-4 w-4' />
                                         </Button>
-                                        <Button size='sm' variant='ghost' onClick={() => openEdit(priority)}>
+                                        <Button
+                                            aria-label={t('common.edit')}
+                                            size='sm'
+                                            variant='ghost'
+                                            onClick={() => openEdit(priority)}
+                                        >
                                             <Pencil className='h-4 w-4' />
                                         </Button>
                                         <Button
+                                            aria-label={t('common.delete')}
                                             size='sm'
                                             variant='ghost'
-                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                            className='hover:text-destructive hover:bg-destructive/10'
                                             onClick={() => handleDelete(priority.id)}
                                         >
                                             <Trash2 className='h-4 w-4' />

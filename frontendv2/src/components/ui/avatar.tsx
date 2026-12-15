@@ -46,7 +46,7 @@ const AvatarImage = React.forwardRef<HTMLImageElement, React.ImgHTMLAttributes<H
                 ref={ref}
                 src={src}
                 className={cn(
-                    'aspect-square h-full w-full object-cover object-center transition-opacity duration-150 outline-none',
+                    'relative aspect-square h-full w-full object-cover object-center transition-opacity duration-150 outline-none',
                     loaded ? 'opacity-100' : 'opacity-0',
                     className,
                 )}
@@ -66,4 +66,32 @@ const AvatarImage = React.forwardRef<HTMLImageElement, React.ImgHTMLAttributes<H
 );
 AvatarImage.displayName = 'AvatarImage';
 
-export { Avatar, AvatarImage };
+/** Initials shown behind the image; visible while it loads or when there is no image. */
+function AvatarFallback({ name, className }: { name?: string | null; className?: string }) {
+    const parts = (name ?? '')
+        .trim()
+        .split(/[\s._-]+/)
+        .filter(Boolean);
+    // One word ("admin") gives its first two letters, like the navbar; several words give one letter each.
+    const initials = (
+        parts.length === 1
+            ? parts[0].slice(0, 2)
+            : parts
+                  .slice(0, 2)
+                  .map((part) => part[0] ?? '')
+                  .join('')
+    ).toUpperCase();
+    return (
+        <span
+            aria-hidden
+            className={cn(
+                'bg-muted text-muted-foreground absolute inset-0 flex items-center justify-center text-xs font-medium select-none',
+                className,
+            )}
+        >
+            {initials || '?'}
+        </span>
+    );
+}
+
+export { Avatar, AvatarImage, AvatarFallback };

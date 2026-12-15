@@ -25,7 +25,6 @@ import {
     Info,
     RefreshCw,
     Server,
-    CheckCircle2,
     XCircle,
     Cpu,
     HardDrive,
@@ -38,6 +37,7 @@ import {
     Activity,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 interface ProxmoxVersion {
     release: string;
@@ -232,17 +232,16 @@ function NodeCard({ node }: { node: ProxmoxNode }) {
                             {node.level}
                         </span>
                     )}
-                    <span
+                    <Badge
                         className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+                            'inline-flex items-center gap-1.5',
                             isOnline
                                 ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                 : 'border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
                         )}
                     >
-                        {isOnline ? <CheckCircle2 className='h-3.5 w-3.5' /> : <XCircle className='h-3.5 w-3.5' />}
-                        {node.status.toUpperCase()}
-                    </span>
+                        {node.status.charAt(0).toUpperCase() + node.status.slice(1)}
+                    </Badge>
                 </div>
             </div>
 

@@ -16,11 +16,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import Link from 'next/link';
-import { Star } from 'lucide-react';
+import { Globe, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDisk } from '@/lib/server-utils';
 import { StatusBadge } from '@/components/servers/StatusBadge';
-import { ResourceBar } from '@/components/servers/ResourceBar';
+import { ResourceCell } from '@/components/servers/ResourceBar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { OverflowText } from '@/components/featherui/OverflowText';
 import { displayWebSpaceStatus, isWebSpaceAccessible } from '@/lib/webspace-utils';
@@ -145,60 +145,71 @@ export function WebSpaceCard({
         );
     }
 
+    const primaryDomain = webspace.domains?.[0] ?? null;
+
     return (
         <div
             className={cn(
-                'fp-surface-solid group relative overflow-hidden rounded-lg border transition-all',
-                accessible ? 'hover:border-primary' : 'opacity-60',
+                'fp-surface-solid fp-lift group relative flex h-full flex-col gap-3 rounded-lg border p-4',
+                !accessible && 'opacity-60',
             )}
         >
-            {selectable && (
-                <div className='absolute top-4 left-4 z-10'>
-                    <Checkbox
-                        checked={selected}
-                        onCheckedChange={() => onToggleSelect && onToggleSelect()}
-                        className='bg-background/80 h-4 w-4'
-                    />
+            <div className='flex min-w-0 items-start gap-3'>
+                <Link href={webspaceUrl} className='flex min-w-0 flex-1 cursor-pointer items-center gap-3'>
+                    <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                        <Globe className='h-4 w-4' aria-hidden />
+                    </span>
+                    <span className='min-w-0 flex-1'>
+                        <h3 className='text-[15px] font-semibold tracking-tight'>
+                            <OverflowText>{webspace.name}</OverflowText>
+                        </h3>
+                        <p className='text-muted-foreground truncate text-xs'>
+                            {primaryDomain ?? webspace.description ?? '-'}
+                        </p>
+                    </span>
+                </Link>
+                <div className='flex shrink-0 items-center gap-0.5'>
+                    {selectable && (
+                        <span className='inline-flex h-8 w-8 items-center justify-center'>
+                            <Checkbox
+                                checked={selected}
+                                onCheckedChange={() => onToggleSelect && onToggleSelect()}
+                                className='h-4 w-4'
+                            />
+                        </span>
+                    )}
+                    {favoriteButton}
                 </div>
-            )}
-            {showFavoriteToggle && onToggleFavorite && (
-                <div className='absolute top-4 right-4 z-10'>{favoriteButton}</div>
-            )}
-
-            <div className='space-y-4 p-4 sm:p-6'>
-                <Link href={webspaceUrl} className='block min-w-0 cursor-pointer'>
-                    <h3 className='mb-1 text-base font-semibold'>
-                        <OverflowText>{webspace.name}</OverflowText>
-                    </h3>
-                    <p className='text-muted-foreground line-clamp-2 text-sm'>
-                        {webspace.description || t('webSpaces.noDescription')}
-                    </p>
-                </Link>
-
-                <Link href={webspaceUrl} className='flex cursor-pointer flex-wrap items-center gap-2'>
-                    {isSuspended ? <StatusBadge status='suspended' t={t} /> : <StatusBadge status={status} t={t} />}
-                </Link>
-
-                <Link href={webspaceUrl} className='grid cursor-pointer grid-cols-1 gap-3 pt-2 min-[400px]:grid-cols-2'>
-                    <div className='min-w-0 text-sm'>
-                        <div className='text-muted-foreground mb-1 text-xs'>{t('webSpaces.webNode')}</div>
-                        <OverflowText className='font-medium'>{webspace.web_node_name || '-'}</OverflowText>
-                    </div>
-                    <div className='min-w-0 text-sm'>
-                        <div className='text-muted-foreground mb-1 text-xs'>{t('webSpaces.webPlate')}</div>
-                        <OverflowText className='font-medium'>{webspace.webplate_name || '-'}</OverflowText>
-                    </div>
-                </Link>
-
-                <Link href={webspaceUrl} className={cn('block min-w-0 cursor-pointer space-y-2 pt-2 sm:space-y-2.5')}>
-                    <ResourceBar
-                        label={t('webSpaces.diskShort')}
-                        used={diskUsedBytes}
-                        limit={diskLimitBytes}
-                        formatter={formatDisk}
-                    />
-                </Link>
             </div>
+
+            <Link
+                href={webspaceUrl}
+                className='flex min-w-0 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1.5 text-xs'
+            >
+                {isSuspended ? <StatusBadge status='suspended' t={t} /> : <StatusBadge status={status} t={t} />}
+                <span className='text-muted-foreground min-w-0 truncate'>
+                    {[webspace.webplate_name, webspace.web_node_name].filter(Boolean).join(' · ')}
+                </span>
+            </Link>
+
+            <Link
+                href={webspaceUrl}
+                className='fp-surface-inset mt-auto grid cursor-pointer grid-cols-2 divide-x divide-[var(--fp-surface-border)] rounded-md border'
+            >
+                <ResourceCell
+                    label={t('webSpaces.diskShort')}
+                    used={diskUsedBytes}
+                    limit={diskLimitBytes}
+                    formatter={formatDisk}
+                />
+                <div className='flex min-w-0 flex-col gap-1 px-3 py-2.5'>
+                    <span className='text-muted-foreground truncate text-[11px] font-medium'>
+                        {t('webSpaces.webPlate')}
+                    </span>
+                    <span className='truncate text-sm font-semibold'>{webspace.webplate_name || '-'}</span>
+                    <span className='text-muted-foreground truncate text-[11px]'>{webspace.web_node_name || '-'}</span>
+                </div>
+            </Link>
         </div>
     );
 }

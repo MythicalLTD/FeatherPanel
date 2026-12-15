@@ -209,7 +209,7 @@ export function WebSpaceHostingMaturityPanel({
                                 <Clock className='text-muted-foreground h-4 w-4' />
                                 {t('webSpaces.hosting.roadmapTitle')}
                                 <span className='text-muted-foreground text-xs font-normal'>
-                                    ({data.roadmap.length} {t('webSpaces.hosting.roadmapCount')})
+                                    ({t('webSpaces.hosting.roadmapItems', { count: String(data.roadmap.length) })})
                                 </span>
                             </span>
                             <span className='text-muted-foreground text-xs'>{showRoadmap ? '-' : '+'}</span>

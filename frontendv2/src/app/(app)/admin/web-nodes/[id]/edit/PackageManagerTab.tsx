@@ -179,7 +179,7 @@ export function PackageManagerTab({ nodeId }: PackageManagerTabProps) {
                 )}
 
                 {activeProxyName && (
-                    <p className='text-muted-foreground mb-4 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs'>
+                    <p className='text-muted-foreground fp-surface-inset mb-4 rounded-lg border px-3 py-2 text-xs'>
                         {t('admin.webNodes.packages.active_reverse_proxy', { name: activeProxyName })}
                     </p>
                 )}

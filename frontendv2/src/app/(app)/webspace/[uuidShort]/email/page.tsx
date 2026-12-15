@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
@@ -61,7 +62,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useWebSpace } from '@/contexts/WebSpaceContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
-import { cn } from '@/lib/utils';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 
 interface MailboxRow {
@@ -190,6 +191,8 @@ export default function WebSpaceEmailPage() {
         [webspace?.domains],
     );
 
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const load = useCallback(async () => {
         try {
             const [listRes, hostsRes, dnsRes, deliverabilityRes, webmailRes, fwdRes, listsRes] = await Promise.all([
@@ -209,8 +212,9 @@ export default function WebSpaceEmailPage() {
             setWebmailInstalled(!!webmailRes?.data?.data?.installed);
             setForwarders((fwdRes?.data?.data?.data || []) as ForwarderRow[]);
             setMailingLists((listsRes?.data?.data?.data || []) as MailingListRow[]);
+            setLoadError(null);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'webSpaces.email.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'webSpaces.email.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -445,14 +449,27 @@ export default function WebSpaceEmailPage() {
         return <PageLoading />;
     }
 
+    // Without the mailbox list the page would show a misleading "no mailboxes" state.
+    if (loadError && rows.length === 0) {
+        return (
+            <div className='space-y-8 pb-12'>
+                <PageHeader title={t('webSpaces.email.title')} description={t('webSpaces.email.description')} />
+                <ErrorState
+                    message={loadError}
+                    onRetry={() => {
+                        setLoading(true);
+                        void load();
+                    }}
+                />
+            </div>
+        );
+    }
+
     const showHeaderCreate = canCreate && rows.length > 0 && hosts.length > 0 && domains.length > 0 && !atLimit;
     const primaryMailbox = rows.find((r) => r.enabled !== 0 && r.enabled !== false) ?? rows[0];
 
-    const statusChipClass = (status: string) => {
-        if (status === 'pass') return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
-        if (status === 'warn') return 'bg-amber-500/10 text-amber-700 dark:text-amber-400';
-        return 'bg-destructive/15 text-destructive';
-    };
+    // DNS checks answer pass / warn / fail; map them onto the shared status tones.
+    const checkStatus = (status: string) => (status === 'pass' ? 'success' : status === 'warn' ? 'warning' : 'failed');
 
     return (
         <WebSpacePageWidgets pageId='webspace-email'>
@@ -469,7 +486,7 @@ export default function WebSpaceEmailPage() {
                         </div>
                     }
                     actions={
-                        <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3'>
+                        <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3'>
                             {showHeaderCreate && (
                                 <Button size='default' onClick={() => setCreateOpen(true)}>
                                     <Plus className='mr-2 h-4 w-4' />
@@ -547,25 +564,25 @@ export default function WebSpaceEmailPage() {
                                         key={row.id}
                                         icon={Mail}
                                         title={email}
-                                        badges={
-                                            <>
-                                                {!enabled && (
-                                                    <span className='bg-muted border-border/50 text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold'>
-                                                        {t('webSpaces.email.disabled')}
-                                                    </span>
-                                                )}
-                                                {arOn && (
-                                                    <span className='inline-flex h-6 items-center rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
-                                                        {t('webSpaces.email.autorespond')}
-                                                    </span>
-                                                )}
-                                                {!spamOn && (
-                                                    <span className='text-foreground inline-flex h-6 items-center rounded-md border border-amber-500/20 bg-amber-500/[0.04] px-2 text-xs font-semibold [&_svg]:text-amber-500'>
-                                                        {t('webSpaces.email.spamFilterOff')}
-                                                    </span>
-                                                )}
-                                            </>
-                                        }
+                                        badges={[
+                                            ...(!enabled ? [{ label: t('webSpaces.email.disabled') }] : []),
+                                            ...(arOn
+                                                ? [
+                                                      {
+                                                          label: t('webSpaces.email.autorespond'),
+                                                          className: 'text-emerald-600',
+                                                      },
+                                                  ]
+                                                : []),
+                                            ...(!spamOn
+                                                ? [
+                                                      {
+                                                          label: t('webSpaces.email.spamFilterOff'),
+                                                          className: 'text-amber-600',
+                                                      },
+                                                  ]
+                                                : []),
+                                        ]}
                                         description={
                                             <>
                                                 <div className='text-muted-foreground flex items-center gap-2'>
@@ -741,6 +758,7 @@ export default function WebSpaceEmailPage() {
                                                 actions={
                                                     canDelete && (
                                                         <Button
+                                                            aria-label={t('common.delete')}
                                                             variant='ghost'
                                                             size='sm'
                                                             onClick={() => void removeForwarder(row.id)}
@@ -799,6 +817,7 @@ export default function WebSpaceEmailPage() {
                                             actions={
                                                 canDelete && (
                                                     <Button
+                                                        aria-label={t('common.delete')}
                                                         variant='ghost'
                                                         size='sm'
                                                         onClick={() => void removeMailingList(list)}
@@ -844,14 +863,10 @@ export default function WebSpaceEmailPage() {
                                 <div key={block.domain} className='fp-surface rounded-lg border p-4'>
                                     <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
                                         <p className='font-mono text-sm font-medium'>{block.domain}</p>
-                                        <span
-                                            className={cn(
-                                                'rounded-full px-2 py-0.5 text-[11px] font-medium uppercase',
-                                                statusChipClass(block.overall),
-                                            )}
-                                        >
-                                            {block.overall}
-                                        </span>
+                                        <StatusBadge
+                                            status={checkStatus(block.overall)}
+                                            label={t(`webSpaces.email.checkStatus.${block.overall}`)}
+                                        />
                                     </div>
                                     <ul className='space-y-2'>
                                         {block.checks.map((check) => (
@@ -866,14 +881,10 @@ export default function WebSpaceEmailPage() {
                                                     ) : null}
                                                 </div>
                                                 <div className='flex items-center gap-2'>
-                                                    <span
-                                                        className={cn(
-                                                            'rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase',
-                                                            statusChipClass(check.status),
-                                                        )}
-                                                    >
-                                                        {check.status}
-                                                    </span>
+                                                    <StatusBadge
+                                                        status={checkStatus(check.status)}
+                                                        label={t(`webSpaces.email.checkStatus.${check.status}`)}
+                                                    />
                                                     {check.fixable && canCreate && canProvisionDns && (
                                                         <Button
                                                             size='sm'
@@ -911,9 +922,10 @@ export default function WebSpaceEmailPage() {
                                         <p className='font-mono text-sm font-medium'>{block.domain}</p>
                                         <div className='flex flex-wrap items-center gap-2'>
                                             {block.dkim_ready === false && (
-                                                <span className='rounded bg-amber-500/10 px-1.5 py-0.5 text-xs text-amber-700 dark:text-amber-400'>
-                                                    {t('webSpaces.email.dkimPending')}
-                                                </span>
+                                                <StatusBadge
+                                                    status='pending'
+                                                    label={t('webSpaces.email.dkimPending')}
+                                                />
                                             )}
                                             {dns.can_provision && canCreate && (
                                                 <Button
@@ -941,13 +953,15 @@ export default function WebSpaceEmailPage() {
                                                     {rec.value}
                                                 </span>
                                                 {rec.source === 'provisioned' ? (
-                                                    <span className='rounded bg-emerald-500/10 px-1.5 py-0.5 text-xs text-emerald-700 dark:text-emerald-400'>
-                                                        {t('webSpaces.email.dnsProvisioned')}
-                                                    </span>
+                                                    <StatusBadge
+                                                        status='success'
+                                                        label={t('webSpaces.email.dnsProvisioned')}
+                                                    />
                                                 ) : rec.source === 'manual' ? (
-                                                    <span className='bg-muted rounded px-1.5 py-0.5 text-xs'>
-                                                        {t('webSpaces.email.dnsManual')}
-                                                    </span>
+                                                    <StatusBadge
+                                                        status='skipped'
+                                                        label={t('webSpaces.email.dnsManual')}
+                                                    />
                                                 ) : null}
                                             </li>
                                         ))}
