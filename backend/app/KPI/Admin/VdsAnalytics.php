@@ -82,12 +82,14 @@ class VdsAnalytics
             }
 
             $counts = [];
-            foreach (self::groupCounts($pdo, '
+            foreach (
+                self::groupCounts($pdo, '
                 SELECT DATE(created_at) AS name, COUNT(*) AS count
                 FROM featherpanel_vm_instances
                 WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)
                 GROUP BY DATE(created_at)
-            ') as $row) {
+            ') as $row
+            ) {
                 $counts[$row['name']] = $row['count'];
             }
             $first = new \DateTimeImmutable((string) $pdo->query('SELECT DATE_SUB(CURDATE(), INTERVAL 29 DAY)')->fetchColumn());
@@ -108,25 +110,6 @@ class VdsAnalytics
                 'vds_objects' => array_sum($vds),
             ],
         ];
-    }
-
-    /**
-     * Run a "name, count" grouping query; an error (such as a column an older install lacks) yields an empty list.
-     *
-     * @return array<int, array{name: string, count: int}>
-     */
-    private static function groupCounts(\PDO $pdo, string $sql): array
-    {
-        try {
-            $rows = $pdo->query($sql)->fetchAll(\PDO::FETCH_ASSOC) ?: [];
-        } catch (\PDOException) {
-            return [];
-        }
-
-        return array_map(
-            static fn (array $row): array => ['name' => (string) $row['name'], 'count' => (int) $row['count']],
-            $rows,
-        );
     }
 
     public static function getKnowledgebaseDashboard(): array
@@ -257,6 +240,25 @@ class VdsAnalytics
                 'plugin_objects' => array_sum($plugins),
             ],
         ];
+    }
+
+    /**
+     * Run a "name, count" grouping query; an error (such as a column an older install lacks) yields an empty list.
+     *
+     * @return array<int, array{name: string, count: int}>
+     */
+    private static function groupCounts(\PDO $pdo, string $sql): array
+    {
+        try {
+            $rows = $pdo->query($sql)->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        } catch (\PDOException) {
+            return [];
+        }
+
+        return array_map(
+            static fn (array $row): array => ['name' => (string) $row['name'], 'count' => (int) $row['count']],
+            $rows,
+        );
     }
 
     /**

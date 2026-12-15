@@ -13,12 +13,20 @@ jobs:
   lint:
     name: Backend Lint
     runs-on: ubuntu-latest
+    # Same-repo PRs are linted (and auto-fixed) by the push run of their branch;
+    # fork PRs cannot be pushed to, so they only get the check.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: backend
     steps:
       - name: Code Checkout
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -35,7 +43,27 @@ jobs:
             ${{ runner.os }}-composer-
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --no-suggest --prefer-dist
-      - name: Lint
+      - name: Auto-fix code style
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        run: composer lint:fix
+      - name: Commit auto-fixes
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        run: |
+          if git diff --quiet; then
+            echo "Nothing to auto-fix"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "style: apply php-cs-fixer and phpcbf fixes"
+          for attempt in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 5
+          done
+          echo "Could not push the auto-fix commit"
+          exit 1
+      - name: Lint (what cannot be auto-fixed)
         run: composer lint
       - name: PHPStan
         run: storage/packages/bin/phpstan analyse --memory-limit=2G --no-progress --error-format=table
