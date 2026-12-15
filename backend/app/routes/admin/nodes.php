@@ -23,8 +23,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouteCollection;
 use App\Controllers\Admin\NodeStatusController;
 use App\Controllers\Admin\NodeDaemonMetricsController;
-use App\Controllers\Admin\NodeAllocationFirewallController;
 use App\Controllers\Admin\NodeNetworkManagerController;
+use App\Controllers\Admin\NodeAllocationFirewallController;
 
 return function (RouteCollection $routes): void {
     // Daemon health checks and live metrics (/health/ready, /metrics on the node).
