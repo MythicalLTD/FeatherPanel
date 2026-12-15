@@ -4557,6 +4557,7 @@
             "vmPlans": "VM plans",
             "vmInstances": "VM instances",
             "nodeDatabases": "Node databases",
+            "databaseHosts": "Database hosts",
             "nodeStatus": "Node status",
             "mounts": "Mounts",
             "subdomains": "Subdomains",
@@ -4729,7 +4730,10 @@
             "admin-logs": "Panel and web server log files.",
             "admin-vds-nodes": "Hypervisors that run virtual servers.",
             "admin-vds-isos": "Installer images virtual servers can boot from.",
+            "admin-vds-locations": "Regions that group VDS nodes.",
             "admin-web-nodes": "Servers that host websites.",
+            "admin-web-locations": "Regions that group web hosting nodes.",
+            "admin-web-database-hosts": "Database servers webspaces create their databases on.",
             "admin-mail-hosts": "Mail servers for customer mailboxes.",
             "admin-dns-hosts": "DNS servers for customer domains.",
             "admin-hosting-packages": "Plans with the limits a web space gets.",
@@ -9522,6 +9526,19 @@
             "search_placeholder": "Search by name or country…",
             "no_results": "No locations found",
             "create_description": "Locations group nodes by region or data center.",
+            "filters": {
+                "all_types": "All types"
+            },
+            "scoped": {
+                "vps": {
+                    "title": "VDS locations",
+                    "subtitle": "Regions or data centers that group your VDS nodes."
+                },
+                "web": {
+                    "title": "Web hosting locations",
+                    "subtitle": "Regions or data centers that group your web hosting nodes."
+                }
+            },
             "messages": {
                 "fetch_failed": "Couldn't fetch locations",
                 "fetch_details_failed": "Couldn't fetch location details",
@@ -9549,6 +9566,7 @@
                 "webhosting_alpha_consent": "I understand the alpha risks and agree to the notice above.",
                 "webhosting_alpha_required": "Agree to the WebHosting alpha notice before creating this location.",
                 "type_immutable_notice": "Location type is permanent and was set when this location was created.",
+                "type_fixed": "This location is created for {type}. The type can't be changed later.",
                 "latitude": "Latitude",
                 "longitude": "Longitude",
                 "coordinates_help": "Optional. Used on Admin → Nodes → Status to place this region on the map. Leave both blank to clear. A country flag alone places an approximate pin."
@@ -15878,6 +15896,10 @@
         "node_databases": {
             "title": "Node databases",
             "viewAndManage_node": "Managing databases for node: {node}",
+            "web": {
+                "title": "Database hosts",
+                "description": "Database servers where webspaces create their databases. A host can serve every web node or be bound to one. FeatherNest hosts serve game servers only and aren't listed here."
+            },
             "description": "These are databases that your users (clients) can create for their servers. Mark a host as \"all nodes\", or bind it to one Wings node. Servers only see hosts that match their node (or global hosts).",
             "search_placeholder": "Search by name, host or username…",
             "no_results": "No databases found",

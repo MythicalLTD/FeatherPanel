@@ -100,9 +100,15 @@ interface Pagination {
 interface NodeDatabasesProps {
     nodeId?: number;
     slug?: string;
+    /**
+     * `web` lists only the hosts webspaces can use (every host except FeatherNest ones, which serve
+     * game servers only), for the Database hosts tab of the Web hosting section.
+     */
+    scope?: 'all' | 'web';
 }
 
-export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDatabasesProps) {
+export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes', scope = 'all' }: NodeDatabasesProps) {
+    const webScope = scope === 'web';
     const { t } = useTranslation();
     const { fetchWidgets, getWidgets } = usePluginWidgets(slug);
     const [loading, setLoading] = useState(true);
@@ -244,6 +250,9 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
             if (nodeId) {
                 allDbs = allDbs.filter((db: Database) => db.node_id == null || Number(db.node_id) === Number(nodeId));
             }
+            if (webScope) {
+                allDbs = allDbs.filter((db: Database) => db.database_type !== FEATHERNEST_TYPE);
+            }
 
             const filteredDbs = allDbs.filter(
                 (db: Database) =>
@@ -271,7 +280,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
         } finally {
             setLoading(false);
         }
-    }, [pagination.page, pagination.pageSize, debouncedSearchQuery, nodeId, t]);
+    }, [pagination.page, pagination.pageSize, debouncedSearchQuery, nodeId, webScope, t]);
 
     useEffect(() => {
         fetchNode();
@@ -434,9 +443,13 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                 title={
                     nodeId && node
                         ? t('admin.node_databases.viewAndManage_node', { node: node.name })
-                        : t('admin.node_databases.title')
+                        : webScope
+                          ? t('admin.node_databases.web.title')
+                          : t('admin.node_databases.title')
                 }
-                description={t('admin.node_databases.description')}
+                description={
+                    webScope ? t('admin.node_databases.web.description') : t('admin.node_databases.description')
+                }
                 icon={DatabaseIcon}
                 actions={
                     <Button onClick={() => setCreateOpen(true)}>
@@ -666,7 +679,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                 <option value='mysql'>MySQL</option>
                                 <option value='mariadb'>MariaDB</option>
                                 <option value='postgresql'>PostgreSQL</option>
-                                <option value={FEATHERNEST_TYPE}>FeatherNest</option>
+                                {!webScope && <option value={FEATHERNEST_TYPE}>FeatherNest</option>}
                             </Select>
                             {isNestForm && (
                                 <p className='text-muted-foreground text-xs'>
@@ -845,7 +858,7 @@ export function NodeDatabases({ nodeId, slug = 'admin-databases-nodes' }: NodeDa
                                     <option value='mysql'>MySQL</option>
                                     <option value='mariadb'>MariaDB</option>
                                     <option value='postgresql'>PostgreSQL</option>
-                                    <option value={FEATHERNEST_TYPE}>FeatherNest</option>
+                                    {!webScope && <option value={FEATHERNEST_TYPE}>FeatherNest</option>}
                                 </Select>
                             </div>
                             <div className='space-y-2'>
