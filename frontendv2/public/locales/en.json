@@ -1971,6 +1971,7 @@
             "INVALID_PUBLIC_KEY": "Public key must be a WireGuard key.",
             "INVALID_RELAY": "Relay node not found.",
             "NODE_MESH_UPDATE_FAILED": "Couldn't save the node settings.",
+            "NETWORK_MANAGER_NODE_UNREACHABLE": "Could not reach the node Network Manager.",
             "PRIVATE_NETWORK_CREATE_FAILED": "Couldn't create the private network.",
             "PRIVATE_NETWORK_DELETE_FAILED": "Couldn't delete the private network.",
             "PRIVATE_NETWORK_NOT_FOUND": "Private network not found.",
