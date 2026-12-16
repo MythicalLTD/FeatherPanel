@@ -55,8 +55,10 @@ class NodeNetworkManagerController
             $status = Wings::fromNode($node, 30)->getConnection()->get('/api/network/manager/status', [], 1);
         } catch (\Throwable $e) {
             App::getInstance(true)->getLogger()->warning('Network Manager status failed for node ' . $id . ': ' . $e->getMessage());
+
             return ApiResponse::error('Could not reach the node Network Manager', 'NETWORK_MANAGER_NODE_UNREACHABLE', 502);
         }
+
         return ApiResponse::success(['status' => $status], 'Network Manager status', 200);
     }
 }
