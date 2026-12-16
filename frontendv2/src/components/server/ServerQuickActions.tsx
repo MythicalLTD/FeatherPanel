@@ -19,6 +19,8 @@ import Link from 'next/link';
 import { Archive, Calendar, Database, Folder, Package, PlayCircle, Users, UserRound } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabled, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
 
 interface ServerQuickActionsProps {
@@ -27,6 +29,7 @@ interface ServerQuickActionsProps {
 
 export function ServerQuickActions({ uuidShort }: ServerQuickActionsProps) {
     const { t } = useTranslation();
+    const { settings } = useSettings();
     const { hasPermission } = useServerPermissions(uuidShort);
 
     const actions = [
@@ -40,7 +43,12 @@ export function ServerQuickActions({ uuidShort }: ServerQuickActionsProps) {
         { key: 'users', href: 'users', permission: 'user.read', icon: UserRound },
     ] as const;
 
-    const available = actions.filter((action) => hasPermission(action.permission));
+    const available = actions.filter((action) => {
+        if (!hasPermission(action.permission)) return false;
+        if (action.key === 'schedules' && !isEnabledUnlessExplicitlyFalse(settings?.server_allow_schedules)) return false;
+        if (action.key === 'users' && !isEnabled(settings?.server_allow_subusers)) return false;
+        return true;
+    });
 
     if (available.length === 0) return null;
 
