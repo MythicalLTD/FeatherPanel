@@ -20,6 +20,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useWingsWebSocket, type CommandSuggestResponse } from '@/hooks/useWingsWebSocket';
 import ServerHeader from '@/components/server/ServerHeader';
+import { ServerQuickActions } from '@/components/server/ServerQuickActions';
 import ServerConsoleStats from '@/components/server/ServerConsoleStats';
 import type { ServerTerminalRef, ConsoleFilterRule } from '@/components/server/ServerTerminal';
 import { Button } from '@/components/featherui/Button';
@@ -871,6 +872,8 @@ export default function ServerConsolePage() {
                     ) : null
                 }
             />
+
+            <ServerQuickActions uuidShort={serverUuid} />
 
             <PluginSlot id='toolbar.server-header' showActions className='w-full' />
             <PluginSlot id='toolbar.server-console' showActions className='w-full' />
