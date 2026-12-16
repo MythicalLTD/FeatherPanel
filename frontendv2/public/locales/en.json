@@ -10545,7 +10545,13 @@
                 "firewall": "Firewall capabilities",
                 "agent_available": "FeatherProxy available",
                 "agent_unavailable": "FeatherProxy unavailable",
-                "conflict_title": "Protected-port conflicts"
+                "conflict_title": "Protected-port conflicts",
+                "available": "Available",
+                "unavailable": "Unavailable",
+                "active": "Active",
+                "inactive": "Inactive",
+                "revision": "Revision",
+                "server": "Server"
             },
             "allocation_firewall": {
                 "title": "Allocation firewall",
