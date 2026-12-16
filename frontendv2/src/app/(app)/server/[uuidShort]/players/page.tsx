@@ -42,7 +42,8 @@ interface PlayerStatusData {
 
 type PlayerAction = 'kick' | 'ban' | 'pardon' | 'whitelist-add' | 'whitelist-remove';
 
-const PLAYER_NAME = /^[A-Za-z0-9_]{1,16}$/;
+const JAVA_PLAYER_NAME = /^[A-Za-z0-9_]{1,16}$/;
+const BEDROCK_PLAYER_NAME = /^[A-Za-z0-9_. -]{1,32}$/;
 const SAFE_REASON = /^[A-Za-z0-9 .,!?_'-]{1,80}$/;
 
 export default function ServerPlayersPage({ params }: { params: Promise<{ uuidShort: string }> }) {
@@ -103,7 +104,7 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
 
     const runAction = async () => {
         const player = target.trim();
-        if (!PLAYER_NAME.test(player)) {
+        if (!(isBedrock ? BEDROCK_PLAYER_NAME : JAVA_PLAYER_NAME).test(player)) {
             toast.error(t('serverPlayers.invalidName'));
             return;
         }
@@ -116,6 +117,7 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
             return;
         }
 
+        const playerArgument = isBedrock ? `"${player}"` : player;
         const cleanReason = reason.trim();
         if ((action === 'kick' || action === 'ban') && cleanReason && !SAFE_REASON.test(cleanReason)) {
             toast.error(t('serverPlayers.invalidReason'));
@@ -128,19 +130,19 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
         let command = '';
         switch (action) {
             case 'kick':
-                command = `kick ${player} ${finalReason}`;
+                command = `kick ${playerArgument} ${finalReason}`;
                 break;
             case 'ban':
-                command = isBedrock ? `ban ${player}` : `ban ${player} ${finalReason}`;
+                command = isBedrock ? `ban ${playerArgument}` : `ban ${playerArgument} ${finalReason}`;
                 break;
             case 'pardon':
-                command = `pardon ${player}`;
+                command = `pardon ${playerArgument}`;
                 break;
             case 'whitelist-add':
-                command = `${whitelistCommand} add ${player}`;
+                command = `${whitelistCommand} add ${playerArgument}`;
                 break;
             case 'whitelist-remove':
-                command = `${whitelistCommand} remove ${player}`;
+                command = `${whitelistCommand} remove ${playerArgument}`;
                 break;
         }
 
