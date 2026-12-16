@@ -6818,6 +6818,9 @@
         "moveUp": "Move up",
         "moveDown": "Move down"
     },
+    "serverQuickActions": {
+        "title": "Quick actions"
+    },
     "serverPlayers": {
         "title": "Player management",
         "description": "Review online players and send common moderation commands to the server console.",
