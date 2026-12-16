@@ -336,29 +336,32 @@ public static class PanelFlow
         AnsiConsole.Write(new Panel(body).Border(BoxBorder.Double).BorderStyle(new Style(Theme.Good)).Padding(2, 1).Expand());
     }
 
+    internal static InstallerOptions SelectUpdateImages(InstallerOptions o, bool unattended)
+    {
+        if (o.ForceStable) return new InstallerOptions();
+        var currentDev = DockerPanelService.ComposeUsesDev();
+        var branch = o.DevBranch ?? DockerPanelService.ComposeDevBranch() ?? "develop";
+        var useDev = o.UseDev || currentDev;
+        if (!o.UseDev && !unattended && !o.Unattended && Theme.Interactive)
+        {
+            useDev = Ask.Select("Update to", new List<Choice<bool>>
+            {
+                new(false, "Stable release"),
+                new(true, "Latest development build", $"({branch})"),
+            }, currentDev);
+        }
+        return new InstallerOptions { UseDev = useDev, DevBranch = branch, DevSha = o.DevSha };
+    }
+
     /// <summary>
     /// Native port of install.bash's panel update: refresh compose, keep the release channel, pull,
     /// recreate, verify. If the new containers don't come up, the previous images are started again.
     /// </summary>
     public static async Task<bool> UpdateAsync(SystemInfo sys, InstallerOptions o, InstallerConfig config, bool unattended = false)
     {
-        if (!o.UseDev && !o.ForceStable && DockerPanelService.ComposeUsesDev())
-        {
-            // Keep a dev install on dev unless the person picks stable.
-            var stayDev = unattended || !Theme.Interactive || Ask.Select("This panel runs development images. Update to…", new List<Choice<bool>>
-            {
-                new(true, "Latest development build", $"({DockerPanelService.ComposeDevBranch() ?? "develop"})"),
-                new(false, "Stable release", "(switch back to :latest)"),
-            });
-            if (stayDev)
-            {
-                o.UseDev = true;
-                o.DevBranch ??= DockerPanelService.ComposeDevBranch();
-            }
-        }
-
+        var images = SelectUpdateImages(o, unattended);
         // Stable updates show what they bring first; dev builds have no changelog entry to compare against.
-        if (!o.UseDev) await ChangelogFlow.ReviewBeforeUpdateAsync(config, interactive: !unattended && Theme.Interactive);
+        if (!images.UseDev) await ChangelogFlow.ReviewBeforeUpdateAsync(config, interactive: !unattended && Theme.Interactive);
 
         var backupDefault = config.Get("BACKUP_BEFORE_UPDATE", "yes") == "yes";
         bool backup;
@@ -385,17 +388,17 @@ public static class PanelFlow
             }) { Optional = true },
             new("Refresh docker-compose.yml", async ctx =>
             {
-                await DockerPanelService.RefreshComposeAsync(o, ctx.Log, ctx.Warn);
-                if (o.UseDev) await DockerPanelService.ApplyDevImagesAsync(o, config.RegistryBase, ctx.Log);
+                await DockerPanelService.RefreshComposeAsync(images, ctx.Log, ctx.Warn);
+                if (images.UseDev) await DockerPanelService.ApplyDevImagesAsync(images, config.RegistryBase, ctx.Log);
                 DockerPanelService.ApplyPanelPort(config.PanelPort, ctx.Log);
-                ctx.Note(o.UseDev ? $"dev {DockerPanelService.DevImageTag(o)}" : "stable");
+                ctx.Note(images.UseDev ? DockerPanelService.DevImageTag(images) : "stable");
             }),
             new("Host updater service", async ctx =>
             {
                 DockerPanelService.EnsureUpdaterToken(ctx.Log);
                 await HostIntegrationService.InstallUpdaterAsync(ctx.Log);
             }) { Optional = true },
-            new("Pull images", ctx => DockerPanelService.PullAsync(ctx.Log, ctx.Note)),
+            new("Pull images", ctx => DockerPanelService.PullUpdateImagesAsync(ctx.Log, ctx.Note)),
         });
         if (sys.IsLegacyArm)
             steps.Add(new InstallStep("Register QEMU emulation", ctx => DockerPanelService.SetupQemuAsync(ctx.Log)));

@@ -1,9 +1,7 @@
-using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using FeatherCli.Installer.Core;
 using FeatherCli.Installer.Platform;
-using Newtonsoft.Json.Linq;
 
 namespace FeatherCli.Installer.Services;
 
@@ -90,18 +88,22 @@ public static class DockerPanelService
 
     public static readonly string RollbackFile = InstallerPaths.PanelRoot + "/docker-compose.rollback.yml";
     private static readonly string PreUpdateCompose = InstallerPaths.ComposeFile + ".pre-update";
+    private const string DevBranchHeader = "# feathercli-dev-branch: ";
 
     /// <summary>True when the current compose file runs development images.</summary>
     public static bool ComposeUsesDev() =>
         File.Exists(InstallerPaths.ComposeFile) &&
         Regex.IsMatch(File.ReadAllText(InstallerPaths.ComposeFile), @"featherpanel-(backend|frontendv2|async-runner):dev");
 
-    /// <summary>Branch encoded in dev image tags (dev-&lt;branch&gt;-…), like the host updater script reads it.</summary>
     public static string? ComposeDevBranch()
     {
         if (!File.Exists(InstallerPaths.ComposeFile)) return null;
-        var m = Regex.Match(File.ReadAllText(InstallerPaths.ComposeFile), @"featherpanel-backend:dev-([^-\s]+)");
-        return m.Success ? m.Groups[1].Value : null;
+        var text = File.ReadAllText(InstallerPaths.ComposeFile);
+        var branch = Regex.Match(text, $@"^{Regex.Escape(DevBranchHeader)}(\S+)", RegexOptions.Multiline);
+        if (branch.Success) return branch.Groups[1].Value;
+
+        var tag = Regex.Match(text, @"featherpanel-backend:dev-([A-Za-z0-9_.-]+)");
+        return tag.Success ? Regex.Replace(tag.Groups[1].Value, "-[0-9a-f]{7}$", "") : null;
     }
 
     /// <summary>
@@ -120,7 +122,7 @@ public static class DockerPanelService
             if (File.Exists(InstallerPaths.ComposeFile)) File.Copy(InstallerPaths.ComposeFile, PreUpdateCompose, overwrite: true);
             await File.WriteAllTextAsync(InstallerPaths.ComposeFile, body);
         }
-        catch (Exception ex) when (File.Exists(InstallerPaths.ComposeFile))
+        catch (Exception ex) when (File.Exists(InstallerPaths.ComposeFile) && (o.UseDev || !ComposeUsesDev()))
         {
             warn($"Could not refresh docker-compose.yml ({ex.Message}); keeping the current one.");
             File.Copy(InstallerPaths.ComposeFile, PreUpdateCompose, overwrite: true);
@@ -186,61 +188,29 @@ public static class DockerPanelService
         return string.IsNullOrEmpty(o.DevSha) ? $"dev-{branch}" : $"dev-{branch}-{o.DevSha[..Math.Min(7, o.DevSha.Length)]}";
     }
 
-    /// <summary>Points every FeatherPanel image at the dev tag, falling back to :dev / :latest if it was never published.</summary>
     public static async Task ApplyDevImagesAsync(InstallerOptions o, string registry, Action<string> log)
     {
         var requested = DevImageTag(o);
-        var text = await File.ReadAllTextAsync(InstallerPaths.ComposeFile);
-        File.Copy(InstallerPaths.ComposeFile, InstallerPaths.ComposeFile + ".backup", overwrite: true);
+        if (!Regex.IsMatch(requested, @"\A[A-Za-z0-9_.-]{1,128}\z"))
+            throw new InstallerException($"Invalid development image tag: {requested}");
 
+        var text = await File.ReadAllTextAsync(InstallerPaths.ComposeFile);
+        var rewritten = 0;
         foreach (var image in Images)
         {
-            if (!text.Contains($"mythicalltd/{image}:")) continue;
-            var tag = registry == "ghcr.io" ? await ResolveGhcrTagAsync(image, requested, log) : requested;
-            text = Regex.Replace(text, $@"image: .*mythicalltd/{Regex.Escape(image)}:\S+", $"image: {registry}/mythicalltd/{image}:{tag}");
-            log($"{image} → {tag}");
+            var pattern = $@"^(?<key>[ \t]+image:[ \t]*)[""']?(?:[^\s""'#]+/)?mythicalltd/{Regex.Escape(image)}(?::[^\s""'#@]+)?(?:@[^\s""'#]+)?[""']?(?=[ \t]*(?:#|\r?$))";
+            if (!Regex.IsMatch(text, pattern, RegexOptions.Multiline)) continue;
+            text = Regex.Replace(text, pattern, match => $"{match.Groups["key"].Value}{registry}/mythicalltd/{image}:{requested}", RegexOptions.Multiline);
+            rewritten++;
+            log($"{image} → {requested}");
         }
-        await File.WriteAllTextAsync(InstallerPaths.ComposeFile, text);
-    }
+        if (rewritten == 0)
+            throw new InstallerException("No FeatherPanel images were found in docker-compose.yml to switch to development tags.");
 
-    private static async Task<string> ResolveGhcrTagAsync(string image, string preferred, Action<string> log)
-    {
-        foreach (var tag in new[] { preferred, "dev", "latest" }.Distinct())
-        {
-            if (await GhcrTagExistsAsync($"mythicalltd/{image}", tag))
-            {
-                if (tag != preferred) log($"ghcr.io/mythicalltd/{image}:{preferred} not published; using :{tag}");
-                return tag;
-            }
-        }
-        log($"Could not verify ghcr.io/mythicalltd/{image}:{preferred}; using it anyway");
-        return preferred;
-    }
-
-    private static async Task<bool> GhcrTagExistsAsync(string repo, string tag)
-    {
-        try
-        {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            var tokenJson = await http.GetStringAsync($"https://ghcr.io/token?service=ghcr.io&scope=repository:{repo}:pull");
-            var token = JObject.Parse(tokenJson)["token"]?.ToString();
-            if (string.IsNullOrEmpty(token)) return false;
-
-            using var req = new HttpRequestMessage(HttpMethod.Head, $"https://ghcr.io/v2/{repo}/manifests/{tag}");
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            foreach (var accept in new[]
-                     {
-                         "application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json",
-                         "application/vnd.docker.distribution.manifest.v2+json", "application/vnd.oci.image.manifest.v1+json",
-                     })
-                req.Headers.Accept.ParseAdd(accept);
-            using var res = await http.SendAsync(req);
-            return res.IsSuccessStatusCode;
-        }
-        catch
-        {
-            return false;
-        }
+        var branch = o.DevBranch ?? "develop";
+        text = Regex.Replace(text, $@"^{Regex.Escape(DevBranchHeader)}[^\r\n]*\r?\n", "", RegexOptions.Multiline);
+        File.Copy(InstallerPaths.ComposeFile, InstallerPaths.ComposeFile + ".backup", overwrite: true);
+        await File.WriteAllTextAsync(InstallerPaths.ComposeFile, $"{DevBranchHeader}{branch}\n{text}");
     }
 
     /// <summary>compose down, then stop stray featherpanel_* containers left by v1 installs.</summary>
@@ -268,6 +238,20 @@ public static class DockerPanelService
             log(line);
             if (line.Contains("Pulled")) note($"{++pulled} images pulled");
         });
+    }
+
+    public static async Task PullUpdateImagesAsync(Action<string> log, Action<string> note)
+    {
+        try
+        {
+            await PullAsync(log, note);
+        }
+        catch when (File.Exists(PreUpdateCompose))
+        {
+            File.Copy(PreUpdateCompose, InstallerPaths.ComposeFile, overwrite: true);
+            log("Restored the previous Compose file; running containers were not changed.");
+            throw;
+        }
     }
 
     public static async Task UpAsync(Action<string> log)
