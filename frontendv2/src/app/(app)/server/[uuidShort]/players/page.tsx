@@ -61,7 +61,7 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
     const [action, setAction] = useState<PlayerAction>('kick');
     const [sending, setSending] = useState(false);
 
-    const { isConnected, connectionStatus, sendCommand } = useWingsWebSocket({
+    const { isConnected, connectionStatus, sendEvent } = useWingsWebSocket({
         serverUuid: uuidShort,
         connect: canManagePlayers,
     });
@@ -131,7 +131,7 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
                 command = `kick ${player} ${finalReason}`;
                 break;
             case 'ban':
-                command = `ban ${player} ${finalReason}`;
+                command = isBedrock ? `ban ${player}` : `ban ${player} ${finalReason}`;
                 break;
             case 'pardon':
                 command = `pardon ${player}`;
@@ -146,7 +146,10 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
 
         setSending(true);
         try {
-            sendCommand(command);
+            if (!sendEvent('send command', [command])) {
+                toast.error(t('serverPlayers.commandFailed'));
+                return;
+            }
             toast.success(t('serverPlayers.commandSent'));
             setReason('');
             await loadPlayers(true);
