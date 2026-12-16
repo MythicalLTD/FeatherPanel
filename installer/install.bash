@@ -183,7 +183,7 @@ esac
 
 # Offer the experimental C# installer only when this is an interactive run.
 # Keep the supported Bash installer as the default and never block automation.
-if [ "$USE_CLI_INSTALLER" = false ] && { [ -t 0 ] || { [ -t 1 ] && [ -r /dev/tty ]; }; }; then
+if [ "$USE_CLI_INSTALLER" = false ] && { [ -t 0 ] || { [ -t 1 ] && { : </dev/tty; } 2>/dev/null; }; }; then
 	echo ""
 	echo "FeatherPanel has a new experimental C# installer."
 	echo "Would you like to try it? It may be less stable than this Bash installer."
@@ -3420,30 +3420,62 @@ mythicalsystems_apt_package_installed() {
 }
 
 setup_mythicalsystems_apt_repo() {
-	log_step "Configuring MythicalSystems APT repository..."
-
 	if ! mythicalsystems_apt_supported; then
 		log_error "APT repository installs require Debian/Ubuntu (apt-get + dpkg)."
 		return 1
 	fi
 
-	apt-get install -y ca-certificates curl gnupg >>"$LOG_FILE" 2>&1
-	install -d -m 0755 /etc/apt/keyrings
-
-	if ! curl -fsSL https://apt.mythicalsystems.org/repository/keys/public.gpg |
-		gpg --dearmor -o /etc/apt/keyrings/mythicalsystems.gpg 2>>"$LOG_FILE"; then
-		log_error "Failed to import MythicalSystems APT GPG key."
+	local repo="https://apt.mythicalsystems.org/repository/MythicalSystems/"
+	local keyring="/etc/apt/keyrings/mythicalsystems.gpg"
+	local list="/etc/apt/sources.list.d/mythicalsystems.list"
+	local target_format="\$(REPO_URI) \$(RELEASE) \$(COMPONENT) \$(IDENTIFIER) \$(ARCHITECTURE)"
+	local arch targets source repo_configured=false
+	if ! arch="$(dpkg --print-architecture 2>>"$LOG_FILE")" ||
+		! targets="$(apt-get indextargets --no-release-info --format "$target_format" 2>>"$LOG_FILE")"; then
+		log_error "Could not read the APT configuration. See $LOG_FILE."
 		return 1
 	fi
-	chmod a+r /etc/apt/keyrings/mythicalsystems.gpg
+	source="deb [arch=${arch} signed-by=${keyring}] ${repo} stable main"
+	if grep -Fxq -e "$repo stable main Packages $arch" -e "http${repo#https} stable main Packages $arch" <<<"$targets"; then
+		repo_configured=true
+	fi
 
-	local arch
-	arch="$(dpkg --print-architecture)"
-	echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/mythicalsystems.gpg] https://apt.mythicalsystems.org/repository/MythicalSystems/ stable main" \
-		>/etc/apt/sources.list.d/mythicalsystems.list
+	if [ "$repo_configured" = true ]; then
+		log_info "Using the existing MythicalSystems APT repository."
+	else
+		log_step "Configuring MythicalSystems APT repository..."
+	fi
+
+	if [ ! -s "$keyring" ] && { [ "$repo_configured" = false ] || grep -Fxq "$source" "$list" 2>/dev/null; }; then
+		if ! (
+			set -o pipefail
+			apt-get install -y ca-certificates curl gnupg &&
+				install -d -m 0755 /etc/apt/keyrings || exit 1
+			tmp_keyring="$(mktemp "${keyring}.XXXXXX")" || exit 1
+			trap 'rm -f -- "$tmp_keyring"' EXIT
+			curl -fsSL https://apt.mythicalsystems.org/repository/keys/public.gpg |
+				gpg --batch --dearmor >"$tmp_keyring" &&
+				chmod 0644 "$tmp_keyring" &&
+				mv -fT -- "$tmp_keyring" "$keyring"
+		) >>"$LOG_FILE" 2>&1; then
+			log_error "Failed to import the MythicalSystems APT key. See $LOG_FILE."
+			return 1
+		fi
+	fi
+
+	if [ "$repo_configured" = false ] && ! (
+		tmp_list="$(mktemp "${list}.XXXXXX")" || exit 1
+		trap 'rm -f -- "$tmp_list"' EXIT
+		printf '%s\n' "$source" >"$tmp_list" &&
+			chmod 0644 "$tmp_list" &&
+			mv -fT -- "$tmp_list" "$list"
+	) >>"$LOG_FILE" 2>&1; then
+		log_error "Failed to write the MythicalSystems APT source. See $LOG_FILE."
+		return 1
+	fi
 
 	if ! apt-get update -qq >>"$LOG_FILE" 2>&1; then
-		log_error "Failed to refresh APT after adding MythicalSystems repository."
+		log_error "Failed to refresh APT. See $LOG_FILE."
 		return 1
 	fi
 
@@ -4744,6 +4776,11 @@ install_feathercli_apt() {
 }
 
 install_feathercli_direct() {
+	local release="latest/download" name="feathercli"
+	if [ "${1:-stable}" = "nightly" ]; then
+		release="download/featherpanel-nightly"
+		name="feathercli-dev"
+	fi
 	log_step "Installing FeatherPanel CLI from GitHub release..."
 
 	ARCH=$(uname -m)
@@ -4766,30 +4803,23 @@ install_feathercli_direct() {
 
 	log_info "Detected architecture: $ARCH ($ARCH_NAME)"
 
-	BINARY_NAME="feathercli-linux-${ARCH_NAME}"
-	DOWNLOAD_URL="https://github.com/mythicalltd/featherpanel/releases/latest/download/${BINARY_NAME}"
+	local binary_name="feathercli-linux-${ARCH_NAME}"
+	local url="https://github.com/mythicalltd/featherpanel/releases/${release}/${binary_name}"
+	local target="/usr/local/bin/${name}"
 
-	log_info "Downloading: ${BINARY_NAME}"
-	if curl -L -f -o /usr/local/bin/feathercli "$DOWNLOAD_URL" 2>>"$LOG_FILE"; then
-		if file /usr/local/bin/feathercli 2>/dev/null | grep -qE "(ELF|executable|binary)"; then
-			log_success "Downloaded CLI binary: ${BINARY_NAME}"
-		else
-			log_error "Downloaded file doesn't appear to be a binary."
-			rm -f /usr/local/bin/feathercli
-			log_error "Failed to download FeatherPanel CLI binary."
-			log_info "Please check the GitHub releases page for available binaries:"
-			log_info "https://github.com/mythicalltd/featherpanel/releases"
-			return 1
-		fi
-	else
-		log_error "Failed to download FeatherPanel CLI binary."
-		log_info "Please check the GitHub releases page for available binaries:"
-		log_info "https://github.com/mythicalltd/featherpanel/releases"
+	log_info "Downloading: ${binary_name} (${name})"
+	if ! (
+		tmp_binary="$(mktemp "${target}.XXXXXX")" || exit 1
+		trap 'rm -f -- "$tmp_binary"' EXIT
+		curl -fL -o "$tmp_binary" "$url" &&
+			file -b "$tmp_binary" | grep -q '^ELF ' &&
+			chmod 0755 "$tmp_binary" &&
+			mv -fT -- "$tmp_binary" "$target"
+	) >>"$LOG_FILE" 2>&1; then
+		log_error "Failed to install the ${name} binary from GitHub. See $LOG_FILE."
 		return 1
 	fi
-
-	chmod +x /usr/local/bin/feathercli
-	return 0
+	log_success "Installed ${name} at ${target}."
 }
 
 install_feathercli() {
@@ -7437,70 +7467,82 @@ if [ "$INSTALL_PANEL_COMMAND_ONLY" = true ]; then
 	exit 0
 fi
 
-# First FeatherCLI binary that has the `install` command. The nightly package installs it as feathercli-dev.
 feathercli_installer_bin() {
-	local name bin
-	local order="feathercli feathercli-dev"
-	[ "$(printf '%s' "${FP_CLI_CHANNEL:-}" | tr '[:upper:]' '[:lower:]')" = "nightly" ] && order="feathercli-dev feathercli"
-	for name in $order; do
-		bin="$(command -v "$name" 2>/dev/null || echo "/usr/local/bin/${name}")"
-		if [ -x "$bin" ] && "$bin" install --help >/dev/null 2>&1; then
-			echo "$bin"
-			return 0
-		fi
-	done
-	return 1
-}
-
-feathercli_has_installer() {
-	feathercli_installer_bin >/dev/null
-}
-
-# Installs (or upgrades) FeatherCLI without questions: APT when available, GitHub binary otherwise.
-# Stable builds that predate `feathercli install` are swapped for the nightly package.
-ensure_feathercli_installer() {
-	install_packages curl ca-certificates gnupg file
-	export FP_CLI_METHOD="${FP_CLI_METHOD:-apt}"
-	export FP_CLI_CHANNEL="${FP_CLI_CHANNEL:-stable}"
-
-	if feathercli_has_installer; then
-		local pkg
-		pkg="$(feathercli_apt_package_name)"
-		if [ -n "$pkg" ]; then
-			log_info "Updating ${pkg}..."
-			apt-get update >>"$LOG_FILE" 2>&1 || true
-			apt-get install -y --only-upgrade "$pkg" >>"$LOG_FILE" 2>&1 || true
-		fi
-		return 0
-	fi
-
-	if ! install_feathercli; then
+	local bin="$1" help
+	[ -x "$bin" ] || return 1
+	# Older builds can return zero while displaying root help for an unknown command.
+	if ! help="$( (ulimit -c 0; "$bin" install --help) 2>>"$LOG_FILE")" ||
+		! grep -Eq '^[[:space:]]+[^[:space:]]+ install([[:space:]]|$)' <<<"$help"; then
+		printf '[WARN] %s did not provide installer help.\n' "$bin" >>"$LOG_FILE"
 		return 1
 	fi
-	feathercli_has_installer && return 0
+	FEATHERCLI_BIN="$bin"
+}
 
-	if [ "$FP_CLI_METHOD" = "apt" ] && mythicalsystems_apt_supported; then
-		log_warn "This FeatherCLI build has no 'install' command yet; switching to the nightly package (feathercli-dev)."
-		if DAEMON_APT_CHANNEL=nightly install_feathercli_apt && feathercli_has_installer; then
-			return 0
-		fi
+install_feathercli_for_channel() {
+	local channel="$1" method="$2" pkg="feathercli" bin installed=false
+	[ "$channel" != "nightly" ] || pkg="feathercli-dev"
+	bin="$(command -v "$pkg" 2>/dev/null || printf '%s\n' "/usr/local/bin/${pkg}")"
+	if [ "$method" = "apt" ] && mythicalsystems_apt_package_installed "$pkg"; then
+		installed=true
 	fi
-	log_error "The installed FeatherCLI does not include the installer yet."
+	if [ "$installed" = false ] && feathercli_installer_bin "$bin"; then
+		return 0
+	fi
+	if [ "$method" = "apt" ]; then
+		if DAEMON_APT_CHANNEL="$channel" install_feathercli_apt || [ "$installed" = true ]; then
+			feathercli_installer_bin "/usr/local/bin/${pkg}"
+			return
+		fi
+		log_warn "APT could not install ${pkg}; trying the same channel on GitHub."
+	fi
+	install_feathercli_direct "$channel" && feathercli_installer_bin "/usr/local/bin/${pkg}"
+}
+
+ensure_feathercli_installer() {
+	local channel="${FP_CLI_CHANNEL:-}" method="${FP_CLI_METHOD:-apt}"
+	case "${channel,,}" in
+	nightly | dev | development) channel="nightly" ;;
+	stable | release) channel="stable" ;;
+	*)
+		channel="stable"
+		if [ "$USE_DEV" = true ] || [ "${PREFER_DEV:-no}" = yes ]; then
+			channel="nightly"
+		fi
+		;;
+	esac
+	case "${method,,}" in
+	direct | binary | github | manual) method="direct" ;;
+	*) method="apt" ;;
+	esac
+	mythicalsystems_apt_supported || method="direct"
+
+	if [ "$method" = "apt" ]; then
+		install_packages curl ca-certificates file
+	fi
+	if install_feathercli_for_channel "$channel" "$method"; then
+		return 0
+	fi
+	if [ "$channel" = "stable" ] && [ -z "${FP_CLI_CHANNEL:-}" ]; then
+		log_warn "The stable FeatherCLI installer is unavailable; trying nightly (feathercli-dev)."
+		install_feathercli_for_channel nightly "$method"
+		return
+	fi
 	return 1
 }
 
 if [ "$USE_CLI_INSTALLER" = true ]; then
 	log_warn "The FeatherCLI installer is experimental. This bash installer stays the supported path."
 	if ensure_feathercli_installer; then
-		FEATHERCLI_BIN="$(feathercli_installer_bin)"
-		log_info "Starting: feathercli install ${CLI_SUBCOMMAND[*]} ${CLI_FORWARD_ARGS[*]}"
+		log_info "Starting: ${FEATHERCLI_BIN##*/} install ${CLI_SUBCOMMAND[*]} ${CLI_FORWARD_ARGS[*]}"
 		# curl | bash leaves stdin on the pipe; give the interactive UI the real terminal.
-		if [ ! -t 0 ] && [ -r /dev/tty ]; then
+		if [ ! -t 0 ] && { : </dev/tty; } 2>/dev/null; then
 			exec "$FEATHERCLI_BIN" install "${CLI_SUBCOMMAND[@]}" "${CLI_FORWARD_ARGS[@]}" </dev/tty
 		fi
 		exec "$FEATHERCLI_BIN" install "${CLI_SUBCOMMAND[@]}" "${CLI_FORWARD_ARGS[@]}"
 	fi
-	log_warn "Could not set up the FeatherCLI installer; continuing with this bash installer."
+	log_error "Could not start the FeatherCLI installer. See $LOG_FILE for details. The Bash installer was not started."
+	exit 1
 fi
 
 if [ -f /etc/os-release ]; then
