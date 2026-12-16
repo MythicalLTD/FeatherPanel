@@ -26,7 +26,7 @@ use App\Helpers\DaemonCapabilities;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Read-only Network Manager status for one FeatherWings node. */
+/** Read-only Network Manager status for one FeatherWings node.. */
 class NodeNetworkManagerController
 {
     #[OA\Get(
