@@ -116,6 +116,10 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
             toast.error(t('serverPlayers.consoleUnavailable'));
             return;
         }
+        if (isBedrock && (action === 'ban' || action === 'pardon')) {
+            toast.error(t('serverPlayers.bedrockBanUnsupported'));
+            return;
+        }
 
         const playerArgument = isBedrock ? `"${player}"` : player;
         const cleanReason = reason.trim();
@@ -247,7 +251,7 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
                             onChange={(event) => setTarget(event.target.value)}
                             placeholder={t('serverPlayers.playerName')}
                             aria-label={t('serverPlayers.playerName')}
-                            maxLength={16}
+                            maxLength={isBedrock ? 32 : 16}
                             autoComplete='off'
                         />
                         <Input
@@ -261,17 +265,21 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
                             <Button variant={action === 'kick' ? 'selected' : 'outline'} size='sm' onClick={() => setAction('kick')}>
                                 <X className='mr-1.5 h-3.5 w-3.5' />{t('serverPlayers.kick')}
                             </Button>
-                            <Button variant={action === 'ban' ? 'selected' : 'outline'} size='sm' onClick={() => setAction('ban')}>
-                                <Ban className='mr-1.5 h-3.5 w-3.5' />{t('serverPlayers.ban')}
-                            </Button>
-                            <Button variant={action === 'pardon' ? 'selected' : 'outline'} size='sm' onClick={() => setAction('pardon')}>
-                                <ShieldCheck className='mr-1.5 h-3.5 w-3.5' />{t('serverPlayers.unban')}
-                            </Button>
+                            {!isBedrock && (
+                                <>
+                                    <Button variant={action === 'ban' ? 'selected' : 'outline'} size='sm' onClick={() => setAction('ban')}>
+                                        <Ban className='mr-1.5 h-3.5 w-3.5' />{t('serverPlayers.ban')}
+                                    </Button>
+                                    <Button variant={action === 'pardon' ? 'selected' : 'outline'} size='sm' onClick={() => setAction('pardon')}>
+                                        <ShieldCheck className='mr-1.5 h-3.5 w-3.5' />{t('serverPlayers.unban')}
+                                    </Button>
+                                </>
+                            )}
                             <Button variant={action === 'whitelist-add' ? 'selected' : 'outline'} size='sm' onClick={() => setAction('whitelist-add')}>
-                                <Check className='mr-1.5 h-3.5 w-3.5' />{t('serverPlayers.whitelistAdd')}
+                                <Check className='mr-1.5 h-3.5 w-3.5' />{t(isBedrock ? 'serverPlayers.allowlistAdd' : 'serverPlayers.whitelistAdd')}
                             </Button>
                             <Button variant={action === 'whitelist-remove' ? 'selected' : 'outline'} size='sm' className='col-span-2' onClick={() => setAction('whitelist-remove')}>
-                                <X className='mr-1.5 h-3.5 w-3.5' />{t('serverPlayers.whitelistRemove')}
+                                <X className='mr-1.5 h-3.5 w-3.5' />{t(isBedrock ? 'serverPlayers.allowlistRemove' : 'serverPlayers.whitelistRemove')}
                             </Button>
                         </div>
                         {!isConnected && (
@@ -283,6 +291,7 @@ export default function ServerPlayersPage({ params }: { params: Promise<{ uuidSh
                             {t('serverPlayers.sendAction')}
                         </Button>
                         <p className='text-muted-foreground text-xs leading-relaxed'>{t('serverPlayers.commandNotice')}</p>
+                        {isBedrock && <p className='text-muted-foreground text-xs leading-relaxed'>{t('serverPlayers.bedrockAllowlistNotice')}</p>}
                     </div>
                 </section>
             </div>
