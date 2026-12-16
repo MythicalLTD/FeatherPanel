@@ -29,6 +29,7 @@ import {
     Folder,
     Globe,
     Network,
+    Package,
     PlayCircle,
     Settings,
     ShieldCheck,
@@ -46,6 +47,8 @@ import { NavigationHubTabs } from '@/components/layout/NavigationHubTabs';
 /** Same icons as the server sidebar, so the header and the active nav item always match. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
     activities: Clock,
+    players: Users,
+    software: Package,
     files: Folder,
     databases: Database,
     backups: Archive,
