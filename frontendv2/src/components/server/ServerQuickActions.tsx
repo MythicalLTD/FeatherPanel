@@ -16,7 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import Link from 'next/link';
-import { Archive, Calendar, Database, Folder, Package, PlayCircle, Users, UserRound } from 'lucide-react';
+import { Archive, Calendar, Database, Folder, Package, PlayCircle, Settings, Users, UserRound } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -38,6 +38,7 @@ export function ServerQuickActions({ uuidShort }: ServerQuickActionsProps) {
         { key: 'databases', href: 'databases', permission: 'database.read', icon: Database },
         { key: 'schedules', href: 'schedules', permission: 'schedule.read', icon: Calendar },
         { key: 'startup', href: 'startup', permission: 'startup.read', icon: PlayCircle },
+        { key: 'settings', href: 'settings', permission: 'settings.reinstall', icon: Settings },
         { key: 'players', href: 'players', permission: 'control.console', icon: Users },
         { key: 'software', href: 'software', permission: 'file.read', icon: Package },
         { key: 'users', href: 'users', permission: 'user.read', icon: UserRound },
