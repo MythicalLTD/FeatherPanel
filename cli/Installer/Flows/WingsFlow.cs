@@ -8,7 +8,7 @@ namespace FeatherCli.Installer.Flows;
 
 public static class WingsFlow
 {
-    private enum Action { Install, Configure, Certificate, Update, Uninstall, More, Back }
+    private enum Action { Install, Configure, Certificate, Update, MigrateToApt, Uninstall, More, Back }
 
     public static async Task MenuAsync(SystemInfo sys, InstallerOptions o)
     {
@@ -23,6 +23,8 @@ public static class WingsFlow
                 choices.Add(new(Action.Configure, "Run the setup wizard", "(connect to your panel)"));
                 choices.Add(new(Action.Certificate, "Get a certificate for this node"));
                 choices.Add(new(Action.Update, "Update FeatherWings"));
+                if (WingsService.CanMigrateToApt && await WingsService.AptPackageAsync() == null)
+                    choices.Add(new(Action.MigrateToApt, "Switch FeatherWings to APT"));
                 choices.Add(new(Action.Install, "Reinstall"));
                 choices.Add(new(Action.Uninstall, "Uninstall"));
             }
@@ -47,6 +49,7 @@ public static class WingsFlow
                         new InstallStep("Update and restart", ctx => WingsService.UpdateAsync(sys, ctx.Log, ctx.Note)),
                     }).RunAsync();
                     break;
+                case Action.MigrateToApt: await MigrateToAptAsync(); break;
                 case Action.Uninstall:
                     if (Ask.TypeToConfirm("Uninstall FeatherWings? Running servers on this node will stop.", "yes"))
                         await new StepRunner("Uninstalling FeatherWings", new[]
@@ -59,6 +62,23 @@ public static class WingsFlow
             Ask.Pause();
         }
     }
+
+    public static async Task MigrateToAptAsync()
+    {
+        var nightly = Ask.Select("FeatherWings APT channel", new List<Choice<bool>>
+        {
+            new(false, "Stable", "(latest production release)"),
+            new(true, "Nightly", "(latest development build)"),
+        });
+        var package = nightly ? "featherwings-dev" : "featherwings";
+        if (!Ask.Confirm($"Switch to {package} and restart Wings? Node config and server data stay in place.", false)) return;
+        await RunAptMigrationAsync(nightly);
+    }
+
+    private static Task<bool> RunAptMigrationAsync(bool nightly) => new StepRunner("Switching FeatherWings to APT", new[]
+    {
+        new InstallStep("Migrate and restart Wings", ctx => WingsService.MigrateToAptAsync(nightly, ctx.Log)),
+    }).RunAsync();
 
     public static async Task<bool> InstallAsync(SystemInfo sys, InstallerOptions o, bool configure)
     {
@@ -89,6 +109,13 @@ public static class WingsFlow
                 new(true, "Nightly", "(latest main builds)"),
             }),
         });
+
+        if (method == InstallMethod.Apt && WingsService.CanMigrateToApt && await WingsService.AptPackageAsync() == null)
+        {
+            if (!o.Unattended && Theme.Interactive &&
+                !Ask.Confirm("Switch the existing Wings service to APT without reconfiguring this node?", false)) return false;
+            return await RunAptMigrationAsync(nightly);
+        }
 
         var ok = await new StepRunner("Installing FeatherWings", new[]
         {

@@ -575,7 +575,7 @@ public sealed class WingsPage(AppState app) : TuiPage(app)
     public override string Subtitle => "game server daemon";
     public override TimeSpan RefreshEvery => TimeSpan.FromSeconds(5);
 
-    private bool _installed, _active, _configured;
+    private bool _installed, _active, _configured, _canMigrateToApt;
     private string? _pkg, _version, _since;
     private string[] _journal = Array.Empty<string>();
 
@@ -586,6 +586,7 @@ public sealed class WingsPage(AppState app) : TuiPage(app)
         _installed = WingsService.IsInstalled;
         _configured = File.Exists(WingsBackupService.ConfigFile);
         _pkg = Apt.Available ? await WingsService.AptPackageAsync() : null;
+        _canMigrateToApt = _pkg == null && WingsService.CanMigrateToApt;
         _version = _pkg != null ? (await Shell.RunAsync("dpkg-query", new[] { "-W", "-f=${Version}", _pkg })).Output.Trim() : null;
         _active = _installed && await Shell.ServiceActiveAsync("featherwings");
         _since = _active ? (await Shell.RunAsync("systemctl", new[] { "show", "featherwings", "-p", "ActiveEnterTimestamp", "--value" })).Output.Trim() : null;
@@ -614,21 +615,30 @@ public sealed class WingsPage(AppState app) : TuiPage(app)
         return new Rows(info, new Text(""), log);
     }
 
-    public override IReadOnlyList<TuiAction> Actions => !_installed
-        ? new List<TuiAction> { new('i', "Install Wings", () => WingsFlow.InstallAsync(App.System, App.Options, configure: true)) }
-        : new List<TuiAction>
+    public override IReadOnlyList<TuiAction> Actions
+    {
+        get
         {
-            new('c', "Setup wizard", () => WingsFlow.ConfigureAsync(null), "connect to panel"),
-            new('r', "Restart", () => Shell.RunAsync("systemctl", new[] { "restart", "featherwings" })) { Quick = true },
-            new('l', "Follow logs", () => Ops.FollowAsync("journalctl", "-u", "featherwings", "-f", "-n", "100"), "Ctrl+C to return") { Quick = true },
-            new('u', "Update", () => new StepRunner("Updating Wings", new[] { new InstallStep("Update and restart", c => WingsService.UpdateAsync(App.System, c.Log, c.Note)) }).RunAsync()),
-            new('s', "Certificate for this node", () => CertificateFlow.IssueAsync(dns: false)),
-            new('x', "Uninstall", async () =>
+            if (!_installed) return new List<TuiAction> { new('i', "Install Wings", () => WingsFlow.InstallAsync(App.System, App.Options, configure: true)) };
+
+            var actions = new List<TuiAction>
             {
-                if (Ask.TypeToConfirm("Uninstall Wings? Servers on this node stop.", "yes"))
-                    await new StepRunner("Uninstalling Wings", new[] { new InstallStep("Remove daemon", c => WingsService.UninstallAsync(c.Log)) }).RunAsync();
-            }, Danger: true),
-        };
+                new('c', "Setup wizard", () => WingsFlow.ConfigureAsync(null), "connect to panel"),
+                new('r', "Restart", () => Shell.RunAsync("systemctl", new[] { "restart", "featherwings" })) { Quick = true },
+                new('l', "Follow logs", () => Ops.FollowAsync("journalctl", "-u", "featherwings", "-f", "-n", "100"), "Ctrl+C to return") { Quick = true },
+                new('u', "Update", () => new StepRunner("Updating Wings", new[] { new InstallStep("Update and restart", c => WingsService.UpdateAsync(App.System, c.Log, c.Note)) }).RunAsync()),
+                new('s', "Certificate for this node", () => CertificateFlow.IssueAsync(dns: false)),
+                new('x', "Uninstall", async () =>
+                {
+                    if (Ask.TypeToConfirm("Uninstall Wings? Servers on this node stop.", "yes"))
+                        await new StepRunner("Uninstalling Wings", new[] { new InstallStep("Remove daemon", c => WingsService.UninstallAsync(c.Log)) }).RunAsync();
+                }, Danger: true),
+            };
+            if (_canMigrateToApt)
+                actions.Insert(4, new('m', "Switch to APT", WingsFlow.MigrateToAptAsync, "keep this node's config"));
+            return actions;
+        }
+    }
 }
 
 public sealed class DaemonsPage(AppState app) : TuiPage(app)
