@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { RefreshCw, Network, ShieldCheck, AlertTriangle, Router } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -64,23 +64,30 @@ export function NetworkManagerCard({ nodeId }: { nodeId: string }) {
     const [status, setStatus] = useState<NetworkManagerStatus | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const requestSeqRef = useRef(0);
 
     const fetchStatus = useCallback(async () => {
         if (!nodeId) return;
+        const requestId = ++requestSeqRef.current;
         setLoading(true);
         try {
             const { data } = await axios.get(`/api/admin/nodes/${nodeId}/network-manager`);
+            if (requestId !== requestSeqRef.current) return;
             setStatus((data?.data?.status as NetworkManagerStatus) ?? null);
             setError(null);
         } catch (reason) {
+            if (requestId !== requestSeqRef.current) return;
             setStatus(null);
             setError(getApiErrorMessage(reason, t, 'admin.node.network_manager.fetch_failed'));
         } finally {
-            setLoading(false);
+            if (requestId === requestSeqRef.current) setLoading(false);
         }
     }, [nodeId, t]);
 
-    useEffect(() => { void fetchStatus(); }, [fetchStatus]);
+    useEffect(() => {
+        void fetchStatus();
+        return () => { requestSeqRef.current += 1; };
+    }, [fetchStatus]);
 
     const host = status?.host;
     const proxy = host?.featherproxy;
@@ -143,9 +150,9 @@ export function NetworkManagerCard({ nodeId }: { nodeId: string }) {
                                 <h4 className='flex items-center gap-2 text-sm font-semibold'><ShieldCheck className='h-4 w-4' />{t('admin.node.network_manager.firewall')}</h4>
                                 <div className='flex flex-wrap gap-2'>
                                     <StatusPill tone='muted'>iptables: {host.firewall.iptables_variant || '—'}</StatusPill>
-                                    <StatusPill tone={host.firewall.nftables_available ? 'ok' : 'muted'}>nftables: {host.firewall.nftables_available ? 'available' : 'unavailable'}</StatusPill>
-                                    <StatusPill tone={host.firewall.ufw_active ? 'warn' : 'muted'}>UFW: {host.firewall.ufw_active ? 'active' : 'inactive'}</StatusPill>
-                                    <StatusPill tone={host.firewall.firewalld_active ? 'warn' : 'muted'}>firewalld: {host.firewall.firewalld_active ? 'active' : 'inactive'}</StatusPill>
+                                    <StatusPill tone={host.firewall.nftables_available ? 'ok' : 'muted'}>nftables: {host.firewall.nftables_available ? t('admin.node.network_manager.available') : t('admin.node.network_manager.unavailable')}</StatusPill>
+                                    <StatusPill tone={host.firewall.ufw_active ? 'warn' : 'muted'}>UFW: {host.firewall.ufw_active ? t('admin.node.network_manager.active') : t('admin.node.network_manager.inactive')}</StatusPill>
+                                    <StatusPill tone={host.firewall.firewalld_active ? 'warn' : 'muted'}>firewalld: {host.firewall.firewalld_active ? t('admin.node.network_manager.active') : t('admin.node.network_manager.inactive')}</StatusPill>
                                 </div>
                                 <h5 className='pt-2 text-xs font-semibold'>{t('admin.node.network_manager.protected_ports')}</h5>
                                 {status.protected_ports.length ? status.protected_ports.map((port) => (
@@ -161,7 +168,7 @@ export function NetworkManagerCard({ nodeId }: { nodeId: string }) {
                                 <div className='flex flex-wrap gap-2'>
                                     <StatusPill tone={proxy.available ? 'ok' : 'warn'}>{proxy.available ? t('admin.node.network_manager.agent_available') : t('admin.node.network_manager.agent_unavailable')}</StatusPill>
                                     {proxy.version ? <StatusPill tone='muted'>v{proxy.version}</StatusPill> : null}
-                                    {proxy.revision !== undefined ? <StatusPill tone='muted'>revision {proxy.revision}</StatusPill> : null}
+                                    {proxy.revision !== undefined ? <StatusPill tone='muted'>{t('admin.node.network_manager.revision')} {proxy.revision}</StatusPill> : null}
                                     {proxy.wireguard_mode ? <StatusPill tone='muted'>{proxy.wireguard_mode}</StatusPill> : null}
                                 </div>
                                 {proxy.error ? <p className='text-xs text-amber-700 dark:text-amber-400'>{proxy.error}</p> : null}
@@ -172,7 +179,7 @@ export function NetworkManagerCard({ nodeId }: { nodeId: string }) {
                                 <h4 className='flex items-center gap-2 text-sm font-semibold text-red-700 dark:text-red-400'><AlertTriangle className='h-4 w-4' />{t('admin.node.network_manager.conflict_title')}</h4>
                                 {status.allocation_conflicts.map((conflict, index) => (
                                     <p key={`${conflict.server_id}-${conflict.port}-${index}`} className='text-xs'>
-                                        {conflict.server_id || 'server'} · {conflict.address}:{conflict.port}/{conflict.protocol} → {conflict.protected_port}
+                                        {conflict.server_id || t('admin.node.network_manager.server')} · {conflict.address}:{conflict.port}/{conflict.protocol} → {conflict.protected_port}
                                     </p>
                                 ))}
                             </section>
