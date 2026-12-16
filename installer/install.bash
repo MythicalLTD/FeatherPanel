@@ -7467,16 +7467,42 @@ if [ "$INSTALL_PANEL_COMMAND_ONLY" = true ]; then
 	exit 0
 fi
 
-feathercli_installer_bin() {
-	local bin="$1" help
-	[ -x "$bin" ] || return 1
-	# Older builds can return zero while displaying root help for an unknown command.
-	if ! help="$( (ulimit -c 0; "$bin" install --help) 2>>"$LOG_FILE")" ||
-		! grep -Eq '^[[:space:]]+[^[:space:]]+ install([[:space:]]|$)' <<<"$help"; then
-		printf '[WARN] %s did not provide installer help.\n' "$bin" >>"$LOG_FILE"
+install_feathercli_icu() {
+	local package
+	mythicalsystems_apt_supported || return 1
+	package="$(LC_ALL=C apt-cache depends libicu-dev 2>>"$LOG_FILE" |
+		sed -nE 's/^[[:space:]]*Depends: (libicu[0-9]+)$/\1/p')"
+	if [[ ! "$package" =~ ^libicu[0-9]+$ ]] || mythicalsystems_apt_package_installed "$package"; then
 		return 1
 	fi
-	FEATHERCLI_BIN="$bin"
+
+	log_info "FeatherCLI could not find ICU; installing ${package} from the configured APT sources."
+	apt-get install -y "$package" >>"$LOG_FILE" 2>&1
+}
+
+feathercli_installer_bin() {
+	local bin="$1" help attempt
+	[ -x "$bin" ] || return 1
+	for attempt in 1 2; do
+		if help="$( (ulimit -c 0; "$bin" install --help) 2>&1)"; then
+			# Older builds can return zero while displaying root help for an unknown command.
+			if grep -Eq '^[[:space:]]+[^[:space:]]+ install([[:space:]]|$)' <<<"$help"; then
+				FEATHERCLI_BIN="$bin"
+				return 0
+			fi
+			log_warn "${bin##*/} did not provide installer help."
+			return 1
+		fi
+
+		printf '[WARN] %s install --help failed:\n%s\n' "$bin" "$help" >>"$LOG_FILE"
+		if [ "$attempt" = 1 ] && [[ "$help" == *"Couldn't find a valid ICU package"* ]] &&
+			install_feathercli_icu; then
+			continue
+		fi
+		log_warn "${bin##*/} could not start:"
+		sed -n '1,4p' <<<"$help" >&2
+		return 1
+	done
 }
 
 install_feathercli_for_channel() {
@@ -7532,6 +7558,10 @@ ensure_feathercli_installer() {
 }
 
 if [ "$USE_CLI_INSTALLER" = true ]; then
+	# Consume the rest of the Bash script so curl can finish before we exit or exec FeatherCLI.
+	if [ -z "${BASH_SOURCE[0]:-}" ] && [ -p /dev/stdin ]; then
+		cat >/dev/null
+	fi
 	log_warn "The FeatherCLI installer is experimental. This bash installer stays the supported path."
 	if ensure_feathercli_installer; then
 		log_info "Starting: ${FEATHERCLI_BIN##*/} install ${CLI_SUBCOMMAND[*]} ${CLI_FORWARD_ARGS[*]}"
